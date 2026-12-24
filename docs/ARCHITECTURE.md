@@ -230,10 +230,10 @@ Desain WAJIB orisinal (ikon, warna, tata letak buatan sendiri). Boleh terinspira
 
 Gaya: gelap minimalis. Latar hitam, ikon garis, satu warna aksen (kuning), dan gambar kamera sebagai
 fokus. Bagian yang tidak memakai kelas Android (`UiKit`, `AppIcons`, `CameraChrome`, `GalleryChrome`,
-`PickerSheet`, `SettingsScreen`) dipisah agar bisa dirender dan diperiksa tanpa HP.
+`PickerSheet`, `SettingsScreen`, `RecipeArt`, `UpdateLogScreen`) dipisah agar bisa dirender dan diperiksa tanpa HP.
 
 1. **CameraScreen**
-   - Baris ikon: flash (mati/otomatis/nyala/senter), garis bantu, cap tanggal, pengaturan.
+   - Baris ikon: flash (mati/otomatis/nyala/senter), timer (mati/3/10 detik), garis bantu, cap tanggal, pengaturan.
    - Viewfinder live (efek aktif): ketuk = fokus + ukur cahaya, tahan = kunci AE/AF, cubit = zoom,
      chip zoom (ketuk = kembali 1x), chip EV (membuka penggeser exposure compensation -2..+2).
    - Pesan dan panel WAJIB melayang di atas viewfinder. Bila ikut memakan ruang tata letak, ukuran
@@ -242,16 +242,21 @@ fokus. Bagian yang tidak memakai kelas Android (`UiKit`, `AppIcons`, `CameraChro
      PickerSheet pada tab yang sesuai. Nama pendek dari `CameraNames`; nama lengkap tetap dipakai
      untuk pencarian dan label galeri.
    - Baris rana: foto terakhir (buka galeri), tombol rana, balik kamera depan/belakang.
+     Saat timer menghitung, tombol rana membatalkan. Timer juga batal bila aplikasi ke latar belakang.
    - Landscape: ikon di kiri, viewfinder di tengah, resep dan rana di kanan.
 2. **PickerSheet** (bottom sheet)
    - Tiga tab (Kamera, Lensa, Film), satu tampil dalam satu waktu agar preview tetap terlihat.
    - Memilih langsung memperbarui preview (tanpa menutup sheet). Mengetuk area preview menutup sheet.
-   - Kamera: pencarian + kelompok (`CameraGroup`, dari `iconType`). Film: contoh warna dihitung dari
-     grade film itu sendiri lewat `ColorGradeMath`. Favorit selalu di awal daftar.
+   - Kamera: pencarian + kelompok (`CameraGroup`, dari `iconType`). Film: kelompok (`FilmGroup`, dari
+     `archetype`). Favorit selalu di awal daftar.
+   - Gambar kamera, lensa, dan film digambar di kode (`RecipeArt`). Warna gambar film dihitung dari
+     grade film itu sendiri lewat `ColorGradeMath`.
 3. **GalleryScreen**: petak foto hasil aplikasi; penampil layar penuh dengan geser antar foto, zoom,
-   bagikan, dan label resep (kamera, lensa, film). Berkas ukuran penuh hanya dimuat saat diperbesar.
+   bagikan, label resep (kamera, lensa, film), dan "Pakai gaya ini" untuk mengaktifkan resep itu lagi. Berkas ukuran penuh hanya dimuat saat diperbesar.
 4. **SettingsScreen**: garis bantu, info performa (waktu frame di viewfinder, bawaan mati), lokasi foto,
-   isi koleksi, versi, dan layar kalibrasi (lihat bagian 11, M6).
+   isi koleksi, riwayat pembaruan, dan layar kalibrasi (lihat bagian 11, M6).
+5. **UpdateLogScreen**: isi `AppUpdateLog`. Setiap menaikkan `versionName`, tambahkan catatan singkat
+   berbahasa sehari-hari di sana; `AppUpdateLogTest` gagal bila catatannya tidak ada.
 
 Item terakhir yang dipilih disimpan dan dipulihkan saat aplikasi dibuka.
 
@@ -277,7 +282,7 @@ docs/ARCHITECTURE.md  CHANGELOG.md  TEST_CHECKLIST.md
 
 ## 10. Konten awal (MVP)
 
-> Isi saat ini: 100 kamera, 6 lensa, 12 film, dan 21 arketipe (15 kamera + 6 film). Daftar di bawah
+> Isi saat ini: 100 kamera, 12 lensa, 21 film, dan 22 arketipe (15 kamera + 7 film). Daftar di bawah
 > adalah rencana awal. `film_netral` selalu di urutan pertama daftar film, dan bersama `lens_bawaan`
 > menjadi pilihan awal yang tidak menambah efek apa pun.
 

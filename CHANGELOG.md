@@ -90,3 +90,10 @@ Format mengacu pada [Keep a Changelog](https://keepachangelog.com/id-ID/1.0.0/).
   - **Pengaturan**: isi sementara diganti pilihan nyata (garis bantu, info performa, isi koleksi, versi, kalibrasi). Angka `ms` dan `ECO` di layar kamera kini hanya muncul bila `Info performa` dinyalakan.
   - **Diperbaiki**: pesan "foto tersimpan" dulu mengubah ukuran viewfinder sehingga kamera dibuka ulang setiap selesai memotret; kini pesan melayang di atas gambar.
   - **Diperbaiki**: ikon status HP tidak terbaca (gelap di atas hitam) bila HP memakai mode terang.
+- **v0.3.0 (film & lensa baru, ikon berwarna, timer, riwayat pembaruan)**:
+  - **Diperbaiki**: foto di galeri aplikasi tidak bisa dibuka ("Foto ini tidak bisa dibuka") walau izin sudah diberikan. Pembacaan ukuran gambar selalu dianggap gagal karena `BitmapFactory` memang mengembalikan `null` pada mode itu (`SampledDecoder`, `SampledDecoderTest`).
+  - **9 film & 6 lensa baru** (`draft`): `Kirana 100`, `Zamrud 50`, `Jernih 100`, `Kenanga 64`, `Bara 100`, `Usang 200`, `Silang 100`, `Grafit 50`, `Kabut 3200`; `Mata Ikan`, `21mm f4`, `40mm f2.8`, `50mm f1.5`, `50mm Lawas`, `60mm Plastik`. Arketipe film baru `experimental_altered`. Riset, sumber, dan hal yang belum bisa dibuat ada di `docs/catalog/film_lens_additions.md`.
+  - **Gambar berwarna** untuk kamera, lensa, dan film (`RecipeArt`), menggantikan ikon garis dan contoh warna lama. Film kini punya kelompok: Hangat, Potret, Cerah, Malam, Hitam putih, Eksperimen (`FilmGroup`).
+  - **Timer 3 dan 10 detik**: hitungan mundur di atas gambar; ketuk rana untuk membatalkan (`SelfTimer`).
+  - **"Pakai gaya ini"** di penampil foto: mengaktifkan lagi kamera, lensa, dan film dari foto itu.
+  - **Riwayat pembaruan** di Pengaturan: isi singkat tiap versi. Setiap kenaikan versi wajib punya catatan (`AppUpdateLog`, `AppUpdateLogTest`).

@@ -58,7 +58,7 @@ Checklist pengujian manual yang dijalankan setiap kali satu tahap (`M0`–`M6`) 
   - [ ] Nyalakan `Pengaturan -> Info performa`, lalu perhatikan angka waktu frame (`ms`) di atas gambar saat kombinasi efek berat aktif (mis. `50mm f1.4` + `Surya 200` dengan softness + bloom/halation + grain): catat kisaran `ms` pada kondisi normal dan setelah 3–5 menit preview
   - [ ] Jika HP mulai panas atau frame melambat (`> 28 ms`), indikator berubah menjadi `...ms · ECO` (mode `PREVIEW_LOW`): pastikan preview tetap lancar, karakter warna/tampilan tetap konsisten, dan **foto hasil jepretan tetap beresolusi & berkualitas penuh (`PHOTO`)**
 - [ ] **M6 Gerbang 2 — Katalog 100 Kamera, Waktu Muat, & Pencarian Picker** *(uji di M6 Gerbang 2)*:
-  - [ ] Buka aplikasi dari kondisi tertutup (*cold start*): aplikasi terbuka cepat tanpa lag mencolok; cek `Pengaturan -> Kalibrasi -> Status Validasi JSON` menampilkan **0 error** (`100 camera, 6 lens, 12 film, 21 archetype`)
+  - [ ] Buka aplikasi dari kondisi tertutup (*cold start*): aplikasi terbuka cepat tanpa lag mencolok; cek `Pengaturan -> Kalibrasi -> Status Validasi JSON` menampilkan **0 error** (`100 camera, 12 lens, 21 film, 22 archetype`)
   - [ ] Buka pemilih kamera: kolom pencarian menyebut `100 kamera`; gulir daftar 100 kamera dengan cepat — tidak lag berat dan tidak crash
   - [ ] Uji pencarian berdasarkan **nama/model** (mis. `SD1000`, `Holga`, `X100V`), **brand** (mis. `Canon`, `Fujifilm`, `Olympus`), **alias wilayah** (mis. `IXUS 70`), **kata kunci `lookTags`** (mis. `heavy-vignette`, `soft-edges`, `film-like-grain`), serta ketuk chip kelompok (Digital, Film 35mm, Instan, dst.)
   - [ ] Uji kata kunci tidak cocok (mis. `zzzzz`): muncul pesan tidak ditemukan dengan tombol **Tampilkan semua** tanpa crash; tombol itu mengembalikan seluruh 100 kamera
@@ -99,3 +99,10 @@ Checklist pengujian manual yang dijalankan setiap kali satu tahap (`M0`–`M6`) 
   - [ ] Galeri: geser antar foto, cubit dan ketuk dua kali untuk memperbesar, geser foto yang diperbesar; detail foto makin jelas sesaat setelah diperbesar
   - [ ] Putar HP ke posisi mendatar: semua tombol terlihat dan bisa ditekan, preview tidak miring
   - [ ] HP dalam mode terang: jam dan ikon baterai tetap terbaca
+- [ ] **v0.3.0 — Galeri, Film & Lensa Baru, Timer** *(uji setelah memasang v0.3.0)*:
+  - [ ] Galeri: ketuk foto — foto terbuka penuh, tidak muncul "Foto ini tidak bisa dibuka"; cubit untuk memperbesar tetap jelas
+  - [ ] `Pakai gaya ini` di foto: kembali ke kamera dengan kamera, lensa, dan film yang sama
+  - [ ] Pemilih: gambar kamera, lensa, dan film berwarna; kelompok film menyaring daftar
+  - [ ] Setiap film dan lensa baru: preview tidak hitam dan hasil foto cocok dengan preview
+  - [ ] Timer 3 dan 10 detik: hitungan mundur tampil lalu memotret sendiri; ketuk rana saat menghitung membatalkan; keluar dari aplikasi saat menghitung tidak memotret
+  - [ ] `Pengaturan -> Riwayat pembaruan`: versi `0.3.0` bertanda `Terpasang`
