@@ -2,9 +2,15 @@ package com.retrocam.app.ui
 
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
 import android.util.LruCache
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -53,12 +59,16 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import com.retrocam.app.recipe.RecipeCatalog
+import com.retrocam.app.storage.GalleryAccess
+import com.retrocam.app.storage.GalleryAccessPolicy
 import com.retrocam.app.storage.GalleryPagination
 import com.retrocam.app.storage.GalleryPhotoItem
 import com.retrocam.app.storage.GalleryRepository
 import com.retrocam.app.ui.theme.RetroAmber
 import com.retrocam.app.ui.theme.RetroDarkBackground
+import com.retrocam.app.ui.theme.RetroError
 import com.retrocam.app.ui.theme.RetroSurface
 import com.retrocam.app.ui.theme.RetroSurfaceBorder
 import com.retrocam.app.ui.theme.RetroTextPrimary
@@ -83,6 +93,9 @@ fun GalleryScreen(
     var totalCount by remember { mutableIntStateOf(0) }
     var isLoading by remember { mutableStateOf(false) }
     var noticeMessage by remember { mutableStateOf<String?>(null) }
+    var loadError by remember { mutableStateOf<String?>(null) }
+    var access by remember { mutableStateOf(readGalleryAccess(context)) }
+    var permissionRefused by remember { mutableStateOf(false) }
     var selectedPhoto by remember { mutableStateOf<GalleryPhotoItem?>(null) }
 
     val gridState = rememberLazyGridState()
@@ -104,7 +117,39 @@ fun GalleryScreen(
             nextOffset = page.nextOffset
             hasMore = page.hasMore
             totalCount = page.totalCount
+            loadError = page.error
             isLoading = false
+        }
+    }
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestMultiplePermissions(),
+    ) {
+        access = readGalleryAccess(context)
+        permissionRefused = access == GalleryAccess.OWN_PHOTOS_ONLY
+        reloadGallery()
+    }
+
+    val settingsLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult(),
+    ) {
+        access = readGalleryAccess(context)
+        reloadGallery()
+    }
+
+    fun requestAccess() {
+        if (permissionRefused) {
+            // Android stops showing the dialog after repeated refusals; settings is the only way left.
+            runCatching {
+                settingsLauncher.launch(
+                    Intent(
+                        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        Uri.fromParts("package", context.packageName, null),
+                    ),
+                )
+            }
+        } else {
+            permissionLauncher.launch(GalleryAccessPolicy.requiredPermissions(Build.VERSION.SDK_INT).toTypedArray())
         }
     }
 
@@ -199,7 +244,10 @@ fun GalleryScreen(
                     }
                     Spacer(modifier = Modifier.weight(1f))
                     TextButton(
-                        onClick = { reloadGallery() },
+                        onClick = {
+                            access = readGalleryAccess(context)
+                            reloadGallery()
+                        },
                         enabled = !isLoading,
                     ) {
                         Text(text = "Segarkan", color = RetroTextPrimary)
@@ -215,6 +263,41 @@ fun GalleryScreen(
                             .fillMaxWidth()
                             .padding(horizontal = 4.dp, vertical = 4.dp),
                     )
+                }
+
+                loadError?.let { err ->
+                    Text(
+                        text = "Galeri gagal dibaca: $err",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = RetroError,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 4.dp, vertical = 4.dp),
+                    )
+                }
+
+                if (access != GalleryAccess.FULL) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(RetroSurface)
+                            .padding(start = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = "Foto dari pemasangan lama hanya terlihat bila akses foto diizinkan.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = RetroTextSecondary,
+                            modifier = Modifier.weight(1f),
+                        )
+                        TextButton(onClick = { requestAccess() }) {
+                            Text(
+                                text = if (permissionRefused) "Buka setelan" else "Izinkan",
+                                color = RetroAmber,
+                            )
+                        }
+                    }
                 }
 
                 when {
@@ -542,6 +625,11 @@ private fun FullScreenPhotoViewer(
         }
     }
 }
+
+private fun readGalleryAccess(context: Context): GalleryAccess =
+    GalleryAccessPolicy.resolve(Build.VERSION.SDK_INT) { permission ->
+        ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
+    }
 
 private fun sharePhoto(context: Context, item: GalleryPhotoItem) {
     val shareIntent = Intent(Intent.ACTION_SEND).apply {

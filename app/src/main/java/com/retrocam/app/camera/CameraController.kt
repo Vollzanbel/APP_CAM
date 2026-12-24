@@ -38,7 +38,6 @@ class CameraController(context: Context) {
 
     private val appContext = context.applicationContext
     private val mainExecutor = ContextCompat.getMainExecutor(appContext)
-    private val captureExecutor = Executors.newSingleThreadExecutor()
 
     private var cameraProvider: ProcessCameraProvider? = null
     private var boundCamera: Camera? = null
@@ -327,7 +326,6 @@ class CameraController(context: Context) {
 
     fun release() {
         unbind()
-        captureExecutor.shutdown()
     }
 
     private fun bindUseCases(
@@ -433,6 +431,13 @@ class CameraController(context: Context) {
 
     companion object {
         private const val TAG = "CameraController"
+
+        /**
+         * Shared by the whole process and never shut down: CameraX still delivers the result (or the
+         * abort error) of a running capture here after the camera screen is gone.
+         */
+        private val captureExecutor = Executors.newSingleThreadExecutor()
+
         private const val FOCUS_RESET_SECONDS = 4L
     }
 }

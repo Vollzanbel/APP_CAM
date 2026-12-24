@@ -2,6 +2,7 @@ package com.retrocam.app
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
@@ -93,6 +94,13 @@ class MainActivity : ComponentActivity() {
                 val activeRecipe = debugOverrideRecipe ?: baseRecipe
 
                 var currentScreen by rememberSaveable { mutableStateOf(AppScreen.Camera) }
+                // Declared before the screens so their own handlers (photo viewer, picker) win.
+                BackHandler(enabled = currentScreen != AppScreen.Camera) {
+                    currentScreen = when (currentScreen) {
+                        AppScreen.CalibrationDebug -> AppScreen.Settings
+                        else -> AppScreen.Camera
+                    }
+                }
                 when (currentScreen) {
                     AppScreen.Camera -> CameraScreen(
                         lifecycleOwner = this@MainActivity,

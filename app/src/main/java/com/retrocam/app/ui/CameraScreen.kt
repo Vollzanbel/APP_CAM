@@ -11,6 +11,7 @@ import android.view.Surface
 import android.view.SurfaceHolder
 import android.view.SurfaceView
 import android.view.WindowManager
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
@@ -155,6 +156,8 @@ fun CameraScreen(
     var cameraError by remember { mutableStateOf<String?>(null) }
     var statusMessage by remember { mutableStateOf<String?>(null) }
     var isCapturing by remember { mutableStateOf(false) }
+    // Leaving this screen closes the camera, so navigation waits until the running photo is saved.
+    var pendingNavigation by remember { mutableStateOf<(() -> Unit)?>(null) }
     var viewportSize by remember { mutableStateOf(IntSize(3, 4)) }
     var showPicker by rememberSaveable { mutableStateOf(false) }
     var exposureBounds by remember { mutableStateOf(ExposureCompensationMath.ExposureBounds.UNSUPPORTED) }
@@ -181,6 +184,26 @@ fun CameraScreen(
         if (statusMessage != null) {
             delay(2500)
             statusMessage = null
+        }
+    }
+
+    BackHandler(enabled = showPicker) { showPicker = false }
+
+    fun navigateWhenSaved(navigate: () -> Unit) {
+        if (isCapturing) {
+            pendingNavigation = navigate
+            statusMessage = "Menyimpan foto dulu..."
+        } else {
+            navigate()
+        }
+    }
+
+    LaunchedEffect(isCapturing) {
+        if (!isCapturing) {
+            pendingNavigation?.let { navigate ->
+                pendingNavigation = null
+                navigate()
+            }
         }
     }
 
@@ -343,7 +366,7 @@ fun CameraScreen(
                             color = if (activeRecipe.dateStampEnabled) RetroAmber else RetroTextSecondary,
                         )
                     }
-                    TextButton(onClick = onOpenSettings) {
+                    TextButton(onClick = { navigateWhenSaved(onOpenSettings) }) {
                         Text(text = "Pengaturan", color = RetroTextPrimary)
                     }
                 }
@@ -592,7 +615,7 @@ fun CameraScreen(
                 ) {
                     ActionPillButton(
                         label = "Galeri",
-                        onClick = onOpenGallery,
+                        onClick = { navigateWhenSaved(onOpenGallery) },
                     )
 
                     Box(

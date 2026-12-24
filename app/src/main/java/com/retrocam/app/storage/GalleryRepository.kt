@@ -27,6 +27,8 @@ data class GalleryPageResult(
     val nextOffset: Int,
     val hasMore: Boolean,
     val totalCount: Int,
+    /** Set when the photo library could not be read, so the UI never reports it as an empty gallery. */
+    val error: String? = null,
 )
 
 /**
@@ -130,6 +132,7 @@ class GalleryRepository(context: Context) {
                 nextOffset = offset,
                 hasMore = false,
                 totalCount = 0,
+                error = "Penyimpanan foto tidak merespons",
             )
         } catch (t: Throwable) {
             Log.w(TAG, "Failed querying Pictures/RetroCam gallery page at offset=$offset", t)
@@ -138,6 +141,7 @@ class GalleryRepository(context: Context) {
                 nextOffset = offset,
                 hasMore = false,
                 totalCount = 0,
+                error = t.localizedMessage ?: t.javaClass.simpleName,
             )
         }
     }
