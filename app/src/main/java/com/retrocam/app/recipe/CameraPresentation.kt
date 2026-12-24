@@ -6,7 +6,7 @@ enum class CameraGroup(val label: String, val iconTypes: Set<String>) {
     FILM("Film 35mm", setOf("compact_film", "slr_film", "half_frame")),
     INSTANT("Instan", setOf("instant")),
     PHONE("Ponsel", setOf("camera_phone")),
-    TOY("Mainan & sekali pakai", setOf("toy_lens", "disposable")),
+    PLASTIC("Plastik & sekali pakai", setOf("toy_lens", "disposable")),
     MEDIUM_FORMAT("Format medium", setOf("medium_format")),
     CAMCORDER("Camcorder", setOf("camcorder")),
     ;

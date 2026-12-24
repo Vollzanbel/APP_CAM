@@ -121,7 +121,6 @@ fun PickerSheet(
                 PickerTab.CAMERA -> CameraPicker(
                     catalog = catalog,
                     gridSize = gridSize,
-                    showDescription = !sidePanel,
                     selected = selectedCamera,
                     favoriteIds = favoriteIds,
                     onSelect = onSelectCamera,
@@ -170,6 +169,12 @@ fun PickerSheet(
                     PickerDescription(selectedFilm?.notes)
                 }
             }
+            Text(
+                text = "Hasil adalah simulasi dan bisa berbeda dari aslinya.",
+                style = MaterialTheme.typography.labelSmall,
+                color = RetroTextSecondary.copy(alpha = 0.75f),
+                modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 10.dp),
+            )
         }
     }
 }
@@ -178,7 +183,6 @@ fun PickerSheet(
 private fun CameraPicker(
     catalog: RecipeCatalog,
     gridSize: Modifier,
-    showDescription: Boolean,
     selected: CameraSpec?,
     favoriteIds: FavoriteIds,
     onSelect: (CameraSpec) -> Unit,
@@ -235,7 +239,6 @@ private fun CameraPicker(
             ) { CameraArt(camera = camera, modifier = Modifier.size(ART_SIZE)) }
         }
     }
-    if (showDescription) PickerDescription(catalog.archetypes.firstOrNull { it.id == selected?.archetype }?.summary)
 }
 
 /** "All" plus one pill per group; tapping the active group shows everything again. */
