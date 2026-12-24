@@ -107,16 +107,18 @@ fun CameraLayout(
     }
 }
 
-/** Flash, timer, grid, date stamp, and settings. Emits plain buttons so the parent decides row or column. */
+/** Flash, timer, ratio, grid, date stamp, and settings. Emits plain buttons so the parent decides row or column. */
 @Composable
 fun CameraQuickActions(
     hasFlash: Boolean,
     flash: FlashSetting,
     timer: SelfTimer,
+    customRatio: Boolean,
     gridEnabled: Boolean,
     dateStampEnabled: Boolean,
     onCycleFlash: () -> Unit,
     onCycleTimer: () -> Unit,
+    onOpenRatio: () -> Unit,
     onToggleGrid: () -> Unit,
     onToggleDateStamp: () -> Unit,
     onOpenSettings: () -> Unit,
@@ -140,6 +142,7 @@ fun CameraQuickActions(
         badge = timer.seconds.takeIf { it > 0 }?.toString(),
         onClick = onCycleTimer,
     )
+    IconAction(icon = AppIcon.RATIO, label = "Rasio foto", active = customRatio, onClick = onOpenRatio)
     IconAction(
         icon = AppIcon.GRID,
         label = if (gridEnabled) "Matikan garis bantu" else "Nyalakan garis bantu",
@@ -344,21 +347,29 @@ fun ViewfinderChip(
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         if (icon != null) LineIcon(icon = icon, tint = tint, modifier = Modifier.size(16.dp))
-        Text(text = text, style = MaterialTheme.typography.labelMedium, color = tint)
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelMedium,
+            color = tint,
+            maxLines = 1,
+            softWrap = false,
+        )
     }
 }
 
-/** Seconds left before the timer takes the photo. */
+/** Seconds left before the timer takes the photo, with a reminder that a tap on the picture stops it. */
 @Composable
 fun CountdownNumber(seconds: Int, modifier: Modifier = Modifier) {
-    Box(
+    Column(
         modifier = modifier
             .size(132.dp)
             .clip(CircleShape)
             .background(Color.Black.copy(alpha = 0.45f)),
-        contentAlignment = Alignment.Center,
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(text = seconds.toString(), style = MaterialTheme.typography.displayLarge, color = Color.White)
+        Text(text = seconds.toString(), style = MaterialTheme.typography.displayMedium, color = Color.White)
+        Text(text = "Ketuk untuk batal", style = MaterialTheme.typography.labelSmall, color = Color.White)
     }
 }
 

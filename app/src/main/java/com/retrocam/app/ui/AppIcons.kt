@@ -28,6 +28,10 @@ enum class AppIcon {
     GRID,
     DATE,
     TIMER,
+    RATIO,
+    TURN,
+    PLUS,
+    MINUS,
     SETTINGS,
     EXPOSURE,
     FLIP,
@@ -103,6 +107,21 @@ private class IconPen(private val scope: DrawScope, private val tint: Color) {
                 line(9.8f, 2.8f, 14.2f, 2.8f)
                 line(12f, 2.8f, 12f, 6f)
             }
+            AppIcon.RATIO -> {
+                poly(3.5f, 9.5f, 3.5f, 4.5f, 8.5f, 4.5f)
+                poly(20.5f, 14.5f, 20.5f, 19.5f, 15.5f, 19.5f)
+                box(7.5f, 8f, 9f, 8f, 1.2f)
+            }
+            AppIcon.TURN -> {
+                box(3.5f, 11.5f, 12f, 8.5f, 1.5f)
+                arc(12.5f, 11f, 7f, -90f, 75f)
+                poly(16.4f, 9.4f, 19.6f, 12.2f, 21.8f, 8.6f)
+            }
+            AppIcon.PLUS -> {
+                line(12f, 6f, 12f, 18f)
+                line(6f, 12f, 18f, 12f)
+            }
+            AppIcon.MINUS -> line(6f, 12f, 18f, 12f)
             AppIcon.SETTINGS -> {
                 line(3.5f, 7f, 12.5f, 7f)
                 circle(15f, 7f, 2.5f)

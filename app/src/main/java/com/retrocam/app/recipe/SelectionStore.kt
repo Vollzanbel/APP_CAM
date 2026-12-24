@@ -1,9 +1,11 @@
 package com.retrocam.app.recipe
 
 import android.content.Context
+import com.retrocam.app.camera.FrameRatio
 
 /**
- * Persists and restores the last chosen Camera, Lens, and Film IDs plus the display switches.
+ * Persists and restores the last chosen Camera, Lens, and Film IDs plus the picture ratio and
+ * the display switches.
  */
 class SelectionStore(context: Context) {
 
@@ -13,6 +15,7 @@ class SelectionStore(context: Context) {
         val filmId: String?,
         val gridEnabled: Boolean = false,
         val showPerformance: Boolean = false,
+        val frameRatio: FrameRatio? = null,
     )
 
     private val prefs = context.applicationContext.getSharedPreferences(
@@ -26,6 +29,7 @@ class SelectionStore(context: Context) {
         filmId = prefs.getString(KEY_FILM_ID, null),
         gridEnabled = prefs.getBoolean(KEY_GRID_ENABLED, false),
         showPerformance = prefs.getBoolean(KEY_SHOW_PERFORMANCE, false),
+        frameRatio = FrameRatio.decode(prefs.getString(KEY_FRAME_RATIO, null)),
     )
 
     fun save(cameraId: String?, lensId: String?, filmId: String?) {
@@ -48,6 +52,13 @@ class SelectionStore(context: Context) {
             .apply()
     }
 
+    /** Null means every camera uses its own ratio. */
+    fun saveFrameRatio(ratio: FrameRatio?) {
+        prefs.edit()
+            .putString(KEY_FRAME_RATIO, ratio?.encode())
+            .apply()
+    }
+
     companion object {
         private const val PREFS_NAME = "retrocam_selection"
         private const val KEY_CAMERA_ID = "camera_id"
@@ -55,5 +66,6 @@ class SelectionStore(context: Context) {
         private const val KEY_FILM_ID = "film_id"
         private const val KEY_GRID_ENABLED = "grid_enabled"
         private const val KEY_SHOW_PERFORMANCE = "show_performance"
+        private const val KEY_FRAME_RATIO = "frame_ratio"
     }
 }

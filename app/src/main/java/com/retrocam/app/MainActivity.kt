@@ -86,6 +86,7 @@ class MainActivity : ComponentActivity() {
                 var dateStampOverride by rememberSaveable { mutableStateOf<Boolean?>(null) }
                 var gridEnabled by rememberSaveable { mutableStateOf(initialSelection.gridEnabled) }
                 var showPerformance by rememberSaveable { mutableStateOf(initialSelection.showPerformance) }
+                var frameRatio by remember { mutableStateOf(initialSelection.frameRatio) }
                 val toggleGrid = {
                     gridEnabled = !gridEnabled
                     selectionStore.saveGridEnabled(gridEnabled)
@@ -131,6 +132,11 @@ class MainActivity : ComponentActivity() {
                         activeRecipe = activeRecipe,
                         gridEnabled = gridEnabled,
                         onToggleGrid = toggleGrid,
+                        frameRatio = frameRatio,
+                        onChooseRatio = { ratio ->
+                            frameRatio = ratio
+                            selectionStore.saveFrameRatio(ratio)
+                        },
                         showPerformance = showPerformance,
                         onToggleDateStamp = {
                             val next = !activeRecipe.dateStampEnabled

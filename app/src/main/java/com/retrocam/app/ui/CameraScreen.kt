@@ -62,6 +62,7 @@ import androidx.lifecycle.LifecycleOwner
 import com.retrocam.app.camera.CameraController
 import com.retrocam.app.camera.CameraControlsMath
 import com.retrocam.app.camera.ExposureCompensationMath
+import com.retrocam.app.camera.FrameRatio
 import com.retrocam.app.camera.FrameTransform
 import com.retrocam.app.camera.SelfTimer
 import com.retrocam.app.effects.CaptureProcessor
@@ -105,6 +106,8 @@ fun CameraScreen(
     favoriteIds: FavoriteIds = FavoriteIds(),
     onToggleFavorite: (FavoriteCategory, String) -> Unit = { _, _ -> },
     showPerformance: Boolean = false,
+    frameRatio: FrameRatio? = null,
+    onChooseRatio: (FrameRatio?) -> Unit = {},
 ) {
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
@@ -147,6 +150,7 @@ fun CameraScreen(
     var pendingNavigation by remember { mutableStateOf<(() -> Unit)?>(null) }
     var viewportSize by remember { mutableStateOf(IntSize(3, 4)) }
     var pickerTab by rememberSaveable { mutableStateOf<PickerTab?>(null) }
+    var showRatio by rememberSaveable { mutableStateOf(false) }
     var showExposure by rememberSaveable { mutableStateOf(false) }
     var latestPhoto by remember { mutableStateOf<ImageBitmap?>(null) }
     var savedPhotoCount by remember { mutableIntStateOf(0) }
@@ -179,7 +183,10 @@ fun CameraScreen(
         }
     }
 
-    BackHandler(enabled = pickerTab != null) { pickerTab = null }
+    BackHandler(enabled = pickerTab != null || showRatio) {
+        pickerTab = null
+        showRatio = false
+    }
 
     fun navigateWhenSaved(navigate: () -> Unit) {
         if (isCapturing) {
@@ -240,8 +247,12 @@ fun CameraScreen(
         }
     }
 
+    var cameraOpened by remember { mutableStateOf(false) }
     LaunchedEffect(hasCameraPermission, displayRotation, viewportSize) {
         if (hasCameraPermission && viewportSize.width > 0 && viewportSize.height > 0) {
+            // The engine already crops to the new shape; several quick ratio steps reopen the camera once.
+            if (cameraOpened) delay(REOPEN_DELAY_MS)
+            cameraOpened = true
             // Rebinding drops any AE/AF lock held by the camera.
             focusMark = null
             cameraController.bindToEffectEngine(
@@ -324,6 +335,7 @@ fun CameraScreen(
                         hasFlash = controls.hasFlash,
                         flash = controls.flash,
                         timer = timer,
+                        customRatio = frameRatio != null,
                         gridEnabled = gridEnabled,
                         dateStampEnabled = activeRecipe.dateStampEnabled,
                         onCycleFlash = {
@@ -331,9 +343,16 @@ fun CameraScreen(
                             cameraController.cycleFlash()
                         },
                         onCycleTimer = {
+                            if (secondsLeft > 0) {
+                                secondsLeft = 0
+                            } else {
+                                timer = timer.next()
+                                statusMessage = timer.label
+                            }
+                        },
+                        onOpenRatio = {
                             secondsLeft = 0
-                            timer = timer.next()
-                            statusMessage = timer.label
+                            showRatio = true
                         },
                         onToggleGrid = onToggleGrid,
                         onToggleDateStamp = {
@@ -344,12 +363,14 @@ fun CameraScreen(
                     )
                 },
                 viewfinder = {
-                    val viewfinderAspect = FrameTransform.resolveDisplayAspectRatio(
-                        aspectRatio = activeRecipe.aspectRatio,
-                        isLandscapeDisplay = landscapeWindow ||
-                            displayRotation == Surface.ROTATION_90 ||
-                            displayRotation == Surface.ROTATION_270,
-                    )
+                    val landscapeDisplay = landscapeWindow ||
+                        displayRotation == Surface.ROTATION_90 ||
+                        displayRotation == Surface.ROTATION_270
+                    val viewfinderAspect = frameRatio?.displayAspect(landscapeDisplay)
+                        ?: FrameTransform.resolveDisplayAspectRatio(
+                            aspectRatio = activeRecipe.aspectRatio,
+                            isLandscapeDisplay = landscapeDisplay,
+                        )
                     Box(
                         modifier = Modifier
                             .aspectRatio(viewfinderAspect, matchHeightConstraintsFirst = true)
@@ -398,7 +419,12 @@ fun CameraScreen(
                         }
 
                         if (secondsLeft > 0) {
-                            CountdownNumber(seconds = secondsLeft, modifier = Modifier.align(Alignment.Center))
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .pointerInput(Unit) { detectTapGestures { secondsLeft = 0 } },
+                                contentAlignment = Alignment.Center,
+                            ) { CountdownNumber(seconds = secondsLeft) }
                         }
 
                         Column(
@@ -488,6 +514,22 @@ fun CameraScreen(
                     )
                 },
             )
+
+            if (showRatio) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .pointerInput(Unit) { detectTapGestures { showRatio = false } },
+                )
+                RatioSheet(
+                    chosen = frameRatio,
+                    cameraRatio = FrameRatio.ofRecipe(activeRecipe.aspectRatio),
+                    onChoose = onChooseRatio,
+                    onDismiss = { showRatio = false },
+                    sidePanel = landscapeWindow,
+                    modifier = Modifier.align(if (landscapeWindow) Alignment.CenterEnd else Alignment.BottomCenter),
+                )
+            }
 
             pickerTab?.let { tab ->
                 // Tapping the picture closes the sheet.
@@ -579,3 +621,4 @@ private fun readDisplayRotation(context: Context): Int {
 }
 
 private const val LATEST_PHOTO_PX = 200
+private const val REOPEN_DELAY_MS = 300L
