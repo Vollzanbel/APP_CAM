@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 2,
+  "id": "film_bara_100",
+  "displayName": "Bara 100",
+  "archetype": "experimental_altered",
+  "confidenceLook": "high",
+  "confidenceSpecs": "low",
+  "sources": [
+    "https://en.wikipedia.org/wiki/Redscale",
+    "https://www.analog.cafe/r/the-redscale-film-guide-jdmc",
+    "https://petapixel.com/2025/04/09/harman-red-125-film-review-paint-the-town-red/",
+    "Nilai numerik disetel dengan render shader aplikasi menurut uraian sumber, tanpa pengukuran densitometri (draft)."
+  ],
+  "calibrationStatus": "draft",
+  "icon": "icons/films/bara_100.png",
+  "lut": null,
+  "grade": {
+    "temp": 0.95,
+    "tint": 0.16,
+    "saturation": 1.2,
+    "contrast": 1.42,
+    "blackLift": 0.01,
+    "highlightTint": "#FFB43C",
+    "shadowTint": "#5A1000",
+    "tintStrength": 0.62
+  },
+  "grain": {
+    "amount": 0.22,
+    "size": 0.0018,
+    "roughness": 0.6
+  },
+  "halation": {
+    "intensity": 0.2,
+    "color": "#FF7A28"
+  },
+  "notes": "Serba merah-jingga seperti bara api. Paling bagus di cahaya terang."
+}

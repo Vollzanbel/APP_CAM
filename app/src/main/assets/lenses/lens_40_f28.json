@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "lens_40_f28",
+  "displayName": "40mm f2.8",
+  "icon": "icons/lenses/40_f28.png",
+  "focalLengthEquiv": 40,
+  "softness": 0,
+  "bloom": {
+    "intensity": 0.03,
+    "threshold": 0.86,
+    "radius": 0.006
+  },
+  "vignette": {
+    "strength": 0.3,
+    "radius": 0.84
+  },
+  "distortion": {
+    "k1": 0
+  },
+  "chromaticAberration": 0.02,
+  "flare": 0,
+  "notes": "Lensa tipis: tajam dan bersih, sudut sedikit gelap."
+}

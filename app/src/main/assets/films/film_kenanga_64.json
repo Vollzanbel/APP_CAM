@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 2,
+  "id": "film_kenanga_64",
+  "displayName": "Kenanga 64",
+  "archetype": "warm_golden_film",
+  "confidenceLook": "medium",
+  "confidenceSpecs": "low",
+  "sources": [
+    "https://en.wikipedia.org/wiki/Kodachrome",
+    "https://www.photrio.com/forum/threads/kodachrome-64-where-does-it-shine-not-shine.42651",
+    "https://fujixweekly.com/2019/08/03/kodachrome-compared/",
+    "Nilai numerik disetel dengan render shader aplikasi menurut uraian sumber, tanpa pengukuran densitometri (draft)."
+  ],
+  "calibrationStatus": "draft",
+  "icon": "icons/films/kenanga_64.png",
+  "lut": null,
+  "grade": {
+    "temp": 0.14,
+    "tint": 0.06,
+    "saturation": 1.1,
+    "contrast": 1.32,
+    "blackLift": 0,
+    "highlightTint": "#FFF0D4",
+    "shadowTint": "#1C0F12",
+    "tintStrength": 0.14
+  },
+  "grain": {
+    "amount": 0.1,
+    "size": 0.0013,
+    "roughness": 0.45
+  },
+  "halation": {
+    "intensity": 0.1,
+    "color": "#FFC890"
+  },
+  "notes": "Majalah lama: merah dan cokelat dalam, bayangan padat, sorotan hangat."
+}

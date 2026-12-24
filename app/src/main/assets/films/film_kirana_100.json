@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 2,
+  "id": "film_kirana_100",
+  "displayName": "Kirana 100",
+  "archetype": "vivid_daylight_coastal",
+  "confidenceLook": "high",
+  "confidenceSpecs": "low",
+  "sources": [
+    "https://www.adorama.com/alc/product-review-kodak-ektar-100-120-roll-film-test",
+    "https://www.digitalcameraworld.com/cameras/film-cameras/kodak-ektar-100-film-review-demands-precision-rewards-excellence",
+    "https://casualphotophile.com/2015/07/30/film-profile-kodak-ektar-100/",
+    "Nilai numerik disetel dengan render shader aplikasi menurut uraian sumber, tanpa pengukuran densitometri (draft)."
+  ],
+  "calibrationStatus": "draft",
+  "icon": "icons/films/kirana_100.png",
+  "lut": null,
+  "grade": {
+    "temp": 0.06,
+    "tint": 0.05,
+    "saturation": 1.32,
+    "contrast": 1.2,
+    "blackLift": 0.01,
+    "highlightTint": "#FFF8EC",
+    "shadowTint": "#10202C",
+    "tintStrength": 0.08
+  },
+  "grain": {
+    "amount": 0.08,
+    "size": 0.0012,
+    "roughness": 0.4
+  },
+  "halation": {
+    "intensity": 0.14,
+    "color": "#FFD2A0"
+  },
+  "notes": "Warna menyala dan tajam dengan butiran sangat halus: pemandangan, bangunan, benda berwarna."
+}

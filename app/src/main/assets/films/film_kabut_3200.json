@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 2,
+  "id": "film_kabut_3200",
+  "displayName": "Kabut 3200",
+  "archetype": "monochrome_bw",
+  "confidenceLook": "medium",
+  "confidenceSpecs": "low",
+  "sources": [
+    "https://petapixel.com/2026/12/11/ilford-delta-3200-is-more-than-just-a-low-light-film/",
+    "https://www.analog.cafe/r/ilford-delta-3200-review-f9oq",
+    "https://shootitwithfilm.com/ilford-black-and-white-film-guide/",
+    "Nilai numerik disetel dengan render shader aplikasi menurut uraian sumber, tanpa pengukuran densitometri (draft)."
+  ],
+  "calibrationStatus": "draft",
+  "icon": "icons/films/kabut_3200.png",
+  "lut": null,
+  "grade": {
+    "temp": 0,
+    "tint": 0,
+    "saturation": 0,
+    "contrast": 0.98,
+    "blackLift": 0.09,
+    "highlightTint": "#FFFFFF",
+    "shadowTint": "#1A1A1C",
+    "tintStrength": 0.06
+  },
+  "grain": {
+    "amount": 0.62,
+    "size": 0.003,
+    "roughness": 0.85
+  },
+  "halation": {
+    "intensity": 0.3,
+    "color": "#FFFFFF"
+  },
+  "notes": "Hitam putih malam: butiran besar, kontras lembut, hitam keabu-abuan."
+}

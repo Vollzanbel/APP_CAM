@@ -23,9 +23,9 @@ class RecipeRepositoryTest {
 
         assertTrue("Unexpected load errors: ${catalog.loadErrors}", catalog.loadErrors.isEmpty())
         assertEquals(100, catalog.cameras.size)
-        assertEquals(6, catalog.lenses.size)
-        assertEquals(12, catalog.films.size)
-        assertEquals(21, catalog.archetypes.size)
+        assertEquals(12, catalog.lenses.size)
+        assertEquals(21, catalog.films.size)
+        assertEquals(22, catalog.archetypes.size)
 
         val archetypeIds = catalog.archetypes.map { it.id }.toSet()
         val uniqueCameraIds = catalog.cameras.map { it.id }.toSet()
@@ -89,6 +89,7 @@ class RecipeRepositoryTest {
             assertEquals(camera.id, 0f, recipe.tintStrength, 0f)
             assertEquals(camera.id, 0f, recipe.halationIntensity, 0f)
         }
+        assertEquals("Lens looks must all differ", catalog.lenses.size, catalog.lenses.map { it.copy(id = "", displayName = "", icon = "", notes = "") }.toSet().size)
         assertEquals("Film looks must all differ", catalog.films.size, catalog.films.map { it.grade to it.halation }.toSet().size)
     }
 

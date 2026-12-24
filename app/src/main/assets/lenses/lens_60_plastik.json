@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "lens_60_plastik",
+  "displayName": "60mm Plastik",
+  "icon": "icons/lenses/60_plastik.png",
+  "focalLengthEquiv": 60,
+  "softness": 0.6,
+  "bloom": {
+    "intensity": 0.14,
+    "threshold": 0.76,
+    "radius": 0.014
+  },
+  "vignette": {
+    "strength": 0.5,
+    "radius": 0.7
+  },
+  "distortion": {
+    "k1": -0.06
+  },
+  "chromaticAberration": 0.55,
+  "flare": 0.12,
+  "notes": "Lensa plastik: buram di tepi, warna meleset tipis, sudut gelap."
+}

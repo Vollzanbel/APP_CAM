@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 2,
+  "id": "experimental_altered",
+  "displayName": "Film Eksperimen & Berubah Warna",
+  "era": "Semua era",
+  "summary": "Perkiraan awal untuk film yang warnanya sengaja atau tidak sengaja berubah: dipasang terbalik, kedaluwarsa, atau diproses silang (docs/catalog/film_lens_additions.md).",
+  "typicalTraits": [
+    "Pergeseran warna kuat yang tidak meniru warna asli",
+    "Hasil sangat bergantung pada cahaya",
+    "Kontras bisa pudar atau justru sangat keras"
+  ],
+  "calibrationStatus": "draft"
+}

@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "lens_50_f15",
+  "displayName": "50mm f1.5",
+  "icon": "icons/lenses/50_f15.png",
+  "focalLengthEquiv": 50,
+  "softness": 0.26,
+  "bloom": {
+    "intensity": 0.4,
+    "threshold": 0.68,
+    "radius": 0.02
+  },
+  "vignette": {
+    "strength": 0.26,
+    "radius": 0.84
+  },
+  "distortion": {
+    "k1": 0.02
+  },
+  "chromaticAberration": 0.08,
+  "flare": 0.2,
+  "notes": "Romantis: agak lembut dengan pendaran halus di bagian terang."
+}

@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "lens_21_f4",
+  "displayName": "21mm f4",
+  "icon": "icons/lenses/21_f4.png",
+  "focalLengthEquiv": 21,
+  "softness": 0.03,
+  "bloom": {
+    "intensity": 0.06,
+    "threshold": 0.82,
+    "radius": 0.007
+  },
+  "vignette": {
+    "strength": 0.5,
+    "radius": 0.74
+  },
+  "distortion": {
+    "k1": -0.18
+  },
+  "chromaticAberration": 0.18,
+  "flare": 0.06,
+  "notes": "Sangat lebar: tepi melengkung tipis dan sudut jelas menggelap."
+}

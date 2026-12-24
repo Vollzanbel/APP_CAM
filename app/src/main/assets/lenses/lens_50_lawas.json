@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "lens_50_lawas",
+  "displayName": "50mm Lawas",
+  "icon": "icons/lenses/50_lawas.png",
+  "focalLengthEquiv": 52,
+  "softness": 0.2,
+  "bloom": {
+    "intensity": 0.66,
+    "threshold": 0.5,
+    "radius": 0.034
+  },
+  "vignette": {
+    "strength": 0.16,
+    "radius": 0.86
+  },
+  "distortion": {
+    "k1": 0.01
+  },
+  "chromaticAberration": 0.1,
+  "flare": 0.4,
+  "notes": "Lensa sebelum perang: cahaya terang menyebar seperti kabut tipis."
+}

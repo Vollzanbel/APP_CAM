@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "lens_12_mata_ikan",
+  "displayName": "Mata Ikan",
+  "icon": "icons/lenses/12_mata_ikan.png",
+  "focalLengthEquiv": 12,
+  "softness": 0.06,
+  "bloom": {
+    "intensity": 0.08,
+    "threshold": 0.8,
+    "radius": 0.008
+  },
+  "vignette": {
+    "strength": 0.62,
+    "radius": 0.66
+  },
+  "distortion": {
+    "k1": -0.5
+  },
+  "chromaticAberration": 0.34,
+  "flare": 0.08,
+  "notes": "Garis lurus melengkung keluar dan sudut gelap, seperti lensa mata ikan."
+}

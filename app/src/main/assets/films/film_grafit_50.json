@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 2,
+  "id": "film_grafit_50",
+  "displayName": "Grafit 50",
+  "archetype": "monochrome_bw",
+  "confidenceLook": "high",
+  "confidenceSpecs": "low",
+  "sources": [
+    "https://parallaxphotographic.coop/ilford-panf-50-plus-film-review/",
+    "https://petapixel.com/2026/09/25/ilford-pan-f-is-a-beautifully-sharp-dramatic-and-fine-grained-film/",
+    "https://shootitwithfilm.com/ilford-black-and-white-film-guide/",
+    "Nilai numerik disetel dengan render shader aplikasi menurut uraian sumber, tanpa pengukuran densitometri (draft)."
+  ],
+  "calibrationStatus": "draft",
+  "icon": "icons/films/grafit_50.png",
+  "lut": null,
+  "grade": {
+    "temp": 0,
+    "tint": 0,
+    "saturation": 0,
+    "contrast": 1.44,
+    "blackLift": 0,
+    "highlightTint": "#FFFFFF",
+    "shadowTint": "#000000",
+    "tintStrength": 0
+  },
+  "grain": {
+    "amount": 0.07,
+    "size": 0.0011,
+    "roughness": 0.35
+  },
+  "halation": {
+    "intensity": 0.06,
+    "color": "#FFFFFF"
+  },
+  "notes": "Hitam putih halus dan tajam: hitam pekat, putih bersih, nyaris tanpa butiran."
+}

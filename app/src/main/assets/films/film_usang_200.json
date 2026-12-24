@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 2,
+  "id": "film_usang_200",
+  "displayName": "Usang 200",
+  "archetype": "experimental_altered",
+  "confidenceLook": "medium",
+  "confidenceSpecs": "low",
+  "sources": [
+    "https://www.popphoto.com/guide-to-shooting-expired-film",
+    "https://shootitwithfilm.com/experiments-in-shooting-expired-film/",
+    "https://www.photrio.com/forum/threads/old-film-changes-in-characteristics.7439",
+    "Nilai numerik disetel dengan render shader aplikasi menurut uraian sumber, tanpa pengukuran densitometri (draft)."
+  ],
+  "calibrationStatus": "draft",
+  "icon": "icons/films/usang_200.png",
+  "lut": null,
+  "grade": {
+    "temp": 0.08,
+    "tint": 0.19,
+    "saturation": 0.72,
+    "contrast": 0.92,
+    "blackLift": 0.13,
+    "highlightTint": "#FFF2E6",
+    "shadowTint": "#4A3050",
+    "tintStrength": 0.22
+  },
+  "grain": {
+    "amount": 0.36,
+    "size": 0.0023,
+    "roughness": 0.75
+  },
+  "halation": {
+    "intensity": 0.24,
+    "color": "#FFD0C0"
+  },
+  "notes": "Seperti film kedaluwarsa: pudar, sedikit magenta, hitam keabu-abuan, butiran kasar."
+}

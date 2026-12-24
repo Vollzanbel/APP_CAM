@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 2,
+  "id": "film_silang_100",
+  "displayName": "Silang 100",
+  "archetype": "experimental_altered",
+  "confidenceLook": "medium",
+  "confidenceSpecs": "low",
+  "sources": [
+    "https://en.wikipedia.org/wiki/Cross_processing",
+    "https://www.lomography.com/school/what-is-cross-processing-fa-bne2kolj",
+    "https://shootitwithfilm.com/introduction-to-cross-processing-film/",
+    "Nilai numerik disetel dengan render shader aplikasi menurut uraian sumber, tanpa pengukuran densitometri (draft)."
+  ],
+  "calibrationStatus": "draft",
+  "icon": "icons/films/silang_100.png",
+  "lut": null,
+  "grade": {
+    "temp": 0.16,
+    "tint": -0.34,
+    "saturation": 1.4,
+    "contrast": 1.48,
+    "blackLift": 0,
+    "highlightTint": "#FAFFB4",
+    "shadowTint": "#001E3C",
+    "tintStrength": 0.34
+  },
+  "grain": {
+    "amount": 0.22,
+    "size": 0.0017,
+    "roughness": 0.6
+  },
+  "halation": {
+    "intensity": 0.16,
+    "color": "#FFF0A0"
+  },
+  "notes": "Warna sengaja meleset: sorotan kuning-hijau, bayangan kebiruan, kontras keras."
+}

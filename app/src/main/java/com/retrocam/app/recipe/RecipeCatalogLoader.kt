@@ -18,6 +18,9 @@ object RecipeCatalogLoader {
     /** "No film" choice: listed first, so it is also what a fresh install starts with. */
     const val NEUTRAL_FILM_ID = "film_netral"
 
+    /** "Camera's own lens" choice: listed first for the same reason. */
+    const val NEUTRAL_LENS_ID = "lens_bawaan"
+
     private val json = Json {
         ignoreUnknownKeys = false
     }
@@ -49,7 +52,7 @@ object RecipeCatalogLoader {
             errors = errors,
             decode = { raw -> json.decodeFromString(LensSpec.serializer(), raw) },
             validate = RecipeValidator::validateLens,
-        ).sortedBy { it.focalLengthEquiv }
+        ).sortedWith(compareBy<LensSpec> { it.id != NEUTRAL_LENS_ID }.thenBy { it.focalLengthEquiv }.thenBy { it.displayName })
 
         val films = parseEntries(
             entries = filmsRaw,
