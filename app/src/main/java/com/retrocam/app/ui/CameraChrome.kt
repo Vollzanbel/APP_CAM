@@ -165,11 +165,7 @@ fun RecipeSummary(
                 .padding(horizontal = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            CameraTypeIcon(
-                iconType = camera?.iconType.orEmpty(),
-                tint = RetroAmber,
-                modifier = Modifier.size(28.dp),
-            )
+            if (camera != null) CameraArt(camera = camera, modifier = Modifier.size(34.dp))
             Text(
                 text = camera?.let(CameraNames::short) ?: "Pilih kamera",
                 style = MaterialTheme.typography.titleMedium,
@@ -189,7 +185,7 @@ fun RecipeSummary(
                 onClick = { onOpenPicker(PickerTab.LENS) },
                 modifier = partModifier,
             ) {
-                LineIcon(icon = AppIcon.LENS, tint = RetroTextSecondary, modifier = Modifier.size(20.dp))
+                if (lens != null) LensArt(lens = lens, modifier = Modifier.size(26.dp))
             }
         }
         val filmPart = @Composable { partModifier: Modifier ->
@@ -199,7 +195,7 @@ fun RecipeSummary(
                 onClick = { onOpenPicker(PickerTab.FILM) },
                 modifier = partModifier,
             ) {
-                if (film != null) FilmSwatch(film = film, modifier = Modifier.size(20.dp))
+                if (film != null) FilmArt(film = film, modifier = Modifier.size(26.dp))
             }
         }
         if (stacked) {

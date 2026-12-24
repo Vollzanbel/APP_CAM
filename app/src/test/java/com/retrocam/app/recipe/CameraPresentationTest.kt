@@ -58,4 +58,15 @@ class CameraPresentationTest {
             assertTrue(group.name, catalog.cameras.any(group::contains))
         }
     }
+
+    @Test
+    fun everyFilmButTheNeutralOneHasExactlyOneGroup() {
+        for (film in catalog.films) {
+            val expected = if (film.id == RecipeCatalogLoader.NEUTRAL_FILM_ID) 0 else 1
+            assertEquals(film.id, expected, FilmGroup.entries.count { it.contains(film) })
+        }
+        for (group in FilmGroup.entries) {
+            assertTrue(group.name, catalog.films.any(group::contains))
+        }
+    }
 }

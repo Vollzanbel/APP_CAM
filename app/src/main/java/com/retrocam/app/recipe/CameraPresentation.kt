@@ -14,6 +14,19 @@ enum class CameraGroup(val label: String, val iconTypes: Set<String>) {
     fun contains(camera: CameraSpec): Boolean = camera.iconType in iconTypes
 }
 
+/** Film groups in plain words; "no film" belongs to none of them and is listed under all films only. */
+enum class FilmGroup(val label: String, val archetypes: Set<String>) {
+    WARM("Hangat", setOf("warm_golden_film")),
+    PORTRAIT("Potret", setOf("soft_portrait_pastel")),
+    VIVID("Cerah", setOf("vivid_daylight_coastal")),
+    NIGHT("Malam", setOf("night_tungsten_cinema")),
+    MONOCHROME("Hitam putih", setOf("monochrome_bw")),
+    EXPERIMENTAL("Eksperimen", setOf("experimental_altered")),
+    ;
+
+    fun contains(film: FilmSpec): Boolean = film.archetype in archetypes
+}
+
 /** Short names for tight UI space. The full catalog name stays searchable and unchanged. */
 object CameraNames {
 

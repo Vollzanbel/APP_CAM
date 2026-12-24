@@ -1,6 +1,5 @@
 package com.retrocam.app.ui
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -42,8 +41,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.SolidColor
@@ -54,7 +51,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.retrocam.app.effects.ColorGradeMath
 import com.retrocam.app.recipe.CameraGroup
 import com.retrocam.app.recipe.CameraNames
 import com.retrocam.app.recipe.CameraSearchFilter
@@ -62,11 +58,10 @@ import com.retrocam.app.recipe.CameraSpec
 import com.retrocam.app.recipe.FavoriteCategory
 import com.retrocam.app.recipe.FavoriteIds
 import com.retrocam.app.recipe.FavoritesSorter
+import com.retrocam.app.recipe.FilmGroup
 import com.retrocam.app.recipe.FilmSpec
-import com.retrocam.app.recipe.FinalRecipe
 import com.retrocam.app.recipe.LensSpec
 import com.retrocam.app.recipe.RecipeCatalog
-import com.retrocam.app.recipe.RgbColor
 import com.retrocam.app.ui.theme.RetroAmber
 import com.retrocam.app.ui.theme.RetroDarkBackground
 import com.retrocam.app.ui.theme.RetroSurface
@@ -145,15 +140,23 @@ fun PickerSheet(
                             favorite = favoriteIds.isFavorite(FavoriteCategory.LENS, lens.id),
                             onClick = { onSelectLens(lens) },
                             onToggleFavorite = { onToggleFavorite(FavoriteCategory.LENS, lens.id) },
-                        ) { tint -> LineIcon(icon = AppIcon.LENS, tint = tint, modifier = Modifier.size(30.dp)) }
+                        ) { LensArt(lens = lens, modifier = Modifier.size(ART_SIZE)) }
                     }
                     PickerDescription(selectedLens?.notes)
                 }
 
                 PickerTab.FILM -> {
-                    val films = remember(catalog.films, favoriteIds.filmIds) {
+                    var group by rememberSaveable { mutableStateOf<FilmGroup?>(null) }
+                    val films = remember(catalog.films, favoriteIds.filmIds, group) {
                         FavoritesSorter.sortFilms(catalog.films, favoriteIds)
+                            .filter { film -> group?.contains(film) ?: true }
                     }
+                    GroupPills(
+                        groups = FilmGroup.entries,
+                        selected = group,
+                        label = { it.label },
+                        onSelect = { group = it },
+                    )
                     PickerGrid(gridSize, items = films, key = { it.id }, selectedKey = selectedFilm?.id) { film ->
                         PickerCard(
                             title = film.displayName,
@@ -162,7 +165,7 @@ fun PickerSheet(
                             favorite = favoriteIds.isFavorite(FavoriteCategory.FILM, film.id),
                             onClick = { onSelectFilm(film) },
                             onToggleFavorite = { onToggleFavorite(FavoriteCategory.FILM, film.id) },
-                        ) { FilmSwatch(film = film, modifier = Modifier.size(34.dp)) }
+                        ) { FilmArt(film = film, modifier = Modifier.size(ART_SIZE)) }
                     }
                     PickerDescription(selectedFilm?.notes)
                 }
@@ -195,19 +198,12 @@ private fun CameraPicker(
         placeholder = "Cari dari ${catalog.cameras.size} kamera",
         modifier = Modifier.padding(horizontal = 16.dp),
     )
-    LazyRow(
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        item(key = "all") { FilterPill(text = "Semua", selected = group == null, onClick = { group = null }) }
-        items(CameraGroup.entries, key = { it.name }) { entry ->
-            FilterPill(
-                text = entry.label,
-                selected = group == entry,
-                onClick = { group = if (group == entry) null else entry },
-            )
-        }
-    }
+    GroupPills(
+        groups = CameraGroup.entries,
+        selected = group,
+        label = { it.label },
+        onSelect = { group = it },
+    )
 
     if (cameras.isEmpty()) {
         Column(
@@ -236,10 +232,33 @@ private fun CameraPicker(
                 favorite = favoriteIds.isFavorite(FavoriteCategory.CAMERA, camera.id),
                 onClick = { onSelect(camera) },
                 onToggleFavorite = { onToggleFavorite(camera.id) },
-            ) { tint -> CameraTypeIcon(iconType = camera.iconType, tint = tint, modifier = Modifier.size(30.dp)) }
+            ) { CameraArt(camera = camera, modifier = Modifier.size(ART_SIZE)) }
         }
     }
     if (showDescription) PickerDescription(catalog.archetypes.firstOrNull { it.id == selected?.archetype }?.summary)
+}
+
+/** "All" plus one pill per group; tapping the active group shows everything again. */
+@Composable
+private fun <T : Enum<T>> GroupPills(
+    groups: List<T>,
+    selected: T?,
+    label: (T) -> String,
+    onSelect: (T?) -> Unit,
+) {
+    LazyRow(
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        item(key = "all") { FilterPill(text = "Semua", selected = selected == null, onClick = { onSelect(null) }) }
+        items(groups, key = { it.name }) { group ->
+            FilterPill(
+                text = label(group),
+                selected = group == selected,
+                onClick = { onSelect(if (group == selected) null else group) },
+            )
+        }
+    }
 }
 
 @Composable
@@ -276,7 +295,7 @@ private fun PickerCard(
     favorite: Boolean,
     onClick: () -> Unit,
     onToggleFavorite: () -> Unit,
-    icon: @Composable (tint: Color) -> Unit,
+    art: @Composable () -> Unit,
 ) {
     val shape = RoundedCornerShape(16.dp)
     Box(
@@ -293,7 +312,7 @@ private fun PickerCard(
                 .fillMaxSize()
                 .padding(start = 12.dp, end = 10.dp, top = 12.dp, bottom = 10.dp),
         ) {
-            icon(if (selected) RetroAmber else RetroTextPrimary)
+            art()
             Spacer(modifier = Modifier.weight(1f))
             if (subtitle != null) {
                 Text(
@@ -422,43 +441,6 @@ private fun SearchField(
     }
 }
 
-/** Four everyday colors run through the film's real color grade, so each film shows its own cast. */
-@Composable
-fun FilmSwatch(film: FilmSpec, modifier: Modifier = Modifier) {
-    val colors = remember(film) { filmSwatchColors(film) }
-    Canvas(modifier = modifier.clip(RoundedCornerShape(6.dp))) {
-        val band = size.width / colors.size
-        colors.forEachIndexed { i, color ->
-            // Half a pixel of overlap hides seams between the bands.
-            drawRect(color = color, topLeft = Offset(i * band, 0f), size = Size(band + 0.5f, size.height))
-        }
-    }
-}
-
-private val swatchScene = listOf(
-    RgbColor(0.45f, 0.66f, 0.88f), // sky
-    RgbColor(0.36f, 0.55f, 0.30f), // leaves
-    RgbColor(0.88f, 0.70f, 0.56f), // skin
-    RgbColor(0.82f, 0.32f, 0.24f), // red
-)
-
-private fun filmSwatchColors(film: FilmSpec): List<Color> {
-    val grade = film.grade
-    val recipe = FinalRecipe(
-        temp = grade.temp,
-        tint = grade.tint,
-        contrast = grade.contrast,
-        saturation = grade.saturation,
-        blackLift = grade.blackLift,
-        highlightTintHex = grade.highlightTint,
-        shadowTintHex = grade.shadowTint,
-        tintStrength = grade.tintStrength,
-    )
-    return swatchScene.map { source ->
-        val c = ColorGradeMath.applyColorGrade(source, recipe)
-        Color(red = c.r, green = c.g, blue = c.b)
-    }
-}
-
-private val GRID_HEIGHT = 196.dp
+private val GRID_HEIGHT = 224.dp
 private val SIDE_PANEL_WIDTH = 380.dp
+private val ART_SIZE = 44.dp
