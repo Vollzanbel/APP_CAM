@@ -20,17 +20,11 @@ import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Surface as ComposeSurface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -60,7 +54,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
 import com.retrocam.app.camera.CameraController
-import com.retrocam.app.camera.CameraControlsMath
 import com.retrocam.app.camera.ExposureCompensationMath
 import com.retrocam.app.camera.FrameRatio
 import com.retrocam.app.camera.FrameTransform
@@ -446,41 +439,20 @@ fun CameraScreen(
                             statusMessage?.let { ViewfinderMessage(text = it, isError = false) }
                         }
 
-                        Column(
-                            modifier = Modifier
-                                .align(Alignment.BottomCenter)
-                                .fillMaxWidth()
-                                .padding(12.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            if (showExposure && exposureBounds.supported) {
-                                ExposurePanel(
-                                    bounds = exposureBounds,
-                                    currentEv = exposureEv,
-                                    onEvChange = { exposureEv = cameraController.setExposureCompensationEv(it) },
-                                    onReset = { exposureEv = cameraController.setExposureCompensationEv(0f) },
-                                )
-                            }
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                if (controls.zoomBounds.supported) {
-                                    ViewfinderChip(
-                                        text = CameraControlsMath.formatZoom(controls.zoomRatio),
-                                        active = controls.zoomRatio != 1f,
-                                        onClick = { cameraController.setZoomRatio(1f) },
-                                    )
-                                }
-                                Spacer(modifier = Modifier.weight(1f))
-                                if (exposureBounds.supported) {
-                                    ViewfinderChip(
-                                        text = ExposureCompensationMath.formatEv(exposureEv),
-                                        active = showExposure || exposureEv != 0f,
-                                        icon = AppIcon.EXPOSURE,
-                                        onClick = { showExposure = !showExposure },
-                                    )
-                                }
-                            }
-                        }
                     }
+                },
+                lensControls = {
+                    LensControlsRow(
+                        zoomRatio = controls.zoomRatio,
+                        zoomBounds = controls.zoomBounds,
+                        onZoomBy = cameraController::zoomBy,
+                        onResetZoom = { cameraController.setZoomRatio(1f) },
+                        exposureBounds = exposureBounds,
+                        exposureEv = exposureEv,
+                        showExposure = showExposure,
+                        onExposureChange = { exposureEv = cameraController.setExposureCompensationEv(it) },
+                        onToggleExposure = { showExposure = !showExposure },
+                    )
                 },
                 recipe = {
                     RecipeSummary(

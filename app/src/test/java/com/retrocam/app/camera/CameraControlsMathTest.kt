@@ -38,6 +38,31 @@ class CameraControlsMathTest {
     }
 
     @Test
+    fun zoomDial_isSlowSymmetricAndLogarithmic() {
+        assertEquals(1f, CameraControlsMath.dialZoomFactor(0f), eps)
+        assertEquals(1f, CameraControlsMath.dialZoomFactor(Float.NaN), eps)
+        assertEquals(2f, CameraControlsMath.dialZoomFactor(-CameraControlsMath.DIAL_DP_PER_DOUBLING), eps)
+        // One millimetre of finger travel (about 6 dp) changes the zoom by less than five percent.
+        assertTrue(CameraControlsMath.dialZoomFactor(-6f) in 1.01f..1.05f)
+        // Sliding away and back returns to the same zoom.
+        assertEquals(1f, CameraControlsMath.dialZoomFactor(-37f) * CameraControlsMath.dialZoomFactor(37f), eps)
+        // The ruler moves exactly with the finger.
+        assertEquals(-40f, CameraControlsMath.dialOffsetDp(3f, 3f * CameraControlsMath.dialZoomFactor(-40f)), 1e-2f)
+    }
+
+    @Test
+    fun zoomTicks_coverTheRangeInOrderAndLabelOneX() {
+        for (bounds in listOf(ZoomBounds(0.6f, 10f), ZoomBounds(1f, 8f), ZoomBounds(1f, 4f))) {
+            val ticks = CameraControlsMath.zoomTicks(bounds)
+            assertEquals(bounds.minRatio, ticks.first().ratio, eps)
+            assertEquals(bounds.maxRatio, ticks.last().ratio, eps)
+            assertEquals(ticks.map { it.ratio }.distinct().sorted(), ticks.map { it.ratio })
+            assertEquals("1", ticks.single { it.ratio == 1f }.label)
+        }
+        assertEquals("0.6", CameraControlsMath.zoomTicks(ZoomBounds(0.6f, 10f)).first().label)
+    }
+
+    @Test
     fun tapCenter_mapsToBufferCenterForEveryOrientation() {
         for (rotation in listOf(0, 90, 180, 270)) {
             for (mirror in listOf(false, true)) {

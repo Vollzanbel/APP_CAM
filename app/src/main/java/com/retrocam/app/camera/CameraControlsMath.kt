@@ -1,6 +1,8 @@
 package com.retrocam.app.camera
 
 import java.util.Locale
+import kotlin.math.log2
+import kotlin.math.pow
 
 /**
  * Flash behaviour selectable from the viewfinder. TORCH keeps the light on continuously so its
@@ -49,6 +51,37 @@ object CameraControlsMath {
         if (!gestureScale.isFinite() || gestureScale <= 0f) return clampZoom(currentRatio, bounds)
         return clampZoom(currentRatio * gestureScale, bounds)
     }
+
+    /** Ruler length for one doubling of the zoom. Long on purpose: small finger moves give small steps. */
+    const val DIAL_DP_PER_DOUBLING = 110f
+
+    /** One tick on the zoom ruler; only round values carry a [label]. */
+    data class ZoomTick(val ratio: Float, val label: String?)
+
+    /**
+     * Zoom factor for sliding the ruler by [dragDp]. The scale is logarithmic, so the same slide feels
+     * the same at 1x and at 8x; dragging left zooms in.
+     */
+    fun dialZoomFactor(dragDp: Float): Float =
+        if (dragDp.isFinite()) 2f.pow(-dragDp / DIAL_DP_PER_DOUBLING) else 1f
+
+    /** Where a tick sits relative to the fixed marker while the zoom is [current]. */
+    fun dialOffsetDp(tick: Float, current: Float): Float = log2(tick / current) * DIAL_DP_PER_DOUBLING
+
+    /** Ticks get coarser as the zoom grows, which keeps them evenly readable on the logarithmic ruler. */
+    fun zoomTicks(bounds: ZoomBounds): List<ZoomTick> {
+        val tenths = (1..19) + (20..48 step 2) + (50..100 step 5)
+        val ratios = tenths.map { it / 10f }.filter { it > bounds.minRatio && it < bounds.maxRatio }
+        return (listOf(bounds.minRatio) + ratios + bounds.maxRatio).map { ratio ->
+            val isEnd = ratio == bounds.minRatio || ratio == bounds.maxRatio
+            ZoomTick(ratio, if (isEnd || ratio in LABELLED_ZOOMS) formatTick(ratio) else null)
+        }
+    }
+
+    private val LABELLED_ZOOMS = listOf(1f, 2f, 5f)
+
+    private fun formatTick(ratio: Float): String =
+        String.format(Locale.US, "%.1f", ratio).removeSuffix(".0")
 
     fun formatZoom(ratio: Float): String = String.format(Locale.US, "%.1fx", ratio)
 

@@ -18,11 +18,10 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -40,7 +39,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.retrocam.app.camera.ExposureCompensationMath
 import com.retrocam.app.camera.FlashSetting
 import com.retrocam.app.camera.SelfTimer
 import com.retrocam.app.recipe.CameraNames
@@ -60,6 +58,7 @@ fun CameraLayout(
     landscape: Boolean,
     quickActions: @Composable () -> Unit,
     viewfinder: @Composable () -> Unit,
+    lensControls: @Composable () -> Unit,
     recipe: @Composable () -> Unit,
     shutter: @Composable () -> Unit,
     modifier: Modifier = Modifier,
@@ -70,12 +69,19 @@ fun CameraLayout(
                 modifier = Modifier.fillMaxHeight(),
                 verticalArrangement = Arrangement.SpaceEvenly,
             ) { quickActions() }
-            Box(
+            Column(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight(),
-                contentAlignment = Alignment.Center,
-            ) { viewfinder() }
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) { viewfinder() }
+                Box(
+                    modifier = Modifier
+                        .widthIn(max = 440.dp)
+                        .padding(start = 8.dp, end = 8.dp, top = 6.dp, bottom = 4.dp),
+                ) { lensControls() }
+            }
             Column(
                 modifier = Modifier
                     .width(248.dp)
@@ -101,8 +107,9 @@ fun CameraLayout(
                     .weight(1f),
                 contentAlignment = Alignment.Center,
             ) { viewfinder() }
-            Box(modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp)) { recipe() }
-            Box(modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 14.dp, bottom = 16.dp)) { shutter() }
+            Box(modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp)) { lensControls() }
+            Box(modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 6.dp)) { recipe() }
+            Box(modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 12.dp, bottom = 12.dp)) { shutter() }
         }
     }
 }
@@ -326,7 +333,7 @@ fun ShutterRow(
     }
 }
 
-/** Small translucent label on top of the viewfinder. */
+/** Small label, translucent by default so it can lie on top of the viewfinder. */
 @Composable
 fun ViewfinderChip(
     text: String,
@@ -334,12 +341,13 @@ fun ViewfinderChip(
     modifier: Modifier = Modifier,
     icon: AppIcon? = null,
     onClick: (() -> Unit)? = null,
+    container: Color = Color.Black.copy(alpha = 0.5f),
 ) {
     val tint = if (active) RetroAmber else Color.White
     Row(
         modifier = modifier
             .clip(CircleShape)
-            .background(Color.Black.copy(alpha = 0.5f))
+            .background(container)
             .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
             .heightIn(min = 36.dp)
             .padding(horizontal = 12.dp),
@@ -390,54 +398,6 @@ fun ViewfinderMessage(
             .background(Color.Black.copy(alpha = 0.66f))
             .padding(horizontal = 14.dp, vertical = 8.dp),
     )
-}
-
-@Composable
-fun ExposurePanel(
-    bounds: ExposureCompensationMath.ExposureBounds,
-    currentEv: Float,
-    onEvChange: (Float) -> Unit,
-    onReset: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
-            .background(Color.Black.copy(alpha = 0.6f))
-            .padding(start = 14.dp, end = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        LineIcon(icon = AppIcon.EXPOSURE, tint = Color.White, modifier = Modifier.size(20.dp))
-        Slider(
-            value = currentEv.coerceIn(bounds.minEv, bounds.maxEv),
-            onValueChange = onEvChange,
-            valueRange = bounds.minEv..bounds.maxEv,
-            modifier = Modifier
-                .weight(1f)
-                .padding(horizontal = 12.dp)
-                .semantics { contentDescription = "Kecerahan foto" },
-            colors = SliderDefaults.colors(
-                thumbColor = RetroAmber,
-                activeTrackColor = RetroAmber,
-                inactiveTrackColor = Color.White.copy(alpha = 0.3f),
-            ),
-        )
-        Box(
-            modifier = Modifier
-                .size(width = 64.dp, height = 48.dp)
-                .clip(CircleShape)
-                .clickable(role = Role.Button, onClickLabel = "Kembalikan ke nol", onClick = onReset),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                text = ExposureCompensationMath.formatEv(currentEv),
-                style = MaterialTheme.typography.labelMedium,
-                color = Color.White,
-                maxLines = 1,
-            )
-        }
-    }
 }
 
 @Composable
