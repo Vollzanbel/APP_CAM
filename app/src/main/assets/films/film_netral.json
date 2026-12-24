@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 2,
+  "id": "film_netral",
+  "displayName": "Tanpa Film",
+  "archetype": "neutral_digital",
+  "confidenceLook": "high",
+  "confidenceSpecs": "low",
+  "sources": [
+    "Pilihan netral buatan proyek: seluruh pengaruh film dimatikan."
+  ],
+  "calibrationStatus": "draft",
+  "icon": "icons/films/netral.png",
+  "lut": null,
+  "grade": {
+    "temp": 0.0,
+    "tint": 0.0,
+    "saturation": 1.0,
+    "contrast": 1.0,
+    "blackLift": 0.0,
+    "highlightTint": "#FFFFFF",
+    "shadowTint": "#000000",
+    "tintStrength": 0.0
+  },
+  "grain": {
+    "amount": 0.0,
+    "size": 0.0014,
+    "roughness": 0.5
+  },
+  "halation": {
+    "intensity": 0.0,
+    "color": "#FF7244"
+  },
+  "notes": "Tidak menambah warna, grain, atau pendaran: menampilkan karakter asli kamera, cocok untuk kamera digital."
+}

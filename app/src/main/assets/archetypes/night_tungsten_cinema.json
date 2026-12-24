@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 2,
+  "id": "night_tungsten_cinema",
+  "displayName": "Film Malam & Tungsten Sinematik",
+  "era": "1990s-2010s",
+  "summary": "Perkiraan awal arketipe film malam: bayangan kebiruan atau tembaga dengan pendaran merah di sekitar lampu (docs/catalog/film_looks.md).",
+  "typicalTraits": [
+    "Pendaran merah-jingga (halation) di sekitar lampu",
+    "Bayangan bernuansa teal atau tembaga hangat",
+    "Grain sedang hingga kasar di area gelap"
+  ],
+  "calibrationStatus": "draft"
+}

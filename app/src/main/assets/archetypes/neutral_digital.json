@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 2,
+  "id": "neutral_digital",
+  "displayName": "Tanpa Film / Netral",
+  "era": "Semua era",
+  "summary": "Pilihan tanpa film: tidak menambah warna, grain, atau pendaran sehingga karakter asli bodi kamera dan lensa tampil apa adanya.",
+  "typicalTraits": [
+    "Warna dan kontras mengikuti bodi kamera",
+    "Tanpa grain film dan tanpa halation",
+    "Cocok untuk kamera digital"
+  ],
+  "calibrationStatus": "draft"
+}

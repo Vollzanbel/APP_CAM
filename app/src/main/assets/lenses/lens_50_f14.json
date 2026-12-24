@@ -2,13 +2,22 @@
   "schemaVersion": 1,
   "id": "lens_50_f14",
   "displayName": "50mm f1.4",
-  "icon": "icons/lenses/prime_50.png",
+  "icon": "icons/lenses/50_f14.png",
   "focalLengthEquiv": 50,
-  "softness": 0.24,
-  "bloom": { "intensity": 0.28, "threshold": 0.72, "radius": 0.014 },
-  "vignette": { "strength": 0.20, "radius": 0.88 },
-  "distortion": { "k1": 0.03 },
-  "chromaticAberration": 0.10,
-  "flare": 0.10,
-  "notes": "Perkiraan awal: bukaan lebar lembut (dreamy) dengan bloom sorotan terasa dan vignette ringan."
+  "softness": 0.14,
+  "bloom": {
+    "intensity": 0.28,
+    "threshold": 0.74,
+    "radius": 0.014
+  },
+  "vignette": {
+    "strength": 0.2,
+    "radius": 0.88
+  },
+  "distortion": {
+    "k1": 0.03
+  },
+  "chromaticAberration": 0.1,
+  "flare": 0.1,
+  "notes": "Bukaan lebar: sorotan berpendar terasa dan agak lembut."
 }

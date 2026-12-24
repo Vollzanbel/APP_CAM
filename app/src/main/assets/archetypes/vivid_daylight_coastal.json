@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 2,
+  "id": "vivid_daylight_coastal",
+  "displayName": "Film Cerah Pesisir & Jalanan",
+  "era": "1990s-2000s",
+  "summary": "Perkiraan awal arketipe film siang hari yang segar: biru-toska, hijau, dan jingga menonjol dengan kontras sedang-tegas (docs/catalog/film_looks.md).",
+  "typicalTraits": [
+    "Biru-toska dan hijau tampil segar",
+    "Jingga dan merah tetap menyala",
+    "Kontras sedang hingga tegas dengan langit terang yang lembut"
+  ],
+  "calibrationStatus": "draft"
+}

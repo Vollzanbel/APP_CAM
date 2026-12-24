@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "lens_bawaan",
+  "displayName": "Bawaan Kamera",
+  "icon": "icons/lenses/bawaan.png",
+  "focalLengthEquiv": 26,
+  "softness": 0.0,
+  "bloom": {
+    "intensity": 0.0,
+    "threshold": 0.8,
+    "radius": 0.008
+  },
+  "vignette": {
+    "strength": 0.0,
+    "radius": 0.85
+  },
+  "distortion": {
+    "k1": 0.0
+  },
+  "chromaticAberration": 0.0,
+  "flare": 0.0,
+  "notes": "Tidak menambah efek lensa: hanya karakter optik bodi kamera."
+}

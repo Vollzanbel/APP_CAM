@@ -2,13 +2,22 @@
   "schemaVersion": 1,
   "id": "lens_35_f2",
   "displayName": "35mm f2",
-  "icon": "icons/lenses/prime_35.png",
+  "icon": "icons/lenses/35_f2.png",
   "focalLengthEquiv": 35,
-  "softness": 0.14,
-  "bloom": { "intensity": 0.16, "threshold": 0.78, "radius": 0.009 },
-  "vignette": { "strength": 0.22, "radius": 0.84 },
-  "distortion": { "k1": -0.02 },
-  "chromaticAberration": 0.08,
-  "flare": 0.00,
-  "notes": "Perkiraan awal: standar serbaguna dengan tepi sedikit lembut, vignette halus, dan bloom ringan."
+  "softness": 0.06,
+  "bloom": {
+    "intensity": 0.14,
+    "threshold": 0.8,
+    "radius": 0.009
+  },
+  "vignette": {
+    "strength": 0.2,
+    "radius": 0.86
+  },
+  "distortion": {
+    "k1": -0.02
+  },
+  "chromaticAberration": 0.06,
+  "flare": 0.0,
+  "notes": "Serbaguna: bersih di tengah, vignette halus."
 }

@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "lens_58_vintage",
+  "displayName": "58mm Vintage",
+  "icon": "icons/lenses/58_vintage.png",
+  "focalLengthEquiv": 58,
+  "softness": 0.16,
+  "bloom": {
+    "intensity": 0.24,
+    "threshold": 0.72,
+    "radius": 0.018
+  },
+  "vignette": {
+    "strength": 0.3,
+    "radius": 0.8
+  },
+  "distortion": {
+    "k1": 0.02
+  },
+  "chromaticAberration": 0.18,
+  "flare": 0.55,
+  "notes": "Lensa tua: pantulan cahaya (flare) dari lampu terang dan sudut gelap."
+}

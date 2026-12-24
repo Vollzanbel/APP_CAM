@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 2,
+  "id": "film_melati_160",
+  "displayName": "Melati 160",
+  "archetype": "soft_portrait_pastel",
+  "confidenceLook": "medium",
+  "confidenceSpecs": "low",
+  "sources": [
+    "Panduan kualitatif arketipe soft_portrait_pastel di docs/catalog/film_looks.md.",
+    "Nilai numerik disetel dengan render shader aplikasi terhadap contoh referensi terkompresi, tanpa pengukuran densitometri (draft)."
+  ],
+  "calibrationStatus": "draft",
+  "icon": "icons/films/melati_160.png",
+  "lut": null,
+  "grade": {
+    "temp": 0.16,
+    "tint": 0.18,
+    "saturation": 0.98,
+    "contrast": 1.06,
+    "blackLift": 0.05,
+    "highlightTint": "#FFF0EA",
+    "shadowTint": "#3A2A28",
+    "tintStrength": 0.14
+  },
+  "grain": {
+    "amount": 0.12,
+    "size": 0.0013,
+    "roughness": 0.4
+  },
+  "halation": {
+    "intensity": 0.32,
+    "color": "#FFD2C8"
+  },
+  "notes": "Merona persik-merah muda dengan sorotan lembut."
+}

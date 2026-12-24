@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 2,
+  "id": "film_pesisir_200",
+  "displayName": "Pesisir 200",
+  "archetype": "vivid_daylight_coastal",
+  "confidenceLook": "high",
+  "confidenceSpecs": "low",
+  "sources": [
+    "Panduan kualitatif arketipe vivid_daylight_coastal di docs/catalog/film_looks.md.",
+    "Nilai numerik disetel dengan render shader aplikasi terhadap contoh referensi terkompresi, tanpa pengukuran densitometri (draft)."
+  ],
+  "calibrationStatus": "draft",
+  "icon": "icons/films/pesisir_200.png",
+  "lut": null,
+  "grade": {
+    "temp": 0.1,
+    "tint": -0.1,
+    "saturation": 1.18,
+    "contrast": 1.14,
+    "blackLift": 0.02,
+    "highlightTint": "#FFFAE6",
+    "shadowTint": "#0E3A40",
+    "tintStrength": 0.12
+  },
+  "grain": {
+    "amount": 0.18,
+    "size": 0.0016,
+    "roughness": 0.5
+  },
+  "halation": {
+    "intensity": 0.22,
+    "color": "#FFDCA8"
+  },
+  "notes": "Siang pesisir: laut toska bersih, langit krem-sian, jingga menyala."
+}

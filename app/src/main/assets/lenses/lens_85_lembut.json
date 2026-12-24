@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "lens_85_lembut",
+  "displayName": "85mm Lembut",
+  "icon": "icons/lenses/85_lembut.png",
+  "focalLengthEquiv": 85,
+  "softness": 0.42,
+  "bloom": {
+    "intensity": 0.46,
+    "threshold": 0.66,
+    "radius": 0.022
+  },
+  "vignette": {
+    "strength": 0.1,
+    "radius": 0.92
+  },
+  "distortion": {
+    "k1": 0.03
+  },
+  "chromaticAberration": 0.04,
+  "flare": 0.05,
+  "notes": "Fokus lembut untuk potret: kulit halus dan sorotan berkabut."
+}

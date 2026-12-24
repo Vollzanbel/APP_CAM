@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 2,
+  "id": "film_neon_500",
+  "displayName": "Neon 500",
+  "archetype": "night_tungsten_cinema",
+  "confidenceLook": "medium",
+  "confidenceSpecs": "low",
+  "sources": [
+    "Panduan kualitatif arketipe night_tungsten_cinema di docs/catalog/film_looks.md.",
+    "Nilai numerik disetel dengan render shader aplikasi terhadap contoh referensi terkompresi, tanpa pengukuran densitometri (draft)."
+  ],
+  "calibrationStatus": "draft",
+  "icon": "icons/films/neon_500.png",
+  "lut": null,
+  "grade": {
+    "temp": -0.36,
+    "tint": 0.02,
+    "saturation": 1.16,
+    "contrast": 1.2,
+    "blackLift": 0.02,
+    "highlightTint": "#EAF7FF",
+    "shadowTint": "#04282E",
+    "tintStrength": 0.2
+  },
+  "grain": {
+    "amount": 0.3,
+    "size": 0.002,
+    "roughness": 0.65
+  },
+  "halation": {
+    "intensity": 0.85,
+    "color": "#FF4A3A"
+  },
+  "notes": "Tungsten sinematik: bayangan teal pekat, neon berpendar merah."
+}

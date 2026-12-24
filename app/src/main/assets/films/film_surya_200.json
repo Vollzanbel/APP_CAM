@@ -7,22 +7,29 @@
   "confidenceSpecs": "low",
   "sources": [
     "Panduan kualitatif arketipe warm_golden_film di docs/catalog/film_looks.md.",
-    "Nilai numerik adalah perkiraan awal (draft) tanpa pengukuran densitometri, disetel lewat layar kalibrasi."
+    "Nilai numerik disetel dengan render shader aplikasi terhadap contoh referensi terkompresi, tanpa pengukuran densitometri (draft)."
   ],
   "calibrationStatus": "draft",
   "icon": "icons/films/surya_200.png",
   "lut": null,
   "grade": {
-    "temp": 0.16,
-    "tint": 0.03,
-    "saturation": 1.06,
-    "contrast": 1.04,
+    "temp": 0.42,
+    "tint": -0.02,
+    "saturation": 1.12,
+    "contrast": 1.14,
     "blackLift": 0.04,
-    "highlightTint": "#FFD8A8",
-    "shadowTint": "#26332D",
-    "tintStrength": 0.12
+    "highlightTint": "#FFEDBE",
+    "shadowTint": "#3A2A12",
+    "tintStrength": 0.16
   },
-  "grain": { "amount": 0.22, "size": 0.0018, "roughness": 0.55 },
-  "halation": { "intensity": 0.22, "color": "#FF7244" },
-  "notes": "Perkiraan awal: nuansa hangat keemasan, grain halus-sedang, halation sorotan hangat, dan hitam sedikit terangkat."
+  "grain": {
+    "amount": 0.22,
+    "size": 0.0018,
+    "roughness": 0.55
+  },
+  "halation": {
+    "intensity": 0.38,
+    "color": "#FFC27A"
+  },
+  "notes": "Emas-madu hangat, bayangan cokelat, sorotan krem berpendar."
 }

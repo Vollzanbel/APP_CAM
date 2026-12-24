@@ -23,9 +23,9 @@ class RecipeRepositoryTest {
 
         assertTrue("Unexpected load errors: ${catalog.loadErrors}", catalog.loadErrors.isEmpty())
         assertEquals(100, catalog.cameras.size)
-        assertEquals(3, catalog.lenses.size)
-        assertEquals(3, catalog.films.size)
-        assertEquals(18, catalog.archetypes.size)
+        assertEquals(6, catalog.lenses.size)
+        assertEquals(12, catalog.films.size)
+        assertEquals(21, catalog.archetypes.size)
 
         val archetypeIds = catalog.archetypes.map { it.id }.toSet()
         val uniqueCameraIds = catalog.cameras.map { it.id }.toSet()
@@ -62,6 +62,34 @@ class RecipeRepositoryTest {
         assertEquals("3:4", RecipeCompositor.compose(penEe3, lens, film, catalog.archetypes).aspectRatio)
         assertEquals("1:1", RecipeCompositor.compose(holga, lens, film, catalog.archetypes).aspectRatio)
         assertEquals("3:2", RecipeCompositor.compose(ae1, lens, film, catalog.archetypes).aspectRatio)
+    }
+
+    @Test
+    fun firstLensAndFilm_addNothingToTheCameraLook() {
+        val catalog = RecipeCatalogLoader.loadFromRaw(
+            camerasRaw = readAssetsDir("cameras"),
+            lensesRaw = readAssetsDir("lenses"),
+            filmsRaw = readAssetsDir("films"),
+            archetypesRaw = readAssetsDir("archetypes"),
+        )
+        val lens = catalog.lenses.first()
+        val film = catalog.films.first()
+        assertEquals("lens_bawaan", lens.id)
+        assertEquals(RecipeCatalogLoader.NEUTRAL_FILM_ID, film.id)
+
+        for (camera in catalog.cameras) {
+            val resolved = RecipeCompositor.resolveCamera(camera, catalog.archetypes.first { it.id == camera.archetype })
+            val recipe = RecipeCompositor.compose(camera, lens, film, catalog.archetypes)
+            assertEquals(camera.id, resolved.whiteBalance.temp, recipe.temp, 1e-6f)
+            assertEquals(camera.id, resolved.tone.contrast, recipe.contrast, 1e-6f)
+            assertEquals(camera.id, resolved.saturation, recipe.saturation, 1e-6f)
+            assertEquals(camera.id, resolved.sensorNoise.amount, recipe.combinedNoiseAmount, 1e-6f)
+            assertEquals(camera.id, resolved.bodyOptics.vignetteStrength, recipe.vignetteStrength, 1e-6f)
+            assertEquals(camera.id, 0f, recipe.blackLift, 0f)
+            assertEquals(camera.id, 0f, recipe.tintStrength, 0f)
+            assertEquals(camera.id, 0f, recipe.halationIntensity, 0f)
+        }
+        assertEquals("Film looks must all differ", catalog.films.size, catalog.films.map { it.grade to it.halation }.toSet().size)
     }
 
     @Test

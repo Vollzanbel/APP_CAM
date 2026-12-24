@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 2,
+  "id": "film_rimba_400",
+  "displayName": "Rimba 400",
+  "archetype": "vivid_daylight_coastal",
+  "confidenceLook": "high",
+  "confidenceSpecs": "low",
+  "sources": [
+    "Panduan kualitatif arketipe vivid_daylight_coastal di docs/catalog/film_looks.md.",
+    "Nilai numerik disetel dengan render shader aplikasi terhadap contoh referensi terkompresi, tanpa pengukuran densitometri (draft)."
+  ],
+  "calibrationStatus": "draft",
+  "icon": "icons/films/rimba_400.png",
+  "lut": null,
+  "grade": {
+    "temp": -0.02,
+    "tint": -0.26,
+    "saturation": 1.18,
+    "contrast": 1.22,
+    "blackLift": 0.02,
+    "highlightTint": "#FBFDEC",
+    "shadowTint": "#082A1C",
+    "tintStrength": 0.14
+  },
+  "grain": {
+    "amount": 0.24,
+    "size": 0.0018,
+    "roughness": 0.6
+  },
+  "halation": {
+    "intensity": 0.2,
+    "color": "#FFE0B0"
+  },
+  "notes": "Hijau dan sian segar, bayangan pekat bernuansa hijau."
+}

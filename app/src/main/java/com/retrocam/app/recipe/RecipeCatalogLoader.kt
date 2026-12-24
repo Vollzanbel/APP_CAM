@@ -15,6 +15,9 @@ object RecipeCatalogLoader {
 
     const val LOOK_TAG_MAP_PATH = "look_tag_map.json"
 
+    /** "No film" choice: listed first, so it is also what a fresh install starts with. */
+    const val NEUTRAL_FILM_ID = "film_netral"
+
     private val json = Json {
         ignoreUnknownKeys = false
     }
@@ -53,7 +56,7 @@ object RecipeCatalogLoader {
             errors = errors,
             decode = { raw -> json.decodeFromString(FilmSpec.serializer(), raw) },
             validate = RecipeValidator::validateFilm,
-        ).sortedBy { it.displayName }
+        ).sortedWith(compareBy<FilmSpec> { it.id != NEUTRAL_FILM_ID }.thenBy { it.displayName })
 
         val lookTagMap = lookTagMapRaw?.let { raw -> parseLookTagMap(raw, errors) }
 

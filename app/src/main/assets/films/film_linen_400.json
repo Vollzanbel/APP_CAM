@@ -7,22 +7,29 @@
   "confidenceSpecs": "low",
   "sources": [
     "Panduan kualitatif arketipe soft_portrait_pastel di docs/catalog/film_looks.md.",
-    "Nilai numerik adalah perkiraan awal (draft) tanpa pengukuran densitometri, disetel lewat layar kalibrasi."
+    "Nilai numerik disetel dengan render shader aplikasi terhadap contoh referensi terkompresi, tanpa pengukuran densitometri (draft)."
   ],
   "calibrationStatus": "draft",
   "icon": "icons/films/linen_400.png",
   "lut": null,
   "grade": {
-    "temp": 0.06,
-    "tint": 0.04,
-    "saturation": 0.92,
-    "contrast": 0.94,
+    "temp": 0.15,
+    "tint": 0.02,
+    "saturation": 0.94,
+    "contrast": 1.08,
     "blackLift": 0.05,
-    "highlightTint": "#FFF3E2",
-    "shadowTint": "#2B3438",
-    "tintStrength": 0.10
+    "highlightTint": "#FFF6E4",
+    "shadowTint": "#22332E",
+    "tintStrength": 0.14
   },
-  "grain": { "amount": 0.15, "size": 0.0014, "roughness": 0.45 },
-  "halation": { "intensity": 0.14, "color": "#FFB088" },
-  "notes": "Perkiraan awal: potret lembut bernuansa krem-pastel lapang dengan grain halus dan pendaran sorotan lembut."
+  "grain": {
+    "amount": 0.15,
+    "size": 0.0014,
+    "roughness": 0.45
+  },
+  "halation": {
+    "intensity": 0.3,
+    "color": "#FFE0BE"
+  },
+  "notes": "Potret lembut: kulit krem bersih, hijau kalem, sorotan putih hangat."
 }

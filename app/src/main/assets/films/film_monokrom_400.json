@@ -7,22 +7,29 @@
   "confidenceSpecs": "low",
   "sources": [
     "Panduan kualitatif arketipe monochrome_bw di docs/catalog/film_looks.md.",
-    "Nilai numerik adalah perkiraan awal (draft) tanpa pengukuran densitometri, disetel lewat layar kalibrasi."
+    "Nilai numerik disetel dengan render shader aplikasi terhadap contoh referensi terkompresi, tanpa pengukuran densitometri (draft)."
   ],
   "calibrationStatus": "draft",
   "icon": "icons/films/monokrom_400.png",
   "lut": null,
   "grade": {
-    "temp": 0.00,
-    "tint": 0.00,
-    "saturation": 0.00,
+    "temp": 0.0,
+    "tint": 0.0,
+    "saturation": 0.0,
     "contrast": 1.24,
-    "blackLift": 0.03,
-    "highlightTint": "#F4F2EC",
-    "shadowTint": "#18191B",
+    "blackLift": 0.04,
+    "highlightTint": "#FFFFFF",
+    "shadowTint": "#101112",
     "tintStrength": 0.04
   },
-  "grain": { "amount": 0.32, "size": 0.0022, "roughness": 0.70 },
-  "halation": { "intensity": 0.00, "color": "#FF6A3D" },
-  "notes": "Perkiraan awal: film hitam putih netral berkontras sedang-tinggi dengan grain lebih terasa."
+  "grain": {
+    "amount": 0.32,
+    "size": 0.0021,
+    "roughness": 0.7
+  },
+  "halation": {
+    "intensity": 0.14,
+    "color": "#FFFFFF"
+  },
+  "notes": "Hitam putih kontras sedang dengan gradasi abu-abu kaya."
 }

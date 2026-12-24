@@ -2,13 +2,22 @@
   "schemaVersion": 1,
   "id": "lens_28_f28",
   "displayName": "28mm f2.8",
-  "icon": "icons/lenses/wide_28.png",
+  "icon": "icons/lenses/28_f28.png",
   "focalLengthEquiv": 28,
-  "softness": 0.10,
-  "bloom": { "intensity": 0.10, "threshold": 0.80, "radius": 0.007 },
-  "vignette": { "strength": 0.34, "radius": 0.78 },
-  "distortion": { "k1": -0.10 },
+  "softness": 0.06,
+  "bloom": {
+    "intensity": 0.1,
+    "threshold": 0.8,
+    "radius": 0.007
+  },
+  "vignette": {
+    "strength": 0.34,
+    "radius": 0.8
+  },
+  "distortion": {
+    "k1": -0.1
+  },
   "chromaticAberration": 0.16,
   "flare": 0.05,
-  "notes": "Perkiraan awal: sudut lebar klasik dengan barrel distortion ringan, vignette sedang, dan CA tepi."
+  "notes": "Sudut lebar klasik: garis tepi sedikit melengkung dan sudut lebih gelap."
 }

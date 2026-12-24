@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 2,
+  "id": "film_lentera_800",
+  "displayName": "Lentera 800",
+  "archetype": "night_tungsten_cinema",
+  "confidenceLook": "high",
+  "confidenceSpecs": "low",
+  "sources": [
+    "Panduan kualitatif arketipe night_tungsten_cinema di docs/catalog/film_looks.md.",
+    "Nilai numerik disetel dengan render shader aplikasi terhadap contoh referensi terkompresi, tanpa pengukuran densitometri (draft)."
+  ],
+  "calibrationStatus": "draft",
+  "icon": "icons/films/lentera_800.png",
+  "lut": null,
+  "grade": {
+    "temp": 0.22,
+    "tint": 0.06,
+    "saturation": 1.06,
+    "contrast": 1.06,
+    "blackLift": 0.06,
+    "highlightTint": "#FFE2B8",
+    "shadowTint": "#2A2236",
+    "tintStrength": 0.16
+  },
+  "grain": {
+    "amount": 0.34,
+    "size": 0.0022,
+    "roughness": 0.7
+  },
+  "halation": {
+    "intensity": 0.8,
+    "color": "#FF5A32"
+  },
+  "notes": "Malam hangat: lampu jingga berpendar kemerahan, bayangan sedikit terangkat."
+}
