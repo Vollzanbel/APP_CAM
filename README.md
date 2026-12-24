@@ -40,4 +40,4 @@ Aplikasi kamera Android untuk pemakaian pribadi dengan kombinasi modular **Camer
 - **M5 – Pelengkap**: Exposure compensation, grid, galeri, label resep di EXIF, favorit *(kode selesai, menunggu uji di HP)*
 - **M6 – Kalibrasi dan konten**: Layar debug lanjutan (simpan kembali ke JSON), optimasi performa/panas, perluasan konten JSON *(kode selesai; 14 dari 15 arketipe kamera sudah dikalibrasi terhadap foto referensi)*
 
-**Status saat ini:** kode M0–M6 selesai dengan 100 kamera, 6 lensa, dan 12 film. 14 dari 15 arketipe kamera sudah dikalibrasi terhadap foto referensi; film masih `draft`. Langkah berikutnya adalah uji di HP lewat [TEST_CHECKLIST.md](TEST_CHECKLIST.md), lalu perombakan tampilan aplikasi. Ide lanjutan (termasuk video) ada di [docs/BACKLOG.md](docs/BACKLOG.md).
+**Status saat ini:** kode M0–M6 selesai dengan 100 kamera, 6 lensa, dan 12 film. 14 dari 15 arketipe kamera sudah dikalibrasi terhadap foto referensi; film masih `draft`. Tampilan sudah dirombak pada v0.2.0. Langkah berikutnya adalah uji tampilan di HP lewat [TEST_CHECKLIST.md](TEST_CHECKLIST.md), lalu fitur tambahan. Ide lanjutan (termasuk video) ada di [docs/BACKLOG.md](docs/BACKLOG.md).

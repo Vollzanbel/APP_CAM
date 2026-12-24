@@ -26,27 +26,27 @@ Checklist pengujian manual yang dijalankan setiap kali satu tahap (`M0`–`M6`) 
   - [ ] **Chromatic Aberration** di tepi benda berkontras tinggi
   - [ ] **Grain** (mis. `Monokrom 400` ukuran butiran seragam antara preview dan foto; tidak melar/menghilang saat resolusi penuh)
   - [ ] **Crop Rasio Gambar**: ganti antara `Kompak CCD 2003` (`4:3`), `Saku Lembut 2008` (`3:4` vertikal), dan `Klasik 35mm` (`3:2`) — viewfinder & foto galeri memiliki rasio dan area crop yang sama
-  - [ ] **Date Stamp Orisinal (`'YY.MM.DD`)**: tombol `DATE ON/OFF` langsung menghidupkan/mematikan stempel oranye di kanan bawah pada preview maupun foto hasil
+  - [ ] **Date Stamp Orisinal (`'YY.MM.DD`)**: ikon kalender langsung menghidupkan/mematikan stempel oranye di kanan bawah pada preview maupun foto hasil
   - [ ] **Light Leak Opsional**: uji slider *Light Leak Intensity* & *Seed* di Layar Debug & Kalibrasi lalu klik **Terapkan ke Preview**
 - [ ] Performa & panas dengan semua efek M4 aktif (terutama `50mm f1.4` + `Surya 200` yang memakai softness + bloom/halation + grain): 5 menit preview tetap lancar dan tidak terlalu panas *(uji di M4)*
 - [ ] **Exposure Compensation (`-2..+2 EV`)** *(uji di M5)*:
-  - [ ] Slider EV tampil sesuai rentang perangkat (dibatasi maksimal `-2..+2 EV`); geser ke negatif/positif langsung menggelapkan/menerangkan preview
+  - [ ] Ketuk chip EV di sudut kanan bawah gambar: penggeser tampil sesuai rentang perangkat (dibatasi maksimal `-2..+2 EV`); geser ke negatif/positif langsung menggelapkan/menerangkan preview
   - [ ] Ambil foto pada EV negatif (mis. `-1.5`) dan EV positif (mis. `+1.5`): kecerahan hasil foto cocok dengan preview
-  - [ ] Ketuk label nilai EV di tengah bar untuk reset ke `0.0 EV`; balik kamera belakang ↔ depan menjaga rentang EV sesuai kamera aktif
+  - [ ] Ketuk angka EV di ujung penggeser untuk reset ke `0.0 EV`; balik kamera belakang ↔ depan menjaga rentang EV sesuai kamera aktif
 - [ ] **Grid Viewfinder (Aturan Sepertiga)** *(uji di M5)*:
-  - [ ] Tombol `GRID` menghidupkan/mematikan garis aturan sepertiga di viewfinder, dan garis grid tidak ikut tercetak pada hasil foto
-  - [ ] Tutup lalu buka kembali aplikasi: pilihan `GRID` (ON/OFF) tetap tersimpan
+  - [ ] Ikon garis bantu menghidupkan/mematikan garis aturan sepertiga di viewfinder, dan garis grid tidak ikut tercetak pada hasil foto
+  - [ ] Tutup lalu buka kembali aplikasi: pilihan garis bantu tetap tersimpan
 - [ ] **Metadata EXIF `UserComment` & `GalleryScreen`** *(uji di M5)*:
   - [ ] Saat folder `Pictures/RetroCam` kosong: `GalleryScreen` menampilkan kondisi kosong dengan rapi tanpa crash
   - [ ] Ambil beberapa foto dengan kombinasi Camera/Lens/Film berbeda lalu buka `Galeri`: label `"Kamera - Lensa - Film"` tampil sesuai resep saat memotret
-  - [ ] Ketuk foto untuk melihat ukuran penuh (label resep dan info versi EXIF tampil), uji tombol **Bagikan** ke aplikasi lain, lalu kembali ke daftar grid
+  - [ ] Ketuk foto untuk melihat ukuran penuh (kamera, lensa, film, dan tanggal tampil), uji ikon **Bagikan** ke aplikasi lain, lalu kembali ke daftar grid
   - [ ] Foto tanpa metadata EXIF RetroCam (mis. foto lama M1–M4 di `Pictures/RetroCam`): tetap tampil tanpa crash dengan label cadangan
   - [ ] Hapus satu foto dari luar aplikasi (galeri bawaan/file manager), lalu ketuk atau segarkan di `GalleryScreen`: aplikasi tidak crash, item yang hilang dibersihkan dari daftar, dan muncul pemberitahuan
-  - [ ] Pengujian jumlah foto besar (> 24 foto): foto dimuat berkala saat digulir ke bawah / lewat tombol **Muat lebih banyak** tanpa lag berat atau OOM
+  - [ ] Pengujian jumlah foto besar (> 24 foto): foto dimuat berkala saat digulir ke bawah tanpa lag berat atau OOM
 - [ ] **Favorit (Lapisan Data & Pengurutan Picker)** *(uji di M5)*:
-  - [ ] Buka `PickerSheet`: daftar Camera, Lens, dan Film tampil normal tanpa crash saat favorit masih kosong; pengurutan favorit di bagian awal daftar dan penyimpanan ID-only tervalidasi oleh unit test `FavoritesTest` (ikon bintang UI di picker masuk tahap tampilan berikutnya)
+  - [ ] Buka `PickerSheet`: daftar Camera, Lens, dan Film tampil normal tanpa crash saat favorit masih kosong; pengurutan favorit di bagian awal daftar dan penyimpanan ID-only tervalidasi oleh unit test `FavoritesTest`
 - [ ] **M6 Gerbang 1 — Skema v4, Pewarisan, & 15 Arketipe (`draft`)** *(uji di M6 Gerbang 1)*:
-  - [ ] Buka `Pengaturan -> Debug & Kalibrasi`: bagian **Status Validasi JSON** menunjukkan **0 error** (`3 camera, 3 lens, 3 film, 18 archetype` = 15 arketipe kamera + 3 arketipe film)
+  - [ ] Buka `Pengaturan -> Kalibrasi`: bagian **Status Validasi JSON** menunjukkan **0 error** (`3 camera, 3 lens, 3 film, 18 archetype` = 15 arketipe kamera + 3 arketipe film)
   - [ ] Pilihan terakhir kamera starter (`Kompak CCD 2003`, `Saku Lembut 2008`, `Klasik 35mm`) tetap pulih tanpa reset/crash setelah migrasi skema `v3 -> v4` (ID lama tidak berubah)
   - [ ] Pewarisan arketipe bekerja: `Saku Lembut 2008` tetap berasio `3:4`, `Kompak CCD 2003` tetap berasio `4:3` dengan `DATE` aktif bawaan, `Klasik 35mm` tetap berasio `3:2`
 - [ ] **M6 Gerbang 1 — Layar Kalibrasi & Ekspor `calibrated`** *(uji di M6 Gerbang 1)*:
@@ -55,24 +55,24 @@ Checklist pengujian manual yang dijalankan setiap kali satu tahap (`M0`–`M6`) 
   - [ ] Uji tombol **Reset**: seluruh slider kembali ke nilai awal arketipe / resep aktif
   - [ ] Uji tombol **"Simpan sebagai calibrated"**: muncul path tujuan `Documents/RetroCam/export/<nama>.json` tanpa error; buka file tersebut lewat File Manager dan pastikan berformat JSON rapi dengan `"calibrationStatus": "calibrated"`
 - [ ] **M6 Gerbang 1 — Performa Preview & Penurunan Kualitas Otomatis** *(uji di M6 Gerbang 1)*:
-  - [ ] Di `CameraScreen`, perhatikan angka waktu frame (`ms`) di samping judul `RetroCam` saat kombinasi efek berat aktif (mis. `50mm f1.4` + `Surya 200` dengan softness + bloom/halation + grain): catat kisaran `ms` pada kondisi normal dan setelah 3–5 menit preview
+  - [ ] Nyalakan `Pengaturan -> Info performa`, lalu perhatikan angka waktu frame (`ms`) di atas gambar saat kombinasi efek berat aktif (mis. `50mm f1.4` + `Surya 200` dengan softness + bloom/halation + grain): catat kisaran `ms` pada kondisi normal dan setelah 3–5 menit preview
   - [ ] Jika HP mulai panas atau frame melambat (`> 28 ms`), indikator berubah menjadi `...ms · ECO` (mode `PREVIEW_LOW`): pastikan preview tetap lancar, karakter warna/tampilan tetap konsisten, dan **foto hasil jepretan tetap beresolusi & berkualitas penuh (`PHOTO`)**
 - [ ] **M6 Gerbang 2 — Katalog 100 Kamera, Waktu Muat, & Pencarian Picker** *(uji di M6 Gerbang 2)*:
-  - [ ] Buka aplikasi dari kondisi tertutup (*cold start*): aplikasi terbuka cepat tanpa lag mencolok; cek `Pengaturan -> Debug & Kalibrasi -> Status Validasi JSON` menampilkan **0 error** (`100 camera, 6 lens, 12 film, 21 archetype`)
-  - [ ] Buka `PickerSheet`: indikator `CAMERA` menampilkan `.../ 100`; gulir daftar 100 kamera dengan cepat — tidak lag berat dan tidak crash
-  - [ ] Uji pencarian berdasarkan **nama/model** (mis. `SD1000`, `Holga`, `X100V`), **brand** (mis. `Canon`, `Fujifilm`, `Olympus`), **alias wilayah** (mis. `IXUS 70`), **kata kunci `lookTags`** (mis. `heavy-vignette`, `soft-edges`, `film-like-grain`), serta ketuk chip cepat `#lookTag`
-  - [ ] Uji kata kunci tidak cocok (mis. `zzzzz`): muncul pesan tidak ditemukan dengan tombol **Reset** tanpa crash; tombol **Hapus** mengembalikan seluruh 100 kamera
+  - [ ] Buka aplikasi dari kondisi tertutup (*cold start*): aplikasi terbuka cepat tanpa lag mencolok; cek `Pengaturan -> Kalibrasi -> Status Validasi JSON` menampilkan **0 error** (`100 camera, 6 lens, 12 film, 21 archetype`)
+  - [ ] Buka pemilih kamera: kolom pencarian menyebut `100 kamera`; gulir daftar 100 kamera dengan cepat — tidak lag berat dan tidak crash
+  - [ ] Uji pencarian berdasarkan **nama/model** (mis. `SD1000`, `Holga`, `X100V`), **brand** (mis. `Canon`, `Fujifilm`, `Olympus`), **alias wilayah** (mis. `IXUS 70`), **kata kunci `lookTags`** (mis. `heavy-vignette`, `soft-edges`, `film-like-grain`), serta ketuk chip kelompok (Digital, Film 35mm, Instan, dst.)
+  - [ ] Uji kata kunci tidak cocok (mis. `zzzzz`): muncul pesan tidak ditemukan dengan tombol **Tampilkan semua** tanpa crash; tombol itu mengembalikan seluruh 100 kamera
   - [ ] Pilih kamera dari beberapa arketipe berbeda (mis. `Canon PowerShot SD1000` `4:3`, `Olympus Pen EE-3` `3:4`, `Holga 120N` `1:1`, `Canon AE-1` `3:2`): preview & rasio viewfinder langsung berubah tanpa menutup `PickerSheet`, lalu potret dan pastikan EXIF label di `GalleryScreen` menampilkan nama kamera yang dipilih
 - [ ] **M6 Lanjutan — Sharpen, Flare, & Karakter per Kamera** *(uji di M6 lanjutan)*:
-  - [ ] Preview tetap tampil normal (tidak hitam) dan angka `ms` di samping judul masih wajar setelah *Sharpen* & *Flare* aktif
+  - [ ] Preview tetap tampil normal (tidak hitam) dan angka `ms` (`Pengaturan -> Info performa`) masih wajar setelah *Sharpen* & *Flare* aktif
   - [ ] Di Layar Debug & Kalibrasi, geser *Sharpen* dan *Flare*: gambar berubah; *Flare* hanya muncul bila ada sumber cahaya terang (mis. lampu)
   - [ ] Pilih beberapa kamera dalam satu kelompok serupa: tampilannya berbeda tipis, dan preview cocok dengan foto
   - [ ] `Game Boy Camera` tampil hitam putih; `Leica M9` `3:2`, `Pentax 67` `4:3`, `Instax Square SQ6` `1:1`
 - [ ] **M6 Lanjutan — Flash, Fokus, & Zoom** *(uji di M6 lanjutan)*:
-  - [ ] Chip flash berputar `OFF -> AUTO -> ON -> SENTER`; `ON` menyala saat memotret, `SENTER` menyala terus lalu padam saat kembali ke `OFF`
-  - [ ] Kamera depan tanpa flash: chip flash hilang; kembali ke kamera belakang: pilihan flash semula pulih
+  - [ ] Ikon flash berputar mati -> otomatis -> nyala -> senter dan menyebut namanya di layar; "nyala" menyala saat memotret, "senter" menyala terus lalu padam saat kembali ke mati
+  - [ ] Kamera depan tanpa flash: ikon flash redup dan tidak bisa ditekan; kembali ke kamera belakang: pilihan flash semula pulih
   - [ ] Ketuk benda dekat lalu benda jauh: bingkai kuning muncul tepat di titik ketuk dan fokus pindah ke benda itu — uji portrait, landscape, dan kamera depan
-  - [ ] Tahan jari: muncul `AE/AF TERKUNCI` dan fokus/kecerahan tidak berubah saat HP digerakkan; ketuk sekali untuk melepas kunci
+  - [ ] Tahan jari: muncul `Fokus & cahaya terkunci` dan fokus/kecerahan tidak berubah saat HP digerakkan; ketuk sekali untuk melepas kunci
   - [ ] Cubit untuk zoom: preview halus, foto punya zoom yang sama dengan preview; ketuk chip zoom untuk kembali ke `1.0x`
 - [ ] **M6 Lanjutan — Bintang Favorit** *(uji di M6 lanjutan)*:
   - [ ] Ketuk bintang pada kartu Camera/Lens/Film: bintang terisi, item pindah ke awal daftar, dan pilihan aktif tidak ikut berganti
@@ -91,3 +91,11 @@ Checklist pengujian manual yang dijalankan setiap kali satu tahap (`M0`–`M6`) 
   - [ ] Catat lama proses dari tombol rana sampai foto tersimpan (mode kualitas maksimal lebih lambat)
 - [ ] **M6 Kalibrasi — Pasang APK Berikutnya**:
   - [ ] APK dari build setelah ini dapat dipasang menimpa yang lama tanpa menghapus aplikasi
+- [ ] **Perombakan Tampilan v0.2.0** *(uji setelah memasang v0.2.0)*:
+  - [ ] `Pengaturan -> Versi` menampilkan `0.2.0`
+  - [ ] Memotret beberapa kali: gambar kamera tidak berkedip atau berubah ukuran saat pesan "Foto tersimpan" muncul
+  - [ ] Tombol kiri bawah menampilkan foto yang baru diambil dan membuka galeri
+  - [ ] Ketuk nama kamera, lensa, dan film: pemilih terbuka pada tab yang benar; gambar kamera tetap terlihat dan langsung berubah saat memilih; ketuk gambar untuk menutup
+  - [ ] Galeri: geser antar foto, cubit dan ketuk dua kali untuk memperbesar, geser foto yang diperbesar; detail foto makin jelas sesaat setelah diperbesar
+  - [ ] Putar HP ke posisi mendatar: semua tombol terlihat dan bisa ditekan, preview tidak miring
+  - [ ] HP dalam mode terang: jam dan ikon baterai tetap terbaca

@@ -23,8 +23,8 @@ Dokumen ini mencatat ide fitur yang **belum dikerjakan** dan dijadwalkan di luar
   - Membaca metadata EXIF `UserComment` (`cameraId`, `lensId`, `filmId`) dari foto di galeri dan menyediakan tombol untuk langsung mengaktifkan kombinasi resep tersebut di `CameraScreen`.
 - **Mode Edit Foto dari Galeri (Post-Process)**
   - Memilih foto lama dari galeri HP lalu menerapkan kombinasi Camera + Lens + Film melalui `CaptureProcessor` yang sama dan menyimpan salinan baru dengan EXIF resep.
-- **Filter & Kategori di `PickerSheet`**
-  - Pengelompokan kamera berdasarkan era/kategori dan film berdasarkan karakter warna (hangat, vivid, pudar, hitam putih, tungsten), melengkapi pencarian M6.
+- **Kelompok Film di `PickerSheet`**
+  - Pengelompokan film berdasarkan karakter warna (hangat, vivid, pudar, hitam putih, tungsten) bila jumlahnya bertambah. Kelompok kamera sudah ada.
 - **Opsi Kualitas & Format Penyimpanan di `SettingsScreen`**
   - Pengaturan kualitas kompresi JPEG, opsi menyimpan salinan asli tanpa efek, atau dukungan RAW/DNG bila perangkat mendukung.
 

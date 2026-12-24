@@ -83,3 +83,10 @@ Format mengacu pada [Keep a Changelog](https://keepachangelog.com/id-ID/1.0.0/).
   - **Kontras tanpa memotong sorotan**: kontras di atas 1 kini melandai di area terang sehingga gradasi awan dan kulit tidak hilang (preview dan foto sama; `ColorGradeMath`, `ColorGradeGoldenTest`).
   - **Kualitas foto akhir**: pendaran lampu memakai 48 titik sampel yang diputar per piksel (sebelumnya 16 titik tetap yang membentuk cincin), grain foto tiga lapis tanpa pola kotak, mode potret `MAXIMIZE_QUALITY`, dan JPEG kualitas 98. Jepretan bisa sedikit lebih lama diproses.
   - **Kunci tanda tangan APK debug disimpan di cache CI** agar APK baru dapat dipasang menimpa yang lama.
+- **Perombakan Tampilan (v0.2.0, gelap minimalis)**:
+  - **Layar kamera**: baris ikon (flash, garis bantu, cap tanggal, pengaturan), gambar kamera lebih besar, nama kamera pendek, tombol galeri menampilkan foto terakhir, dan pengatur kecerahan tersembunyi di balik satu chip. Tersedia tata letak khusus landscape.
+  - **Pemilih**: tab `Kamera | Lensa | Film` menggantikan tiga baris bertumpuk sehingga preview tetap terlihat; kelompok kamera dengan kata biasa menggantikan chip `#lookTag` (tag tetap bisa dicari); contoh warna film dihitung dari grade film itu sendiri (`CameraPresentation`, `CameraPresentationTest`).
+  - **Galeri**: petak foto rapat, geser antar foto, cubit atau ketuk dua kali untuk memperbesar. Saat diperbesar, berkas ukuran penuh dimuat agar detail aslinya terlihat.
+  - **Pengaturan**: isi sementara diganti pilihan nyata (garis bantu, info performa, isi koleksi, versi, kalibrasi). Angka `ms` dan `ECO` di layar kamera kini hanya muncul bila `Info performa` dinyalakan.
+  - **Diperbaiki**: pesan "foto tersimpan" dulu mengubah ukuran viewfinder sehingga kamera dibuka ulang setiap selesai memotret; kini pesan melayang di atas gambar.
+  - **Diperbaiki**: ikon status HP tidak terbaca (gelap di atas hitam) bila HP memakai mode terang.

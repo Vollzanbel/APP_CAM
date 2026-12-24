@@ -228,19 +228,30 @@ membuat aplikasi crash: lewati, catat di log, tampilkan di layar debug.
 Desain WAJIB orisinal (ikon, warna, tata letak buatan sendiri). Boleh terinspirasi konsep
 "pilih kamera + lensa + film", tapi jangan menyalin aset, nama, atau tampilan aplikasi lain.
 
+Gaya: gelap minimalis. Latar hitam, ikon garis, satu warna aksen (kuning), dan gambar kamera sebagai
+fokus. Bagian yang tidak memakai kelas Android (`UiKit`, `AppIcons`, `CameraChrome`, `GalleryChrome`,
+`PickerSheet`, `SettingsScreen`) dipisah agar bisa dirender dan diperiksa tanpa HP.
+
 1. **CameraScreen**
-   - Viewfinder live (efek aktif), grid on/off, skala exposure compensation (-2..+2),
-     toggle date stamp, tombol rana, tombol galeri, tombol balik kamera depan/belakang.
-   - Di atas viewfinder: ketuk = fokus + ukur cahaya, tahan = kunci AE/AF, cubit = zoom,
-     chip flash (OFF/AUTO/ON/SENTER) dan chip zoom (ketuk = kembali 1x).
-   - Tiga slot di bawah: Camera | Lens | Film (ikon + nama pilihan saat ini).
-   - Mengetuk slot membuka PickerSheet.
+   - Baris ikon: flash (mati/otomatis/nyala/senter), garis bantu, cap tanggal, pengaturan.
+   - Viewfinder live (efek aktif): ketuk = fokus + ukur cahaya, tahan = kunci AE/AF, cubit = zoom,
+     chip zoom (ketuk = kembali 1x), chip EV (membuka penggeser exposure compensation -2..+2).
+   - Pesan dan panel WAJIB melayang di atas viewfinder. Bila ikut memakan ruang tata letak, ukuran
+     viewfinder berubah dan kamera dibuka ulang.
+   - Ringkasan resep: nama kamera, lalu tombol lensa dan film. Mengetuk salah satunya membuka
+     PickerSheet pada tab yang sesuai. Nama pendek dari `CameraNames`; nama lengkap tetap dipakai
+     untuk pencarian dan label galeri.
+   - Baris rana: foto terakhir (buka galeri), tombol rana, balik kamera depan/belakang.
+   - Landscape: ikon di kiri, viewfinder di tengah, resep dan rana di kanan.
 2. **PickerSheet** (bottom sheet)
-   - Tiga baris carousel horizontal (Camera, Lens, Film), indikator "pilihan / total".
-   - Memilih langsung memperbarui preview (tanpa menutup sheet).
-   - Film: kelompokkan/filter per kategori bila jumlahnya banyak (pencarian + favorit).
-3. **GalleryScreen**: foto hasil aplikasi, label resep (Camera — Lens — Film).
-4. **SettingsScreen**: kualitas, format penyimpanan, layar debug (lihat bagian 11, M6).
+   - Tiga tab (Kamera, Lensa, Film), satu tampil dalam satu waktu agar preview tetap terlihat.
+   - Memilih langsung memperbarui preview (tanpa menutup sheet). Mengetuk area preview menutup sheet.
+   - Kamera: pencarian + kelompok (`CameraGroup`, dari `iconType`). Film: contoh warna dihitung dari
+     grade film itu sendiri lewat `ColorGradeMath`. Favorit selalu di awal daftar.
+3. **GalleryScreen**: petak foto hasil aplikasi; penampil layar penuh dengan geser antar foto, zoom,
+   bagikan, dan label resep (kamera, lensa, film). Berkas ukuran penuh hanya dimuat saat diperbesar.
+4. **SettingsScreen**: garis bantu, info performa (waktu frame di viewfinder, bawaan mati), lokasi foto,
+   isi koleksi, versi, dan layar kalibrasi (lihat bagian 11, M6).
 
 Item terakhir yang dipilih disimpan dan dipulihkan saat aplikasi dibuka.
 
