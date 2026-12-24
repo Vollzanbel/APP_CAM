@@ -10,6 +10,9 @@ jobs:
   build:
     name: Test & Assemble Debug APK
     runs-on: ubuntu-latest
+    env:
+      # Pin where the Android plugin keeps debug.keystore; the runner's XDG settings can move it.
+      ANDROID_USER_HOME: /home/runner/.android
 
     steps:
       - name: Checkout repository
@@ -35,11 +38,16 @@ jobs:
       - name: Restore debug signing key
         uses: actions/cache@v6
         with:
-          path: ~/.android/debug.keystore
+          path: /home/runner/.android/debug.keystore
           key: debug-keystore-v1
 
       - name: Run unit tests and assemble debug APK
-        run: gradle testDebugUnitTest assembleDebug --stacktrace
+        run: |
+          mkdir -p "$ANDROID_USER_HOME"
+          gradle testDebugUnitTest assembleDebug --stacktrace
+
+      - name: Check that the debug signing key can be cached
+        run: test -s "$ANDROID_USER_HOME/debug.keystore"
 
       - name: Upload debug APK artifact
         uses: actions/upload-artifact@v7
