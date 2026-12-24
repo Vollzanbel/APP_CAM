@@ -37,7 +37,7 @@ class MainActivity : ComponentActivity() {
                 val selectionStore = remember { SelectionStore(applicationContext) }
                 val favoritesStore = remember { FavoritesStore(applicationContext) }
                 val initialSelection = remember { selectionStore.load() }
-                val favoriteIds = remember { favoritesStore.load() }
+                var favoriteIds by remember { mutableStateOf(favoritesStore.load()) }
 
                 var selectedCameraId by rememberSaveable {
                     mutableStateOf(
@@ -131,6 +131,9 @@ class MainActivity : ComponentActivity() {
                         onOpenGallery = { currentScreen = AppScreen.Gallery },
                         onOpenSettings = { currentScreen = AppScreen.Settings },
                         favoriteIds = favoriteIds,
+                        onToggleFavorite = { category, id ->
+                            favoriteIds = favoritesStore.toggle(category, id)
+                        },
                     )
                     AppScreen.Gallery -> GalleryScreen(
                         catalog = catalog,

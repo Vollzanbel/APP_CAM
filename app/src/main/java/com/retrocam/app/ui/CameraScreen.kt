@@ -79,6 +79,7 @@ import com.retrocam.app.effects.EffectEngine
 import com.retrocam.app.effects.PreviewPerfSnapshot
 import com.retrocam.app.effects.PreviewPerformanceController
 import com.retrocam.app.recipe.CameraSpec
+import com.retrocam.app.recipe.FavoriteCategory
 import com.retrocam.app.recipe.FavoriteIds
 import com.retrocam.app.recipe.FilmSpec
 import com.retrocam.app.recipe.FinalRecipe
@@ -115,6 +116,7 @@ fun CameraScreen(
     onOpenGallery: () -> Unit,
     onOpenSettings: () -> Unit,
     favoriteIds: FavoriteIds = FavoriteIds(),
+    onToggleFavorite: (FavoriteCategory, String) -> Unit = { _, _ -> },
 ) {
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
@@ -664,6 +666,7 @@ fun CameraScreen(
                     selectedLens = selectedLens,
                     selectedFilm = selectedFilm,
                     favoriteIds = favoriteIds,
+                    onToggleFavorite = onToggleFavorite,
                     onSelectCamera = onSelectCamera,
                     onSelectLens = onSelectLens,
                     onSelectFilm = onSelectFilm,

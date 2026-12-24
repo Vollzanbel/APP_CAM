@@ -34,10 +34,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.retrocam.app.recipe.CameraSearchFilter
 import com.retrocam.app.recipe.CameraSpec
+import com.retrocam.app.recipe.FavoriteCategory
 import com.retrocam.app.recipe.FavoriteIds
 import com.retrocam.app.recipe.FavoritesSorter
 import com.retrocam.app.recipe.FilmSpec
@@ -62,6 +65,7 @@ fun PickerSheet(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     favoriteIds: FavoriteIds = FavoriteIds(),
+    onToggleFavorite: (FavoriteCategory, String) -> Unit = { _, _ -> },
 ) {
     var searchQuery by rememberSaveable { mutableStateOf("") }
 
@@ -231,6 +235,8 @@ fun PickerSheet(
                             subtitle = camera.brand,
                             selected = isSelected,
                             onClick = { onSelectCamera(camera) },
+                            favorite = favoriteIds.isFavorite(FavoriteCategory.CAMERA, camera.id),
+                            onToggleFavorite = { onToggleFavorite(FavoriteCategory.CAMERA, camera.id) },
                         ) { tint ->
                             CameraGlyph(tint = tint, modifier = Modifier.size(28.dp))
                         }
@@ -258,6 +264,8 @@ fun PickerSheet(
                         label = lens.displayName,
                         selected = isSelected,
                         onClick = { onSelectLens(lens) },
+                        favorite = favoriteIds.isFavorite(FavoriteCategory.LENS, lens.id),
+                        onToggleFavorite = { onToggleFavorite(FavoriteCategory.LENS, lens.id) },
                     ) { tint ->
                         LensGlyph(tint = tint, modifier = Modifier.size(30.dp))
                     }
@@ -284,6 +292,8 @@ fun PickerSheet(
                         label = film.displayName,
                         selected = isSelected,
                         onClick = { onSelectFilm(film) },
+                        favorite = favoriteIds.isFavorite(FavoriteCategory.FILM, film.id),
+                        onToggleFavorite = { onToggleFavorite(FavoriteCategory.FILM, film.id) },
                     ) { tint ->
                         FilmGlyph(tint = tint, modifier = Modifier.size(30.dp))
                     }
@@ -324,6 +334,8 @@ private fun PickerCard(
     label: String,
     selected: Boolean,
     onClick: () -> Unit,
+    favorite: Boolean,
+    onToggleFavorite: () -> Unit,
     subtitle: String? = null,
     icon: @Composable (tint: androidx.compose.ui.graphics.Color) -> Unit,
 ) {
@@ -341,7 +353,26 @@ private fun PickerCard(
             .padding(horizontal = 8.dp, vertical = 9.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        icon(iconTint)
+        Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            icon(iconTint)
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .size(36.dp)
+                    .clip(RoundedCornerShape(18.dp))
+                    .clickable(onClick = onToggleFavorite)
+                    .semantics {
+                        contentDescription = if (favorite) "Hapus $label dari favorit" else "Jadikan $label favorit"
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = if (favorite) "\u2605" else "\u2606",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = if (favorite) RetroAmber else RetroTextSecondary,
+                )
+            }
+        }
         Spacer(modifier = Modifier.height(5.dp))
         if (subtitle != null) {
             Text(
