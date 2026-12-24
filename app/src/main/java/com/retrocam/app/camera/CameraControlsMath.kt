@@ -7,10 +7,10 @@ import java.util.Locale
  * effect is also visible in the live preview; ON and AUTO only fire while taking the photo.
  */
 enum class FlashSetting(val label: String) {
-    OFF("FLASH OFF"),
-    AUTO("FLASH AUTO"),
-    ON("FLASH ON"),
-    TORCH("SENTER"),
+    OFF("Flash mati"),
+    AUTO("Flash otomatis"),
+    ON("Flash nyala"),
+    TORCH("Senter"),
     ;
 
     fun next(): FlashSetting = entries[(ordinal + 1) % entries.size]

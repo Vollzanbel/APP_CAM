@@ -1,0 +1,475 @@
+package com.retrocam.app.ui
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.retrocam.app.camera.ExposureCompensationMath
+import com.retrocam.app.camera.FlashSetting
+import com.retrocam.app.recipe.CameraNames
+import com.retrocam.app.recipe.CameraSpec
+import com.retrocam.app.recipe.FilmSpec
+import com.retrocam.app.recipe.LensSpec
+import com.retrocam.app.ui.theme.RetroAmber
+import com.retrocam.app.ui.theme.RetroDarkBackground
+import com.retrocam.app.ui.theme.RetroSurface
+import com.retrocam.app.ui.theme.RetroSurfaceBorder
+import com.retrocam.app.ui.theme.RetroTextPrimary
+import com.retrocam.app.ui.theme.RetroTextSecondary
+
+/** Places the camera screen parts; the viewfinder always gets the space that is left. */
+@Composable
+fun CameraLayout(
+    landscape: Boolean,
+    quickActions: @Composable () -> Unit,
+    viewfinder: @Composable () -> Unit,
+    recipe: @Composable () -> Unit,
+    shutter: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    if (landscape) {
+        Row(modifier = modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+            Column(
+                modifier = Modifier.fillMaxHeight(),
+                verticalArrangement = Arrangement.SpaceEvenly,
+            ) { quickActions() }
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight(),
+                contentAlignment = Alignment.Center,
+            ) { viewfinder() }
+            Column(
+                modifier = Modifier
+                    .width(248.dp)
+                    .fillMaxHeight()
+                    .padding(horizontal = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically),
+            ) {
+                recipe()
+                shutter()
+            }
+        }
+    } else {
+        Column(modifier = modifier.fillMaxSize()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) { quickActions() }
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                contentAlignment = Alignment.Center,
+            ) { viewfinder() }
+            Box(modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp)) { recipe() }
+            Box(modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 14.dp, bottom = 16.dp)) { shutter() }
+        }
+    }
+}
+
+/** Flash, grid, date stamp, and settings. Emits plain buttons so the parent decides row or column. */
+@Composable
+fun CameraQuickActions(
+    hasFlash: Boolean,
+    flash: FlashSetting,
+    gridEnabled: Boolean,
+    dateStampEnabled: Boolean,
+    onCycleFlash: () -> Unit,
+    onToggleGrid: () -> Unit,
+    onToggleDateStamp: () -> Unit,
+    onOpenSettings: () -> Unit,
+) {
+    IconAction(
+        icon = when (flash) {
+            FlashSetting.OFF -> AppIcon.FLASH_OFF
+            FlashSetting.AUTO -> AppIcon.FLASH_AUTO
+            FlashSetting.ON -> AppIcon.FLASH_ON
+            FlashSetting.TORCH -> AppIcon.TORCH
+        },
+        label = if (hasFlash) flash.label else "Kamera ini tidak punya flash",
+        active = hasFlash && flash != FlashSetting.OFF,
+        enabled = hasFlash,
+        onClick = onCycleFlash,
+    )
+    IconAction(
+        icon = AppIcon.GRID,
+        label = if (gridEnabled) "Matikan garis bantu" else "Nyalakan garis bantu",
+        active = gridEnabled,
+        onClick = onToggleGrid,
+    )
+    IconAction(
+        icon = AppIcon.DATE,
+        label = if (dateStampEnabled) "Matikan cap tanggal" else "Nyalakan cap tanggal",
+        active = dateStampEnabled,
+        onClick = onToggleDateStamp,
+    )
+    IconAction(icon = AppIcon.SETTINGS, label = "Pengaturan", onClick = onOpenSettings)
+}
+
+/** Active combination: the camera on its own line, lens and film below, [stacked] where the column is narrow. */
+@Composable
+fun RecipeSummary(
+    camera: CameraSpec?,
+    lens: LensSpec?,
+    film: FilmSpec?,
+    onOpenPicker: (PickerTab) -> Unit,
+    modifier: Modifier = Modifier,
+    stacked: Boolean = false,
+) {
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .clickable(role = Role.Button, onClickLabel = "Ganti kamera") { onOpenPicker(PickerTab.CAMERA) }
+                .padding(horizontal = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            CameraTypeIcon(
+                iconType = camera?.iconType.orEmpty(),
+                tint = RetroAmber,
+                modifier = Modifier.size(28.dp),
+            )
+            Text(
+                text = camera?.let(CameraNames::short) ?: "Pilih kamera",
+                style = MaterialTheme.typography.titleMedium,
+                color = RetroTextPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(horizontal = 12.dp),
+            )
+            LineIcon(icon = AppIcon.CHEVRON, tint = RetroTextSecondary, modifier = Modifier.size(18.dp))
+        }
+        val lensPart = @Composable { partModifier: Modifier ->
+            RecipePart(
+                text = lens?.displayName ?: "Lensa",
+                actionLabel = "Ganti lensa",
+                onClick = { onOpenPicker(PickerTab.LENS) },
+                modifier = partModifier,
+            ) {
+                LineIcon(icon = AppIcon.LENS, tint = RetroTextSecondary, modifier = Modifier.size(20.dp))
+            }
+        }
+        val filmPart = @Composable { partModifier: Modifier ->
+            RecipePart(
+                text = film?.displayName ?: "Film",
+                actionLabel = "Ganti film",
+                onClick = { onOpenPicker(PickerTab.FILM) },
+                modifier = partModifier,
+            ) {
+                if (film != null) FilmSwatch(film = film, modifier = Modifier.size(20.dp))
+            }
+        }
+        if (stacked) {
+            lensPart(Modifier.fillMaxWidth())
+            filmPart(Modifier.fillMaxWidth())
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                lensPart(Modifier.weight(1f))
+                filmPart(Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+@Composable
+private fun RecipePart(
+    text: String,
+    actionLabel: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    icon: @Composable () -> Unit,
+) {
+    Row(
+        modifier = modifier
+            .height(48.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(RetroSurface)
+            .clickable(role = Role.Button, onClickLabel = actionLabel, onClick = onClick)
+            .padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        icon()
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelLarge,
+            color = RetroTextPrimary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(start = 10.dp),
+        )
+    }
+}
+
+/** Last photo, shutter, and camera flip. */
+@Composable
+fun ShutterRow(
+    latestPhoto: ImageBitmap?,
+    isCapturing: Boolean,
+    onOpenGallery: () -> Unit,
+    onShutter: () -> Unit,
+    onFlipCamera: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(52.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .background(RetroSurface)
+                .clickable(role = Role.Button, onClick = onOpenGallery)
+                .semantics { contentDescription = "Buka galeri" },
+            contentAlignment = Alignment.Center,
+        ) {
+            if (latestPhoto != null) {
+                Image(
+                    bitmap = latestPhoto,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            } else {
+                LineIcon(icon = AppIcon.GALLERY, tint = RetroTextPrimary)
+            }
+        }
+
+        Box(
+            modifier = Modifier
+                .size(78.dp)
+                .clip(CircleShape)
+                .border(3.dp, if (isCapturing) RetroAmber else RetroTextPrimary, CircleShape)
+                .clickable(enabled = !isCapturing, role = Role.Button, onClick = onShutter)
+                .semantics { contentDescription = if (isCapturing) "Menyimpan foto" else "Ambil foto" },
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(if (isCapturing) 50.dp else 62.dp)
+                    .clip(CircleShape)
+                    .background(if (isCapturing) RetroAmber else RetroTextPrimary),
+            )
+        }
+
+        Box(
+            modifier = Modifier
+                .size(52.dp)
+                .clip(CircleShape)
+                .background(RetroSurface)
+                .clickable(role = Role.Button, onClick = onFlipCamera)
+                .semantics { contentDescription = "Ganti kamera depan atau belakang" },
+            contentAlignment = Alignment.Center,
+        ) {
+            LineIcon(icon = AppIcon.FLIP, tint = RetroTextPrimary)
+        }
+    }
+}
+
+/** Small translucent label on top of the viewfinder. */
+@Composable
+fun ViewfinderChip(
+    text: String,
+    active: Boolean,
+    modifier: Modifier = Modifier,
+    icon: AppIcon? = null,
+    onClick: (() -> Unit)? = null,
+) {
+    val tint = if (active) RetroAmber else Color.White
+    Row(
+        modifier = modifier
+            .clip(CircleShape)
+            .background(Color.Black.copy(alpha = 0.5f))
+            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
+            .heightIn(min = 36.dp)
+            .padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        if (icon != null) LineIcon(icon = icon, tint = tint, modifier = Modifier.size(16.dp))
+        Text(text = text, style = MaterialTheme.typography.labelMedium, color = tint)
+    }
+}
+
+/** Message floating over the viewfinder. It must never take layout space: resizing the viewfinder reopens the camera. */
+@Composable
+fun ViewfinderMessage(
+    text: String,
+    isError: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodySmall,
+        color = if (isError) MaterialTheme.colorScheme.error else Color.White,
+        textAlign = TextAlign.Center,
+        modifier = modifier
+            .clip(RoundedCornerShape(12.dp))
+            .background(Color.Black.copy(alpha = 0.66f))
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+    )
+}
+
+@Composable
+fun ExposurePanel(
+    bounds: ExposureCompensationMath.ExposureBounds,
+    currentEv: Float,
+    onEvChange: (Float) -> Unit,
+    onReset: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .background(Color.Black.copy(alpha = 0.6f))
+            .padding(start = 14.dp, end = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        LineIcon(icon = AppIcon.EXPOSURE, tint = Color.White, modifier = Modifier.size(20.dp))
+        Slider(
+            value = currentEv.coerceIn(bounds.minEv, bounds.maxEv),
+            onValueChange = onEvChange,
+            valueRange = bounds.minEv..bounds.maxEv,
+            modifier = Modifier
+                .weight(1f)
+                .padding(horizontal = 12.dp)
+                .semantics { contentDescription = "Kecerahan foto" },
+            colors = SliderDefaults.colors(
+                thumbColor = RetroAmber,
+                activeTrackColor = RetroAmber,
+                inactiveTrackColor = Color.White.copy(alpha = 0.3f),
+            ),
+        )
+        Box(
+            modifier = Modifier
+                .size(width = 64.dp, height = 48.dp)
+                .clip(CircleShape)
+                .clickable(role = Role.Button, onClickLabel = "Kembalikan ke nol", onClick = onReset),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = ExposureCompensationMath.formatEv(currentEv),
+                style = MaterialTheme.typography.labelMedium,
+                color = Color.White,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+@Composable
+fun GridOverlay(modifier: Modifier = Modifier) {
+    Canvas(modifier = modifier) {
+        for (seg in GridOverlayMath.computeRuleOfThirdsLines(size.width, size.height)) {
+            val start = Offset(seg.startX, seg.startY)
+            val end = Offset(seg.endX, seg.endY)
+            drawLine(color = Color.Black.copy(alpha = 0.28f), start = start, end = end, strokeWidth = 2.5f)
+            drawLine(color = Color.White.copy(alpha = 0.48f), start = start, end = end, strokeWidth = 1.2f)
+        }
+    }
+}
+
+/** Focus frame at a normalized viewfinder position; drawn thicker while AE/AF is locked. */
+@Composable
+fun FocusFrame(u: Float, v: Float, locked: Boolean, modifier: Modifier = Modifier) {
+    Canvas(modifier = modifier) {
+        val side = 68.dp.toPx()
+        val corner = 16.dp.toPx()
+        val width = (if (locked) 2.5f else 1.5f).dp.toPx()
+        val left = u * size.width - side / 2f
+        val top = v * size.height - side / 2f
+        for ((x, dx) in listOf(left to corner, left + side to -corner)) {
+            for ((y, dy) in listOf(top to corner, top + side to -corner)) {
+                drawLine(RetroAmber, Offset(x, y), Offset(x + dx, y), strokeWidth = width)
+                drawLine(RetroAmber, Offset(x, y), Offset(x, y + dy), strokeWidth = width)
+            }
+        }
+        if (locked) {
+            drawRect(
+                color = RetroAmber.copy(alpha = 0.35f),
+                topLeft = Offset(left, top),
+                size = Size(side, side),
+                style = Stroke(width = 1.dp.toPx()),
+            )
+        }
+    }
+}
+
+@Composable
+fun CameraPermissionPrompt(onRequest: () -> Unit, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .background(RetroDarkBackground)
+            .padding(32.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(88.dp)
+                .clip(CircleShape)
+                .background(RetroSurface)
+                .border(1.dp, RetroSurfaceBorder, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            CameraTypeIcon(iconType = "slr_film", tint = RetroAmber, modifier = Modifier.size(40.dp))
+        }
+        Spacer(modifier = Modifier.height(24.dp))
+        Text(text = "Izinkan akses kamera", style = MaterialTheme.typography.titleLarge, color = RetroTextPrimary)
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = "RetroCam memakai kamera untuk menampilkan gambar langsung dan mengambil foto.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = RetroTextSecondary,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(modifier = Modifier.height(24.dp))
+        PrimaryButton(text = "Izinkan kamera", onClick = onRequest)
+    }
+}

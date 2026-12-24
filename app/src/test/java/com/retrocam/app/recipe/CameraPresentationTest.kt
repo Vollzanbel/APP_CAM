@@ -1,0 +1,61 @@
+package com.retrocam.app.recipe
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+
+class CameraPresentationTest {
+
+    private val catalog: RecipeCatalog = run {
+        val assets = listOf(File("src/main/assets"), File("app/src/main/assets")).first { it.isDirectory }
+        fun raw(folder: String): Map<String, String> = File(assets, folder).listFiles().orEmpty()
+            .filter { it.extension == "json" }
+            .associate { "$folder/${it.name}" to it.readText() }
+        RecipeCatalogLoader.loadFromRaw(raw("cameras"), raw("lenses"), raw("films"), raw("archetypes"))
+    }
+
+    private fun named(displayName: String, brand: String): CameraSpec =
+        catalog.cameras.first().copy(displayName = displayName, brand = brand)
+
+    @Test
+    fun short_dropsRegionalAliasesButKeepsSlashInsideAName() {
+        assertEquals(
+            "Canon IXY Digital 900 IS",
+            CameraNames.short(named("Canon IXY Digital 900 IS / PowerShot SD800 IS / Digital IXUS 850 IS", "Canon")),
+        )
+        assertEquals("PowerShot SD1000", CameraNames.short(named("PowerShot SD1000 (Digital IXUS 70)", "Canon")))
+        assertEquals("Hasselblad 500C/M", CameraNames.short(named("Hasselblad 500C/M", "Hasselblad")))
+    }
+
+    @Test
+    fun model_dropsTheBrandUnlessOnlyANumberIsLeft() {
+        assertEquals("AE-1", CameraNames.model(named("Canon AE-1", "Canon")))
+        assertEquals("Pentax 67", CameraNames.model(named("Pentax 67", "Pentax")))
+        assertEquals("T2", CameraNames.model(named("Contax T2", "Contax (Kyocera)")))
+    }
+
+    @Test
+    fun everyCatalogCameraHasAUsableNameAndExactlyOneGroup() {
+        assertTrue(catalog.cameras.size >= 100)
+        for (camera in catalog.cameras) {
+            assertTrue(camera.id, CameraNames.short(camera).isNotBlank())
+            assertTrue(camera.id, CameraNames.model(camera).any { it.isLetterOrDigit() })
+            assertTrue(camera.id, CameraNames.brand(camera).isNotBlank())
+            assertEquals(camera.id, 1, CameraGroup.entries.count { it.contains(camera) })
+        }
+    }
+
+    @Test
+    fun shortNamesStayUnique() {
+        val duplicates = catalog.cameras.groupBy(CameraNames::short).filterValues { it.size > 1 }
+        assertEquals(emptySet<String>(), duplicates.keys)
+    }
+
+    @Test
+    fun everyGroupHasCameras() {
+        for (group in CameraGroup.entries) {
+            assertTrue(group.name, catalog.cameras.any(group::contains))
+        }
+    }
+}
