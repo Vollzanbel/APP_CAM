@@ -424,6 +424,7 @@ class CaptureProcessor(context: Context) {
     }
 
     companion object {
-        private const val MAX_TILE_DIMENSION = 4096
+        // Small tiles keep each GPU call short now that the photo tier samples far more per pixel.
+        private const val MAX_TILE_DIMENSION = 2048
     }
 }

@@ -22,7 +22,7 @@ class PhotoSaver(context: Context) {
 
     fun saveJpeg(
         bitmap: Bitmap,
-        quality: Int = 95,
+        quality: Int = 98,
         metadata: RecipeExifMetadata? = null,
     ): Result<Uri> {
         val timestamp = SimpleDateFormat("yyyyMMdd_HHmmss_SSS", Locale.US).format(Date())

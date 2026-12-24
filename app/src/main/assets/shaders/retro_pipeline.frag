@@ -154,6 +154,12 @@ vec3 applyChromaticAberration(vec3 baseColor, vec2 imgUv) {
     return vec3(r, baseColor.g, b);
 }
 
+float hash12(vec2 p) {
+    vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+    p3 += dot(p3, p3.yzx + 33.33);
+    return fract((p3.x + p3.y) * p3.z);
+}
+
 vec3 extractHighlight(vec3 c, float threshold) {
     float luma = dot(c, vec3(0.2126, 0.7152, 0.0722));
     float knee = 0.12;
@@ -186,6 +192,23 @@ vec3 sampleHighlightRingFast(vec2 imgUv, vec2 stepUv, float threshold) {
     return sum * 0.25;
 }
 
+// Photo quality tier: golden-angle disc with a soft falloff. The per-pixel rotation keeps small lamps
+// from showing up as separate copies, which a fixed ring of samples does at full photo resolution.
+vec3 sampleHighlightDisc(vec2 imgUv, vec2 radiusUv, float threshold, int taps) {
+    float rotation = hash12(gl_FragCoord.xy) * 6.2831853;
+    vec3 sum = vec3(0.0);
+    float weightSum = 0.0;
+    for (int i = 0; i < taps; i++) {
+        float t = (float(i) + 0.5) / float(taps);
+        float angle = rotation + float(i) * 2.3999632;
+        float weight = exp(-2.0 * t);
+        vec2 tapUv = imgUv + vec2(cos(angle), sin(angle)) * radiusUv * sqrt(t);
+        sum += extractHighlight(texture(uInputTexture, mapImageUvToSource(tapUv)).rgb, threshold) * weight;
+        weightSum += weight;
+    }
+    return sum / weightSum;
+}
+
 vec3 applyBloomAndHalation(vec3 baseColor, vec2 imgUv) {
     float bloomAmt = clamp(uBloomIntensity, 0.0, 1.0);
     float halationAmt = clamp(uHalationIntensity, 0.0, 1.0);
@@ -199,10 +222,8 @@ vec3 applyBloomAndHalation(vec3 baseColor, vec2 imgUv) {
 
     vec3 glow;
     if (uQualityLevel >= 2) {
-        // Photo quality tier: 16-tap dual-ring highlight glow
-        vec3 innerGlow = sampleHighlightRing(imgUv, stepUv * 0.55, threshold);
-        vec3 outerGlow = sampleHighlightRing(imgUv, stepUv * 1.25, threshold);
-        glow = innerGlow * 0.55 + outerGlow * 0.45;
+        // Photo quality tier: 48-tap disc glow
+        glow = sampleHighlightDisc(imgUv, stepUv * 1.6, threshold, 48);
     } else if (uQualityLevel >= 0) {
         // Preview / video quality tier: fast 8-tap single-ring highlight glow
         glow = sampleHighlightRing(imgUv, stepUv, threshold);
@@ -239,8 +260,8 @@ vec3 applyLensFlare(vec3 baseColor, vec2 imgUv) {
     vec3 nearGhost;
     vec3 farGhost = vec3(0.0);
     if (uQualityLevel >= 2) {
-        nearGhost = sampleHighlightRing(nearUv, nearStep, threshold);
-        farGhost = sampleHighlightRing(farUv, farStep, threshold);
+        nearGhost = sampleHighlightDisc(nearUv, nearStep * 1.6, threshold, 24);
+        farGhost = sampleHighlightDisc(farUv, farStep * 1.6, threshold, 24);
     } else if (uQualityLevel >= 0) {
         nearGhost = sampleHighlightRingFast(nearUv, nearStep, threshold);
         farGhost = sampleHighlightRingFast(farUv, farStep, threshold);
@@ -299,6 +320,21 @@ float computeSharpenDetail(vec2 imgUv) {
     return clamp(detail * coring * amount * 1.6, -0.12, 0.12);
 }
 
+// Contrast around mid-gray. Above 1.0 the highlights bend into a soft shoulder that still ends at pure
+// white, so bright clouds and skin keep their gradation instead of being clipped.
+vec3 applyContrast(vec3 c) {
+    const float knee = 0.25;
+    vec3 x = (c - 0.5) * uContrast;
+    float peak = 0.5 * uContrast;
+    if (peak > 0.5) {
+        float slope = (peak - knee) / (0.5 - knee);
+        vec3 t = clamp((x - knee) / (peak - knee), 0.0, 1.0);
+        vec3 shoulder = knee + (0.5 - knee) * slope * t / (1.0 + (slope - 1.0) * t);
+        x = mix(x, shoulder, step(knee, x));
+    }
+    return clamp(x + 0.5, 0.0, 1.0);
+}
+
 vec3 applyColorGrade(vec3 c) {
     // 1. White balance gain
     vec3 wbGain = max(vec3(
@@ -316,8 +352,8 @@ vec3 applyColorGrade(vec3 c) {
     vec3 over = max(c - 0.5, 0.0);
     c = clamp(c - uHighlightRolloff * 0.18 * over * over * 4.0, 0.0, 1.0);
 
-    // 4. Contrast around mid-gray 0.5
-    c = clamp((c - 0.5) * uContrast + 0.5, 0.0, 1.0);
+    // 4. Contrast around mid-gray 0.5 with a soft highlight shoulder
+    c = applyContrast(c);
 
     // 5. Saturation (Rec.709 luma)
     float satLuma = dot(c, vec3(0.2126, 0.7152, 0.0722));
@@ -335,12 +371,6 @@ vec3 applyColorGrade(vec3 c) {
     return c;
 }
 
-float hash12(vec2 p) {
-    vec3 p3 = fract(vec3(p.xyx) * 0.1031);
-    p3 += dot(p3, p3.yzx + 33.33);
-    return fract((p3.x + p3.y) * p3.z);
-}
-
 float valueNoise(vec2 coord, float seedOffset) {
     vec2 i = floor(coord);
     vec2 f = fract(coord);
@@ -350,6 +380,10 @@ float valueNoise(vec2 coord, float seedOffset) {
     float c = hash12(i + vec2(seedOffset, 1.0 + seedOffset * 0.37));
     float d = hash12(i + vec2(1.0 + seedOffset, 1.0 + seedOffset * 0.37));
     return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+}
+
+vec2 rotateGrain(vec2 p, vec2 cosSin) {
+    return vec2(p.x * cosSin.x - p.y * cosSin.y, p.x * cosSin.y + p.y * cosSin.x);
 }
 
 vec3 applyFilmGrain(vec3 c, vec2 imgUv) {
@@ -376,12 +410,22 @@ vec3 applyFilmGrain(vec3 c, vec2 imgUv) {
             grainVec = mix(grainVec, vec3(cr, cg, cb), clamp(uGrainChroma, 0.0, 1.0) * 0.65);
         }
     } else {
-        float baseNoise = valueNoise(grainCoord, uGrainSeed) * 2.0 - 1.0;
-        float lumaNoise = baseNoise;
         if (uQualityLevel >= 2) {
-            float fineNoise = valueNoise(grainCoord * 2.07 + vec2(17.3, 9.1), uGrainSeed * 1.31) * 2.0 - 1.0;
-            float fineWeight = clamp(uGrainRoughness, 0.0, 1.0) * 0.35;
-            lumaNoise = mix(baseNoise, fineNoise, fineWeight);
+            // Photo quality tier: turn the lattice so grain never lines up with the pixel rows
+            grainCoord = rotateGrain(grainCoord, vec2(0.7986, 0.6018));
+        }
+        float lumaNoise = valueNoise(grainCoord, uGrainSeed) * 2.0 - 1.0;
+        if (uQualityLevel >= 2) {
+            // Two finer octaves at other angles; dividing by the weight length keeps preview strength
+            float rough = clamp(uGrainRoughness, 0.0, 1.0);
+            float midWeight = 0.45 + 0.50 * rough;
+            float fineWeight = 0.25 + 0.50 * rough;
+            vec2 midCoord = rotateGrain(grainCoord, vec2(0.8829, 0.4695)) * 2.07 + vec2(17.3, 9.1);
+            vec2 fineCoord = rotateGrain(grainCoord, vec2(0.5446, 0.8387)) * 4.13 + vec2(5.9, 41.7);
+            float midNoise = valueNoise(midCoord, uGrainSeed * 1.31) * 2.0 - 1.0;
+            float fineNoise = valueNoise(fineCoord, uGrainSeed * 1.73) * 2.0 - 1.0;
+            lumaNoise = (lumaNoise + midNoise * midWeight + fineNoise * fineWeight)
+                / sqrt(1.0 + midWeight * midWeight + fineWeight * fineWeight);
         }
 
         grainVec = vec3(lumaNoise);

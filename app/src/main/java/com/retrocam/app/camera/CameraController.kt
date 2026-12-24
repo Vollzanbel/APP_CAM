@@ -366,7 +366,8 @@ class CameraController(context: Context) {
                 .build()
 
             val capture = ImageCapture.Builder()
-                .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
+                // Detail over shutter speed: full-quality HAL processing and the finest camera JPEG.
+                .setCaptureMode(ImageCapture.CAPTURE_MODE_MAXIMIZE_QUALITY)
                 .setResolutionSelector(captureResolutionSelector)
                 .setTargetRotation(boundTargetRotation)
                 .build()

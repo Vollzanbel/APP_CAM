@@ -6,6 +6,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import kotlin.math.hypot
 
 class BloomHalationEffectTest {
 
@@ -81,6 +82,29 @@ class BloomHalationEffectTest {
         )
         assertTrue("Warm red-orange halation must boost red more than blue", halationOnly.r > halationOnly.b + 0.05f)
         assertTrue(halationOnly.r in 0f..1f && halationOnly.g in 0f..1f && halationOnly.b in 0f..1f)
+    }
+
+    @Test
+    fun photoGlowAroundSmallLamp_fadesSmoothlyWithDistance() {
+        val lamp: (Float, Float) -> RgbColor = { u, v ->
+            if (hypot(u - 0.5f, v - 0.5f) < 0.004f) RgbColor(1f, 1f, 1f) else RgbColor(0f, 0f, 0f)
+        }
+        // Average over disc rotations, which is what the eye sees across neighbouring pixels.
+        fun glowAt(distance: Float): Float {
+            val turns = 64
+            var sum = 0f
+            for (i in 0 until turns) {
+                sum += OpticsMath.highlightDisc(
+                    0.5f + distance, 0.5f, 0.02f, 0.02f, 0.75f, taps = 48, rotation = i * 6.2831853f / turns, sampler = lamp,
+                ).r
+            }
+            return sum / turns
+        }
+        val near = glowAt(0.005f)
+        val middle = glowAt(0.011f)
+        val far = glowAt(0.018f)
+        assertTrue("Glow must fade outwards: $near, $middle, $far", near > middle && middle > far && far > 0f)
+        assertEquals("No glow beyond the disc", 0f, glowAt(0.03f), eps)
     }
 
     @Test

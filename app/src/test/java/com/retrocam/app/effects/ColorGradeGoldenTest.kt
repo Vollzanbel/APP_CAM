@@ -51,11 +51,11 @@ class ColorGradeGoldenTest {
             10, 12, 13,
             39, 39, 39,
             143, 136, 130,
-            254, 242, 231,
+            243, 234, 225,
             240, 43, 42,
             39, 210, 44,
-            45, 76, 230,
-            234, 172, 127,
+            45, 76, 228,
+            229, 172, 127,
         )
 
         for (i in expected.indices) {
@@ -106,6 +106,26 @@ class ColorGradeGoldenTest {
 
         val bright = ColorGradeMath.applyColorGrade(RgbColor(1.0f, 1.0f, 1.0f), rolloff)
         assertTrue(bright.r < 0.95f && bright.r > 0.80f)
+    }
+
+    @Test
+    fun strongContrast_keepsHighlightGradationInsteadOfClipping() {
+        val punchy = FinalRecipe(contrast = 1.4f)
+        fun grade(v: Float) = ColorGradeMath.applyColorGrade(RgbColor(v, v, v), punchy).g
+
+        assertEquals("White stays white", 1f, grade(1f), 1e-5f)
+        assertEquals("Mid-gray stays put", 0.5f, grade(0.5f), 1e-5f)
+        assertEquals("Shadows keep the full contrast", 0.22f, grade(0.3f), 1e-5f)
+        // A straight contrast line would push everything above 0.857 to the same pure white.
+        assertTrue(grade(0.95f) - grade(0.88f) > 0.02f)
+        assertTrue(grade(0.95f) < 0.99f)
+
+        var previous = 0f
+        for (i in 0..200) {
+            val current = grade(i / 200f)
+            assertTrue("Tone curve must never step backwards or jump at $i", current - previous in 0f..0.0075f)
+            previous = current
+        }
     }
 
     @Test

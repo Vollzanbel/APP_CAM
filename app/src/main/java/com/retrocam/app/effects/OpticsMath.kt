@@ -2,7 +2,11 @@ package com.retrocam.app.effects
 
 import com.retrocam.app.recipe.RgbColor
 import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.exp
 import kotlin.math.hypot
+import kotlin.math.sin
+import kotlin.math.sqrt
 
 /**
  * Pure-Kotlin reference implementations of normalized optical effects matching
@@ -160,8 +164,43 @@ object OpticsMath {
     }
 
     /**
+     * Photo-tier golden-angle disc matching retro_pipeline.frag's sampleHighlightDisc. The shader turns
+     * the disc by a random angle per pixel; [rotation] stands in for that angle here.
+     */
+    fun highlightDisc(
+        u: Float,
+        v: Float,
+        radiusU: Float,
+        radiusV: Float,
+        threshold: Float,
+        taps: Int,
+        rotation: Float = 0f,
+        sampler: (Float, Float) -> RgbColor,
+    ): RgbColor {
+        var r = 0f
+        var g = 0f
+        var b = 0f
+        var weightSum = 0f
+        for (i in 0 until taps) {
+            val t = (i + 0.5f) / taps
+            val angle = rotation + i * GOLDEN_ANGLE
+            val weight = exp(-2f * t)
+            val radius = sqrt(t)
+            val h = extractHighlight(
+                sampler(u + cos(angle) * radiusU * radius, v + sin(angle) * radiusV * radius),
+                threshold,
+            )
+            r += h.r * weight
+            g += h.g * weight
+            b += h.b * weight
+            weightSum += weight
+        }
+        return RgbColor(r / weightSum, g / weightSum, b / weightSum)
+    }
+
+    /**
      * Resolution-independent bloom + film halation matching retro_pipeline.frag.
-     * Supports PREVIEW/VIDEO (8-tap single ring) and PHOTO (16-tap dual ring) tiers.
+     * Supports PREVIEW/VIDEO (8-tap single ring) and PHOTO (48-tap disc) tiers.
      */
     fun applyBloomAndHalation(
         baseColor: RgbColor,
@@ -210,13 +249,7 @@ object OpticsMath {
         }
 
         val glow = if (quality == RenderQuality.PHOTO) {
-            val inner = ring(stepX * 0.55f, stepY * 0.55f)
-            val outer = ring(stepX * 1.25f, stepY * 1.25f)
-            RgbColor(
-                r = inner.r * 0.55f + outer.r * 0.45f,
-                g = inner.g * 0.55f + outer.g * 0.45f,
-                b = inner.b * 0.55f + outer.b * 0.45f,
-            )
+            highlightDisc(u, v, stepX * 1.6f, stepY * 1.6f, threshold, taps = 48, sampler = sampler)
         } else {
             ring(stepX, stepY)
         }
@@ -258,14 +291,12 @@ object OpticsMath {
             val cu = (0.5f + toCenterU * scale).coerceIn(0f, 1f)
             val cv = (0.5f + toCenterV * scale).coerceIn(0f, 1f)
             val (sx, sy) = shortSideStepToUv(radiusShortSide, imageAspect)
+            if (quality == RenderQuality.PHOTO) {
+                return highlightDisc(cu, cv, sx * 1.6f, sy * 1.6f, threshold, taps = 24, sampler = sampler)
+            }
             val dx = sx * 0.70710678f
             val dy = sy * 0.70710678f
-            val diagonals = listOf(dx to dy, -dx to dy, dx to -dy, -dx to -dy)
-            val offsets = if (quality == RenderQuality.PHOTO) {
-                diagonals + listOf(sx to 0f, -sx to 0f, 0f to sy, 0f to -sy)
-            } else {
-                diagonals
-            }
+            val offsets = listOf(dx to dy, -dx to dy, dx to -dy, -dx to -dy)
             var r = 0f
             var g = 0f
             var b = 0f
@@ -332,6 +363,8 @@ object OpticsMath {
 
     /** Sharpening radius as a fraction of the image short side (identical feel in preview and photo). */
     private const val SHARPEN_RADIUS_SHORT_SIDE = 0.0012f
+
+    private const val GOLDEN_ANGLE = 2.3999632f
 
     /**
      * Resolution-independent aspect-corrected vignette multiplier in [0.15, 1.0].

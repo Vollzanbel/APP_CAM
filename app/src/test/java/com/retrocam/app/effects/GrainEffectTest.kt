@@ -7,6 +7,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 import kotlin.math.abs
+import kotlin.math.sqrt
 
 class GrainEffectTest {
 
@@ -111,6 +112,38 @@ class GrainEffectTest {
         }
         assertTrue("Photo tier adds fine second octave when roughness > 0", anyPhotoFineDiff)
         assertNotEquals(RenderQuality.PREVIEW, RenderQuality.PHOTO)
+    }
+
+    @Test
+    fun photoGrain_isAsStrongAsPreviewGrain() {
+        val midGray = RgbColor(0.5f, 0.5f, 0.5f)
+        val preview = FrameRenderParams.forStreamFrame(
+            frameIndex = 0,
+            timeSec = 0f,
+            quality = RenderQuality.PREVIEW,
+            fixedSeedOverride = FrameRenderParams.DEFAULT_PHOTO_GRAIN_SEED,
+        )
+        fun spread(params: FrameRenderParams, roughness: Float): Double {
+            var sum = 0.0
+            var sumSq = 0.0
+            var n = 0
+            for (ix in 0 until 90) {
+                for (iy in 0 until 90) {
+                    val out = GrainMath.applyGrain(
+                        midGray, 0.05f + ix * 0.0101f, 0.05f + iy * 0.0097f, 0.75f, 0.4f, 0f, 0.002f, roughness, params,
+                    )
+                    sum += out.g
+                    sumSq += out.g.toDouble() * out.g
+                    n++
+                }
+            }
+            val mean = sum / n
+            return sqrt(sumSq / n - mean * mean)
+        }
+        for (roughness in listOf(0f, 0.5f, 1f)) {
+            val ratio = spread(FrameRenderParams.forPhoto(), roughness) / spread(preview, roughness)
+            assertTrue("Photo/preview grain strength ratio $ratio at roughness $roughness", ratio in 0.85..1.15)
+        }
     }
 
     @Test

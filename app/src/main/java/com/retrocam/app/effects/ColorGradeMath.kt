@@ -48,10 +48,10 @@ object ColorGradeMath {
         g = rolloffHighlight(g, recipe.highlightRolloff)
         b = rolloffHighlight(b, recipe.highlightRolloff)
 
-        // 4. Contrast around mid-gray 0.5
-        r = ((r - 0.5f) * recipe.contrast + 0.5f).coerceIn(0f, 1f)
-        g = ((g - 0.5f) * recipe.contrast + 0.5f).coerceIn(0f, 1f)
-        b = ((b - 0.5f) * recipe.contrast + 0.5f).coerceIn(0f, 1f)
+        // 4. Contrast around mid-gray 0.5 with a soft highlight shoulder
+        r = applyContrast(r, recipe.contrast)
+        g = applyContrast(g, recipe.contrast)
+        b = applyContrast(b, recipe.contrast)
 
         // 5. Saturation (Rec.709 luma)
         val satLuma = 0.2126f * r + 0.7152f * g + 0.0722f * b
@@ -114,4 +114,17 @@ object ColorGradeMath {
         val over = (v - 0.5f).coerceAtLeast(0f)
         return (v - highlightRolloff * 0.18f * over * over * 4.0f).coerceIn(0f, 1f)
     }
+
+    /** Linear below the knee; above it a shoulder that still maps white to white without clipping. */
+    private fun applyContrast(v: Float, contrast: Float): Float {
+        val x = (v - 0.5f) * contrast
+        val peak = 0.5f * contrast
+        if (peak <= 0.5f || x < CONTRAST_KNEE) return (x + 0.5f).coerceIn(0f, 1f)
+        val slope = (peak - CONTRAST_KNEE) / (0.5f - CONTRAST_KNEE)
+        val t = ((x - CONTRAST_KNEE) / (peak - CONTRAST_KNEE)).coerceIn(0f, 1f)
+        val shoulder = CONTRAST_KNEE + (0.5f - CONTRAST_KNEE) * slope * t / (1f + (slope - 1f) * t)
+        return (shoulder + 0.5f).coerceIn(0f, 1f)
+    }
+
+    private const val CONTRAST_KNEE = 0.25f
 }

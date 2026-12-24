@@ -2,6 +2,7 @@ package com.retrocam.app.effects
 
 import com.retrocam.app.recipe.RgbColor
 import kotlin.math.floor
+import kotlin.math.sqrt
 
 /**
  * Pure-Kotlin reference implementation of normalized short-side-relative film grain
@@ -25,15 +26,30 @@ object GrainMath {
         val posX = if (aspect >= 1f) u * aspect else u
         val posY = if (aspect >= 1f) v else v / aspect
         val cellSize = grainSize.coerceAtLeast(0.0005f)
-        val gx = posX / cellSize
-        val gy = posY / cellSize
+        val isPhoto = frameParams.quality == RenderQuality.PHOTO
+        val latticeX = posX / cellSize
+        val latticeY = posY / cellSize
+        val gx = if (isPhoto) latticeX * 0.7986f - latticeY * 0.6018f else latticeX
+        val gy = if (isPhoto) latticeX * 0.6018f + latticeY * 0.7986f else latticeY
 
         val seed = frameParams.grainSeed
         val baseNoise = valueNoise(gx, gy, seed) * 2f - 1f
-        val lumaNoise = if (frameParams.quality == RenderQuality.PHOTO) {
-            val fineNoise = valueNoise(gx * 2.07f + 17.3f, gy * 2.07f + 9.1f, seed * 1.31f) * 2f - 1f
-            val fineWeight = roughness.coerceIn(0f, 1f) * 0.35f
-            lerp(baseNoise, fineNoise, fineWeight)
+        val lumaNoise = if (isPhoto) {
+            val rough = roughness.coerceIn(0f, 1f)
+            val midWeight = 0.45f + 0.50f * rough
+            val fineWeight = 0.25f + 0.50f * rough
+            val midNoise = valueNoise(
+                (gx * 0.8829f - gy * 0.4695f) * 2.07f + 17.3f,
+                (gx * 0.4695f + gy * 0.8829f) * 2.07f + 9.1f,
+                seed * 1.31f,
+            ) * 2f - 1f
+            val fineNoise = valueNoise(
+                (gx * 0.5446f - gy * 0.8387f) * 4.13f + 5.9f,
+                (gx * 0.8387f + gy * 0.5446f) * 4.13f + 41.7f,
+                seed * 1.73f,
+            ) * 2f - 1f
+            (baseNoise + midNoise * midWeight + fineNoise * fineWeight) /
+                sqrt(1f + midWeight * midWeight + fineWeight * fineWeight)
         } else {
             baseNoise
         }
