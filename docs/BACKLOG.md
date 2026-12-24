@@ -8,12 +8,8 @@ Dokumen ini mencatat ide fitur yang **belum dikerjakan** dan dijadwalkan di luar
 
 - **Perekaman Video dengan Efek Live**
   - Memanfaatkan fondasi *video-ready* yang sudah disiapkan sejak M2 (`EffectEngine` multi-surface, `FrameRenderParams` dengan `uTimeSec` / `uFrameIndex` / `uGrainSeed` per frame, dan `RenderQuality.VIDEO`), dibungkus ke `CameraEffect` + `SurfaceProcessor` CameraX 1.4.0 (`PREVIEW or VIDEO_CAPTURE`) sesuai `docs/ARCHITECTURE.md` bagian 16.
-- **Tap-to-Focus & AE/AF Lock**
-  - Ketuk viewfinder untuk memfokuskan dan mengukur eksposur titik tertentu (`FocusMeteringAction`), disertai tahan-lama untuk mengunci AE/AF dan indikator bingkai fokus minimalis.
-- **Kontrol Flash (Auto / On / Off / Torch)**
-  - Penting untuk mendekati karakter kamera kompak 90-an/2000-an dan kamera sekali pakai dengan flash langsung.
-- **Pinch-to-Zoom & Ganti Lensa Fisik Perangkat**
-  - Zoom optik/digital halus serta opsi memilih sensor ultra-wide / wide / tele fisik perangkat bila tersedia.
+- **Ganti Lensa Fisik Perangkat**
+  - Opsi memilih sensor ultra-wide / wide / tele fisik perangkat bila tersedia (pinch-to-zoom sudah ada).
 - **Timer Rana (3 dtk / 10 dtk) & Tombol Volume sebagai Rana**
   - Memudahkan pemotretan tripod/selfie dan sensasi rana fisik.
 - **Histogram Live & Indikator Clipping Highlight**
@@ -23,8 +19,6 @@ Dokumen ini mencatat ide fitur yang **belum dikerjakan** dan dijadwalkan di luar
 
 ## 2. Pengalaman Pengguna (UI/UX)
 
-- **Tampilan Ikon Bintang Favorit di `PickerSheet`**
-  - Menambahkan tombol bintang pada kartu Camera, Lens, dan Film di `PickerSheet` yang langsung memanggil `FavoritesStore.toggle(...)` (lapisan data & penyimpanan berbasis ID sudah selesai di M5).
 - **Aksi "Pakai Ulang Resep" dari `GalleryScreen`**
   - Membaca metadata EXIF `UserComment` (`cameraId`, `lensId`, `filmId`) dari foto di galeri dan menyediakan tombol untuk langsung mengaktifkan kombinasi resep tersebut di `CameraScreen`.
 - **Mode Edit Foto dari Galeri (Post-Process)**
@@ -41,7 +35,11 @@ Dokumen ini mencatat ide fitur yang **belum dikerjakan** dan dijadwalkan di luar
 - **Dukungan 3D LUT `.cube` Kustom**
   - Memuat file LUT dari `assets/luts/` maupun impor LUT pribadi untuk profil emulsi film yang lebih kompleks.
 - **Efek *Lens Flare* Optik Lanjutan & Bingkai Film Orisinal**
-  - Menambahkan *ghosting/veil flare* berbasis arah cahaya serta opsi bingkai foto instan/film orisinal di tahap Overlay.
+  - Menambahkan *veil flare* berbasis arah cahaya (ghosting dasar sudah ada) serta opsi bingkai foto instan/film orisinal di tahap Overlay.
+- **Efek Piksel & Dithering untuk Kamera Digital Awal**
+  - `Game Boy Camera` saat ini hanya hitam putih; belum ada efek resolusi rendah / 4 tingkat abu-abu.
+- **Ekspor Kalibrasi "Resep Aktif" yang Terpisah per Bagian**
+  - Ekspor saat ini menulis hasil gabungan Camera + Lens + Film ke satu JSON kamera, sehingga efek lensa dan film terhitung dua kali bila file itu dipakai lagi sebagai kamera. Kalibrasi per arketipe tidak terpengaruh.
 - **Perluasan Katalog Lensa & Film**
   - Menambah koleksi lensa dan emulsi film berbasis riset & kalibrasi setelah katalog 100 kamera (M6) stabil.
 

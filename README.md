@@ -36,8 +36,8 @@ Aplikasi kamera Android untuk pemakaian pribadi dengan kombinasi modular **Camer
 - **M1 – Jalur GL tanpa efek**: Preview lewat `EffectEngine` (passthrough), foto lewat `CaptureProcessor` (passthrough), simpan ke galeri *(selesai)*
 - **M2 – Satu efek**: Color grade shader bersama + `ColorGradeMath` + `ColorGradeGoldenTest` *(selesai)*
 - **M3 – Resep dari JSON**: `RecipeRepository`, `RecipeCompositor` (+ unit test), 3 camera/3 lens/3 film + `assets/archetypes/`, `PickerSheet`, simpan pilihan terakhir, dan layar debug kalibrasi sederhana *(selesai)*
-- **M4 – Efek lengkap**: Grain, vignette, bloom/halation, chromatic aberration, distorsi, softness, crop rasio, date stamp
-- **M5 – Pelengkap**: Exposure compensation, grid, galeri, label resep di EXIF, favorit
-- **M6 – Kalibrasi dan konten**: Layar debug lanjutan (simpan kembali ke JSON), optimasi performa/panas, perluasan konten JSON
+- **M4 – Efek lengkap**: Grain, vignette, bloom/halation, chromatic aberration, distorsi, softness, crop rasio, date stamp *(kode selesai, menunggu uji di HP)*
+- **M5 – Pelengkap**: Exposure compensation, grid, galeri, label resep di EXIF, favorit *(kode selesai, menunggu uji di HP)*
+- **M6 – Kalibrasi dan konten**: Layar debug lanjutan (simpan kembali ke JSON), optimasi performa/panas, perluasan konten JSON *(kode selesai; kalibrasi terhadap foto referensi belum dimulai)*
 
-**Status saat ini:** M2 & M3 selesai (siap build via GitHub Actions & uji perangkat; menunggu konfirmasi sebelum M4).
+**Status saat ini:** kode M0–M6 selesai dengan 100 kamera, 3 lensa, dan 3 film. Semua nilai tampilan masih `draft`: langkah berikutnya adalah uji di HP lewat [TEST_CHECKLIST.md](TEST_CHECKLIST.md), lalu kalibrasi. Ide lanjutan (termasuk video) ada di [docs/BACKLOG.md](docs/BACKLOG.md).

@@ -63,3 +63,17 @@ Checklist pengujian manual yang dijalankan setiap kali satu tahap (`M0`–`M6`) 
   - [ ] Uji pencarian berdasarkan **nama/model** (mis. `SD1000`, `Holga`, `X100V`), **brand** (mis. `Canon`, `Fujifilm`, `Olympus`), **alias wilayah** (mis. `IXUS 70`), **kata kunci `lookTags`** (mis. `heavy-vignette`, `soft-edges`, `film-like-grain`), serta ketuk chip cepat `#lookTag`
   - [ ] Uji kata kunci tidak cocok (mis. `zzzzz`): muncul pesan tidak ditemukan dengan tombol **Reset** tanpa crash; tombol **Hapus** mengembalikan seluruh 100 kamera
   - [ ] Pilih kamera dari beberapa arketipe berbeda (mis. `Canon PowerShot SD1000` `4:3`, `Olympus Pen EE-3` `3:4`, `Holga 120N` `1:1`, `Canon AE-1` `3:2`): preview & rasio viewfinder langsung berubah tanpa menutup `PickerSheet`, lalu potret dan pastikan EXIF label di `GalleryScreen` menampilkan nama kamera yang dipilih
+- [ ] **M6 Lanjutan — Sharpen, Flare, & Karakter per Kamera** *(uji di M6 lanjutan)*:
+  - [ ] Preview tetap tampil normal (tidak hitam) dan angka `ms` di samping judul masih wajar setelah *Sharpen* & *Flare* aktif
+  - [ ] Di Layar Debug & Kalibrasi, geser *Sharpen* dan *Flare*: gambar berubah; *Flare* hanya muncul bila ada sumber cahaya terang (mis. lampu)
+  - [ ] Pilih beberapa kamera dalam satu kelompok serupa: tampilannya berbeda tipis, dan preview cocok dengan foto
+  - [ ] `Game Boy Camera` tampil hitam putih; `Leica M9` `3:2`, `Pentax 67` `4:3`, `Instax Square SQ6` `1:1`
+- [ ] **M6 Lanjutan — Flash, Fokus, & Zoom** *(uji di M6 lanjutan)*:
+  - [ ] Chip flash berputar `OFF -> AUTO -> ON -> SENTER`; `ON` menyala saat memotret, `SENTER` menyala terus lalu padam saat kembali ke `OFF`
+  - [ ] Kamera depan tanpa flash: chip flash hilang; kembali ke kamera belakang: pilihan flash semula pulih
+  - [ ] Ketuk benda dekat lalu benda jauh: bingkai kuning muncul tepat di titik ketuk dan fokus pindah ke benda itu — uji portrait, landscape, dan kamera depan
+  - [ ] Tahan jari: muncul `AE/AF TERKUNCI` dan fokus/kecerahan tidak berubah saat HP digerakkan; ketuk sekali untuk melepas kunci
+  - [ ] Cubit untuk zoom: preview halus, foto punya zoom yang sama dengan preview; ketuk chip zoom untuk kembali ke `1.0x`
+- [ ] **M6 Lanjutan — Bintang Favorit** *(uji di M6 lanjutan)*:
+  - [ ] Ketuk bintang pada kartu Camera/Lens/Film: bintang terisi, item pindah ke awal daftar, dan pilihan aktif tidak ikut berganti
+  - [ ] Tutup lalu buka kembali aplikasi: favorit tetap tersimpan

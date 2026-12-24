@@ -80,6 +80,10 @@ Urutan ini tidak boleh diubah tanpa mengubah dokumen ini.
 4. Film: color grade / LUT, fade, grain (film)
 5. Overlay: date stamp, frame/light leak (camera)
 
+Catatan implementasi: tahap 3 dan 4 dihitung dalam satu fungsi grade di `retro_pipeline.frag`, jadi
+penajaman berjalan tepat setelah grade gabungan dan SEBELUM grain, supaya butiran film tidak ikut
+ditajamkan.
+
 ## 6. Aturan "preview = foto"
 
 Penyebab utama hasil foto tidak mirip preview adalah parameter yang bergantung resolusi.
@@ -137,6 +141,16 @@ Semua file punya `schemaVersion`. Mengubah skema = naikkan versi + migrasi + per
 ```
 
 > Migrasi otomatis `v3 -> v4` ditangani oleh `CameraSchemaMigrator` saat pemuatan JSON tanpa mengubah `id` yang sudah ada. Field `iconType` menggunakan 10 jenis siluet standar dari `docs/catalog/json/catalog_index.json`. Seluruh parameter numerik kamera (`aspectRatio`, `whiteBalance`, `tone`, `saturation`, `sensorNoise`, `sharpen`, `dateStamp`, `bodyOptics`) bersifat **opsional (*override*)**: bila tidak ditulis di file kamera, nilainya diwarisi otomatis dari `ArchetypeSpec.cameraDefaults` (`assets/archetypes/<archetype>.json`, `schemaVersion: 2`) oleh `RecipeCompositor`. Field `tuning_notes` hanya catatan manusia dan tidak pernah dibaca oleh mesin.
+
+#### Pembeda kamera `draft` dari arketipenya (`assets/look_tag_map.json`, `schemaVersion: 2`)
+
+- `tags`: tag dasar beserta penyesuaian kecilnya (`monochrome: true` = kamera memang hanya hitam putih).
+- `aliases`: tag riset -> daftar tag dasar. Daftar kosong = tag sudah ditinjau, tetapi tidak punya
+  padanan efek (flash, bokeh, mode opsional, label era).
+- Untuk kamera `draft`, `RecipeCompositor` menambahkan HANYA tag yang tidak dimiliki arketipenya,
+  sehingga sifat bersama tidak terhitung dua kali dan kalibrasi arketipe tetap menurun ke semua
+  kamera di bawahnya. *Override* yang ditulis di file kamera tetap menang.
+- Kamera `calibrated` tidak disentuh `lookTags`: angkanya dipakai apa adanya.
 
 ### 7.2 Lens (`assets/lenses/<id>.json`)
 
@@ -212,6 +226,8 @@ Desain WAJIB orisinal (ikon, warna, tata letak buatan sendiri). Boleh terinspira
 1. **CameraScreen**
    - Viewfinder live (efek aktif), grid on/off, skala exposure compensation (-2..+2),
      toggle date stamp, tombol rana, tombol galeri, tombol balik kamera depan/belakang.
+   - Di atas viewfinder: ketuk = fokus + ukur cahaya, tahan = kunci AE/AF, cubit = zoom,
+     chip flash (OFF/AUTO/ON/SENTER) dan chip zoom (ketuk = kembali 1x).
    - Tiga slot di bawah: Camera | Lens | Film (ikon + nama pilihan saat ini).
    - Mengetuk slot membuka PickerSheet.
 2. **PickerSheet** (bottom sheet)
