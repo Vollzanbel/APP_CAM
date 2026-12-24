@@ -106,3 +106,11 @@ Checklist pengujian manual yang dijalankan setiap kali satu tahap (`M0`–`M6`) 
   - [ ] Setiap film dan lensa baru: preview tidak hitam dan hasil foto cocok dengan preview
   - [ ] Timer 3 dan 10 detik: hitungan mundur tampil lalu memotret sendiri; ketuk rana saat menghitung membatalkan; keluar dari aplikasi saat menghitung tidak memotret
   - [ ] `Pengaturan -> Riwayat pembaruan`: versi `0.3.0` bertanda `Terpasang`
+- [ ] **v0.4.0 — Rasio, Ikon, Timer** *(uji setelah memasang v0.4.0)*:
+  - [ ] Ikon aplikasi piksel tampil di layar utama dan saat aplikasi dibuka
+  - [ ] Setiap pilihan rasio: bentuk gambar kamera langsung berubah, tidak gepeng, dan bentuk foto di galeri sama
+  - [ ] Rasio bebas (mis. 7:5) dan tombol putar: gambar tidak hitam setelah beberapa ketukan cepat
+  - [ ] Ganti kamera, lalu tutup dan buka aplikasi: rasio pilihan tetap; `Auto` kembali ke rasio kamera
+  - [ ] Fokus sentuh, zoom, dan cap tanggal tetap benar pada rasio 21:9 tegak dan mendatar
+  - [ ] Timer menghitung: ketuk gambar, tombol rana, atau ikon timer membatalkan dan tidak ada foto yang terambil
+  - [ ] Pemilih kamera menampilkan catatan simulasi, tanpa keterangan jenis kamera

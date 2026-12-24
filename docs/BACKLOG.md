@@ -6,8 +6,10 @@ Dokumen ini mencatat ide fitur yang **belum dikerjakan** dan dijadwalkan di luar
 
 ## 1. Pengambilan Gambar & Kontrol Kamera
 
-- **Perekaman Video dengan Efek Live**
+- **Perekaman Video dengan Efek Live** *(dikerjakan paling akhir, keputusan pemilik proyek)*
   - Memanfaatkan fondasi *video-ready* yang sudah disiapkan sejak M2 (`EffectEngine` multi-surface, `FrameRenderParams` dengan `uTimeSec` / `uFrameIndex` / `uGrainSeed` per frame, dan `RenderQuality.VIDEO`), dibungkus ke `CameraEffect` + `SurfaceProcessor` CameraX 1.4.0 (`PREVIEW or VIDEO_CAPTURE`) sesuai `docs/ARCHITECTURE.md` bagian 16.
+- **Mode Pro**
+  - Pengaturan manual ISO, kecepatan rana, white balance, dan fokus lewat Camera2 interop, hanya ditampilkan bila perangkat mendukung.
 - **Ganti Lensa Fisik Perangkat**
   - Opsi memilih sensor ultra-wide / wide / tele fisik perangkat bila tersedia (pinch-to-zoom sudah ada).
 - **Tombol Volume sebagai Rana**

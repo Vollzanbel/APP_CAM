@@ -97,3 +97,8 @@ Format mengacu pada [Keep a Changelog](https://keepachangelog.com/id-ID/1.0.0/).
   - **Timer 3 dan 10 detik**: hitungan mundur di atas gambar; ketuk rana untuk membatalkan (`SelfTimer`).
   - **"Pakai gaya ini"** di penampil foto: mengaktifkan lagi kamera, lensa, dan film dari foto itu.
   - **Riwayat pembaruan** di Pengaturan: isi singkat tiap versi. Setiap kenaikan versi wajib punya catatan (`AppUpdateLog`, `AppUpdateLogTest`).
+- **v0.4.0 (rasio foto, ikon piksel, catatan simulasi)**:
+  - **Rasio foto**: `Auto` (rasio bawaan kamera), 1:1, 5:4, 4:3, 3:2, 16:9, 21:9, atau bebas dengan mengatur lebar dan tinggi, tegak maupun mendatar. Pilihan tersimpan dan berlaku untuk semua kamera. Rasio memotong gambar, jadi tidak menambah luas pandang (`FrameRatio`, `RatioSheet`, `FrameRatioTest`).
+  - **Ikon aplikasi piksel** buatan sendiri, termasuk versi satu warna untuk ikon bertema di Android 13 ke atas.
+  - **Pemilih**: keterangan arketipe kamera diganti catatan bahwa hasil adalah simulasi; kelompok "Mainan & sekali pakai" menjadi "Plastik & sekali pakai".
+  - **Timer**: hitungan bisa dibatalkan dengan mengetuk gambar, tombol rana, atau ikon timer. Ikon timer saat menghitung hanya membatalkan, tidak lagi mengganti lama waktu.

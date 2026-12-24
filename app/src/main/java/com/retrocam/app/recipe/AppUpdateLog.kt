@@ -17,6 +17,19 @@ object AppUpdateLog {
 
     val entries: List<AppUpdate> = listOf(
         AppUpdate(
+            version = "0.4.0",
+            date = "25 Desember 2026",
+            added = listOf(
+                "Pilihan rasio foto: 1:1, 5:4, 4:3, 3:2, 16:9, dan 21:9.",
+                "Rasio bebas: atur sendiri lebar dan tingginya, lalu putar tegak atau mendatar.",
+            ),
+            changed = listOf(
+                "Ikon aplikasi baru bergaya piksel.",
+                "Keterangan di pemilih kamera diganti catatan singkat tentang hasil simulasi.",
+                "Hitungan timer bisa dibatalkan dengan mengetuk gambar.",
+            ),
+        ),
+        AppUpdate(
             version = "0.3.0",
             date = "25 Desember 2026",
             added = listOf(

@@ -230,10 +230,10 @@ Desain WAJIB orisinal (ikon, warna, tata letak buatan sendiri). Boleh terinspira
 
 Gaya: gelap minimalis. Latar hitam, ikon garis, satu warna aksen (kuning), dan gambar kamera sebagai
 fokus. Bagian yang tidak memakai kelas Android (`UiKit`, `AppIcons`, `CameraChrome`, `GalleryChrome`,
-`PickerSheet`, `SettingsScreen`, `RecipeArt`, `UpdateLogScreen`) dipisah agar bisa dirender dan diperiksa tanpa HP.
+`PickerSheet`, `SettingsScreen`, `RecipeArt`, `RatioSheet`, `UpdateLogScreen`) dipisah agar bisa dirender dan diperiksa tanpa HP.
 
 1. **CameraScreen**
-   - Baris ikon: flash (mati/otomatis/nyala/senter), timer (mati/3/10 detik), garis bantu, cap tanggal, pengaturan.
+   - Baris ikon: flash (mati/otomatis/nyala/senter), timer (mati/3/10 detik), rasio, garis bantu, cap tanggal, pengaturan.
    - Viewfinder live (efek aktif): ketuk = fokus + ukur cahaya, tahan = kunci AE/AF, cubit = zoom,
      chip zoom (ketuk = kembali 1x), chip EV (membuka penggeser exposure compensation -2..+2).
    - Pesan dan panel WAJIB melayang di atas viewfinder. Bila ikut memakan ruang tata letak, ukuran
@@ -242,13 +242,17 @@ fokus. Bagian yang tidak memakai kelas Android (`UiKit`, `AppIcons`, `CameraChro
      PickerSheet pada tab yang sesuai. Nama pendek dari `CameraNames`; nama lengkap tetap dipakai
      untuk pencarian dan label galeri.
    - Baris rana: foto terakhir (buka galeri), tombol rana, balik kamera depan/belakang.
-     Saat timer menghitung, tombol rana membatalkan. Timer juga batal bila aplikasi ke latar belakang.
+     Saat timer menghitung, mengetuk gambar, rana, atau ikon timer membatalkan. Timer juga batal bila
+     aplikasi ke latar belakang.
+   - **RatioSheet**: rasio pilihan pengguna (`FrameRatio`) menggantikan rasio resep hanya pada bentuk
+     viewfinder. Preview dan foto sama-sama mengikuti bentuk viewfinder, jadi resep tidak diubah.
    - Landscape: ikon di kiri, viewfinder di tengah, resep dan rana di kanan.
 2. **PickerSheet** (bottom sheet)
    - Tiga tab (Kamera, Lensa, Film), satu tampil dalam satu waktu agar preview tetap terlihat.
    - Memilih langsung memperbarui preview (tanpa menutup sheet). Mengetuk area preview menutup sheet.
    - Kamera: pencarian + kelompok (`CameraGroup`, dari `iconType`). Film: kelompok (`FilmGroup`, dari
      `archetype`). Favorit selalu di awal daftar.
+   - Selalu tampil catatan bahwa hasil adalah simulasi. Teks tidak menyebut kamera "mainan" atau "lo-fi".
    - Gambar kamera, lensa, dan film digambar di kode (`RecipeArt`). Warna gambar film dihitung dari
      grade film itu sendiri lewat `ColorGradeMath`.
 3. **GalleryScreen**: petak foto hasil aplikasi; penampil layar penuh dengan geser antar foto, zoom,
