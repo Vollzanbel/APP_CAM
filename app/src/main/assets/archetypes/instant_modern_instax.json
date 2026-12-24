@@ -3,13 +3,13 @@
   "id": "instant_modern_instax",
   "displayName": "Instan Modern",
   "era": "2010s-2020s",
-  "summary": "Perkiraan awal (draft) kamera instan modern: rasio cetak vertikal 3:4, warna cerah, kontras lebih hidup dibanding instan klasik, dengan vignette tipis.",
+  "summary": "Kamera instan modern: rasio cetak vertikal 3:4, rona sejuk, warna cerah, dan kontras lebih hidup dibanding instan klasik.",
   "typicalTraits": [
     "Format cetak vertikal mini 3:4",
     "Warna cerah dan kontras punchy",
     "Vignette tepi sangat halus"
   ],
-  "calibrationStatus": "draft",
+  "calibrationStatus": "calibrated",
   "lookTags": [
     "vertical-mini",
     "bright-color",
@@ -19,20 +19,20 @@
   "cameraDefaults": {
     "aspectRatio": "3:4",
     "whiteBalance": {
-      "temp": 0.02,
-      "tint": 0.0
+      "temp": -0.16,
+      "tint": -0.04
     },
     "tone": {
-      "contrast": 1.07,
-      "highlightRolloff": 0.28,
-      "shadowLift": 0.02
+      "contrast": 1.16,
+      "highlightRolloff": 0.24,
+      "shadowLift": 0.06
     },
-    "saturation": 1.1,
+    "saturation": 1.06,
     "sensorNoise": {
-      "amount": 0.06,
+      "amount": 0.05,
       "chroma": 0.14
     },
-    "sharpen": 0.15,
+    "sharpen": 0.06,
     "dateStamp": {
       "available": true,
       "defaultOn": false,
@@ -40,9 +40,9 @@
       "color": "#FF8C1A"
     },
     "bodyOptics": {
-      "softness": 0.0,
-      "vignetteStrength": 0.05,
-      "bloomIntensity": 0.0,
+      "softness": 0.1,
+      "vignetteStrength": 0.16,
+      "bloomIntensity": 0.06,
       "chromaticAberration": 0.0,
       "lightLeakIntensity": 0.0
     }

@@ -3,13 +3,13 @@
   "id": "toy_lomo_vignette",
   "displayName": "Kamera Mainan / Lo-Fi",
   "era": "1980s-2000s",
-  "summary": "Perkiraan awal (draft) kamera mainan/lo-fi: vignette sudut pekat, kelembutan radial ke arah tepi, warna hidup, dan bocoran cahaya tipis opsional.",
+  "summary": "Kamera mainan/lo-fi: sudut sangat gelap, kontras dan warna kuat, lembut ke arah tepi, dan bocoran cahaya tipis.",
   "typicalTraits": [
     "Vignette gelap mencolok di sudut bingkai",
     "Tepi lembut dan blur radial menuju sudut",
     "Warna jenuh serta sentuhan light leak tipis"
   ],
-  "calibrationStatus": "draft",
+  "calibrationStatus": "calibrated",
   "lookTags": [
     "square-format",
     "heavy-vignette",
@@ -21,20 +21,20 @@
   "cameraDefaults": {
     "aspectRatio": "1:1",
     "whiteBalance": {
-      "temp": 0.0,
-      "tint": 0.0
+      "temp": 0.05,
+      "tint": -0.06
     },
     "tone": {
-      "contrast": 1.04,
-      "highlightRolloff": 0.28,
-      "shadowLift": 0.02
+      "contrast": 1.24,
+      "highlightRolloff": 0.18,
+      "shadowLift": 0.03
     },
-    "saturation": 1.08,
+    "saturation": 1.16,
     "sensorNoise": {
-      "amount": 0.06,
+      "amount": 0.14,
       "chroma": 0.14
     },
-    "sharpen": 0.09,
+    "sharpen": 0.04,
     "dateStamp": {
       "available": true,
       "defaultOn": false,
@@ -42,10 +42,10 @@
       "color": "#FF8C1A"
     },
     "bodyOptics": {
-      "softness": 0.15,
-      "vignetteStrength": 0.18,
-      "bloomIntensity": 0.0,
-      "chromaticAberration": 0.04,
+      "softness": 0.24,
+      "vignetteStrength": 0.58,
+      "bloomIntensity": 0.1,
+      "chromaticAberration": 0.14,
       "lightLeakIntensity": 0.08
     }
   }

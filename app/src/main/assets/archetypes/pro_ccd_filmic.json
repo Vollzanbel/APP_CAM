@@ -3,13 +3,13 @@
   "id": "pro_ccd_filmic",
   "displayName": "CCD Sensor Besar / Pro-Compact Berkarakter Film",
   "era": "2000s",
-  "summary": "Perkiraan awal (draft) kamera CCD pro-compact/sensor besar: warna organik seimbang, tekstur mikro rapi, roll-off halus, dan pola noise menyerupai butiran film.",
+  "summary": "Kamera CCD pro-compact/sensor besar: warna organik seimbang, tekstur mikro rapi, sorotan melandai halus, dan pola noise menyerupai butiran film.",
   "typicalTraits": [
     "Separasi warna organik dan seimbang",
     "Transisi midtone dan sorotan halus",
     "Butiran menyerupai film dengan noise warna minimal"
   ],
-  "calibrationStatus": "draft",
+  "calibrationStatus": "calibrated",
   "lookTags": [
     "natural-color",
     "film-like-grain",
@@ -19,20 +19,20 @@
   "cameraDefaults": {
     "aspectRatio": "4:3",
     "whiteBalance": {
-      "temp": 0.01,
-      "tint": 0.0
+      "temp": 0.03,
+      "tint": 0.02
     },
     "tone": {
-      "contrast": 1.04,
-      "highlightRolloff": 0.4,
-      "shadowLift": 0.02
+      "contrast": 1.1,
+      "highlightRolloff": 0.28,
+      "shadowLift": 0.01
     },
-    "saturation": 1.0,
+    "saturation": 1.08,
     "sensorNoise": {
       "amount": 0.12,
-      "chroma": 0.08
+      "chroma": 0.1
     },
-    "sharpen": 0.21,
+    "sharpen": 0.3,
     "dateStamp": {
       "available": true,
       "defaultOn": false,

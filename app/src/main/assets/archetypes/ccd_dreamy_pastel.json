@@ -3,13 +3,13 @@
   "id": "ccd_dreamy_pastel",
   "displayName": "Kompak Digital CCD Lembut / Periskop",
   "era": "2000s",
-  "summary": "Perkiraan awal (draft) digicam saku CCD lembut/periskop akhir 2000-an: detail halus, warna pastel hangat, dan pendaran sorotan ringan.",
+  "summary": "Digicam saku CCD lembut/periskop akhir 2000-an: detail halus, warna pastel hangat, bayangan sedikit terangkat, dan pendaran sorotan ringan.",
   "typicalTraits": [
     "Detail agak lembut dengan peredaman noise ringan",
     "Warna pastel hangat dan bayangan sedikit terangkat",
     "Sorotan terang berpendar halus"
   ],
-  "calibrationStatus": "draft",
+  "calibrationStatus": "calibrated",
   "lookTags": [
     "soft-detail",
     "pastel-tone",
@@ -20,20 +20,20 @@
   "cameraDefaults": {
     "aspectRatio": "4:3",
     "whiteBalance": {
-      "temp": 0.06,
+      "temp": 0.08,
       "tint": 0.04
     },
     "tone": {
-      "contrast": 0.95,
-      "highlightRolloff": 0.4,
-      "shadowLift": 0.06
+      "contrast": 1.03,
+      "highlightRolloff": 0.24,
+      "shadowLift": 0.08
     },
-    "saturation": 1.0,
+    "saturation": 1.04,
     "sensorNoise": {
-      "amount": 0.04,
-      "chroma": 0.14
+      "amount": 0.08,
+      "chroma": 0.3
     },
-    "sharpen": 0.02,
+    "sharpen": 0.1,
     "dateStamp": {
       "available": true,
       "defaultOn": false,
@@ -41,9 +41,9 @@
       "color": "#FF9830"
     },
     "bodyOptics": {
-      "softness": 0.09,
+      "softness": 0.14,
       "vignetteStrength": 0.0,
-      "bloomIntensity": 0.06,
+      "bloomIntensity": 0.16,
       "chromaticAberration": 0.0,
       "lightLeakIntensity": 0.0
     }

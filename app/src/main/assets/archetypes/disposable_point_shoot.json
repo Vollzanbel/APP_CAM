@@ -3,13 +3,13 @@
   "id": "disposable_point_shoot",
   "displayName": "Kamera Film Sekali Pakai",
   "era": "1980s-2000s",
-  "summary": "Perkiraan awal (draft) kamera sekali pakai berlensa plastik: tepi lembut, vignette ringan, kontras rendah, dan nuansa nostalgia hangat.",
+  "summary": "Kamera sekali pakai berlensa plastik: tepi lembut, sudut jelas menggelap, warna hangat hidup, dan butiran terasa.",
   "typicalTraits": [
-    "Tepi lembut dan vignette ringan khas lensa plastik",
-    "Kontras lebih rendah dengan bayangan sedikit terangkat",
+    "Tepi lembut dan sudut menggelap khas lensa plastik",
+    "Kontras sedang dengan bayangan sedikit terangkat",
     "Pendaran ringan pada sorotan terang"
   ],
-  "calibrationStatus": "draft",
+  "calibrationStatus": "calibrated",
   "lookTags": [
     "soft-edges",
     "light-vignette",
@@ -20,20 +20,20 @@
   "cameraDefaults": {
     "aspectRatio": "3:2",
     "whiteBalance": {
-      "temp": 0.05,
-      "tint": 0.03
+      "temp": 0.06,
+      "tint": 0.05
     },
     "tone": {
-      "contrast": 0.93,
-      "highlightRolloff": 0.32,
-      "shadowLift": 0.09
+      "contrast": 1.08,
+      "highlightRolloff": 0.16,
+      "shadowLift": 0.05
     },
-    "saturation": 1.0,
+    "saturation": 1.08,
     "sensorNoise": {
-      "amount": 0.06,
+      "amount": 0.18,
       "chroma": 0.14
     },
-    "sharpen": 0.09,
+    "sharpen": 0.06,
     "dateStamp": {
       "available": true,
       "defaultOn": false,
@@ -41,10 +41,10 @@
       "color": "#FF8C1A"
     },
     "bodyOptics": {
-      "softness": 0.08,
-      "vignetteStrength": 0.09,
-      "bloomIntensity": 0.06,
-      "chromaticAberration": 0.0,
+      "softness": 0.16,
+      "vignetteStrength": 0.28,
+      "bloomIntensity": 0.1,
+      "chromaticAberration": 0.08,
       "lightLeakIntensity": 0.0
     }
   }

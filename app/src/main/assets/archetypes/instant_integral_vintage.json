@@ -3,13 +3,13 @@
   "id": "instant_integral_vintage",
   "displayName": "Instan Integral Klasik",
   "era": "1970s-1990s",
-  "summary": "Perkiraan awal (draft) kamera instan integral klasik: format 1:1, palet warna kalem-hangat, kontras organik lembut, dan vignette halus.",
+  "summary": "Kamera instan integral klasik: format 1:1, hitam pudar, rona hangat-magenta, warna kalem, dan sudut menggelap halus.",
   "typicalTraits": [
     "Format cetak bujur sangkar 1:1",
     "Palet warna lembut-kalem dan kontras rendah organik",
     "Tepi dan sudut melunak lembut"
   ],
-  "calibrationStatus": "draft",
+  "calibrationStatus": "calibrated",
   "lookTags": [
     "square-instant",
     "soft-vignette",
@@ -20,20 +20,20 @@
   "cameraDefaults": {
     "aspectRatio": "1:1",
     "whiteBalance": {
-      "temp": 0.04,
-      "tint": 0.03
+      "temp": 0.2,
+      "tint": 0.1
     },
     "tone": {
-      "contrast": 0.93,
-      "highlightRolloff": 0.28,
-      "shadowLift": 0.13
+      "contrast": 0.96,
+      "highlightRolloff": 0.4,
+      "shadowLift": 0.17
     },
-    "saturation": 0.91,
+    "saturation": 0.84,
     "sensorNoise": {
-      "amount": 0.06,
+      "amount": 0.1,
       "chroma": 0.14
     },
-    "sharpen": 0.09,
+    "sharpen": 0.02,
     "dateStamp": {
       "available": true,
       "defaultOn": false,
@@ -41,9 +41,9 @@
       "color": "#FF8C1A"
     },
     "bodyOptics": {
-      "softness": 0.08,
-      "vignetteStrength": 0.08,
-      "bloomIntensity": 0.0,
+      "softness": 0.18,
+      "vignetteStrength": 0.18,
+      "bloomIntensity": 0.12,
       "chromaticAberration": 0.0,
       "lightLeakIntensity": 0.0
     }

@@ -3,13 +3,13 @@
   "id": "premium_point_shoot_35mm",
   "displayName": "Point-and-Shoot 35mm Premium",
   "era": "1990s",
-  "summary": "Perkiraan awal (draft) point-and-shoot 35mm premium berlensa prima kaca: tajam, berkontras tegas, dan memperlihatkan vignette sudut halus.",
+  "summary": "Point-and-shoot 35mm premium berlensa prima kaca: tajam, kontras tegas, sedikit sejuk, dan sudut foto terlihat menggelap.",
   "typicalTraits": [
     "Lensa prima kaca tajam dengan kontras snapshot 90-an",
     "Mikrokontras kuat untuk potret dan jalanan",
     "Vignette sudut tipis yang alami"
   ],
-  "calibrationStatus": "draft",
+  "calibrationStatus": "calibrated",
   "lookTags": [
     "sharp",
     "high-contrast",
@@ -19,20 +19,20 @@
   "cameraDefaults": {
     "aspectRatio": "3:2",
     "whiteBalance": {
-      "temp": 0.0,
+      "temp": -0.03,
       "tint": 0.0
     },
     "tone": {
-      "contrast": 1.12,
-      "highlightRolloff": 0.28,
+      "contrast": 1.18,
+      "highlightRolloff": 0.18,
       "shadowLift": 0.01
     },
-    "saturation": 1.0,
+    "saturation": 1.1,
     "sensorNoise": {
-      "amount": 0.06,
+      "amount": 0.1,
       "chroma": 0.14
     },
-    "sharpen": 0.29,
+    "sharpen": 0.32,
     "dateStamp": {
       "available": true,
       "defaultOn": false,
@@ -41,7 +41,7 @@
     },
     "bodyOptics": {
       "softness": 0.0,
-      "vignetteStrength": 0.05,
+      "vignetteStrength": 0.2,
       "bloomIntensity": 0.0,
       "chromaticAberration": 0.0,
       "lightLeakIntensity": 0.0

@@ -3,13 +3,13 @@
   "id": "ccd_compact_2000s",
   "displayName": "Kompak Digital CCD Awal 2000-an",
   "era": "2000s",
-  "summary": "Perkiraan awal (draft) kamera saku digital CCD kecil awal 2000-an: kontras tegas, warna siang punchy, highlight mudah matang, dan noise kromatik digital.",
+  "summary": "Kamera saku digital CCD kecil awal 2000-an: kontras tegas, warna siang punchy, sorotan cepat matang, tepi tajam khas olahan kamera, dan noise warna digital.",
   "typicalTraits": [
     "Kontras tegas dan warna siang hangat-punchy",
     "Rentang dinamis sempit sehingga highlight cepat matang",
     "Noise kromatik CCD dan sedikit purple fringing"
   ],
-  "calibrationStatus": "draft",
+  "calibrationStatus": "calibrated",
   "lookTags": [
     "high-contrast",
     "punchy-daylight",
@@ -20,20 +20,20 @@
   "cameraDefaults": {
     "aspectRatio": "4:3",
     "whiteBalance": {
-      "temp": 0.04,
+      "temp": 0.08,
       "tint": 0.0
     },
     "tone": {
-      "contrast": 1.15,
-      "highlightRolloff": 0.18,
+      "contrast": 1.2,
+      "highlightRolloff": 0.1,
       "shadowLift": 0.01
     },
-    "saturation": 1.06,
+    "saturation": 1.14,
     "sensorNoise": {
-      "amount": 0.14,
-      "chroma": 0.28
+      "amount": 0.18,
+      "chroma": 0.45
     },
-    "sharpen": 0.15,
+    "sharpen": 0.45,
     "dateStamp": {
       "available": true,
       "defaultOn": false,
@@ -44,7 +44,7 @@
       "softness": 0.0,
       "vignetteStrength": 0.0,
       "bloomIntensity": 0.0,
-      "chromaticAberration": 0.05,
+      "chromaticAberration": 0.1,
       "lightLeakIntensity": 0.0
     }
   }

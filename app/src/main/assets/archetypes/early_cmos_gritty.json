@@ -3,13 +3,13 @@
   "id": "early_cmos_gritty",
   "displayName": "Compact CMOS Street Berkontras Tinggi",
   "era": "2010s-2020s",
-  "summary": "Perkiraan awal (draft) kamera street CMOS berkontras tegas: ketajaman tinggi dari pusat ke tepi dengan rentang dinamis lebar dan mikrokontras kuat.",
+  "summary": "Kamera street CMOS berkontras tegas: tajam dari pusat ke tepi, warna sedikit ditahan, dan mikrokontras kuat.",
   "typicalTraits": [
     "Ketajaman sangat tinggi dan tekstur mikro tegas",
     "Kontras street tegas namun rentang dinamis lega",
     "Siap dipasangkan dengan film B&W atau warna slide"
   ],
-  "calibrationStatus": "draft",
+  "calibrationStatus": "calibrated",
   "lookTags": [
     "razor-sharp",
     "micro-contrast",
@@ -23,16 +23,16 @@
       "tint": 0.0
     },
     "tone": {
-      "contrast": 1.15,
-      "highlightRolloff": 0.38,
-      "shadowLift": 0.03
+      "contrast": 1.26,
+      "highlightRolloff": 0.22,
+      "shadowLift": 0.02
     },
-    "saturation": 1.0,
+    "saturation": 0.96,
     "sensorNoise": {
-      "amount": 0.06,
-      "chroma": 0.14
+      "amount": 0.1,
+      "chroma": 0.1
     },
-    "sharpen": 0.33,
+    "sharpen": 0.6,
     "dateStamp": {
       "available": true,
       "defaultOn": false,
@@ -41,7 +41,7 @@
     },
     "bodyOptics": {
       "softness": 0.0,
-      "vignetteStrength": 0.0,
+      "vignetteStrength": 0.14,
       "bloomIntensity": 0.0,
       "chromaticAberration": 0.0,
       "lightLeakIntensity": 0.0

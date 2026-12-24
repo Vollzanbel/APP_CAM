@@ -3,13 +3,13 @@
   "id": "half_frame_35mm",
   "displayName": "Half-Frame 35mm",
   "era": "1960s-2020s",
-  "summary": "Perkiraan awal (draft) kamera half-frame 35mm: bingkai bawaan vertikal 3:4, butiran terasa lebih kasar karena luas negatif separuh, serta sudut sedikit lembut.",
+  "summary": "Kamera half-frame 35mm: bingkai bawaan vertikal 3:4, butiran lebih kasar karena luas negatif separuh, bayangan terangkat, dan sudut sedikit lembut.",
   "typicalTraits": [
     "Bingkai vertikal bawaan 3:4",
     "Butiran lebih terasa saat diperbesar",
     "Nuansa nostalgia hangat dengan sudut agak melunak"
   ],
-  "calibrationStatus": "draft",
+  "calibrationStatus": "calibrated",
   "lookTags": [
     "vertical-frame",
     "coarse-grain",
@@ -19,20 +19,20 @@
   "cameraDefaults": {
     "aspectRatio": "3:4",
     "whiteBalance": {
-      "temp": 0.05,
-      "tint": 0.03
+      "temp": 0.06,
+      "tint": -0.05
     },
     "tone": {
-      "contrast": 1.0,
-      "highlightRolloff": 0.28,
-      "shadowLift": 0.05
+      "contrast": 1.08,
+      "highlightRolloff": 0.22,
+      "shadowLift": 0.07
     },
-    "saturation": 1.0,
+    "saturation": 1.02,
     "sensorNoise": {
-      "amount": 0.16,
-      "chroma": 0.1
+      "amount": 0.26,
+      "chroma": 0.12
     },
-    "sharpen": 0.08,
+    "sharpen": 0.1,
     "dateStamp": {
       "available": true,
       "defaultOn": false,
@@ -40,8 +40,8 @@
       "color": "#FF8C1A"
     },
     "bodyOptics": {
-      "softness": 0.06,
-      "vignetteStrength": 0.04,
+      "softness": 0.1,
+      "vignetteStrength": 0.12,
       "bloomIntensity": 0.0,
       "chromaticAberration": 0.0,
       "lightLeakIntensity": 0.0

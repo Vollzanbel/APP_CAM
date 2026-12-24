@@ -3,13 +3,13 @@
   "id": "early_camera_phone",
   "displayName": "Kamera Ponsel Awal Ber-CMOS Mini",
   "era": "2000s-2010s",
-  "summary": "Perkiraan awal (draft) kamera ponsel awal bersensor CMOS kecil: tajam dan cerah di cahaya terang, noise halus organik, namun highlight cepat terbakar putih.",
+  "summary": "Kamera ponsel awal bersensor CMOS kecil: tajam dan cerah di cahaya terang, noise warna halus, dan sorotan cepat terbakar putih.",
   "typicalTraits": [
     "Cerah dan tajam di siang hari dengan warna hidup",
     "Rentang dinamis sempit sehingga langit/sorotan mudah matang",
     "Butiran noise halus khas sensor ponsel awal"
   ],
-  "calibrationStatus": "draft",
+  "calibrationStatus": "calibrated",
   "lookTags": [
     "clipped-highlights",
     "crisp-daylight",
@@ -19,20 +19,20 @@
   "cameraDefaults": {
     "aspectRatio": "4:3",
     "whiteBalance": {
-      "temp": 0.0,
-      "tint": 0.0
+      "temp": 0.06,
+      "tint": -0.03
     },
     "tone": {
-      "contrast": 1.08,
-      "highlightRolloff": 0.18,
+      "contrast": 1.14,
+      "highlightRolloff": 0.02,
       "shadowLift": 0.02
     },
-    "saturation": 1.11,
+    "saturation": 1.06,
     "sensorNoise": {
-      "amount": 0.11,
-      "chroma": 0.22
+      "amount": 0.16,
+      "chroma": 0.35
     },
-    "sharpen": 0.22,
+    "sharpen": 0.5,
     "dateStamp": {
       "available": true,
       "defaultOn": false,
@@ -40,8 +40,8 @@
       "color": "#FF8C1A"
     },
     "bodyOptics": {
-      "softness": 0.0,
-      "vignetteStrength": 0.0,
+      "softness": 0.05,
+      "vignetteStrength": 0.08,
       "bloomIntensity": 0.0,
       "chromaticAberration": 0.0,
       "lightLeakIntensity": 0.0

@@ -100,7 +100,7 @@ class LookTagMapperTest {
     }
 
     @Test
-    fun all15CatalogArchetypes_existAsDraftAndMatchLookTagMapDerivation() {
+    fun all15CatalogArchetypes_existAndDraftOnesMatchLookTagMapDerivation() {
         val tagMap = LookTagMapper.parse(readAssetFile("look_tag_map.json").readText())
         val indexFile = listOf(
             File("docs/catalog/json/catalog_index.json"),
@@ -127,11 +127,12 @@ class LookTagMapperTest {
             val spec = byId[archId]
             assertNotNull("Missing camera archetype asset: $archId", spec)
             spec!!
-            assertEquals("Archetype $archId must remain draft", "draft", spec.calibrationStatus)
             assertTrue("Archetype $archId must declare lookTags", spec.lookTags.isNotEmpty())
             val defaults = spec.cameraDefaults
             assertNotNull("Archetype $archId must provide cameraDefaults", defaults)
             defaults!!
+            // Calibrated archetypes were tuned against reference photos, so their numbers are final.
+            if (spec.calibrationStatus == "calibrated") continue
 
             val derived = LookTagMapper.deriveDraftDefaults(
                 baseAspectRatio = defaults.aspectRatio,
@@ -141,5 +142,10 @@ class LookTagMapperTest {
             )
             assertEquals("Archetype $archId defaults drifted from look_tag_map.json", derived, defaults)
         }
+        assertEquals(
+            "Only the camcorder still lacks usable reference photos",
+            listOf("camcorder_mini_dv_vhs"),
+            allowedArchetypes.filter { byId.getValue(it).calibrationStatus == "draft" },
+        )
     }
 }

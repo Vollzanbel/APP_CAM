@@ -3,13 +3,13 @@
   "id": "classic_35mm_slr",
   "displayName": "SLR / Rangefinder 35mm Klasik Beroptik Kaca",
   "era": "1970s-1990s",
-  "summary": "Perkiraan awal (draft) bodi mekanis 35mm klasik bernuansa netral sehingga karakter warna dan grain ditentukan oleh kombinasi lensa dan emulsi film.",
+  "summary": "Bodi mekanis 35mm klasik bernuansa hampir netral sehingga karakter warna dan grain ditentukan oleh lensa dan film.",
   "typicalTraits": [
     "Rasio klasik 3:2 dengan bodi netral",
     "Kontras mikro seimbang khas optik kaca klasik",
     "Roll-off sorotan halus dan noise sensor minimal"
   ],
-  "calibrationStatus": "draft",
+  "calibrationStatus": "calibrated",
   "lookTags": [
     "natural-color",
     "neutral-body",
@@ -19,20 +19,20 @@
   "cameraDefaults": {
     "aspectRatio": "3:2",
     "whiteBalance": {
-      "temp": 0.01,
+      "temp": 0.03,
       "tint": 0.0
     },
     "tone": {
-      "contrast": 1.04,
-      "highlightRolloff": 0.4,
+      "contrast": 1.08,
+      "highlightRolloff": 0.26,
       "shadowLift": 0.02
     },
-    "saturation": 1.0,
+    "saturation": 1.02,
     "sensorNoise": {
-      "amount": 0.04,
+      "amount": 0.08,
       "chroma": 0.1
     },
-    "sharpen": 0.21,
+    "sharpen": 0.22,
     "dateStamp": {
       "available": true,
       "defaultOn": false,
@@ -41,7 +41,7 @@
     },
     "bodyOptics": {
       "softness": 0.0,
-      "vignetteStrength": 0.0,
+      "vignetteStrength": 0.06,
       "bloomIntensity": 0.0,
       "chromaticAberration": 0.0,
       "lightLeakIntensity": 0.0
