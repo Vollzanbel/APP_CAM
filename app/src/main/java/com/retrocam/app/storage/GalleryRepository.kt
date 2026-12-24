@@ -182,25 +182,25 @@ class GalleryRepository(context: Context) {
 
     private fun decodeSampledBitmap(uri: Uri, maxEdgePx: Int): Bitmap? {
         return try {
-            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            resolver.openInputStream(uri)?.use { stream ->
-                BitmapFactory.decodeStream(stream, null, bounds)
-            } ?: return null
-
-            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
-
-            val sampleSize = GalleryPagination.computeInSampleSize(
-                srcWidth = bounds.outWidth,
-                srcHeight = bounds.outHeight,
-                reqMaxEdge = maxEdgePx,
+            SampledDecoder.decode(
+                maxEdgePx = maxEdgePx,
+                readSize = {
+                    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                    resolver.openInputStream(uri)?.use { stream ->
+                        BitmapFactory.decodeStream(stream, null, bounds)
+                        SampledDecoder.PictureSize(bounds.outWidth, bounds.outHeight)
+                    }
+                },
+                decodeAt = { sampleSize ->
+                    val options = BitmapFactory.Options().apply {
+                        inSampleSize = sampleSize
+                        inPreferredConfig = Bitmap.Config.ARGB_8888
+                    }
+                    resolver.openInputStream(uri)?.use { stream ->
+                        BitmapFactory.decodeStream(stream, null, options)
+                    }
+                },
             )
-            val decodeOpts = BitmapFactory.Options().apply {
-                inSampleSize = sampleSize
-                inPreferredConfig = Bitmap.Config.ARGB_8888
-            }
-            resolver.openInputStream(uri)?.use { stream ->
-                BitmapFactory.decodeStream(stream, null, decodeOpts)
-            }
         } catch (t: Throwable) {
             Log.w(TAG, "Failed decoding bitmap for $uri", t)
             null
