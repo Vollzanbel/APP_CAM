@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -30,7 +31,7 @@ import com.retrocam.app.ui.theme.RetroSurface
 import com.retrocam.app.ui.theme.RetroTextPrimary
 import com.retrocam.app.ui.theme.RetroTextSecondary
 
-/** 48 dp icon button; [label] is what screen readers announce. */
+/** 48 dp icon button; [label] is what screen readers announce, [badge] a tiny value next to the icon. */
 @Composable
 fun IconAction(
     icon: AppIcon,
@@ -39,17 +40,29 @@ fun IconAction(
     modifier: Modifier = Modifier,
     active: Boolean = false,
     enabled: Boolean = true,
+    badge: String? = null,
 ) {
-    Box(
-        modifier = modifier
-            .size(48.dp)
-            .clip(CircleShape)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = label }
-            .alpha(if (enabled) 1f else 0.4f),
-        contentAlignment = Alignment.Center,
-    ) {
-        LineIcon(icon = icon, tint = if (active) RetroAmber else RetroTextPrimary, modifier = Modifier.size(23.dp))
+    Box(modifier = modifier.size(48.dp), contentAlignment = Alignment.Center) {
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .clip(CircleShape)
+                .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+                .semantics { contentDescription = label }
+                .alpha(if (enabled) 1f else 0.4f),
+            contentAlignment = Alignment.Center,
+        ) {
+            LineIcon(icon = icon, tint = if (active) RetroAmber else RetroTextPrimary, modifier = Modifier.size(23.dp))
+        }
+        // Outside the round touch area, whose clip would cut the digits.
+        if (badge != null) {
+            Text(
+                text = badge,
+                style = MaterialTheme.typography.labelMedium,
+                color = RetroAmber,
+                modifier = Modifier.offset(x = 18.dp, y = 7.dp),
+            )
+        }
     }
 }
 

@@ -40,6 +40,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -55,11 +56,14 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
 import com.retrocam.app.camera.CameraController
 import com.retrocam.app.camera.CameraControlsMath
 import com.retrocam.app.camera.ExposureCompensationMath
 import com.retrocam.app.camera.FrameTransform
+import com.retrocam.app.camera.SelfTimer
 import com.retrocam.app.effects.CaptureProcessor
 import com.retrocam.app.effects.EffectEngine
 import com.retrocam.app.effects.PreviewPerfSnapshot
@@ -146,6 +150,8 @@ fun CameraScreen(
     var showExposure by rememberSaveable { mutableStateOf(false) }
     var latestPhoto by remember { mutableStateOf<ImageBitmap?>(null) }
     var savedPhotoCount by remember { mutableIntStateOf(0) }
+    var timer by rememberSaveable { mutableStateOf(SelfTimer.OFF) }
+    var secondsLeft by remember { mutableIntStateOf(0) }
     var exposureBounds by remember { mutableStateOf(ExposureCompensationMath.ExposureBounds.UNSUPPORTED) }
     var exposureEv by remember { mutableFloatStateOf(0f) }
     var previewPerf by remember { mutableStateOf(PreviewPerfSnapshot()) }
@@ -279,6 +285,24 @@ fun CameraScreen(
         }
     }
 
+    val currentTakePhoto by rememberUpdatedState { takePhoto() }
+    LaunchedEffect(secondsLeft) {
+        if (secondsLeft > 0) {
+            delay(1000)
+            secondsLeft--
+            if (secondsLeft == 0) currentTakePhoto()
+        }
+    }
+
+    // The camera closes in the background, so a running timer must not fire there.
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_STOP) secondsLeft = 0
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
     ComposeSurface(
         modifier = Modifier
             .fillMaxSize()
@@ -299,11 +323,17 @@ fun CameraScreen(
                     CameraQuickActions(
                         hasFlash = controls.hasFlash,
                         flash = controls.flash,
+                        timer = timer,
                         gridEnabled = gridEnabled,
                         dateStampEnabled = activeRecipe.dateStampEnabled,
                         onCycleFlash = {
                             statusMessage = controls.flash.next().label
                             cameraController.cycleFlash()
+                        },
+                        onCycleTimer = {
+                            secondsLeft = 0
+                            timer = timer.next()
+                            statusMessage = timer.label
                         },
                         onToggleGrid = onToggleGrid,
                         onToggleDateStamp = {
@@ -365,6 +395,10 @@ fun CameraScreen(
                                 locked = mark.locked,
                                 modifier = Modifier.fillMaxSize(),
                             )
+                        }
+
+                        if (secondsLeft > 0) {
+                            CountdownNumber(seconds = secondsLeft, modifier = Modifier.align(Alignment.Center))
                         }
 
                         Column(
@@ -435,8 +469,15 @@ fun CameraScreen(
                     ShutterRow(
                         latestPhoto = latestPhoto,
                         isCapturing = isCapturing,
+                        countingDown = secondsLeft > 0,
                         onOpenGallery = { navigateWhenSaved(onOpenGallery) },
-                        onShutter = { takePhoto() },
+                        onShutter = {
+                            when {
+                                secondsLeft > 0 -> secondsLeft = 0
+                                timer.seconds > 0 -> secondsLeft = timer.seconds
+                                else -> takePhoto()
+                            }
+                        },
                         onFlipCamera = {
                             cameraError = null
                             focusMark = null

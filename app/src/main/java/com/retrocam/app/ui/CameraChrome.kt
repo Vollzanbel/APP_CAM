@@ -42,6 +42,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.retrocam.app.camera.ExposureCompensationMath
 import com.retrocam.app.camera.FlashSetting
+import com.retrocam.app.camera.SelfTimer
 import com.retrocam.app.recipe.CameraNames
 import com.retrocam.app.recipe.CameraSpec
 import com.retrocam.app.recipe.FilmSpec
@@ -106,14 +107,16 @@ fun CameraLayout(
     }
 }
 
-/** Flash, grid, date stamp, and settings. Emits plain buttons so the parent decides row or column. */
+/** Flash, timer, grid, date stamp, and settings. Emits plain buttons so the parent decides row or column. */
 @Composable
 fun CameraQuickActions(
     hasFlash: Boolean,
     flash: FlashSetting,
+    timer: SelfTimer,
     gridEnabled: Boolean,
     dateStampEnabled: Boolean,
     onCycleFlash: () -> Unit,
+    onCycleTimer: () -> Unit,
     onToggleGrid: () -> Unit,
     onToggleDateStamp: () -> Unit,
     onOpenSettings: () -> Unit,
@@ -129,6 +132,13 @@ fun CameraQuickActions(
         active = hasFlash && flash != FlashSetting.OFF,
         enabled = hasFlash,
         onClick = onCycleFlash,
+    )
+    IconAction(
+        icon = AppIcon.TIMER,
+        label = timer.label,
+        active = timer != SelfTimer.OFF,
+        badge = timer.seconds.takeIf { it > 0 }?.toString(),
+        onClick = onCycleTimer,
     )
     IconAction(
         icon = AppIcon.GRID,
@@ -244,6 +254,7 @@ private fun RecipePart(
 fun ShutterRow(
     latestPhoto: ImageBitmap?,
     isCapturing: Boolean,
+    countingDown: Boolean,
     onOpenGallery: () -> Unit,
     onShutter: () -> Unit,
     onFlipCamera: () -> Unit,
@@ -281,13 +292,19 @@ fun ShutterRow(
                 .clip(CircleShape)
                 .border(3.dp, if (isCapturing) RetroAmber else RetroTextPrimary, CircleShape)
                 .clickable(enabled = !isCapturing, role = Role.Button, onClick = onShutter)
-                .semantics { contentDescription = if (isCapturing) "Menyimpan foto" else "Ambil foto" },
+                .semantics {
+                    contentDescription = when {
+                        isCapturing -> "Menyimpan foto"
+                        countingDown -> "Batalkan timer"
+                        else -> "Ambil foto"
+                    }
+                },
             contentAlignment = Alignment.Center,
         ) {
             Box(
                 modifier = Modifier
-                    .size(if (isCapturing) 50.dp else 62.dp)
-                    .clip(CircleShape)
+                    .size(if (countingDown) 30.dp else if (isCapturing) 50.dp else 62.dp)
+                    .clip(if (countingDown) RoundedCornerShape(8.dp) else CircleShape)
                     .background(if (isCapturing) RetroAmber else RetroTextPrimary),
             )
         }
@@ -328,6 +345,20 @@ fun ViewfinderChip(
     ) {
         if (icon != null) LineIcon(icon = icon, tint = tint, modifier = Modifier.size(16.dp))
         Text(text = text, style = MaterialTheme.typography.labelMedium, color = tint)
+    }
+}
+
+/** Seconds left before the timer takes the photo. */
+@Composable
+fun CountdownNumber(seconds: Int, modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier
+            .size(132.dp)
+            .clip(CircleShape)
+            .background(Color.Black.copy(alpha = 0.45f)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(text = seconds.toString(), style = MaterialTheme.typography.displayLarge, color = Color.White)
     }
 }
 

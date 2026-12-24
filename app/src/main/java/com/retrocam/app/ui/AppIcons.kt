@@ -27,6 +27,7 @@ enum class AppIcon {
     TORCH,
     GRID,
     DATE,
+    TIMER,
     SETTINGS,
     EXPOSURE,
     FLIP,
@@ -94,6 +95,13 @@ private class IconPen(private val scope: DrawScope, private val tint: Color) {
                 line(3.5f, 10f, 20.5f, 10f)
                 line(8f, 3f, 8f, 6.5f)
                 line(16f, 3f, 16f, 6.5f)
+            }
+            AppIcon.TIMER -> {
+                circle(12f, 13.5f, 7.5f)
+                line(12f, 13.5f, 12f, 9.5f)
+                line(12f, 13.5f, 14.6f, 15f)
+                line(9.8f, 2.8f, 14.2f, 2.8f)
+                line(12f, 2.8f, 12f, 6f)
             }
             AppIcon.SETTINGS -> {
                 line(3.5f, 7f, 12.5f, 7f)
