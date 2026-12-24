@@ -42,7 +42,7 @@ class EffectUniforms private constructor(
     private val uLightLeakSeed: Int,
     private val uDateStampIntensity: Int,
     private val uDateStampColor: Int,
-    private val uDateYmd: Int,
+    private val uDateParts: Int,
     private val uTimeSec: Int,
     private val uFrameIndex: Int,
     private val uGrainSeed: Int,
@@ -97,20 +97,24 @@ class EffectUniforms private constructor(
             RgbColor(1f, 0.549f, 0.102f),
         )
         if (uDateStampColor >= 0) GLES30.glUniform3f(uDateStampColor, stampColor.r, stampColor.g, stampColor.b)
-        if (uDateYmd >= 0) {
-            val cal = Calendar.getInstance()
-            val ymd = OverlayMath.encodeDateYmd(
-                year = cal.get(Calendar.YEAR),
-                month = cal.get(Calendar.MONTH) + 1,
-                day = cal.get(Calendar.DAY_OF_MONTH),
-            )
-            GLES30.glUniform1i(uDateYmd, ymd)
+        if (uDateParts >= 0) {
+            val (year, month, day) = OverlayMath.splitDateYmd(frame.dateYmd ?: today())
+            GLES30.glUniform3i(uDateParts, year, month, day)
         }
 
         if (uTimeSec >= 0) GLES30.glUniform1f(uTimeSec, frame.timeSec)
         if (uFrameIndex >= 0) GLES30.glUniform1i(uFrameIndex, frame.frameIndex)
         if (uGrainSeed >= 0) GLES30.glUniform1f(uGrainSeed, frame.grainSeed)
         if (uQualityLevel >= 0) GLES30.glUniform1i(uQualityLevel, frame.quality.uniformValue)
+    }
+
+    private fun today(): Int {
+        val cal = Calendar.getInstance()
+        return OverlayMath.encodeDateYmd(
+            year = cal.get(Calendar.YEAR),
+            month = cal.get(Calendar.MONTH) + 1,
+            day = cal.get(Calendar.DAY_OF_MONTH),
+        )
     }
 
     companion object {
@@ -146,7 +150,7 @@ class EffectUniforms private constructor(
             uLightLeakSeed = GLES30.glGetUniformLocation(programId, "uLightLeakSeed"),
             uDateStampIntensity = GLES30.glGetUniformLocation(programId, "uDateStampIntensity"),
             uDateStampColor = GLES30.glGetUniformLocation(programId, "uDateStampColor"),
-            uDateYmd = GLES30.glGetUniformLocation(programId, "uDateYmd"),
+            uDateParts = GLES30.glGetUniformLocation(programId, "uDateParts"),
             uTimeSec = GLES30.glGetUniformLocation(programId, "uTimeSec"),
             uFrameIndex = GLES30.glGetUniformLocation(programId, "uFrameIndex"),
             uGrainSeed = GLES30.glGetUniformLocation(programId, "uGrainSeed"),

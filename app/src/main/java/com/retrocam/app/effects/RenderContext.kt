@@ -23,16 +23,19 @@ data class FrameRenderParams(
     val frameIndex: Int = 0,
     val grainSeed: Float = DEFAULT_PHOTO_GRAIN_SEED,
     val quality: RenderQuality = RenderQuality.PREVIEW,
+    /** Date for the date stamp as yymmdd; null stamps today. */
+    val dateYmd: Int? = null,
 ) {
     companion object {
         const val DEFAULT_PHOTO_GRAIN_SEED: Float = 1337.0f
 
-        fun forPhoto(seed: Float = DEFAULT_PHOTO_GRAIN_SEED): FrameRenderParams =
+        fun forPhoto(seed: Float = DEFAULT_PHOTO_GRAIN_SEED, dateYmd: Int? = null): FrameRenderParams =
             FrameRenderParams(
                 timeSec = 0f,
                 frameIndex = 0,
                 grainSeed = seed,
                 quality = RenderQuality.PHOTO,
+                dateYmd = dateYmd,
             )
 
         fun forStreamFrame(

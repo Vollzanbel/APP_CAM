@@ -1,4 +1,6 @@
 precision highp float;
+// Fragment shaders default to 16-bit integers on some phones.
+precision highp int;
 
 in vec2 vImageUv;
 out vec4 fragColor;
@@ -51,7 +53,7 @@ uniform float uLightLeakIntensity;
 uniform float uLightLeakSeed;
 uniform float uDateStampIntensity;
 uniform vec3 uDateStampColor;
-uniform int uDateYmd;
+uniform ivec3 uDateParts; // two-digit year, month, day: small enough for any integer size
 
 // Video-ready frame context uniforms (bound by EffectUniforms; used by grain/time-based stages in M4+)
 uniform float uTimeSec;
@@ -530,24 +532,24 @@ vec3 applyDateStamp(vec3 baseColor, vec2 imgUv) {
     int slotIndex = clamp(int(floor(local.x / slotW)), 0, 8);
     vec2 cell = vec2((local.x - float(slotIndex) * slotW) / slotW, local.y / boxH);
 
-    int safeYmd = clamp(uDateYmd, 0, 999999);
+    ivec3 parts = clamp(uDateParts, ivec3(0), ivec3(99));
     float dist = 100000.0;
     if (slotIndex == 0) {
         dist = sdSegment(cell, vec2(0.62, 0.12), vec2(0.52, 0.34));
     } else if (slotIndex == 1) {
-        dist = sdSevenSegDigit(cell, (safeYmd / 100000) % 10);
+        dist = sdSevenSegDigit(cell, parts.x / 10);
     } else if (slotIndex == 2) {
-        dist = sdSevenSegDigit(cell, (safeYmd / 10000) % 10);
+        dist = sdSevenSegDigit(cell, parts.x % 10);
     } else if (slotIndex == 3 || slotIndex == 6) {
         dist = length(cell - vec2(0.50, 0.86)) - 0.07;
     } else if (slotIndex == 4) {
-        dist = sdSevenSegDigit(cell, (safeYmd / 1000) % 10);
+        dist = sdSevenSegDigit(cell, parts.y / 10);
     } else if (slotIndex == 5) {
-        dist = sdSevenSegDigit(cell, (safeYmd / 100) % 10);
+        dist = sdSevenSegDigit(cell, parts.y % 10);
     } else if (slotIndex == 7) {
-        dist = sdSevenSegDigit(cell, (safeYmd / 10) % 10);
+        dist = sdSevenSegDigit(cell, parts.z / 10);
     } else {
-        dist = sdSevenSegDigit(cell, safeYmd % 10);
+        dist = sdSevenSegDigit(cell, parts.z % 10);
     }
 
     float thickness = 0.068;

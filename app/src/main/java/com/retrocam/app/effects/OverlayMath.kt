@@ -29,6 +29,12 @@ object OverlayMath {
         return yy * 10000 + mm * 100 + dd
     }
 
+    /** Two-digit year, month, and day, as the shader receives them; the packed number needs more than 16 bits. */
+    fun splitDateYmd(ymd: Int): IntArray {
+        val safe = ymd.coerceIn(0, 999999)
+        return intArrayOf(safe / 10000, safe / 100 % 100, safe % 100)
+    }
+
     fun unpackDateDigits(ymd: Int): IntArray {
         val safe = ymd.coerceIn(0, 999999)
         return intArrayOf(

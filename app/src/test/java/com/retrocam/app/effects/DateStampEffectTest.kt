@@ -25,6 +25,20 @@ class DateStampEffectTest {
     }
 
     @Test
+    fun shaderReceivesDatePartsThatFitSmallIntegers() {
+        for (ymd in listOf(261225, 991231, 101)) {
+            val parts = OverlayMath.splitDateYmd(ymd)
+            assertTrue(parts.all { it in 0..99 })
+            val digits = parts.flatMap { listOf(it / 10, it % 10) }
+            assertArrayEquals(OverlayMath.unpackDateDigits(ymd), digits.toIntArray())
+        }
+        // A packed yymmdd integer lost its upper digits on phones whose fragment integers are 16-bit.
+        val frag = resolveAssetFile("shaders/retro_pipeline.frag").readText()
+        assertTrue(frag.contains("precision highp int;"))
+        assertTrue(frag.contains("uniform ivec3 uDateParts;"))
+    }
+
+    @Test
     fun disabledDateStamp_isExactIdentityEverywhere() {
         val dark = RgbColor(0.15f, 0.18f, 0.20f)
         val out = OverlayMath.applyDateStamp(
@@ -78,7 +92,7 @@ class DateStampEffectTest {
     @Test
     fun shaderDeclaresDateStampOverlayAfterFilmGrain() {
         val frag = resolveAssetFile("shaders/retro_pipeline.frag").readText()
-        for (u in listOf("uDateStampIntensity", "uDateStampColor", "uDateYmd", "applyDateStamp")) {
+        for (u in listOf("uDateStampIntensity", "uDateStampColor", "uDateParts", "applyDateStamp")) {
             assertTrue("Missing $u in retro_pipeline.frag", frag.contains(u))
         }
         val mainBody = frag.substringAfter("void main()")
