@@ -41,6 +41,7 @@ fun SettingsScreen(
     catalogSummary: String,
     catalogErrorCount: Int,
     versionName: String,
+    onOpenUpdateLog: () -> Unit,
     onOpenCalibrationDebug: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
@@ -75,7 +76,7 @@ fun SettingsScreen(
                         isError = true,
                     )
                 }
-                InfoRow(title = "Versi", detail = versionName)
+                LinkRow(title = "Riwayat pembaruan", detail = "Versi $versionName", onClick = onOpenUpdateLog)
             }
             SettingsGroup(title = "Untuk pengujian") {
                 SwitchRow(
@@ -84,21 +85,11 @@ fun SettingsScreen(
                     checked = showPerformance,
                     onToggle = onTogglePerformance,
                 )
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable(role = Role.Button, onClick = onOpenCalibrationDebug)
-                        .heightIn(min = 64.dp)
-                        .padding(horizontal = 16.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    RowText(
-                        title = "Kalibrasi",
-                        detail = "Atur nilai efek dan periksa resep.",
-                        modifier = Modifier.weight(1f),
-                    )
-                    LineIcon(icon = AppIcon.CHEVRON, tint = RetroTextSecondary, modifier = Modifier.size(18.dp))
-                }
+                LinkRow(
+                    title = "Kalibrasi",
+                    detail = "Atur nilai efek dan periksa resep.",
+                    onClick = onOpenCalibrationDebug,
+                )
             }
         }
     }
@@ -150,6 +141,21 @@ private fun SwitchRow(title: String, detail: String, checked: Boolean, onToggle:
                 uncheckedBorderColor = RetroSurfaceBorder,
             ),
         )
+    }
+}
+
+@Composable
+private fun LinkRow(title: String, detail: String, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button, onClick = onClick)
+            .heightIn(min = 64.dp)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RowText(title = title, detail = detail, modifier = Modifier.weight(1f))
+        LineIcon(icon = AppIcon.CHEVRON, tint = RetroTextSecondary, modifier = Modifier.size(18.dp))
     }
 }
 

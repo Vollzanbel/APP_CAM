@@ -48,6 +48,7 @@ import com.retrocam.app.storage.GalleryAccessPolicy
 import com.retrocam.app.storage.GalleryPagination
 import com.retrocam.app.storage.GalleryPhotoItem
 import com.retrocam.app.storage.GalleryRepository
+import com.retrocam.app.storage.RecipeExifMetadata
 import com.retrocam.app.ui.theme.RetroAmber
 import com.retrocam.app.ui.theme.RetroDarkBackground
 import com.retrocam.app.ui.theme.RetroError
@@ -61,6 +62,7 @@ import kotlinx.coroutines.withContext
 @Composable
 fun GalleryScreen(
     catalog: RecipeCatalog,
+    onReuseRecipe: (RecipeExifMetadata) -> Unit,
     onBack: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -299,6 +301,7 @@ fun GalleryScreen(
                         }
                     }
                 },
+                onReuse = { index -> photos.getOrNull(index)?.metadata?.let(onReuseRecipe) },
                 onClose = { selectedPhoto = null },
             )
         }
@@ -359,6 +362,7 @@ private fun photoCaption(item: GalleryPhotoItem, catalog: RecipeCatalog): PhotoC
         title = camera?.let(CameraNames::short) ?: metadata.cameraId,
         recipe = "${lens?.displayName ?: metadata.lensId} · ${film?.displayName ?: metadata.filmId}",
         date = date,
+        reusable = camera != null && lens != null && film != null,
     )
 }
 

@@ -56,8 +56,8 @@ import com.retrocam.app.ui.theme.RetroSurface
 import com.retrocam.app.ui.theme.RetroTextPrimary
 import com.retrocam.app.ui.theme.RetroTextSecondary
 
-/** Text shown with one photo in the viewer. */
-data class PhotoCaption(val title: String, val recipe: String, val date: String)
+/** Text shown with one photo in the viewer; [reusable] when its camera, lens, and film still exist. */
+data class PhotoCaption(val title: String, val recipe: String, val date: String, val reusable: Boolean = false)
 
 @Composable
 fun GalleryTile(
@@ -158,6 +158,7 @@ fun PhotoViewer(
     loadPhoto: suspend (index: Int, detailed: Boolean) -> ImageBitmap?,
     onPageShown: (Int) -> Unit,
     onShare: (Int) -> Unit,
+    onReuse: (Int) -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -203,23 +204,31 @@ fun PhotoViewer(
             )
         }
         val caption = captionOf(current)
-        Column(
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 20.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(3.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                text = caption.title,
-                style = MaterialTheme.typography.titleMedium,
-                color = RetroTextPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (caption.recipe.isNotEmpty()) {
-                Text(text = caption.recipe, style = MaterialTheme.typography.bodyMedium, color = RetroAmber)
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(end = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(3.dp),
+            ) {
+                Text(
+                    text = caption.title,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = RetroTextPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (caption.recipe.isNotEmpty()) {
+                    Text(text = caption.recipe, style = MaterialTheme.typography.bodyMedium, color = RetroAmber)
+                }
+                Text(text = caption.date, style = MaterialTheme.typography.bodySmall, color = RetroTextSecondary)
             }
-            Text(text = caption.date, style = MaterialTheme.typography.bodySmall, color = RetroTextSecondary)
+            if (caption.reusable) PrimaryButton(text = "Pakai gaya ini", onClick = { onReuse(current) })
         }
     }
 }

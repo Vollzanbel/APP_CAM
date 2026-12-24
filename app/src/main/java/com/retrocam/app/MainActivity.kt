@@ -16,6 +16,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import com.retrocam.app.recipe.AppUpdateLog
 import com.retrocam.app.recipe.FavoritesStore
 import com.retrocam.app.recipe.FinalRecipe
 import com.retrocam.app.recipe.RecipeCompositor
@@ -25,6 +26,7 @@ import com.retrocam.app.ui.CalibrationDebugScreen
 import com.retrocam.app.ui.CameraScreen
 import com.retrocam.app.ui.GalleryScreen
 import com.retrocam.app.ui.SettingsScreen
+import com.retrocam.app.ui.UpdateLogScreen
 import com.retrocam.app.ui.theme.RetroCamTheme
 import com.retrocam.app.ui.theme.RetroDarkBackground
 
@@ -32,6 +34,7 @@ private enum class AppScreen {
     Camera,
     Gallery,
     Settings,
+    UpdateLog,
     CalibrationDebug,
 }
 
@@ -109,11 +112,12 @@ class MainActivity : ComponentActivity() {
                 var debugOverrideRecipe by remember { mutableStateOf<FinalRecipe?>(null) }
                 val activeRecipe = debugOverrideRecipe ?: baseRecipe
 
+                val versionName = remember { packageManager.getPackageInfo(packageName, 0).versionName.orEmpty() }
                 var currentScreen by rememberSaveable { mutableStateOf(AppScreen.Camera) }
                 // Declared before the screens so their own handlers (photo viewer, picker) win.
                 BackHandler(enabled = currentScreen != AppScreen.Camera) {
                     currentScreen = when (currentScreen) {
-                        AppScreen.CalibrationDebug -> AppScreen.Settings
+                        AppScreen.CalibrationDebug, AppScreen.UpdateLog -> AppScreen.Settings
                         else -> AppScreen.Camera
                     }
                 }
@@ -158,6 +162,15 @@ class MainActivity : ComponentActivity() {
                     )
                     AppScreen.Gallery -> GalleryScreen(
                         catalog = catalog,
+                        onReuseRecipe = { recipe ->
+                            selectedCameraId = recipe.cameraId
+                            selectedLensId = recipe.lensId
+                            selectedFilmId = recipe.filmId
+                            dateStampOverride = null
+                            debugOverrideRecipe = null
+                            selectionStore.save(recipe.cameraId, recipe.lensId, recipe.filmId)
+                            currentScreen = AppScreen.Camera
+                        },
                         onBack = { currentScreen = AppScreen.Camera },
                     )
                     AppScreen.Settings -> SettingsScreen(
@@ -171,9 +184,19 @@ class MainActivity : ComponentActivity() {
                         catalogSummary = "${catalog.cameras.size} kamera, ${catalog.lenses.size} lensa, " +
                             "${catalog.films.size} film",
                         catalogErrorCount = catalog.loadErrors.size,
-                        versionName = remember { packageManager.getPackageInfo(packageName, 0).versionName.orEmpty() },
+                        versionName = versionName,
+                        onOpenUpdateLog = { currentScreen = AppScreen.UpdateLog },
                         onOpenCalibrationDebug = { currentScreen = AppScreen.CalibrationDebug },
                         onBack = { currentScreen = AppScreen.Camera },
+                        modifier = Modifier
+                            .background(RetroDarkBackground)
+                            .systemBarsPadding()
+                            .displayCutoutPadding(),
+                    )
+                    AppScreen.UpdateLog -> UpdateLogScreen(
+                        updates = AppUpdateLog.entries,
+                        installedVersion = versionName,
+                        onBack = { currentScreen = AppScreen.Settings },
                         modifier = Modifier
                             .background(RetroDarkBackground)
                             .systemBarsPadding()

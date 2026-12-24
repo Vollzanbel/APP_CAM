@@ -1,0 +1,46 @@
+package com.retrocam.app.recipe
+
+/** One released version, described for the person using the app, not for developers. */
+data class AppUpdate(
+    val version: String,
+    val date: String,
+    val added: List<String> = emptyList(),
+    val changed: List<String> = emptyList(),
+    val fixed: List<String> = emptyList(),
+)
+
+/**
+ * In-app update history, newest first. Every release adds an entry here together with the
+ * `versionName` in app/build.gradle.kts; AppUpdateLogTest fails when the two differ.
+ */
+object AppUpdateLog {
+
+    val entries: List<AppUpdate> = listOf(
+        AppUpdate(
+            version = "0.3.0",
+            date = "25 Desember 2026",
+            added = listOf(
+                "9 film baru, termasuk Zamrud 50 (warna pekat), Bara 100 (serba jingga), dan Kabut 3200 (hitam putih berbutir).",
+                "6 lensa baru, termasuk Mata Ikan, 50mm Lawas, dan 60mm Plastik.",
+                "Timer 3 dan 10 detik.",
+                "Tombol \"Pakai gaya ini\" di galeri untuk memotret lagi dengan kamera, lensa, dan film yang sama.",
+                "Kelompok film: hangat, potret, cerah, malam, hitam putih, dan eksperimen.",
+                "Riwayat pembaruan di halaman ini.",
+            ),
+            changed = listOf("Gambar kamera, lensa, dan film sekarang berwarna."),
+            fixed = listOf("Foto di galeri aplikasi tidak bisa dibuka."),
+        ),
+        AppUpdate(
+            version = "0.2.0",
+            date = "25 Desember 2026",
+            added = listOf("Geser dan perbesar foto di galeri.", "Halaman Pengaturan."),
+            changed = listOf("Tampilan baru yang gelap dan sederhana."),
+            fixed = listOf("Kamera terbuka ulang setiap selesai memotret."),
+        ),
+        AppUpdate(
+            version = "0.1.0",
+            date = "Versi awal",
+            added = listOf("100 kamera, 6 lensa, dan 12 film dengan efek langsung di layar.", "Flash, zoom, fokus sentuh, dan cap tanggal."),
+        ),
+    )
+}
