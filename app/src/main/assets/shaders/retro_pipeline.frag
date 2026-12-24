@@ -22,11 +22,13 @@ uniform float uBloomIntensity;
 uniform float uBloomThreshold;
 uniform float uBloomRadius;
 uniform float uHalationIntensity;
+uniform float uFlare;
 uniform vec3 uHalationColor;
 uniform float uVignetteStrength;
 uniform float uVignetteRadius;
 
-// Color grade & tone (Stages 3 & 4)
+// Color grade, tone & in-camera sharpening (Stages 3 & 4)
+uniform float uSharpen;
 uniform float uTemp;
 uniform float uTint;
 uniform float uContrast;
@@ -216,6 +218,41 @@ vec3 applyBloomAndHalation(vec3 baseColor, vec2 imgUv) {
     return clamp(baseColor + combinedGlow * (1.0 - baseColor * 0.35), 0.0, 1.0);
 }
 
+// Screen-space lens ghosts: strong highlights reflect through the optical center (0.5, 0.5).
+// Only light sources above the flare threshold contribute, so ordinary scenes stay untouched.
+vec3 applyLensFlare(vec3 baseColor, vec2 imgUv) {
+    float amount = clamp(uFlare, 0.0, 1.0);
+    if (amount <= 0.0001) {
+        return baseColor;
+    }
+    float threshold = clamp(max(uBloomThreshold, 0.80) + 0.06, 0.1, 0.95);
+    vec2 toCenter = vec2(0.5) - imgUv;
+    vec2 nearUv = clamp(vec2(0.5) + toCenter * 1.0, 0.0, 1.0);
+    vec2 farUv = clamp(vec2(0.5) + toCenter * 2.2, 0.0, 1.0);
+    vec2 nearStep = shortSideStepToUv(0.012);
+    vec2 farStep = shortSideStepToUv(0.022);
+
+    // Fade ghosts toward the edge of the lookup so clamped borders never smear into streaks.
+    vec2 farRaw = abs(toCenter * 2.2);
+    float farFade = 1.0 - smoothstep(0.38, 0.5, max(farRaw.x, farRaw.y));
+
+    vec3 nearGhost;
+    vec3 farGhost = vec3(0.0);
+    if (uQualityLevel >= 2) {
+        nearGhost = sampleHighlightRing(nearUv, nearStep, threshold);
+        farGhost = sampleHighlightRing(farUv, farStep, threshold);
+    } else if (uQualityLevel >= 0) {
+        nearGhost = sampleHighlightRingFast(nearUv, nearStep, threshold);
+        farGhost = sampleHighlightRingFast(farUv, farStep, threshold);
+    } else {
+        // Auto-downgraded preview tier (PREVIEW_LOW): keep only the dominant ghost
+        nearGhost = sampleHighlightRingFast(nearUv, nearStep, threshold);
+    }
+
+    vec3 flareAdd = nearGhost * vec3(1.0, 0.82, 0.58) + farGhost * vec3(0.55, 0.78, 1.0) * (0.7 * farFade);
+    return clamp(baseColor + flareAdd * amount * 1.6 * (1.0 - baseColor * 0.5), 0.0, 1.0);
+}
+
 float computeVignetteFactor(vec2 imgUv) {
     if (uVignetteStrength <= 0.0001) {
         return 1.0;
@@ -232,6 +269,34 @@ float computeVignetteFactor(vec2 imgUv) {
     float outer = max(inner + 0.35, uVignetteRadius);
     float falloff = smoothstep(inner, outer, normDist);
     return 1.0 - clamp(uVignetteStrength, 0.0, 1.0) * falloff * 0.85;
+}
+
+// In-camera sharpening: short-side-relative luma high-pass with coring (ignores faint sensor
+// noise) and a halo limit. Returns the signed detail to add after the tone curve.
+float computeSharpenDetail(vec2 imgUv) {
+    float amount = clamp(uSharpen, 0.0, 1.0);
+    if (amount <= 0.0001) {
+        return 0.0;
+    }
+    const vec3 lumaWeights = vec3(0.2126, 0.7152, 0.0722);
+    vec2 stepUv = shortSideStepToUv(0.0012);
+    vec3 center = texture(uInputTexture, mapImageUvToSource(imgUv)).rgb;
+    vec3 around;
+    if (uQualityLevel >= 0) {
+        around = 0.25 * (
+            texture(uInputTexture, mapImageUvToSource(imgUv + vec2(stepUv.x, 0.0))).rgb +
+            texture(uInputTexture, mapImageUvToSource(imgUv - vec2(stepUv.x, 0.0))).rgb +
+            texture(uInputTexture, mapImageUvToSource(imgUv + vec2(0.0, stepUv.y))).rgb +
+            texture(uInputTexture, mapImageUvToSource(imgUv - vec2(0.0, stepUv.y))).rgb);
+    } else {
+        // Auto-downgraded preview tier (PREVIEW_LOW): opposing diagonal pair
+        around = 0.5 * (
+            texture(uInputTexture, mapImageUvToSource(imgUv + stepUv * 0.70710678)).rgb +
+            texture(uInputTexture, mapImageUvToSource(imgUv - stepUv * 0.70710678)).rgb);
+    }
+    float detail = dot(center - around, lumaWeights);
+    float coring = smoothstep(0.004, 0.020, abs(detail));
+    return clamp(detail * coring * amount * 1.6, -0.12, 0.12);
 }
 
 vec3 applyColorGrade(vec3 c) {
@@ -455,14 +520,17 @@ void main() {
     // Stage 1: Geometry (normalized upright image coordinates + lens distortion)
     vec2 imgUv = applyLensDistortion(vImageUv);
 
-    // Stage 2: Optics (softness -> chromatic aberration -> bloom/halation -> vignette)
+    // Stage 2: Optics (softness -> chromatic aberration -> bloom/halation -> flare -> vignette)
     vec4 sampleColor = sampleWithSoftness(imgUv);
     vec3 color = applyChromaticAberration(sampleColor.rgb, imgUv);
     color = applyBloomAndHalation(color, imgUv);
-    color = color * computeVignetteFactor(vImageUv);
+    color = applyLensFlare(color, imgUv);
+    float vignette = computeVignetteFactor(vImageUv);
+    color = color * vignette;
 
-    // Stage 3 & 4: Sensor/Camera + Film color grade & fade
+    // Stage 3 & 4: Sensor/Camera + Film color grade & fade, then in-camera sharpening
     color = applyColorGrade(color);
+    color = clamp(color + vec3(computeSharpenDetail(imgUv) * vignette), 0.0, 1.0);
 
     // Stage 4b: Film grain & sensor noise (short-side relative, video-ready seed)
     color = applyFilmGrain(color, vImageUv);

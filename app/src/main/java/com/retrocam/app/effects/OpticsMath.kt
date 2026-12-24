@@ -234,6 +234,106 @@ object OpticsMath {
     }
 
     /**
+     * Screen-space lens ghosts matching retro_pipeline.frag's applyLensFlare. Highlights above the
+     * flare threshold reflect through the optical center; everything else is left untouched.
+     */
+    fun applyLensFlare(
+        baseColor: RgbColor,
+        u: Float,
+        v: Float,
+        imageAspect: Float,
+        flare: Float,
+        bloomThreshold: Float,
+        quality: RenderQuality,
+        sampler: (Float, Float) -> RgbColor,
+    ): RgbColor {
+        val amount = flare.coerceIn(0f, 1f)
+        if (amount <= 0.0001f) return baseColor
+
+        val threshold = (maxOf(bloomThreshold, 0.80f) + 0.06f).coerceIn(0.1f, 0.95f)
+        val toCenterU = 0.5f - u
+        val toCenterV = 0.5f - v
+
+        fun ghost(scale: Float, radiusShortSide: Float): RgbColor {
+            val cu = (0.5f + toCenterU * scale).coerceIn(0f, 1f)
+            val cv = (0.5f + toCenterV * scale).coerceIn(0f, 1f)
+            val (sx, sy) = shortSideStepToUv(radiusShortSide, imageAspect)
+            val dx = sx * 0.70710678f
+            val dy = sy * 0.70710678f
+            val diagonals = listOf(dx to dy, -dx to dy, dx to -dy, -dx to -dy)
+            val offsets = if (quality == RenderQuality.PHOTO) {
+                diagonals + listOf(sx to 0f, -sx to 0f, 0f to sy, 0f to -sy)
+            } else {
+                diagonals
+            }
+            var r = 0f
+            var g = 0f
+            var b = 0f
+            for ((ox, oy) in offsets) {
+                val h = extractHighlight(sampler(cu + ox, cv + oy), threshold)
+                r += h.r
+                g += h.g
+                b += h.b
+            }
+            return RgbColor(r / offsets.size, g / offsets.size, b / offsets.size)
+        }
+
+        val near = ghost(scale = 1f, radiusShortSide = 0.012f)
+        val far = if (quality == RenderQuality.PREVIEW_LOW) {
+            RgbColor(0f, 0f, 0f)
+        } else {
+            ghost(scale = 2.2f, radiusShortSide = 0.022f)
+        }
+        val farFade = 1f - smoothstep(0.38f, 0.5f, maxOf(abs(toCenterU * 2.2f), abs(toCenterV * 2.2f)))
+        val farWeight = 0.7f * farFade
+
+        fun blend(base: Float, add: Float): Float =
+            (base + add * amount * 1.6f * (1f - base * 0.5f)).coerceIn(0f, 1f)
+
+        return RgbColor(
+            r = blend(baseColor.r, near.r + far.r * 0.55f * farWeight),
+            g = blend(baseColor.g, near.g * 0.82f + far.g * 0.78f * farWeight),
+            b = blend(baseColor.b, near.b * 0.58f + far.b * farWeight),
+        )
+    }
+
+    /**
+     * Signed luma detail matching retro_pipeline.frag's computeSharpenDetail: a short-side-relative
+     * high-pass with coring so faint sensor noise is not amplified, limited to avoid halos.
+     */
+    fun sharpenDetail(
+        u: Float,
+        v: Float,
+        imageAspect: Float,
+        sharpen: Float,
+        quality: RenderQuality,
+        sampler: (Float, Float) -> RgbColor,
+    ): Float {
+        val amount = sharpen.coerceIn(0f, 1f)
+        if (amount <= 0.0001f) return 0f
+        val (sx, sy) = shortSideStepToUv(SHARPEN_RADIUS_SHORT_SIDE, imageAspect)
+        val offsets = if (quality == RenderQuality.PREVIEW_LOW) {
+            val dx = sx * 0.70710678f
+            val dy = sy * 0.70710678f
+            listOf(dx to dy, -dx to -dy)
+        } else {
+            listOf(sx to 0f, -sx to 0f, 0f to sy, 0f to -sy)
+        }
+        var around = 0f
+        for ((ox, oy) in offsets) {
+            around += luma(sampler(u + ox, v + oy))
+        }
+        val detail = luma(sampler(u, v)) - around / offsets.size
+        val coring = smoothstep(0.004f, 0.020f, abs(detail))
+        return (detail * coring * amount * 1.6f).coerceIn(-0.12f, 0.12f)
+    }
+
+    private fun luma(c: RgbColor): Float = 0.2126f * c.r + 0.7152f * c.g + 0.0722f * c.b
+
+    /** Sharpening radius as a fraction of the image short side (identical feel in preview and photo). */
+    private const val SHARPEN_RADIUS_SHORT_SIDE = 0.0012f
+
+    /**
      * Resolution-independent aspect-corrected vignette multiplier in [0.15, 1.0].
      * (u, v) are upright normalized full-image coordinates in [0, 1].
      */

@@ -20,8 +20,10 @@ class EffectUniforms private constructor(
     private val uBloomRadius: Int,
     private val uHalationIntensity: Int,
     private val uHalationColor: Int,
+    private val uFlare: Int,
     private val uVignetteStrength: Int,
     private val uVignetteRadius: Int,
+    private val uSharpen: Int,
     private val uTemp: Int,
     private val uTint: Int,
     private val uContrast: Int,
@@ -61,9 +63,11 @@ class EffectUniforms private constructor(
         if (uHalationIntensity >= 0) GLES30.glUniform1f(uHalationIntensity, recipe.halationIntensity)
         val hal = HexColorParser.parseOrDefault(recipe.halationColorHex, RgbColor(1f, 0.416f, 0.239f))
         if (uHalationColor >= 0) GLES30.glUniform3f(uHalationColor, hal.r, hal.g, hal.b)
+        if (uFlare >= 0) GLES30.glUniform1f(uFlare, recipe.flare)
         if (uVignetteStrength >= 0) GLES30.glUniform1f(uVignetteStrength, recipe.vignetteStrength)
         if (uVignetteRadius >= 0) GLES30.glUniform1f(uVignetteRadius, recipe.vignetteRadius)
 
+        if (uSharpen >= 0) GLES30.glUniform1f(uSharpen, recipe.sharpen)
         if (uTemp >= 0) GLES30.glUniform1f(uTemp, recipe.temp)
         if (uTint >= 0) GLES30.glUniform1f(uTint, recipe.tint)
         if (uContrast >= 0) GLES30.glUniform1f(uContrast, recipe.contrast)
@@ -120,8 +124,10 @@ class EffectUniforms private constructor(
             uBloomRadius = GLES30.glGetUniformLocation(programId, "uBloomRadius"),
             uHalationIntensity = GLES30.glGetUniformLocation(programId, "uHalationIntensity"),
             uHalationColor = GLES30.glGetUniformLocation(programId, "uHalationColor"),
+            uFlare = GLES30.glGetUniformLocation(programId, "uFlare"),
             uVignetteStrength = GLES30.glGetUniformLocation(programId, "uVignetteStrength"),
             uVignetteRadius = GLES30.glGetUniformLocation(programId, "uVignetteRadius"),
+            uSharpen = GLES30.glGetUniformLocation(programId, "uSharpen"),
             uTemp = GLES30.glGetUniformLocation(programId, "uTemp"),
             uTint = GLES30.glGetUniformLocation(programId, "uTint"),
             uContrast = GLES30.glGetUniformLocation(programId, "uContrast"),
