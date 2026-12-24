@@ -1,7 +1,8 @@
 # Katalog Arketipe Kamera & Film (`assets/archetypes/`)
 
-Folder ini berisi **15 arketipe kamera** (sesuai `docs/catalog/archetypes.md` dan `docs/catalog/json/catalog_index.json`) serta **3 arketipe film** (`warm_golden_film`, `soft_portrait_pastel`, `monochrome_bw`) dengan `schemaVersion: 2`.
+Folder ini berisi **15 arketipe kamera** (sesuai `docs/catalog/archetypes.md` dan `docs/catalog/json/catalog_index.json`) serta **6 arketipe film** (`neutral_digital`, `warm_golden_film`, `soft_portrait_pastel`, `vivid_daylight_coastal`, `night_tungsten_cinema`, `monochrome_bw`) dengan `schemaVersion: 2`.
 
-- Seluruh nilai awal `cameraDefaults` pada 15 arketipe kamera diturunkan secara deterministik dari [`assets/look_tag_map.json`](../look_tag_map.json) berdasarkan `lookTags` kualitatif masing-masing arketipe.
-- **Status wajib `draft`:** Seluruh angka di tahap ini adalah **perkiraan awal**, bukan klaim akurasi. Penyetelan akhir dilakukan secara visual terhadap foto referensi nyata melalui `CalibrationDebugScreen` sebelum menaikkan status menjadi `calibrated`.
+- Arketipe kamera berstatus `draft` harus persis sama dengan turunan [`assets/look_tag_map.json`](../look_tag_map.json) dari `lookTags`-nya (dijaga oleh `LookTagMapperTest`).
+- **Status `calibrated`** (14 arketipe kamera): angkanya disetel terhadap foto referensi dengan metode di `docs/ARCHITECTURE.md` bagian 15. Artinya mendekati kesan foto referensi, bukan pengukuran laboratorium.
+- **Masih `draft`**: `camcorder_mini_dv_vhs` (referensi belum memadai) dan seluruh arketipe film (contohnya hanya gambar terkompresi).
 - Setiap kamera di `assets/cameras/` mewarisi `cameraDefaults` dari arketipenya melalui `RecipeCompositor` dan cukup menuliskan *override* pada field yang berbeda saja.

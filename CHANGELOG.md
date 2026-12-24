@@ -75,3 +75,11 @@ Format mengacu pada [Keep a Changelog](https://keepachangelog.com/id-ID/1.0.0/).
   - **Tap-to-Focus & Kunci AE/AF**: ketuk untuk fokus dan ukur cahaya, tahan untuk mengunci; titik ketuk dipetakan dengan transformasi yang sama dengan preview dan foto.
   - **Pinch-to-Zoom**: zoom sampai batas perangkat (maks. 10x), chip zoom untuk kembali ke 1x.
   - **Bintang Favorit di `PickerSheet`**: tombol bintang pada kartu Camera, Lens, dan Film; favorit langsung pindah ke awal daftar dan tersimpan.
+- **M6 Kalibrasi & Detail Foto**:
+  - **Galeri dalam aplikasi**: aplikasi kini meminta izin membaca foto (sebelumnya tidak pernah diminta, sehingga foto dari pemasangan lama tidak terlihat), menampilkan pesan bila galeri gagal dibaca, dan menyediakan tombol `Izinkan` / `Buka setelan` (`GalleryAccessPolicy`, `GalleryAccessPolicyTest`).
+  - **Navigasi aman**: tombol kembali dari Galeri/Pengaturan kembali ke kamera (sebelumnya menutup aplikasi), dan pindah layar menunggu foto yang sedang disimpan.
+  - **12 film & 6 lensa** dengan nama orisinal: tambahan `Senja 400`, `Kapas 400`, `Melati 160`, `Pesisir 200`, `Rimba 400`, `Lentera 800`, `Neon 500`, `Arang 400`, `Tanpa Film`, serta `Bawaan Kamera`, `58mm Vintage`, `85mm Lembut`. `Tanpa Film` dan `Bawaan Kamera` tidak menambah efek dan menjadi pilihan awal pemasangan baru. Film tetap `draft`.
+  - **Kalibrasi 14 arketipe kamera** terhadap kumpulan foto referensi (metode di `docs/ARCHITECTURE.md` bagian 15). `camcorder_mini_dv_vhs` tetap `draft` karena referensinya belum memadai.
+  - **Kontras tanpa memotong sorotan**: kontras di atas 1 kini melandai di area terang sehingga gradasi awan dan kulit tidak hilang (preview dan foto sama; `ColorGradeMath`, `ColorGradeGoldenTest`).
+  - **Kualitas foto akhir**: pendaran lampu memakai 48 titik sampel yang diputar per piksel (sebelumnya 16 titik tetap yang membentuk cincin), grain foto tiga lapis tanpa pola kotak, mode potret `MAXIMIZE_QUALITY`, dan JPEG kualitas 98. Jepretan bisa sedikit lebih lama diproses.
+  - **Kunci tanda tangan APK debug disimpan di cache CI** agar APK baru dapat dipasang menimpa yang lama.

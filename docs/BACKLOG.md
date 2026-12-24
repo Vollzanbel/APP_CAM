@@ -40,8 +40,10 @@ Dokumen ini mencatat ide fitur yang **belum dikerjakan** dan dijadwalkan di luar
   - `Game Boy Camera` saat ini hanya hitam putih; belum ada efek resolusi rendah / 4 tingkat abu-abu.
 - **Ekspor Kalibrasi "Resep Aktif" yang Terpisah per Bagian**
   - Ekspor saat ini menulis hasil gabungan Camera + Lens + Film ke satu JSON kamera, sehingga efek lensa dan film terhitung dua kali bila file itu dipakai lagi sebagai kamera. Kalibrasi per arketipe tidak terpengaruh.
+- **Kalibrasi Camcorder & Film**
+  - `camcorder_mini_dv_vhs` butuh cuplikan foto/video asli; 12 film butuh foto referensi tanpa kompresi agar bisa naik dari `draft`.
 - **Perluasan Katalog Lensa & Film**
-  - Menambah koleksi lensa dan emulsi film berbasis riset & kalibrasi setelah katalog 100 kamera (M6) stabil.
+  - Menambah lagi di luar 6 lensa dan 12 film yang ada, termasuk film eksperimental dengan bocoran cahaya kuat.
 
 ---
 

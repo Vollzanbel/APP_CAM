@@ -58,7 +58,7 @@ Checklist pengujian manual yang dijalankan setiap kali satu tahap (`M0`–`M6`) 
   - [ ] Di `CameraScreen`, perhatikan angka waktu frame (`ms`) di samping judul `RetroCam` saat kombinasi efek berat aktif (mis. `50mm f1.4` + `Surya 200` dengan softness + bloom/halation + grain): catat kisaran `ms` pada kondisi normal dan setelah 3–5 menit preview
   - [ ] Jika HP mulai panas atau frame melambat (`> 28 ms`), indikator berubah menjadi `...ms · ECO` (mode `PREVIEW_LOW`): pastikan preview tetap lancar, karakter warna/tampilan tetap konsisten, dan **foto hasil jepretan tetap beresolusi & berkualitas penuh (`PHOTO`)**
 - [ ] **M6 Gerbang 2 — Katalog 100 Kamera, Waktu Muat, & Pencarian Picker** *(uji di M6 Gerbang 2)*:
-  - [ ] Buka aplikasi dari kondisi tertutup (*cold start*): aplikasi terbuka cepat tanpa lag mencolok; cek `Pengaturan -> Debug & Kalibrasi -> Status Validasi JSON` menampilkan **0 error** (`100 camera, 3 lens, 3 film, 18 archetype`)
+  - [ ] Buka aplikasi dari kondisi tertutup (*cold start*): aplikasi terbuka cepat tanpa lag mencolok; cek `Pengaturan -> Debug & Kalibrasi -> Status Validasi JSON` menampilkan **0 error** (`100 camera, 6 lens, 12 film, 21 archetype`)
   - [ ] Buka `PickerSheet`: indikator `CAMERA` menampilkan `.../ 100`; gulir daftar 100 kamera dengan cepat — tidak lag berat dan tidak crash
   - [ ] Uji pencarian berdasarkan **nama/model** (mis. `SD1000`, `Holga`, `X100V`), **brand** (mis. `Canon`, `Fujifilm`, `Olympus`), **alias wilayah** (mis. `IXUS 70`), **kata kunci `lookTags`** (mis. `heavy-vignette`, `soft-edges`, `film-like-grain`), serta ketuk chip cepat `#lookTag`
   - [ ] Uji kata kunci tidak cocok (mis. `zzzzz`): muncul pesan tidak ditemukan dengan tombol **Reset** tanpa crash; tombol **Hapus** mengembalikan seluruh 100 kamera
@@ -77,3 +77,17 @@ Checklist pengujian manual yang dijalankan setiap kali satu tahap (`M0`–`M6`) 
 - [ ] **M6 Lanjutan — Bintang Favorit** *(uji di M6 lanjutan)*:
   - [ ] Ketuk bintang pada kartu Camera/Lens/Film: bintang terisi, item pindah ke awal daftar, dan pilihan aktif tidak ikut berganti
   - [ ] Tutup lalu buka kembali aplikasi: favorit tetap tersimpan
+- [ ] **M6 Kalibrasi — Galeri & Navigasi** *(uji di M6 kalibrasi)*:
+  - [ ] Buka `Galeri` pertama kali: muncul permintaan izin foto; setelah diizinkan, foto RetroCam lama dan baru tampil
+  - [ ] Tolak izin: layar menjelaskan masalahnya dan tombol `Izinkan` / `Buka setelan` berfungsi
+  - [ ] Tekan tombol kembali HP dari `Galeri` dan `Pengaturan`: kembali ke kamera, aplikasi tidak tertutup
+  - [ ] Potret lalu langsung ketuk `Galeri`: foto tetap tersimpan dan tampil di daftar
+- [ ] **M6 Kalibrasi — Tampilan & Detail Foto** *(uji di M6 kalibrasi)*:
+  - [ ] Preview tidak hitam pada setiap film dan lensa baru
+  - [ ] `Tanpa Film` + `Bawaan Kamera`: hanya karakter kamera yang terlihat
+  - [ ] `Holga 120N` jelas bersudut gelap; kamera instan klasik tampak pudar hangat; `Instax` tampak sejuk
+  - [ ] Malam hari dengan `Lentera 800` atau `Neon 500`: lampu berpendar merah halus tanpa titik berganda
+  - [ ] Perbesar foto langit cerah: awan masih punya gradasi dan butiran film tidak berpola kotak
+  - [ ] Catat lama proses dari tombol rana sampai foto tersimpan (mode kualitas maksimal lebih lambat)
+- [ ] **M6 Kalibrasi — Pasang APK Berikutnya**:
+  - [ ] APK dari build setelah ini dapat dipasang menimpa yang lama tanpa menghapus aplikasi

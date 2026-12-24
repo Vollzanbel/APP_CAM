@@ -84,6 +84,9 @@ Catatan implementasi: tahap 3 dan 4 dihitung dalam satu fungsi grade di `retro_p
 penajaman berjalan tepat setelah grade gabungan dan SEBELUM grain, supaya butiran film tidak ikut
 ditajamkan.
 
+Kontras di atas 1.0 memakai bahu lembut (mulai 0.75) yang tetap berakhir di putih murni, sehingga
+gradasi area terang tidak terpotong. Rumusnya sama di shader dan `ColorGradeMath`.
+
 ## 6. Aturan "preview = foto"
 
 Penyebab utama hasil foto tidak mirip preview adalah parameter yang bergantung resolusi.
@@ -99,6 +102,8 @@ Maka:
   matrix, bukan di shader efek.
 - Efek berat (mis. noise reduction, bloom radius besar) memiliki `quality` tiga tingkat:
   `preview`, `video`, dan `photo`. Karakter harus sama; efek berat hanya aktif penuh di `photo`.
+- Tingkat `photo` boleh lebih halus dan lebih detail daripada preview: pendaran 48 sampel, flare
+  24 sampel per pantulan, dan grain tiga lapis. Kekuatan grain dijaga setara preview oleh unit test.
 
 ## 7. Skema data dan aturan penggabungan
 
@@ -261,6 +266,10 @@ docs/ARCHITECTURE.md  CHANGELOG.md  TEST_CHECKLIST.md
 
 ## 10. Konten awal (MVP)
 
+> Isi saat ini: 100 kamera, 6 lensa, 12 film, dan 21 arketipe (15 kamera + 6 film). Daftar di bawah
+> adalah rencana awal. `film_netral` selalu di urutan pertama daftar film, dan bersama `lens_bawaan`
+> menjadi pilihan awal yang tidak menambah efek apa pun.
+
 Mulai kecil, mesin harus stabil dulu.
 
 - 5 Camera: kompak digital 2000-an, kompak digital CCD gaya dreamy/lembut, film sekali pakai,
@@ -345,6 +354,12 @@ Kerjakan berurutan. Jangan mulai tahap berikutnya sebelum pemilik proyek menyetu
 - **Layar debug kalibrasi sederhana (M3)**: menyediakan slider parameter dan tampilan
   berdampingan dengan foto referensi yang dipilih dari galeri melalui pipeline shader yang
   sama, agar kalibrasi dapat dimulai lebih awal sejak M3.
+- **Metode kalibrasi arketipe kamera (M6)**: foto referensi dikelompokkan per arketipe, lalu dihitung
+  sebaran terang-gelap, rona, saturasi, dan rasio terang sudut terhadap tengah. Nilai `cameraDefaults`
+  disetel ke arah itu dan diperiksa mata lewat render shader aplikasi yang sebenarnya pada lima foto
+  uji. Adegan referensi berbeda dari foto uji, jadi hasilnya mendekati kesan, bukan pencocokan persis.
+  Foto referensi bersifat pribadi: tidak pernah masuk repo maupun aplikasi.
+- Arketipe `draft` wajib sama dengan turunan `look_tag_map.json`; arketipe `calibrated` bebas darinya.
 
 ## 16. Rencana Masa Depan: Video (di luar M0–M6)
 
