@@ -1,88 +1,184 @@
 package com.retrocam.app.ui
 
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.systemBarsPadding
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.retrocam.app.ui.theme.RetroAmber
 import com.retrocam.app.ui.theme.RetroDarkBackground
+import com.retrocam.app.ui.theme.RetroError
+import com.retrocam.app.ui.theme.RetroSurface
+import com.retrocam.app.ui.theme.RetroSurfaceBorder
 import com.retrocam.app.ui.theme.RetroTextPrimary
 import com.retrocam.app.ui.theme.RetroTextSecondary
 
 @Composable
 fun SettingsScreen(
+    gridEnabled: Boolean,
+    onToggleGrid: () -> Unit,
+    showPerformance: Boolean,
+    onTogglePerformance: () -> Unit,
+    catalogSummary: String,
+    catalogErrorCount: Int,
+    versionName: String,
     onOpenCalibrationDebug: () -> Unit,
     onBack: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    Surface(
-        modifier = Modifier
+    Column(
+        modifier = modifier
             .fillMaxSize()
-            .systemBarsPadding(),
-        color = RetroDarkBackground,
+            .background(RetroDarkBackground),
     ) {
+        ScreenHeader(title = "Pengaturan", onBack = onBack)
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(16.dp),
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 8.dp),
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                TextButton(onClick = onBack) {
-                    Text(text = "← Kembali", color = RetroAmber)
-                }
-                Spacer(modifier = Modifier.weight(1f))
-                Text(
-                    text = "Pengaturan",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = RetroTextPrimary,
+            SettingsGroup(title = "Kamera") {
+                SwitchRow(
+                    title = "Garis bantu",
+                    detail = "Garis sepertiga untuk meluruskan foto. Tidak ikut tersimpan.",
+                    checked = gridEnabled,
+                    onToggle = onToggleGrid,
                 )
-                Spacer(modifier = Modifier.weight(1f))
             }
-
-            Column(
-                modifier = Modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    text = "Pengaturan (M5–M6)",
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = RetroTextPrimary,
+            SettingsGroup(title = "Tentang") {
+                InfoRow(title = "Lokasi foto", detail = "Pictures/RetroCam")
+                InfoRow(title = "Koleksi", detail = catalogSummary)
+                if (catalogErrorCount > 0) {
+                    InfoRow(
+                        title = "Resep gagal dimuat",
+                        detail = "$catalogErrorCount berkas. Rinciannya ada di Kalibrasi.",
+                        isError = true,
+                    )
+                }
+                InfoRow(title = "Versi", detail = versionName)
+            }
+            SettingsGroup(title = "Untuk pengujian") {
+                SwitchRow(
+                    title = "Info performa",
+                    detail = "Tampilkan waktu proses gambar di layar kamera.",
+                    checked = showPerformance,
+                    onToggle = onTogglePerformance,
                 )
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = "Opsi kualitas dan format penyimpanan akan ditambahkan di M5–M6. Layar debug kalibrasi sudah aktif.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = RetroTextSecondary,
-                )
-                Spacer(modifier = Modifier.height(20.dp))
-                Button(
-                    onClick = onOpenCalibrationDebug,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = RetroAmber,
-                        contentColor = RetroDarkBackground,
-                    ),
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(role = Role.Button, onClick = onOpenCalibrationDebug)
+                        .heightIn(min = 64.dp)
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(text = "Buka Layar Debug & Kalibrasi")
+                    RowText(
+                        title = "Kalibrasi",
+                        detail = "Atur nilai efek dan periksa resep.",
+                        modifier = Modifier.weight(1f),
+                    )
+                    LineIcon(icon = AppIcon.CHEVRON, tint = RetroTextSecondary, modifier = Modifier.size(18.dp))
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun SettingsGroup(title: String, content: @Composable ColumnScope.() -> Unit) {
+    Text(
+        text = title,
+        style = MaterialTheme.typography.labelLarge,
+        color = RetroTextSecondary,
+        modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 8.dp),
+    )
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = 12.dp)
+            .clip(RoundedCornerShape(18.dp))
+            .background(RetroSurface),
+        content = content,
+    )
+}
+
+@Composable
+private fun SwitchRow(title: String, detail: String, checked: Boolean, onToggle: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .toggleable(value = checked, role = Role.Switch, onValueChange = { onToggle() })
+            .heightIn(min = 64.dp)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RowText(
+            title = title,
+            detail = detail,
+            modifier = Modifier
+                .weight(1f)
+                .padding(end = 16.dp),
+        )
+        Switch(
+            checked = checked,
+            onCheckedChange = null,
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = RetroDarkBackground,
+                checkedTrackColor = RetroAmber,
+                uncheckedThumbColor = RetroTextSecondary,
+                uncheckedTrackColor = RetroSurfaceBorder,
+                uncheckedBorderColor = RetroSurfaceBorder,
+            ),
+        )
+    }
+}
+
+@Composable
+private fun InfoRow(title: String, detail: String, isError: Boolean = false) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 52.dp)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RowText(title = title, detail = detail, detailIsError = isError)
+    }
+}
+
+@Composable
+private fun RowText(
+    title: String,
+    detail: String,
+    modifier: Modifier = Modifier,
+    detailIsError: Boolean = false,
+) {
+    Column(modifier = modifier) {
+        Text(text = title, style = MaterialTheme.typography.bodyLarge, color = RetroTextPrimary)
+        Text(
+            text = detail,
+            style = MaterialTheme.typography.bodySmall,
+            color = if (detailIsError) RetroError else RetroTextSecondary,
+        )
     }
 }

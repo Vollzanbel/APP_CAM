@@ -1,15 +1,21 @@
 package com.retrocam.app
 
+import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.displayCutoutPadding
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import com.retrocam.app.recipe.FavoritesStore
 import com.retrocam.app.recipe.FinalRecipe
 import com.retrocam.app.recipe.RecipeCompositor
@@ -20,6 +26,7 @@ import com.retrocam.app.ui.CameraScreen
 import com.retrocam.app.ui.GalleryScreen
 import com.retrocam.app.ui.SettingsScreen
 import com.retrocam.app.ui.theme.RetroCamTheme
+import com.retrocam.app.ui.theme.RetroDarkBackground
 
 private enum class AppScreen {
     Camera,
@@ -31,7 +38,11 @@ private enum class AppScreen {
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        // The app is always dark, so the system bar icons must stay light even on a phone in light mode.
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+        )
         setContent {
             RetroCamTheme {
                 val catalog = remember { RecipeRepository.loadFromAssets(applicationContext.assets) }
@@ -71,6 +82,11 @@ class MainActivity : ComponentActivity() {
 
                 var dateStampOverride by rememberSaveable { mutableStateOf<Boolean?>(null) }
                 var gridEnabled by rememberSaveable { mutableStateOf(initialSelection.gridEnabled) }
+                var showPerformance by rememberSaveable { mutableStateOf(initialSelection.showPerformance) }
+                val toggleGrid = {
+                    gridEnabled = !gridEnabled
+                    selectionStore.saveGridEnabled(gridEnabled)
+                }
                 val baseRecipe = remember(selectedCamera, selectedLens, selectedFilm, catalog.archetypes, dateStampOverride) {
                     val composed = if (selectedCamera != null && selectedLens != null && selectedFilm != null) {
                         RecipeCompositor.compose(
@@ -110,11 +126,8 @@ class MainActivity : ComponentActivity() {
                         selectedFilm = selectedFilm,
                         activeRecipe = activeRecipe,
                         gridEnabled = gridEnabled,
-                        onToggleGrid = {
-                            val next = !gridEnabled
-                            gridEnabled = next
-                            selectionStore.saveGridEnabled(next)
-                        },
+                        onToggleGrid = toggleGrid,
+                        showPerformance = showPerformance,
                         onToggleDateStamp = {
                             val next = !activeRecipe.dateStampEnabled
                             dateStampOverride = next
@@ -148,8 +161,23 @@ class MainActivity : ComponentActivity() {
                         onBack = { currentScreen = AppScreen.Camera },
                     )
                     AppScreen.Settings -> SettingsScreen(
+                        gridEnabled = gridEnabled,
+                        onToggleGrid = toggleGrid,
+                        showPerformance = showPerformance,
+                        onTogglePerformance = {
+                            showPerformance = !showPerformance
+                            selectionStore.saveShowPerformance(showPerformance)
+                        },
+                        catalogSummary = "${catalog.cameras.size} kamera, ${catalog.lenses.size} lensa, " +
+                            "${catalog.films.size} film",
+                        catalogErrorCount = catalog.loadErrors.size,
+                        versionName = remember { packageManager.getPackageInfo(packageName, 0).versionName.orEmpty() },
                         onOpenCalibrationDebug = { currentScreen = AppScreen.CalibrationDebug },
                         onBack = { currentScreen = AppScreen.Camera },
+                        modifier = Modifier
+                            .background(RetroDarkBackground)
+                            .systemBarsPadding()
+                            .displayCutoutPadding(),
                     )
                     AppScreen.CalibrationDebug -> CalibrationDebugScreen(
                         catalog = catalog,
