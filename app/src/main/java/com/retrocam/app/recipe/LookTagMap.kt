@@ -25,6 +25,8 @@ data class LookTagAdjustment(
     val chromaticAberrationDelta: Float = 0f,
     val lightLeakIntensityDelta: Float = 0f,
     val aspectRatioHint: String? = null,
+    /** Camera natively produces black & white output (forces saturation to zero). */
+    val monochrome: Boolean = false,
     val note: String = "",
 )
 
@@ -34,15 +36,21 @@ data class LookTagMapSpec(
     val calibrationStatus: String,
     val disclaimer: String,
     val tags: Map<String, LookTagAdjustment>,
+    /**
+     * Research lookTag -> base tags in [tags]. An empty list marks a reviewed tag that describes
+     * something the body does not render here (flash, bokeh, geometry, optional modes, era labels).
+     */
+    val aliases: Map<String, List<String>> = emptyMap(),
 )
 
 /**
  * Pure-Kotlin loader, validator, and deterministic applicator for `assets/look_tag_map.json`.
- * Used to derive consistent `draft` initial values for the 15 camera archetypes from qualitative lookTags.
+ * Derives consistent `draft` initial values for the 15 camera archetypes from qualitative lookTags, and
+ * the small per-camera difference between a draft camera and its archetype.
  */
 object LookTagMapper {
 
-    const val CURRENT_SCHEMA_VERSION = 1
+    const val CURRENT_SCHEMA_VERSION = 2
 
     private val allowedCalibrationStatus = setOf("draft", "calibrated")
     private val allowedAspectRatios = setOf("4:3", "3:4", "3:2", "2:3", "16:9", "1:1")
@@ -109,6 +117,39 @@ object LookTagMapper {
                 if (ratio !in allowedAspectRatios) add("$tag.aspectRatioHint unsupported: $ratio")
             }
         }
+        for ((alias, targets) in spec.aliases) {
+            if (alias.isBlank()) add("lookTagMap contains blank alias key")
+            if (alias in spec.tags) add("$alias is declared both as tag and alias")
+            for (target in targets) {
+                if (target !in spec.tags) add("$alias alias targets unknown tag: $target")
+            }
+        }
+    }
+
+    /** True when [tag] is either a base tag or a reviewed alias. */
+    fun isKnownTag(tag: String, tagMap: LookTagMapSpec): Boolean =
+        tag.trim().let { it in tagMap.tags || it in tagMap.aliases }
+
+    /** Resolves aliases into base tags, preserving order. Unknown tags are dropped. */
+    fun expandTags(lookTags: List<String>, tagMap: LookTagMapSpec): List<String> =
+        lookTags.flatMap { rawTag ->
+            val tag = rawTag.trim()
+            if (tag in tagMap.tags) listOf(tag) else tagMap.aliases[tag].orEmpty()
+        }
+
+    /**
+     * Applies only the traits a camera has beyond its archetype, so shared traits are never counted
+     * twice and recalibrating an archetype still carries over to every draft camera inheriting from it.
+     */
+    fun applyCameraTraits(
+        archetypeDefaults: CameraParameterDefaults,
+        archetypeTags: List<String>,
+        cameraTags: List<String>,
+        tagMap: LookTagMapSpec,
+    ): CameraParameterDefaults {
+        val inherited = expandTags(archetypeTags, tagMap).toSet()
+        val extra = expandTags(cameraTags, tagMap).distinct().filter { it !in inherited }
+        return if (extra.isEmpty()) archetypeDefaults else applyTags(archetypeDefaults, extra, tagMap)
     }
 
     /**
@@ -136,8 +177,11 @@ object LookTagMapper {
         var ca = base.bodyOptics.chromaticAberration
         var lightLeak = base.bodyOptics.lightLeakIntensity
 
-        for (rawTag in lookTags) {
-            val adj = tagMap.tags[rawTag.trim()] ?: continue
+        var monochrome = false
+
+        for (tag in expandTags(lookTags, tagMap)) {
+            val adj = tagMap.tags[tag] ?: continue
+            monochrome = monochrome || adj.monochrome
             temp += adj.tempDelta
             tint += adj.tintDelta
             contrast += adj.contrastDelta
@@ -166,7 +210,7 @@ object LookTagMapper {
                 highlightRolloff = round2(highlightRolloff.coerceIn(0f, 1f)),
                 shadowLift = round2(shadowLift.coerceIn(0f, 0.4f)),
             ),
-            saturation = round2(saturation.coerceIn(0f, 2.5f)),
+            saturation = if (monochrome) 0f else round2(saturation.coerceIn(0f, 2.5f)),
             sensorNoise = SensorNoiseSpec(
                 amount = round2(noiseAmount.coerceIn(0f, 1f)),
                 chroma = round2(noiseChroma.coerceIn(0f, 1f)),

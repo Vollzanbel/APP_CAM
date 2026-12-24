@@ -24,6 +24,7 @@ object RecipeRepository {
             lensesRaw = lensesRaw,
             filmsRaw = filmsRaw,
             archetypesRaw = archetypesRaw,
+            lookTagMapRaw = readTextOrNull(assets, RecipeCatalogLoader.LOOK_TAG_MAP_PATH),
         )
         val totalMs = ((System.nanoTime() - totalStartNs).coerceAtLeast(0L)) / 1_000_000L
         val catalog = loaded.copy(loadTimeMs = totalMs)
@@ -37,6 +38,13 @@ object RecipeRepository {
             Log.w(TAG, "Skipped invalid recipe ${err.assetPath}: ${err.message}")
         }
         return catalog
+    }
+
+    private fun readTextOrNull(assets: AssetManager, path: String): String? = try {
+        assets.open(path).bufferedReader().use(BufferedReader::readText)
+    } catch (t: Throwable) {
+        Log.w(TAG, "Failed reading asset $path", t)
+        null
     }
 
     private fun readJsonFolder(assets: AssetManager, folder: String): Map<String, String> {

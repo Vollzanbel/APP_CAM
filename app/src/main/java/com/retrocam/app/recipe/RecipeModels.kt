@@ -191,4 +191,5 @@ data class RecipeCatalog(
     val archetypes: List<ArchetypeSpec>,
     val loadErrors: List<RecipeLoadError>,
     val loadTimeMs: Long = 0L,
+    val lookTagMap: LookTagMapSpec? = null,
 )

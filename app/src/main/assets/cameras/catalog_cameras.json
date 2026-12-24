@@ -139,6 +139,7 @@
       ],
       "calibrationStatus": "draft",
       "iconType": "compact_digital",
+      "aspectRatio": "3:2",
       "tuning_notes": "Karakter warna pekat organik merupakan sifat dasar sensor Kodak CCD pada profil warna bawaan (Standard JPEG maupun DNG dasar) tanpa memerlukan simulasi film khusus; karakter ketajaman tepi, vignette, dan bokeh turut dipengaruhi lensa M yang dipasang. Catatan audit (medium): Kamera digital berlensa tukar (mount Leica M); karakter optik (vignette, bokeh, flare) bervariasi antar lensa sampel."
     },
     {
@@ -518,6 +519,7 @@
       ],
       "calibrationStatus": "draft",
       "iconType": "toy_lens",
+      "aspectRatio": "3:2",
       "tuning_notes": "Pisahkan karakter optik bodi/lensa dari lapisan film: Pada ketiga sampel (pantai siang, jalan berkabut, dan jalan kota backlight), vignette gelap di keempat sudut sangat tegas dan konsisten bahkan di siang hari terang. Catatan audit (medium): Contoh campur emulsi film: lensa tetap konsisten secara optik, namun foto contoh memakai jenis film berbeda atau tidak dicantumkan."
     },
     {
@@ -2312,6 +2314,7 @@
       ],
       "calibrationStatus": "draft",
       "iconType": "instant",
+      "aspectRatio": "4:3",
       "tuning_notes": "Pisahkan karakter optik bodi/lensa dari lapisan film: Pada kedua pindaian cetak bersih yang diperiksa (sepeda motor Triumph + pengendara berhelm penuh, serta papan nama Sabatino Moped Scooter Vintage dari Blue Moon Camera Codex), perbedaan kualitas optiknya langsung terlihat: proporsi persegi panjang yang lebih lega menghadirkan bingkai sinematik dibanding format persegi 600, ketajaman tengah dari lensa Quintic 3 elemen dan Sonar AF terasa lebih bersih dan rapi pada kisi mesin motor maupun tipografi papan nama, disertai vignette lembut yang nyata di keempat sudut serta pemisahan latar yang halus."
     },
     {
@@ -2379,6 +2382,7 @@
       ],
       "calibrationStatus": "draft",
       "iconType": "instant",
+      "aspectRatio": "3:2",
       "tuning_notes": "Pisahkan karakter optik bodi/lensa dari lapisan film: Pada pindaian cetak asli CC0 (Donald Cousens Parkway and Highway 7) tampak jelas betapa bingkai lanskap lebar 62×99mm memberi napas komposisi yang lapang dan sinematik. Catatan audit (low): Bukti visual sangat terbatas: hanya 1 pindaian cetak fisik (CC0 Wikimedia) yang diperiksa langsung."
     },
     {
@@ -2412,6 +2416,7 @@
       ],
       "calibrationStatus": "draft",
       "iconType": "instant",
+      "aspectRatio": "1:1",
       "tuning_notes": "Pisahkan karakter optik bodi/lensa dari lapisan film: Pada pindaian cetak etalase roti & gandum kering dari Fstoppers, format persegi 62×62mm memberi aura retro klasik Polaroid tetapi dengan ketajaman tengah yang lebih terjaga saat zona fokus sesuai (tangkai gandum dan serat peti kayu tampak jelas), sedikit pendaran/flare lembut pada pantulan kaca etalase di sudut kanan atas, serta pelunakan halus ke tepi bingkai."
     },
     {
@@ -2513,6 +2518,7 @@
       ],
       "calibrationStatus": "draft",
       "iconType": "toy_lens",
+      "aspectRatio": "3:2",
       "tuning_notes": "Pisahkan karakter optik bodi/lensa dari lapisan film: Ketiga sampel CC (tangga monumen, menara gedung mendongak, dan danau pepohonan musim gugur) secara gamblang menampilkan tanda tangan optik 22mm La Sardina: perspektif sudut amat lebar yang mendramatisasi garis arsitektur dan kedalaman ruang, vignette sudut gelap yang sangat nyata di keempat pojok (mencolok baik pada langit B&W maupun langit biru cerah sampel 3), ketajaman tengah cukup tegas namun cepat luruh menjadi kabur lembut di pinggir kiri-kanan (sangat jelas pada dedaunan tepi kanan sampel danau), serta sedikit distorsi tepi khas plastik."
     },
     {
@@ -2547,6 +2553,7 @@
       ],
       "calibrationStatus": "draft",
       "iconType": "toy_lens",
+      "aspectRatio": "4:3",
       "tuning_notes": "Karakter foto berasal langsung dari profil JPEG bawaan pabrik — revisi awal (v101/v103) terpasang default filter Vintage bernuansa hangat-kehijauan, sementara revisi selanjutnya memungkinkan pengguna mengunggah profil Standard, Vintage, Black & White, atau custom LUT/filter melalui berkas firmware komputer. Catatan audit (medium): 0 foto CC/PD lokal; bukti visual hanya 2 foto sementara (< 3) dari 1 galeri ulasan (35mmc), ditopang 4 ulasan konsisten."
     },
     {
@@ -3190,6 +3197,7 @@
       ],
       "calibrationStatus": "draft",
       "iconType": "compact_digital",
+      "aspectRatio": "3:2",
       "tuning_notes": "Karakter ketajaman ekstrem dan kontras mikro paling optimal berasal dari berkas Foveon X3 RAW (X3F) yang dikembangkan lewat Sigma Photo Pro (SPP) (seperti pada sampel 1 & 3 yang tercatat EXIF SIGMA Photo Pro 6.3.0), meski mode warna bawaan (Standard, Vivid, Landscape, Monochrome) juga mewarisi perincian per-piksel tanpa interpolasi Bayer."
     },
     {
@@ -3407,6 +3415,7 @@
       ],
       "calibrationStatus": "draft",
       "iconType": "medium_format",
+      "aspectRatio": "4:3",
       "tuning_notes": "Pisahkan karakter optik bodi/lensa dari lapisan film: Tanpa hentakan cermin SLR dan dengan konstruksi optik modern berformat negatif besar 6×7cm, ketiga sampel memperlihatkan ketajaman luar biasa jernih dari tengah hingga tepi disertai kontras mikro bersih dan distorsi geometris amat rendah. Catatan audit (medium): Contoh campur: bodi kamera film berlensa tukar dengan lensa dan emulsi film berbeda-beda/sebagian tidak tercatat."
     },
     {
@@ -3443,6 +3452,7 @@
       ],
       "calibrationStatus": "draft",
       "iconType": "medium_format",
+      "aspectRatio": "4:3",
       "tuning_notes": "Pisahkan karakter optik bodi/lensa dari lapisan film: Luas negatif 6×7cm berpadu optik Pentax 67 berbukaan lebar maupun sudut lebar menghasilkan perincian amat kaya dengan butiran film hampir tak terlihat. Catatan audit (medium): Contoh campur: bodi kamera film berlensa tukar dengan lensa dan emulsi film berbeda-beda/sebagian tidak tercatat."
     },
     {

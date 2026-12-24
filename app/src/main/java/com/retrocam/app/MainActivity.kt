@@ -77,6 +77,7 @@ class MainActivity : ComponentActivity() {
                             lens = selectedLens,
                             film = selectedFilm,
                             archetypes = catalog.archetypes,
+                            lookTagMap = catalog.lookTagMap,
                         )
                     } else {
                         FinalRecipe.NEUTRAL

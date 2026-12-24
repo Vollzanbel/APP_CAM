@@ -13,6 +13,8 @@ import kotlinx.serialization.json.jsonObject
  */
 object RecipeCatalogLoader {
 
+    const val LOOK_TAG_MAP_PATH = "look_tag_map.json"
+
     private val json = Json {
         ignoreUnknownKeys = false
     }
@@ -22,6 +24,7 @@ object RecipeCatalogLoader {
         lensesRaw: Map<String, String>,
         filmsRaw: Map<String, String>,
         archetypesRaw: Map<String, String>,
+        lookTagMapRaw: String? = null,
     ): RecipeCatalog {
         val startNs = System.nanoTime()
         val errors = mutableListOf<RecipeLoadError>()
@@ -52,6 +55,8 @@ object RecipeCatalogLoader {
             validate = RecipeValidator::validateFilm,
         ).sortedBy { it.displayName }
 
+        val lookTagMap = lookTagMapRaw?.let { raw -> parseLookTagMap(raw, errors) }
+
         val elapsedMs = ((System.nanoTime() - startNs).coerceAtLeast(0L)) / 1_000_000L
         return RecipeCatalog(
             cameras = cameras,
@@ -60,7 +65,25 @@ object RecipeCatalogLoader {
             archetypes = archetypes,
             loadErrors = errors,
             loadTimeMs = elapsedMs,
+            lookTagMap = lookTagMap,
         )
+    }
+
+    /** A broken map is reported and skipped: cameras then fall back to plain archetype inheritance. */
+    private fun parseLookTagMap(raw: String, errors: MutableList<RecipeLoadError>): LookTagMapSpec? {
+        return try {
+            val parsed = LookTagMapper.parse(raw)
+            val problems = LookTagMapper.validate(parsed)
+            if (problems.isEmpty()) {
+                parsed
+            } else {
+                errors += RecipeLoadError(LOOK_TAG_MAP_PATH, problems.joinToString("; "))
+                null
+            }
+        } catch (t: Throwable) {
+            errors += RecipeLoadError(LOOK_TAG_MAP_PATH, t.message ?: t::class.simpleName.orEmpty())
+            null
+        }
     }
 
     private fun parseCameras(

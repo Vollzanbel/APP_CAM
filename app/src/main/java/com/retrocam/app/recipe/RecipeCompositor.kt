@@ -9,7 +9,9 @@ import kotlin.math.hypot
  * Inheritance rule (single source of truth):
  * - Every camera inherits baseline parameters from its matching ArchetypeSpec.cameraDefaults
  *   (or neutral FALLBACK_CAMERA_DEFAULTS if no matching archetype defaults are provided).
- * - Any non-null parameter field on CameraSpec overrides the inherited archetype value.
+ * - A draft camera then receives the small adjustments of the lookTags it has beyond its archetype
+ *   (assets/look_tag_map.json); calibrated cameras never do, their exported numbers are final.
+ * - Any non-null parameter field on CameraSpec overrides the inherited value.
  * - CameraSpec.tuningNotes (`tuning_notes`) is strictly human documentation and is NEVER read here.
  */
 object RecipeCompositor {
@@ -44,11 +46,20 @@ object RecipeCompositor {
     fun resolveCamera(
         camera: CameraSpec,
         archetype: ArchetypeSpec? = null,
+        lookTagMap: LookTagMapSpec? = null,
     ): ResolvedCameraParameters {
-        val base = archetype
-            ?.takeIf { it.id == camera.archetype }
-            ?.cameraDefaults
-            ?: FALLBACK_CAMERA_DEFAULTS
+        val matched = archetype?.takeIf { it.id == camera.archetype }
+        val inherited = matched?.cameraDefaults ?: FALLBACK_CAMERA_DEFAULTS
+        val base = if (lookTagMap != null && camera.calibrationStatus != "calibrated") {
+            LookTagMapper.applyCameraTraits(
+                archetypeDefaults = inherited,
+                archetypeTags = matched?.lookTags.orEmpty(),
+                cameraTags = camera.lookTags,
+                tagMap = lookTagMap,
+            )
+        } else {
+            inherited
+        }
 
         return ResolvedCameraParameters(
             aspectRatio = camera.aspectRatio ?: base.aspectRatio,
@@ -67,11 +78,13 @@ object RecipeCompositor {
         lens: LensSpec,
         film: FilmSpec,
         archetypes: Collection<ArchetypeSpec>,
+        lookTagMap: LookTagMapSpec? = null,
     ): FinalRecipe = compose(
         camera = camera,
         lens = lens,
         film = film,
         archetype = archetypes.firstOrNull { it.id == camera.archetype },
+        lookTagMap = lookTagMap,
     )
 
     fun compose(
@@ -79,8 +92,9 @@ object RecipeCompositor {
         lens: LensSpec,
         film: FilmSpec,
         archetype: ArchetypeSpec? = null,
+        lookTagMap: LookTagMapSpec? = null,
     ): FinalRecipe {
-        val resolved = resolveCamera(camera = camera, archetype = archetype)
+        val resolved = resolveCamera(camera = camera, archetype = archetype, lookTagMap = lookTagMap)
 
         val temp = (resolved.whiteBalance.temp + film.grade.temp).coerceIn(-1f, 1f)
         val tint = (resolved.whiteBalance.tint + film.grade.tint).coerceIn(-1f, 1f)
