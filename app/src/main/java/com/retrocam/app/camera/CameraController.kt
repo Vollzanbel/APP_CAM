@@ -8,10 +8,12 @@ import android.util.Rational
 import android.util.Size
 import androidx.camera.core.Camera
 import androidx.camera.core.CameraSelector
+import androidx.camera.core.FocusMeteringAction
 import androidx.camera.core.ImageCapture
 import androidx.camera.core.ImageCaptureException
 import androidx.camera.core.ImageProxy
 import androidx.camera.core.Preview
+import androidx.camera.core.SurfaceOrientedMeteringPointFactory
 import androidx.camera.core.UseCaseGroup
 import androidx.camera.core.ViewPort
 import androidx.camera.core.resolutionselector.AspectRatioStrategy
@@ -25,6 +27,7 @@ import com.retrocam.app.effects.EffectEngine
 import com.retrocam.app.storage.PhotoSaver
 import com.retrocam.app.storage.RecipeExifMetadata
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 /**
  * Manages CameraX lifecycle binding, Preview SurfaceProvider wiring to EffectEngine,
@@ -40,6 +43,7 @@ class CameraController(context: Context) {
     private var cameraProvider: ProcessCameraProvider? = null
     private var boundCamera: Camera? = null
     private var imageCapture: ImageCapture? = null
+    private var boundPreview: Preview? = null
 
     private var boundLifecycleOwner: LifecycleOwner? = null
     private var boundEffectEngine: EffectEngine? = null
@@ -51,6 +55,19 @@ class CameraController(context: Context) {
         ExposureCompensationMath.ExposureBounds.UNSUPPORTED
     private var requestedExposureEv: Float = 0f
     private var exposureStateListener: ((ExposureCompensationMath.ExposureBounds, Float) -> Unit)? = null
+
+    /** Live controls available on the currently bound camera. */
+    data class ControlsState(
+        val hasFlash: Boolean = false,
+        val flash: FlashSetting = FlashSetting.OFF,
+        val zoomBounds: ZoomBounds = ZoomBounds.UNSUPPORTED,
+        val zoomRatio: Float = 1f,
+    )
+
+    private var controlsState = ControlsState()
+    private var requestedFlash: FlashSetting = FlashSetting.OFF
+    private var requestedZoom: Float = 1f
+    private var controlsStateListener: ((ControlsState) -> Unit)? = null
 
     var lensFacing: Int = CameraSelector.LENS_FACING_BACK
         private set
@@ -64,6 +81,7 @@ class CameraController(context: Context) {
         viewportWidth: Int,
         viewportHeight: Int,
         onExposureStateChanged: (ExposureCompensationMath.ExposureBounds, Float) -> Unit = { _, _ -> },
+        onControlsStateChanged: (ControlsState) -> Unit = {},
         onError: (Throwable) -> Unit = {},
     ) {
         boundLifecycleOwner = lifecycleOwner
@@ -72,6 +90,7 @@ class CameraController(context: Context) {
         boundViewportWidth = viewportWidth.coerceAtLeast(1)
         boundViewportHeight = viewportHeight.coerceAtLeast(1)
         exposureStateListener = onExposureStateChanged
+        controlsStateListener = onControlsStateChanged
 
         val existing = cameraProvider
         if (existing != null) {
@@ -113,12 +132,119 @@ class CameraController(context: Context) {
         return appliedEv
     }
 
+    fun cycleFlash() {
+        if (!controlsState.hasFlash) return
+        requestedFlash = controlsState.flash.next()
+        applyFlash(requestedFlash)
+        publishControls(controlsState.copy(flash = requestedFlash))
+    }
+
+    /** Multiplies the current zoom by a pinch gesture factor, clamped to the camera's range. */
+    fun zoomBy(gestureScale: Float) {
+        setZoomRatio(CameraControlsMath.applyPinch(controlsState.zoomRatio, gestureScale, controlsState.zoomBounds))
+    }
+
+    fun setZoomRatio(ratio: Float) {
+        val camera = boundCamera ?: return
+        if (!controlsState.zoomBounds.supported) return
+        val target = CameraControlsMath.clampZoom(ratio, controlsState.zoomBounds)
+        requestedZoom = target
+        try {
+            camera.cameraControl.setZoomRatio(target)
+        } catch (t: Throwable) {
+            Log.w(TAG, "Failed to set zoom ratio=$target", t)
+            return
+        }
+        publishControls(controlsState.copy(zoomRatio = target))
+    }
+
+    /**
+     * Focuses and meters at a viewfinder position ((0,0) = top-left, (1,1) = bottom-right).
+     * With [lock] the result is held until the next tap; otherwise it resets after a few seconds.
+     * Returns false when the active camera supports neither focus nor exposure metering.
+     */
+    fun focusAt(u: Float, v: Float, lock: Boolean): Boolean {
+        val camera = boundCamera ?: return false
+        val preview = boundPreview ?: return false
+        val engine = boundEffectEngine ?: return false
+        val sensorOrientation = boundSensorOrientationDegrees ?: return false
+        val buffer = preview.resolutionInfo?.resolution ?: return false
+        val viewport = engine.getPreviewViewportSize()
+        return try {
+            val (x, y) = CameraControlsMath.viewfinderToBuffer(
+                u = u,
+                v = v,
+                orientation = FrameTransform.computeCameraOrientation(
+                    sensorOrientationDegrees = sensorOrientation,
+                    displayRotationDegrees = FrameTransform.surfaceRotationToDegrees(boundTargetRotation),
+                    isFrontCamera = isFrontCamera(),
+                ),
+                bufferWidth = buffer.width,
+                bufferHeight = buffer.height,
+                viewportWidth = viewport.width,
+                viewportHeight = viewport.height,
+            )
+            val point = SurfaceOrientedMeteringPointFactory(1f, 1f, preview).createPoint(x, y)
+            val action = FocusMeteringAction.Builder(
+                point,
+                FocusMeteringAction.FLAG_AF or FocusMeteringAction.FLAG_AE,
+            ).apply {
+                if (lock) disableAutoCancel() else setAutoCancelDuration(FOCUS_RESET_SECONDS, TimeUnit.SECONDS)
+            }.build()
+            if (!camera.cameraInfo.isFocusMeteringSupported(action)) return false
+            camera.cameraControl.startFocusAndMetering(action)
+            true
+        } catch (t: Throwable) {
+            Log.w(TAG, "Failed to start focus and metering", t)
+            false
+        }
+    }
+
+    private fun applyFlash(setting: FlashSetting) {
+        imageCapture?.flashMode = when (setting) {
+            FlashSetting.AUTO -> ImageCapture.FLASH_MODE_AUTO
+            FlashSetting.ON -> ImageCapture.FLASH_MODE_ON
+            FlashSetting.OFF, FlashSetting.TORCH -> ImageCapture.FLASH_MODE_OFF
+        }
+        try {
+            boundCamera?.cameraControl?.enableTorch(setting == FlashSetting.TORCH)
+        } catch (t: Throwable) {
+            Log.w(TAG, "Failed to switch torch", t)
+        }
+    }
+
+    private fun publishControls(state: ControlsState) {
+        controlsState = state
+        controlsStateListener?.invoke(state)
+    }
+
+    /** Reads flash/zoom support of a freshly bound camera and restores the user's settings on it. */
+    private fun restoreControls(camera: Camera) {
+        val hasFlash = camera.cameraInfo.hasFlashUnit()
+        val zoomState = camera.cameraInfo.zoomState.value
+        val bounds = if (zoomState != null) {
+            CameraControlsMath.computeZoomBounds(zoomState.minZoomRatio, zoomState.maxZoomRatio)
+        } else {
+            ZoomBounds.UNSUPPORTED
+        }
+        // A camera without flash shows no flash control but keeps the choice for switching back.
+        val flash = if (hasFlash) requestedFlash else FlashSetting.OFF
+        if (hasFlash) applyFlash(flash)
+        controlsState = ControlsState(hasFlash = hasFlash, flash = flash, zoomBounds = bounds, zoomRatio = 1f)
+        if (bounds.supported) {
+            setZoomRatio(requestedZoom)
+        } else {
+            publishControls(controlsState)
+        }
+    }
+
     fun toggleLensFacing(onError: (Throwable) -> Unit = {}): Boolean {
         lensFacing = if (lensFacing == CameraSelector.LENS_FACING_BACK) {
             CameraSelector.LENS_FACING_FRONT
         } else {
             CameraSelector.LENS_FACING_BACK
         }
+        requestedZoom = 1f
         val provider = cameraProvider ?: return false
         bindUseCases(provider, onError)
         return true
@@ -195,6 +321,7 @@ class CameraController(context: Context) {
     fun unbind() {
         cameraProvider?.unbindAll()
         boundCamera = null
+        boundPreview = null
         imageCapture = null
     }
 
@@ -271,6 +398,8 @@ class CameraController(context: Context) {
                 ),
             )
             imageCapture = capture
+            boundPreview = preview
+            restoreControls(camera)
 
             val expState = camera.cameraInfo.exposureState
             val range = expState.exposureCompensationRange
@@ -304,5 +433,6 @@ class CameraController(context: Context) {
 
     companion object {
         private const val TAG = "CameraController"
+        private const val FOCUS_RESET_SECONDS = 4L
     }
 }

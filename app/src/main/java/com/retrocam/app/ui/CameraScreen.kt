@@ -17,6 +17,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -54,7 +56,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -65,7 +70,9 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleOwner
 import com.retrocam.app.camera.CameraController
+import com.retrocam.app.camera.CameraControlsMath
 import com.retrocam.app.camera.ExposureCompensationMath
+import com.retrocam.app.camera.FlashSetting
 import com.retrocam.app.camera.FrameTransform
 import com.retrocam.app.effects.CaptureProcessor
 import com.retrocam.app.effects.EffectEngine
@@ -87,6 +94,9 @@ import com.retrocam.app.ui.theme.RetroSurfaceBorder
 import com.retrocam.app.ui.theme.RetroTextPrimary
 import com.retrocam.app.ui.theme.RetroTextSecondary
 import kotlinx.coroutines.delay
+
+/** Viewfinder focus frame: normalized position plus whether AE/AF is held. */
+private data class FocusMark(val u: Float, val v: Float, val locked: Boolean, val id: Long)
 
 @Composable
 fun CameraScreen(
@@ -148,6 +158,8 @@ fun CameraScreen(
     var exposureBounds by remember { mutableStateOf(ExposureCompensationMath.ExposureBounds.UNSUPPORTED) }
     var exposureEv by remember { mutableFloatStateOf(0f) }
     var previewPerf by remember { mutableStateOf(PreviewPerfSnapshot()) }
+    var controls by remember { mutableStateOf(CameraController.ControlsState()) }
+    var focusMark by remember { mutableStateOf<FocusMark?>(null) }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions(),
@@ -167,6 +179,14 @@ fun CameraScreen(
         if (statusMessage != null) {
             delay(2500)
             statusMessage = null
+        }
+    }
+
+    LaunchedEffect(focusMark) {
+        val mark = focusMark
+        if (mark != null && !mark.locked) {
+            delay(1200)
+            focusMark = null
         }
     }
 
@@ -196,6 +216,8 @@ fun CameraScreen(
 
     LaunchedEffect(hasCameraPermission, displayRotation, viewportSize) {
         if (hasCameraPermission && viewportSize.width > 0 && viewportSize.height > 0) {
+            // Rebinding drops any AE/AF lock held by the camera.
+            focusMark = null
             cameraController.bindToEffectEngine(
                 lifecycleOwner = lifecycleOwner,
                 effectEngine = effectEngine,
@@ -206,6 +228,7 @@ fun CameraScreen(
                     exposureBounds = bounds
                     exposureEv = appliedEv
                 },
+                onControlsStateChanged = { state -> controls = state },
                 onError = { cameraError = it.localizedMessage ?: "Gagal membuka kamera" },
             )
         }
@@ -414,6 +437,79 @@ fun CameraScreen(
                                 }
                             }
                         }
+
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .pointerInput(cameraController) {
+                                    detectTransformGestures { _, _, zoom, _ ->
+                                        if (zoom != 1f) cameraController.zoomBy(zoom)
+                                    }
+                                }
+                                .pointerInput(cameraController) {
+                                    fun focus(at: Offset, lock: Boolean) {
+                                        if (size.width <= 0 || size.height <= 0) return
+                                        val u = at.x / size.width
+                                        val v = at.y / size.height
+                                        if (cameraController.focusAt(u, v, lock)) {
+                                            focusMark = FocusMark(u, v, lock, System.nanoTime())
+                                        } else {
+                                            focusMark = null
+                                            statusMessage = "Kamera ini tidak mendukung fokus sentuh"
+                                        }
+                                    }
+                                    detectTapGestures(
+                                        onLongPress = { focus(it, lock = true) },
+                                        onTap = { focus(it, lock = false) },
+                                    )
+                                },
+                        )
+
+                        focusMark?.let { mark ->
+                            Canvas(modifier = Modifier.fillMaxSize()) {
+                                val side = 64.dp.toPx()
+                                drawRect(
+                                    color = RetroAmber,
+                                    topLeft = Offset(
+                                        x = mark.u * size.width - side / 2f,
+                                        y = mark.v * size.height - side / 2f,
+                                    ),
+                                    size = Size(side, side),
+                                    style = Stroke(width = (if (mark.locked) 2.5f else 1.5f).dp.toPx()),
+                                )
+                            }
+                            if (mark.locked) {
+                                ViewfinderChip(
+                                    text = "AE/AF TERKUNCI",
+                                    active = true,
+                                    modifier = Modifier
+                                        .align(Alignment.TopEnd)
+                                        .padding(8.dp),
+                                )
+                            }
+                        }
+
+                        if (controls.hasFlash) {
+                            ViewfinderChip(
+                                text = controls.flash.label,
+                                active = controls.flash != FlashSetting.OFF,
+                                onClick = { cameraController.cycleFlash() },
+                                modifier = Modifier
+                                    .align(Alignment.TopStart)
+                                    .padding(8.dp),
+                            )
+                        }
+
+                        if (controls.zoomBounds.supported) {
+                            ViewfinderChip(
+                                text = CameraControlsMath.formatZoom(controls.zoomRatio),
+                                active = controls.zoomRatio != 1f,
+                                onClick = { cameraController.setZoomRatio(1f) },
+                                modifier = Modifier
+                                    .align(Alignment.BottomStart)
+                                    .padding(8.dp),
+                            )
+                        }
                     }
                 }
 
@@ -552,6 +648,7 @@ fun CameraScreen(
                         label = "Balik",
                         onClick = {
                             cameraError = null
+                            focusMark = null
                             cameraController.toggleLensFacing(
                                 onError = { cameraError = it.localizedMessage ?: "Gagal ganti kamera" },
                             )
@@ -575,6 +672,33 @@ fun CameraScreen(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun ViewfinderChip(
+    text: String,
+    active: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+) {
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(16.dp))
+            .background(RetroDarkBackground.copy(alpha = 0.62f))
+            .border(
+                width = 1.dp,
+                color = if (active) RetroAmber else RetroSurfaceBorder,
+                shape = RoundedCornerShape(16.dp),
+            )
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelSmall,
+            color = if (active) RetroAmber else RetroTextPrimary,
+        )
     }
 }
 
