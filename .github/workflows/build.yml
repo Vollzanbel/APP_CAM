@@ -46,6 +46,12 @@ jobs:
           mkdir -p "$ANDROID_USER_HOME"
           gradle testDebugUnitTest assembleDebug --stacktrace
 
+      # The app promises to work offline; a library must not bring the permission back unnoticed.
+      - name: Check that the app cannot use the internet
+        run: |
+          "$ANDROID_HOME/build-tools/35.0.0/aapt2" dump permissions app/build/outputs/apk/debug/app-debug.apk | tee permissions.txt
+          ! grep -E 'INTERNET|ACCESS_NETWORK_STATE' permissions.txt
+
       - name: Check that the debug signing key can be cached
         run: test -s "$ANDROID_USER_HOME/debug.keystore"
 

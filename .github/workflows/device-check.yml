@@ -1,0 +1,102 @@
+name: Device check
+
+# Runs the assistant with its native image recognition on an Android emulator. It is separate from the
+# build, so a slow or unlucky emulator never holds back the APK.
+on:
+  push:
+    branches:
+      - main
+      - 'check/**'
+    paths:
+      - 'app/**'
+      - 'gradle/**'
+      - '.github/workflows/device-check.yml'
+  workflow_dispatch:
+
+jobs:
+  assistant:
+    name: Assistant on an emulator
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # avdmanager and the emulator must agree on one folder; the runner's XDG settings can split them.
+      ANDROID_USER_HOME: /home/runner/.android
+      ANDROID_AVD_HOME: /home/runner/.android/avd
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '8.9'
+
+      # Freely licensed pictures, fetched for the check only. The name starts with the expected purpose.
+      - name: Fetch pictures
+        run: |
+          dir=app/src/androidTest/assets/photos
+          mkdir -p "$dir"
+          sk=https://raw.githubusercontent.com/scikit-image/scikit-image/v0.22.0/skimage/data
+          curl -fsSL "$sk/astronaut.png" -o "$dir/portrait_astronaut.png"
+          curl -fsSL "$sk/chelsea.png" -o "$dir/object_cat.png"
+          curl -fsSL "$sk/coffee.png" -o "$dir/food_cup.png"
+          commons() {
+            curl -fsSL --retry 2 --retry-delay 10 "https://commons.wikimedia.org/wiki/Special:FilePath/$2?width=960" -o "$dir/$1.jpg" \
+              || { rm -f "$dir/$1.jpg"; echo "::warning::$1 could not be fetched"; }
+            sleep 3
+          }
+          commons object_figure_shop 'Action_figures_in_Argentina.jpg'
+          commons object_figure_box 'Figma_Mirai_Suenaga.jpg'
+          commons object_lego 'Batman_lego_minifigure_1.jpg'
+          commons indoor_bookshop '2017_Lima_-_Librer%C3%ADa_El_Virrey_sede_Miraflores.jpg'
+          commons indoor_living_room '19th_century_Victorian_living_room%2C_Auckland_-_0816.jpg'
+          commons food_coffee 'A_cup_of_coffee.jpg'
+          commons food_fried_rice 'Hotel_Fatma_-_Nasi_Goreng.jpg'
+          commons landscape_beach '155_Bali%2C_Feb_1978_%2852024409280%29.jpg'
+          ls -l "$dir"
+
+      - name: Start the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          sdk="$ANDROID_HOME/cmdline-tools/latest/bin"
+          image='system-images;android-34;default;x86_64'
+          yes | "$sdk/sdkmanager" --licenses > /dev/null || true
+          "$sdk/sdkmanager" 'platforms;android-35' 'build-tools;35.0.0' platform-tools emulator "$image" > /dev/null
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | "$sdk/avdmanager" create avd -n check -k "$image"
+          nohup "$ANDROID_HOME/emulator/emulator" -avd check -no-window -no-audio -no-boot-anim -no-snapshot \
+            -gpu swiftshader_indirect -memory 3072 > emulator.log 2>&1 &
+          sleep 15
+          if ! pgrep -f "avd check" > /dev/null; then
+            echo "::error title=Emulator::$(tail -30 emulator.log | sed -e 's/%/%25/g' | awk 'BEGIN { ORS = "%0A" } { print }')"
+            exit 1
+          fi
+
+      - name: Build the app and the check
+        run: gradle assembleDebug assembleDebugAndroidTest -Pretrocam.abis=x86_64 --stacktrace
+
+      - name: Run the check
+        run: |
+          adb="$ANDROID_HOME/platform-tools/adb"
+          note() { sed -e 's/%/%25/g' | tr -d '\r' | awk 'BEGIN { ORS = "%0A" } { print }'; }
+          if ! timeout 240 "$adb" wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'; then
+            echo "::error title=Emulator::$({ "$adb" devices; tail -40 emulator.log; } | note)"
+            exit 1
+          fi
+          "$adb" install -r app/build/outputs/apk/debug/app-debug.apk
+          "$adb" install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+          timeout 900 "$adb" shell am instrument -w com.retrocam.app.test/com.retrocam.app.DeviceCheck | tee report.txt || true
+          "$adb" logcat -d > logcat.txt || true
+          # Shown on the page of the run, readable without downloading anything.
+          echo "::notice title=Device check::$(note < report.txt)"
+          grep -E 'AndroidRuntime|PhotoRecognizer|TransportRuntime|TRuntime|BackendRegistry|AssistantSession' logcat.txt | head -40 > notes.txt || true
+          echo "::notice title=Device log::$(note < notes.txt)"
+          grep -q 'RESULT OK' report.txt
