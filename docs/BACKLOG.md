@@ -21,8 +21,14 @@ Dokumen ini mencatat ide fitur yang **belum dikerjakan** dan dijadwalkan di luar
 
 ## 2. Pengalaman Pengguna (UI/UX)
 
-- **Mode Edit Foto dari Galeri (Post-Process)**
-  - Memilih foto lama dari galeri HP lalu menerapkan kombinasi Camera + Lens + Film melalui `CaptureProcessor` yang sama dan menyimpan salinan baru dengan EXIF resep.
+- **Teks Susunan Foto yang Bisa Diubah**
+  - Tulisan pada susunan (`assets/templates.json`) masih tetap. Pengguna bisa diberi kolom untuk mengganti judul atau keterangan sebelum menyimpan.
+- **Foto Susunan Bertahan Saat Aplikasi Ditutup Sistem**
+  - Foto yang belum lengkap hanya ada di memori; hilang bila Android menutup aplikasi.
+- **Mengisi Susunan dari Foto Lama**
+  - Kotak susunan diisi foto dari galeri HP, bukan hanya dari kamera.
+- **Pemberitahuan Versi Baru**
+  - Butuh izin internet; aplikasi saat ini sepenuhnya luring.
 - **Opsi Kualitas & Format Penyimpanan di `SettingsScreen`**
   - Pengaturan kualitas kompresi JPEG, opsi menyimpan salinan asli tanpa efek, atau dukungan RAW/DNG bila perangkat mendukung.
 

@@ -17,6 +17,18 @@ object AppUpdateLog {
 
     val entries: List<AppUpdate> = listOf(
         AppUpdate(
+            version = "0.5.0",
+            date = "25 Desember 2026",
+            added = listOf(
+                "Edit foto dari HP: beri gaya kamera, lensa, dan film pada foto lama. Hasilnya disimpan sebagai foto baru.",
+                "10 susunan foto: isi kotaknya satu per satu langsung di layar kamera, lalu lihat hasil akhirnya.",
+                "16 paket siap pakai berisi kamera, lensa, dan film, lengkap dengan keterangan cocok untuk apa.",
+                "Penggaris zoom di bawah gambar: geser perlahan untuk mendekat atau menjauh.",
+            ),
+            changed = listOf("Pengatur kecerahan pindah ke bawah gambar, jadi tidak lagi menutupi foto."),
+            fixed = listOf("Cap tanggal di layar kamera bisa berbeda dengan cap tanggal di foto."),
+        ),
+        AppUpdate(
             version = "0.4.0",
             date = "25 Desember 2026",
             added = listOf(

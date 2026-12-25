@@ -114,3 +114,17 @@ Checklist pengujian manual yang dijalankan setiap kali satu tahap (`M0`–`M6`) 
   - [ ] Fokus sentuh, zoom, dan cap tanggal tetap benar pada rasio 21:9 tegak dan mendatar
   - [ ] Timer menghitung: ketuk gambar, tombol rana, atau ikon timer membatalkan dan tidak ada foto yang terambil
   - [ ] Pemilih kamera menampilkan catatan simulasi, tanpa keterangan jenis kamera
+- [ ] **v0.5.0 — Edit Foto, Susunan, Paket, Zoom, Cap Tanggal** *(uji setelah memasang v0.5.0)*:
+  - [ ] Cap tanggal menyala: tanggal di layar kamera sama dengan tanggal hari ini dan sama dengan foto hasil
+  - [ ] Geser penggaris di bawah gambar perlahan: zoom berubah halus; ketuk `1.0x` kembali ke awal; cubit gambar tetap berfungsi
+  - [ ] Ketuk ikon matahari: penggeser kecerahan tampil di bawah gambar, tombol `Nol` mengembalikan
+  - [ ] `Paket`: ketuk beberapa paket; kamera, lensa, dan film berganti sekaligus dan nama paket tertandai
+  - [ ] Susunan `Sorotan`: gambar kamera tampil di kotak aktif, tidak gepeng; setelah foto ke-3 hasil akhir tampil dan bisa disimpan
+  - [ ] Ketuk kotak yang sudah terisi: hanya foto itu yang diulang
+  - [ ] Tombol kembali di tengah susunan: muncul pertanyaan sebelum foto dibuang
+  - [ ] Coba susunan 6 foto (`Lembar Kontak`), kamera depan, dan timer: urutan dan arah foto benar
+  - [ ] `Galeri -> Edit foto dari HP`: pilih foto tegak dan mendatar; arahnya benar, gaya langsung terlihat
+  - [ ] Tahan gambar di layar edit: foto asli tampil; lepas: kembali ke hasil
+  - [ ] Simpan hasil edit: foto baru muncul di galeri dan foto asli tidak berubah
+  - [ ] Edit foto beresolusi besar (50 MP ke atas): aplikasi tidak tertutup sendiri
+  - [ ] `Pengaturan -> Riwayat pembaruan`: versi `0.5.0` bertanda `Terpasang`

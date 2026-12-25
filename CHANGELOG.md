@@ -102,3 +102,10 @@ Format mengacu pada [Keep a Changelog](https://keepachangelog.com/id-ID/1.0.0/).
   - **Ikon aplikasi piksel** buatan sendiri, termasuk versi satu warna untuk ikon bertema di Android 13 ke atas.
   - **Pemilih**: keterangan arketipe kamera diganti catatan bahwa hasil adalah simulasi; kelompok "Mainan & sekali pakai" menjadi "Plastik & sekali pakai".
   - **Timer**: hitungan bisa dibatalkan dengan mengetuk gambar, tombol rana, atau ikon timer. Ikon timer saat menghitung hanya membatalkan, tidak lagi mengganti lama waktu.
+- **v0.5.0 (edit foto lama, susunan foto, paket, penggaris zoom)**:
+  - **Edit foto dari HP**: pilih foto lewat pemilih foto sistem (tanpa izin tambahan) atau ikon pensil di penampil foto, pilih gaya, lalu simpan sebagai berkas baru. Foto asli hanya dibaca. Tahan gambar untuk melihat aslinya. Cap tanggal memakai tanggal foto itu diambil. Foto di atas 16,5 MP diperkecil agar memori cukup (`EditScreen`, `EditChrome`, `PhotoImporter`, `PhotoImportMathTest`).
+  - **10 susunan foto** (`assets/templates.json`): kamera hidup di dalam kotak yang aktif, foto yang sudah diambil mengisi kotaknya, dan hasil baru bisa disimpan setelah semua kotak terisi. Ketuk kotak yang sudah terisi untuk mengulang foto itu (`template/`, `TemplatePainter`, `TemplateSheet`, `PhotoTemplateTest`, `BitmapScalerMathTest`).
+  - **16 paket siap pakai** (`assets/combos.json`): kamera, lensa, dan film yang sudah dipasangkan beserta kegunaannya (`ComboCatalog`, `ComboCatalogTest`). Sumber riset di `docs/catalog/combos_templates.md`.
+  - **Penggaris zoom** yang digeser perlahan, dalam baris tetap di bawah gambar bersama pengatur kecerahan (`ZoomDial`, `CameraControlsMath`).
+  - **Perbaikan cap tanggal di preview**: tanggal dikirim ke shader sebagai satu angka enam digit, terlalu besar untuk bilangan bulat 16-bit yang boleh dipakai GPU di shader preview. Sekarang dikirim sebagai tiga angka kecil (`uDateParts`, `OverlayMath.splitDateYmd`).
+  - **Pemilih**: panel yang rendah menampilkan satu baris kartu supaya nama tidak terpotong.

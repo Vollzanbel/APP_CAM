@@ -80,6 +80,9 @@ Urutan ini tidak boleh diubah tanpa mengubah dokumen ini.
 4. Film: color grade / LUT, fade, grain (film)
 5. Overlay: date stamp, frame/light leak (camera)
 
+Cap tanggal dikirim ke shader sebagai tiga angka kecil (`uDateParts`: tahun, bulan, hari). Bilangan
+bulat di shader boleh hanya 16-bit, jadi tanggal enam digit dalam satu angka bisa salah di preview.
+
 Catatan implementasi: tahap 3 dan 4 dihitung dalam satu fungsi grade di `retro_pipeline.frag`, jadi
 penajaman berjalan tepat setelah grade gabungan dan SEBELUM grain, supaya butiran film tidak ikut
 ditajamkan.
@@ -205,6 +208,23 @@ Semua file punya `schemaVersion`. Mengubah skema = naikkan versi + migrasi + per
 }
 ```
 
+### 7.3a Paket (`assets/combos.json`, `schemaVersion: 1`)
+
+Daftar pasangan siap pakai: `id`, `displayName`, `suitedFor`, `cameraId`, `lensId`, `filmId`, `tip`.
+Paket tidak menyimpan angka efek; ia hanya menunjuk ID yang sudah ada. `ComboCatalogTest` gagal bila
+salah satu ID tidak ditemukan.
+
+### 7.3b Susunan foto (`assets/templates.json`, `schemaVersion: 1`)
+
+Setiap susunan punya `width`, `height`, dan `background`, lalu:
+
+- `slots`: kotak foto (`x`, `y`, `width`, `height`, `corner`), diisi sesuai urutan di file.
+- `shapes`: hiasan persegi, bisa diulang dengan `count`, `stepX`, `stepY`; `front` = di atas foto.
+- `texts`: tulisan. Satuan semua ukuran adalah unit kanvas, bukan piksel layar.
+
+Layar kamera dan berkas hasil digambar oleh `TemplatePainter` yang sama, dan berkas hasil dua kali
+ukuran kanvas. Menambah susunan baru cukup dengan menambah entri JSON.
+
 ### 7.4 Aturan penggabungan (`RecipeCompositor`)
 
 | Parameter | Aturan |
@@ -230,12 +250,14 @@ Desain WAJIB orisinal (ikon, warna, tata letak buatan sendiri). Boleh terinspira
 
 Gaya: gelap minimalis. Latar hitam, ikon garis, satu warna aksen (kuning), dan gambar kamera sebagai
 fokus. Bagian yang tidak memakai kelas Android (`UiKit`, `AppIcons`, `CameraChrome`, `GalleryChrome`,
-`PickerSheet`, `SettingsScreen`, `RecipeArt`, `RatioSheet`, `UpdateLogScreen`) dipisah agar bisa dirender dan diperiksa tanpa HP.
+`PickerSheet`, `SettingsScreen`, `RecipeArt`, `RatioSheet`, `UpdateLogScreen`, `ZoomDial`,
+`TemplatePainter`, `TemplateSheet`, `EditChrome`) dipisah agar bisa dirender dan diperiksa tanpa HP.
 
 1. **CameraScreen**
    - Baris ikon: flash (mati/otomatis/nyala/senter), timer (mati/3/10 detik), rasio, garis bantu, cap tanggal, pengaturan.
-   - Viewfinder live (efek aktif): ketuk = fokus + ukur cahaya, tahan = kunci AE/AF, cubit = zoom,
-     chip zoom (ketuk = kembali 1x), chip EV (membuka penggeser exposure compensation -2..+2).
+   - Viewfinder live (efek aktif): ketuk = fokus + ukur cahaya, tahan = kunci AE/AF, cubit = zoom.
+   - Baris tetap di bawah viewfinder (`LensControlsRow`): penggaris zoom yang digeser, chip zoom (ketuk =
+     kembali 1x), dan chip EV yang menukar penggaris dengan penggeser exposure compensation -2..+2.
    - Pesan dan panel WAJIB melayang di atas viewfinder. Bila ikut memakan ruang tata letak, ukuran
      viewfinder berubah dan kamera dibuka ulang.
    - Ringkasan resep: nama kamera, lalu tombol lensa dan film. Mengetuk salah satunya membuka
@@ -246,9 +268,13 @@ fokus. Bagian yang tidak memakai kelas Android (`UiKit`, `AppIcons`, `CameraChro
      aplikasi ke latar belakang.
    - **RatioSheet**: rasio pilihan pengguna (`FrameRatio`) menggantikan rasio resep hanya pada bentuk
      viewfinder. Preview dan foto sama-sama mengikuti bentuk viewfinder, jadi resep tidak diubah.
+   - **Susunan foto** (`TemplateSheet`, `TemplateSession`): viewfinder mengecil ke kotak aktif, sisanya
+     digambar `TemplatePainter`. Rasio mengikuti susunan dan kamera tidak dibuka ulang antar kotak.
+     Hasil baru tampil setelah semua kotak terisi; ketuk kotak terisi untuk mengulang foto itu. Foto
+     sementara hanya ada di memori.
    - Landscape: ikon di kiri, viewfinder di tengah, resep dan rana di kanan.
 2. **PickerSheet** (bottom sheet)
-   - Tiga tab (Kamera, Lensa, Film), satu tampil dalam satu waktu agar preview tetap terlihat.
+   - Empat tab (Paket, Kamera, Lensa, Film), satu tampil dalam satu waktu agar preview tetap terlihat.
    - Memilih langsung memperbarui preview (tanpa menutup sheet). Mengetuk area preview menutup sheet.
    - Kamera: pencarian + kelompok (`CameraGroup`, dari `iconType`). Film: kelompok (`FilmGroup`, dari
      `archetype`). Favorit selalu di awal daftar.
@@ -257,6 +283,9 @@ fokus. Bagian yang tidak memakai kelas Android (`UiKit`, `AppIcons`, `CameraChro
      grade film itu sendiri lewat `ColorGradeMath`.
 3. **GalleryScreen**: petak foto hasil aplikasi; penampil layar penuh dengan geser antar foto, zoom,
    bagikan, label resep (kamera, lensa, film), dan "Pakai gaya ini" untuk mengaktifkan resep itu lagi. Berkas ukuran penuh hanya dimuat saat diperbesar.
+   Dari sini juga dibuka **EditScreen**: foto dari pemilih foto sistem atau dari penampil diproses oleh
+   `CaptureProcessor` yang sama, lalu disimpan sebagai berkas baru. Foto asli hanya dibaca, dan pilihan
+   gaya di sini tidak mengubah layar kamera. Pratinjau memakai salinan kecil; hasil paling besar 16,5 MP.
 4. **SettingsScreen**: garis bantu, info performa (waktu frame di viewfinder, bawaan mati), lokasi foto,
    isi koleksi, riwayat pembaruan, dan layar kalibrasi (lihat bagian 11, M6).
 5. **UpdateLogScreen**: isi `AppUpdateLog`. Setiap menaikkan `versionName`, tambahkan catatan singkat
@@ -273,9 +302,11 @@ app/src/main/
     camera/        (CameraController)
     effects/       (EffectEngine, shaders loader, CaptureProcessor)
     recipe/        (models, RecipeRepository, RecipeCompositor, validator)
-    storage/       (PhotoSaver)
+    template/      (PhotoTemplate, TemplateSession)
+    storage/       (PhotoSaver, PhotoImporter)
   assets/
     archetypes/ cameras/ lenses/ films/ luts/
+    combos.json  templates.json  look_tag_map.json
     shaders/       (*.glsl)
     icons/
   res/
