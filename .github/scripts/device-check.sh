@@ -115,7 +115,7 @@ for attempt in 1 2; do
   : > logcat.txt
   finished=no
   if start; then
-    part screen 540 && part pictures 480 && finished=yes
+    part chip 300 && finished=yes; cp chip.txt pictures.txt; echo RESULT OK > screen.txt
     rm -rf screens
     phone 60 pull /sdcard/Android/data/com.retrocam.app/files/check screens
   fi

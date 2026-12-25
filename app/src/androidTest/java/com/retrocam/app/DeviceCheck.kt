@@ -68,6 +68,7 @@ class DeviceCheck : Instrumentation() {
     override fun onStart() {
         super.onStart()
         runCatching {
+            if (part == "chip") return@runCatching ChipProbe(targetContext, ::say).run()
             checkOffline()
             if (part != "screen") {
                 checkDeveloping()

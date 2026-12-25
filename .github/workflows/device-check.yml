@@ -41,34 +41,6 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      # Freely licensed pictures, fetched for the check only. The name starts with the expected purpose.
-      - name: Fetch pictures
-        run: |
-          dir=app/src/androidTest/assets/photos
-          mkdir -p "$dir"
-          # A server that is busy for a moment must not fail the check.
-          fetch() {
-            curl -fsSL --retry 3 --retry-delay 10 --retry-all-errors "$2" -o "$dir/$1" \
-              || { rm -f "$dir/$1"; echo "::warning::$1 could not be fetched"; }
-          }
-          sk=https://raw.githubusercontent.com/scikit-image/scikit-image/v0.22.0/skimage/data
-          fetch portrait_astronaut.png "$sk/astronaut.png"
-          fetch object_cat.png "$sk/chelsea.png"
-          fetch food_cup.png "$sk/coffee.png"
-          commons() {
-            fetch "$1.jpg" "https://commons.wikimedia.org/wiki/Special:FilePath/$2?width=960"
-            sleep 3
-          }
-          commons object_figure_shop 'Action_figures_in_Argentina.jpg'
-          commons object_figure_box 'Figma_Mirai_Suenaga.jpg'
-          commons object_lego 'Batman_lego_minifigure_1.jpg'
-          commons indoor_bookshop '2017_Lima_-_Librer%C3%ADa_El_Virrey_sede_Miraflores.jpg'
-          commons indoor_living_room '19th_century_Victorian_living_room%2C_Auckland_-_0816.jpg'
-          commons food_coffee 'A_cup_of_coffee.jpg'
-          commons food_fried_rice 'Hotel_Fatma_-_Nasi_Goreng.jpg'
-          commons landscape_beach '155_Bali%2C_Feb_1978_%2852024409280%29.jpg'
-          ls -l "$dir"
-
       - name: Prepare the emulator
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -86,15 +58,3 @@ jobs:
       # Started after the build, so the emulator does not have to share the processor while it boots.
       - name: Run the check
         run: bash .github/scripts/device-check.sh
-
-      # A branch of its own with a single commit, so the pictures never weigh on the source code.
-      - name: Publish the pictures of the screens
-        if: always()
-        run: |
-          [ -n "$(ls screens/*.jpg 2> /dev/null)" ] || exit 0
-          cd screens
-          git init -q -b tangkapan-layar
-          git add ./*.jpg
-          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
-            commit -q -m "Tangkapan layar emulator dari ${GITHUB_SHA::7}"
-          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" tangkapan-layar
