@@ -11,6 +11,8 @@ enum class StyleGoal(val label: String) {
     @SerialName("landscape") LANDSCAPE("Pemandangan"),
     @SerialName("night") NIGHT("Malam"),
     @SerialName("food") FOOD("Makanan"),
+    @SerialName("object") OBJECT("Benda & mainan"),
+    @SerialName("indoor") INDOOR("Ruangan"),
     @SerialName("street") STREET("Jalanan"),
     @SerialName("party") PARTY("Acara"),
     @SerialName("monochrome") MONOCHROME("Hitam putih"),

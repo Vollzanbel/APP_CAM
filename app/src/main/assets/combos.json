@@ -75,7 +75,7 @@
       "lensId": "lens_bawaan",
       "filmId": "film_netral",
       "tip": "Nyalakan flash, terutama di malam hari.",
-      "goals": ["party", "retro", "night"],
+      "goals": ["party", "object", "retro", "night"],
       "light": { "from": 0.1, "to": 0.6 }
     },
     {
@@ -98,7 +98,7 @@
       "lensId": "lens_50_f15",
       "filmId": "film_jernih_100",
       "tip": "Duduk di dekat jendela agar cahayanya lembut.",
-      "goals": ["food", "portrait"],
+      "goals": ["food", "indoor", "object", "portrait"],
       "light": { "from": 0.4, "to": 0.8 }
     },
     {
@@ -109,7 +109,7 @@
       "lensId": "lens_50_f15",
       "filmId": "film_kenanga_64",
       "tip": "Gunakan latar polos agar pakaian menonjol.",
-      "goals": ["portrait", "retro"],
+      "goals": ["portrait", "object", "retro"],
       "light": { "from": 0.35, "to": 0.7 }
     },
     {
@@ -142,7 +142,7 @@
       "lensId": "lens_28_f28",
       "filmId": "film_kabut_3200",
       "tip": "Butiran kasar memang bagian dari gayanya.",
-      "goals": ["night", "monochrome", "party"],
+      "goals": ["night", "indoor", "monochrome", "party"],
       "light": { "from": 0.03, "to": 0.35 }
     },
     {
@@ -165,7 +165,7 @@
       "lensId": "lens_bawaan",
       "filmId": "film_arang_400",
       "tip": "Pakai di luar ruangan yang terang.",
-      "goals": ["monochrome", "retro"],
+      "goals": ["monochrome", "object", "retro"],
       "light": { "from": 0.4, "to": 0.8 },
       "avoidFaces": true
     },
@@ -177,7 +177,7 @@
       "lensId": "lens_bawaan",
       "filmId": "film_netral",
       "tip": "Nyalakan cap tanggal untuk nuansa lawas.",
-      "goals": ["retro", "party"],
+      "goals": ["retro", "indoor", "party"],
       "light": { "from": 0.2, "to": 0.62 }
     }
   ]

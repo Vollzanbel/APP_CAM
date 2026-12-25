@@ -60,7 +60,7 @@ enum class WelcomePage(val title: String, val text: String, val points: List<Pai
         text = "Dua jalan pintas ini memilihkan gaya untuk Anda.",
         points = listOf(
             AppIcon.COMBO to "Paket: gabungan kamera, lensa, dan film yang sudah dipasangkan. Tinggal ketuk.",
-            AppIcon.ASSISTANT to "Asisten AI: membaca kondisi foto, lalu menyarankan paket beserta alasannya. AI bisa keliru, jadi tetap nilai dengan mata Anda.",
+            AppIcon.ASSISTANT to "Asisten AI: mengenali isi dan cahaya foto, lalu menyarankan paket beserta alasannya. AI bisa keliru, jadi tetap nilai dengan mata Anda.",
         ),
     ),
     WHEEL(

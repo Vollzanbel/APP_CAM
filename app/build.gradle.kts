@@ -16,7 +16,13 @@ android {
         versionCode = 8
         versionName = "0.7.1"
 
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        testInstrumentationRunner = "com.retrocam.app.DeviceCheck"
+
+        // The image recognition brings about 10 MB of native code per processor type. Phones use the ARM
+        // ones; the check on the emulator asks for x86_64.
+        ndk {
+            abiFilters += providers.gradleProperty("retrocam.abis").getOrElse("arm64-v8a,armeabi-v7a").split(",")
+        }
     }
 
     buildTypes {
@@ -41,6 +47,11 @@ android {
     buildFeatures {
         compose = true
     }
+
+    packaging {
+        // Compressed native code keeps the APK small enough to pass around.
+        jniLibs.useLegacyPackaging = true
+    }
 }
 
 dependencies {
@@ -59,6 +70,7 @@ dependencies {
     implementation(libs.androidx.camera.lifecycle)
     implementation(libs.androidx.camera.view)
     implementation(libs.kotlinx.serialization.json)
+    implementation(libs.mlkit.image.labeling)
 
     testImplementation(libs.junit)
     debugImplementation(libs.androidx.compose.ui.tooling)

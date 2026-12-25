@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.PointF
 import android.media.FaceDetector
 import android.net.Uri
+import android.os.SystemClock
 import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -23,6 +24,7 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -39,6 +41,19 @@ class AssistantSession(application: Application) : AndroidViewModel(application)
 
     private var job: Job? = null
     private var results: List<Pair<ComboSpec, PhotoStats>> = emptyList()
+    private var work: Work? = null
+
+    /** One picture with the looks that were not tried on it yet. Changed on the main thread only. */
+    private class Work(val picture: Bitmap, val scene: SceneReading, val catalog: RecipeCatalog) {
+        val pace = WorkPace()
+        val untried = catalog.combos.toMutableList()
+    }
+
+    private val subjects: SubjectCatalog? by lazy {
+        runCatching { SubjectCatalog.parse(application.assets.open(SubjectCatalog.PATH).bufferedReader().use { it.readText() }) }
+            .onFailure { Log.w(TAG, "Subjects cannot be read", it) }
+            .getOrNull()
+    }
 
     /** Judges what the camera sees; null only shows the explanation. */
     fun startWithCamera(picture: Bitmap?, catalog: RecipeCatalog) {
@@ -46,6 +61,7 @@ class AssistantSession(application: Application) : AndroidViewModel(application)
         if (picture == null) {
             job?.cancel()
             results = emptyList()
+            work = null
             state = AssistantState(goal = state.goal)
         } else {
             start(catalog, fromPhone = false) { picture }
@@ -57,16 +73,38 @@ class AssistantSession(application: Application) : AndroidViewModel(application)
         start(catalog, fromPhone = true) { PhotoImporter(getApplication()).load(uri, SOURCE_PIXELS) }
     }
 
-    /** The looks are already rendered, so another purpose only changes their order. */
+    /** Orders the finished looks anew; those that suit the new purpose best are tried next. */
     fun chooseGoal(goal: StyleGoal?) {
         state = state.copy(goal = goal)
-        showRanking()
+        if (state.suggestions.isNotEmpty()) showRanking()
+        if (job?.isActive != true) tryMore(all = false)
+    }
+
+    /** Tries the looks that were left out on a slow phone. */
+    fun tryRemaining() {
+        if (job?.isActive != true) tryMore(all = true)
+    }
+
+    private fun tryMore(all: Boolean) {
+        val open = work?.takeIf { it.untried.isNotEmpty() } ?: return
+        state = state.copy(waiting = null)
+        job = viewModelScope.launch {
+            runCatching { withContext(Dispatchers.Default) { tryLooks(open, all) } }
+            currentCoroutineContext().ensureActive()
+            state = state.copy(step = null)
+        }
     }
 
     private fun start(catalog: RecipeCatalog, fromPhone: Boolean, load: () -> Bitmap?) {
         job?.cancel()
         results = emptyList()
-        state = AssistantState(goal = state.goal, fromPhone = fromPhone, step = AssistantStep("Membaca kondisi foto", 0f))
+        work = null
+        state = AssistantState(
+            goal = state.goal,
+            fromPhone = fromPhone,
+            step = AssistantStep("Membuka foto", 0f),
+            lookCount = catalog.combos.size,
+        )
         job = viewModelScope.launch {
             val outcome = runCatching { withContext(Dispatchers.Default) { examine(catalog, load) } }
             currentCoroutineContext().ensureActive()
@@ -76,35 +114,72 @@ class AssistantSession(application: Application) : AndroidViewModel(application)
             } else {
                 state.copy(step = null, error = "Foto ini tidak bisa dinilai. Coba foto lain.")
             }
-            showRanking()
         }
     }
 
     private suspend fun examine(catalog: RecipeCatalog, load: () -> Bitmap?) {
         val source = shrink(load() ?: error("The picture cannot be read"))
-        val faces = findFaces(source)
-        val scene = SceneReading(source.measure(faces), faces)
-        publish { copy(picture = source.asImageBitmap(), scene = scene) }
+        publish { copy(picture = source.asImageBitmap(), step = AssistantStep("Mengenali isi foto", 0.04f)) }
+        val labels = PhotoRecognizer.labels(source)
+        currentCoroutineContext().ensureActive()
 
+        publish { copy(step = AssistantStep("Mengukur cahaya, warna, dan wajah", 0.08f)) }
+        val faces = findFaces(source)
+        val scene = SceneReading(source.measure(faces), faces, labels?.let { subjects?.find(it) })
+        val started = Work(source, scene, catalog)
+        withContext(Dispatchers.Main) {
+            work = started
+            state = state.copy(scene = scene)
+        }
+        tryLooks(started, all = false)
+        check(withContext(Dispatchers.Main) { results.isNotEmpty() }) { "No look could be rendered" }
+    }
+
+    /**
+     * Renders look after look, the most promising first. The first few are enough for a suggestion; the
+     * others follow by themselves on a quick phone and wait for the user on a slow one, unless [all] is set.
+     */
+    private suspend fun tryLooks(work: Work, all: Boolean) {
         val processor = CaptureProcessor(getApplication())
-        val done = ArrayList<Pair<ComboSpec, PhotoStats>>()
-        for ((index, combo) in catalog.combos.withIndex()) {
+        val total = work.catalog.combos.size
+        while (true) {
             currentCoroutineContext().ensureActive()
+            // The user may choose another purpose in the meantime, so the order is looked up every time.
+            val goal = withContext(Dispatchers.Main) { state.goal }
+            val order = StyleAssistant.promising(work.scene, goal, work.catalog.combos)
+            val combo = order.firstOrNull { it in work.untried } ?: break
+            val first = order.indexOf(combo) < FIRST_LOOKS
+            val left = work.untried.size
+            if (!first && !all && work.pace.seconds(left) > PATIENCE_SECONDS) {
+                publish { copy(step = null, waiting = WaitingLooks(left, WorkPace.describe(work.pace.seconds(left)))) }
+                return
+            }
             publish {
                 copy(
                     step = AssistantStep(
-                        text = "Mencoba ${combo.displayName} (${index + 1} dari ${catalog.combos.size})",
-                        progress = (index + 1f) / (catalog.combos.size + 1),
+                        text = "Mencoba ${combo.displayName} (${total - left + 1} dari $total)",
+                        progress = 0.1f + 0.9f * (total - left) / total,
+                        remaining = work.pace.remaining(left),
                     ),
                 )
             }
+            val started = SystemClock.elapsedRealtime()
             // One look that fails on this phone must not spoil the other suggestions.
-            val picture = runCatching { render(processor, source, combo, catalog) }.getOrNull() ?: continue
-            done += combo to picture.measure(faces)
-            publish { copy(pictures = pictures + (combo.id to picture.asImageBitmap())) }
+            val picture = runCatching { render(processor, work.picture, combo, work.catalog) }.getOrNull()
+            val stats = picture?.measure(work.scene.faces)
+            work.pace.record(SystemClock.elapsedRealtime() - started)
+            withContext(Dispatchers.Main) {
+                work.untried -= combo
+                if (picture != null && stats != null) {
+                    results = results + (combo to stats)
+                    state = state.copy(pictures = state.pictures + (combo.id to picture.asImageBitmap()))
+                }
+                // Once for the first few and once at the end, so the list does not jump while it is read.
+                val firstDone = first && order.take(FIRST_LOOKS).none { it in work.untried }
+                if (firstDone || work.untried.isEmpty()) showRanking()
+            }
+            delay(work.pace.breakMillis)
         }
-        check(done.isNotEmpty()) { "No look could be rendered" }
-        withContext(Dispatchers.Main) { results = done }
     }
 
     private suspend fun publish(change: AssistantState.() -> AssistantState) =
@@ -175,5 +250,9 @@ class AssistantSession(application: Application) : AndroidViewModel(application)
         const val WORK_EDGE = 640
         const val SOURCE_PIXELS = 1_600_000L
         const val MAX_FACES = 6
+        const val FIRST_LOOKS = 3
+
+        /** Up to this long the remaining looks are tried without asking. */
+        const val PATIENCE_SECONDS = 12
     }
 }

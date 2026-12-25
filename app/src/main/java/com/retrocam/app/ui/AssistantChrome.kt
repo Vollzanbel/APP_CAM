@@ -45,6 +45,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.retrocam.app.assistant.AdviceTopic
 import com.retrocam.app.assistant.AssistantState
+import com.retrocam.app.assistant.SceneReading
 import com.retrocam.app.assistant.StyleFit
 import com.retrocam.app.assistant.StyleSuggestion
 import com.retrocam.app.recipe.ComboSpec
@@ -64,12 +65,14 @@ fun AssistantLayout(
     onPickPhoto: () -> Unit,
     onUse: (ComboSpec) -> Unit,
     onEdit: (ComboSpec) -> Unit,
+    onTryRemaining: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // The user may look at another suggestion; a new order starts at the best one again.
-    var shownId by remember(state.suggestions) { mutableStateOf(state.suggestions.firstOrNull()?.combo?.id) }
-    val shown = state.suggestions.firstOrNull { it.combo.id == shownId }
+    // The best look shows until the user opens another one; more finished looks must not take that away.
+    var pickedId by remember(state.picture, state.goal) { mutableStateOf<String?>(null) }
+    val shown = state.suggestions.firstOrNull { it.combo.id == pickedId } ?: state.suggestions.firstOrNull()
+    val shownId = shown?.combo?.id
     val list = rememberLazyListState()
     val scope = rememberCoroutineScope()
 
@@ -106,7 +109,10 @@ fun AssistantLayout(
             if (state.picture == null) {
                 item(key = "start") { StartCard(state, onPickPhoto) }
             }
-            item(key = "goals") { GoalPills(state.goal, onChooseGoal) }
+            if (state.scene != null) {
+                item(key = "reading") { ReadingCard(state, state.scene) }
+            }
+            item(key = "goals") { GoalPills(state.goal, state.mainGoal, onChooseGoal) }
             if (shown != null) {
                 item(key = "shown") {
                     SuggestionCard(
@@ -125,15 +131,15 @@ fun AssistantLayout(
                 }
             }
             item(key = "how") { HowItWorks(startOpen = state.picture == null) }
-            if (state.suggestions.size > 1) {
-                item(key = "others") { SectionTitle("Semua paket, dari yang paling cocok") }
+            if (state.suggestions.isNotEmpty()) {
+                item(key = "others") { OthersHeader(state, onTryRemaining) }
                 items(state.suggestions, key = { it.combo.id }) { suggestion ->
                     SuggestionRow(
                         suggestion = suggestion,
                         picture = state.pictures[suggestion.combo.id],
                         selected = suggestion.combo.id == shownId,
                         onClick = {
-                            shownId = suggestion.combo.id
+                            pickedId = suggestion.combo.id
                             scope.launch { list.animateScrollToItem(0) }
                         },
                     )
@@ -171,18 +177,61 @@ private fun JudgedPicture(state: AssistantState, styled: ImageBitmap?) {
                         )
                     },
             )
-            state.step?.let { ViewfinderStatus(icon = AppIcon.ASSISTANT, text = it.text, progress = it.progress) }
+            // Once there is a suggestion, the picture stays free and the progress moves to the list.
+            state.step?.takeIf { state.suggestions.isEmpty() }?.let {
+                ViewfinderStatus(icon = AppIcon.ASSISTANT, text = it.text, progress = it.progress)
+            }
             if (comparing && styled != null) {
                 ViewfinderChip(text = "Asli", active = false, modifier = Modifier.align(Alignment.TopCenter).padding(12.dp))
             }
         }
-        state.scene?.let { scene ->
+    }
+}
+
+/** What the assistant recognised and concluded, so a wrong reading is easy to spot and to correct. */
+@Composable
+private fun ReadingCard(state: AssistantState, scene: SceneReading) {
+    InfoCard(title = "Yang terbaca") {
+        IconLine(AppIcon.SEARCH, "Isi foto: ${scene.content}")
+        IconLine(AppIcon.EXPOSURE, "Kondisi: " + scene.findings.joinToString(" · "))
+        val goal = state.mainGoal
+        if (goal != null) {
+            IconLine(
+                AppIcon.ASSISTANT,
+                if (state.goal == null) {
+                    "Tebakan AI: ${goal.label}. Kurang tepat? Pilih yang benar di bawah ini."
+                } else {
+                    "Pilihan Anda: ${goal.label}. Ketuk Otomatis untuk kembali ke tebakan AI."
+                },
+            )
+        }
+    }
+}
+
+/** Says how many looks were tried, and offers the others when this phone needs long for them. */
+@Composable
+private fun OthersHeader(state: AssistantState, onTryRemaining: () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        val tried = state.pictures.size
+        SectionTitle(
+            if (state.step == null && state.waiting == null) "Semua paket, dari yang paling cocok" else "Sudah dicoba $tried dari ${state.lookCount} paket",
+        )
+        state.step?.let { step ->
             Text(
-                text = "Yang terbaca: " + scene.findings.joinToString(" · "),
+                text = step.text + (step.remaining?.let { ", $it lagi" } ?: ""),
                 style = MaterialTheme.typography.bodySmall,
                 color = RetroTextSecondary,
-                textAlign = TextAlign.Center,
             )
+            LoadingLine(modifier = Modifier.fillMaxWidth(), progress = step.progress)
+        }
+        state.waiting?.let { waiting ->
+            Text(
+                text = "Saran di atas berasal dari paket yang paling menjanjikan. Mencoba ${waiting.count} paket lainnya " +
+                    "butuh ${waiting.duration} di HP ini.",
+                style = MaterialTheme.typography.bodySmall,
+                color = RetroTextSecondary,
+            )
+            PrimaryButton(text = "Coba ${waiting.count} paket lainnya", onClick = onTryRemaining, modifier = Modifier.fillMaxWidth())
         }
     }
 }
@@ -191,7 +240,7 @@ private fun JudgedPicture(state: AssistantState, styled: ImageBitmap?) {
 private fun StartCard(state: AssistantState, onPickPhoto: () -> Unit) {
     InfoCard(title = "Bingung pilih gaya?") {
         Text(
-            text = "Asisten mencoba semua paket pada foto Anda, lalu menyarankan yang paling cocok beserta alasannya.",
+            text = "Asisten mengenali isi foto Anda, mencoba paket yang cocok, lalu memberi saran beserta alasannya.",
             style = MaterialTheme.typography.bodyMedium,
             color = RetroTextSecondary,
         )
@@ -206,11 +255,11 @@ private fun StartCard(state: AssistantState, onPickPhoto: () -> Unit) {
 }
 
 @Composable
-private fun GoalPills(goal: StyleGoal?, onChooseGoal: (StyleGoal?) -> Unit) {
+private fun GoalPills(goal: StyleGoal?, guess: StyleGoal?, onChooseGoal: (StyleGoal?) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         SectionTitle("Mau memotret apa?")
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            item(key = "auto") { FilterPill(text = "Otomatis", selected = goal == null, onClick = { onChooseGoal(null) }) }
+            item(key = "auto") { FilterPill(text = if (goal == null && guess != null) "Otomatis: ${guess.label}" else "Otomatis", selected = goal == null, onClick = { onChooseGoal(null) }) }
             items(StyleGoal.entries, key = { it.name }) { entry ->
                 FilterPill(
                     text = entry.label,
@@ -313,12 +362,13 @@ private fun HowItWorks(startOpen: Boolean) {
             )
         }
         if (open) {
-            IconLine(AppIcon.EXPOSURE, "Membaca kondisi foto: terang dan gelapnya, warnanya, dan apakah ada wajah.")
-            IconLine(AppIcon.COMBO, "Mencoba setiap paket pada foto itu, lalu menilai apakah bayangan masih terbaca, cahaya tidak memutih, dan warnanya wajar.")
-            IconLine(AppIcon.STAR, "Mengurutkan paket menurut hasil itu dan tujuan yang Anda pilih.")
-            IconLine(AppIcon.LOCK, "Semua dihitung di HP dengan aturan penilaian. Foto tidak dikirim ke mana pun dan tidak disimpan.")
+            IconLine(AppIcon.SEARCH, "Mengenali isi foto dengan model gambar ML Kit dari Google, misalnya mainan, makanan, ruangan, atau pantai.")
+            IconLine(AppIcon.EXPOSURE, "Mengukur terang, warna, dan mencari wajah.")
+            IconLine(AppIcon.COMBO, "Mencoba 3 paket yang paling menjanjikan, lalu paket lainnya. Setiap hasil dinilai apakah bayangan masih terbaca, cahaya tidak memutih, dan warnanya wajar.")
+            IconLine(AppIcon.STAR, "Mengurutkan paket menurut isi foto, hasil itu, dan tujuan yang Anda pilih.")
+            IconLine(AppIcon.LOCK, "Semua dihitung di HP. Aplikasi ini tidak punya izin internet, jadi foto tidak bisa dikirim ke mana pun.")
             Text(
-                text = "AI bisa keliru. Wajah dari samping atau yang kecil sering tidak terbaca, dan selera tiap orang berbeda. " +
+                text = "AI bisa keliru. Benda kecil, wajah dari samping, dan foto gelap sering salah terbaca, dan selera tiap orang berbeda. " +
                     "Bila tebakannya kurang pas, pilih sendiri tujuannya di atas.",
                 style = MaterialTheme.typography.bodySmall,
                 color = RetroTextSecondary,
@@ -376,6 +426,7 @@ private fun SectionTitle(text: String) {
 private fun StyleFit.color() = if (this == StyleFit.TRY) RetroTextSecondary else RetroAmber
 
 private fun AdviceTopic.icon(): AppIcon = when (this) {
+    AdviceTopic.FOCUS -> AppIcon.LENS
     AdviceTopic.FLASH -> AppIcon.FLASH_ON
     AdviceTopic.STEADY, AdviceTopic.TIMER -> AppIcon.TIMER
     AdviceTopic.BRIGHTNESS -> AppIcon.EXPOSURE

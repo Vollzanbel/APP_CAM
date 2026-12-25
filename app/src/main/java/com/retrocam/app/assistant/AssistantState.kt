@@ -4,7 +4,15 @@ import androidx.compose.ui.graphics.ImageBitmap
 import com.retrocam.app.recipe.StyleGoal
 
 /** What the assistant is doing right now. */
-data class AssistantStep(val text: String, val progress: Float)
+data class AssistantStep(
+    val text: String,
+    val progress: Float,
+    /** Time left in words, measured on this phone. */
+    val remaining: String? = null,
+)
+
+/** Looks that were left out for now because this phone needs long for them. */
+data class WaitingLooks(val count: Int, val duration: String)
 
 /** Everything the assistant screen shows. */
 data class AssistantState(
@@ -20,4 +28,10 @@ data class AssistantState(
     /** The scene in every look, by combo id. */
     val pictures: Map<String, ImageBitmap> = emptyMap(),
     val error: String? = null,
-)
+    /** Number of all looks; the suggestions hold those that were tried so far. */
+    val lookCount: Int = 0,
+    val waiting: WaitingLooks? = null,
+) {
+    /** What the assistant takes the picture for. */
+    val mainGoal: StyleGoal? get() = scene?.let { StyleAssistant.mainGoal(it, goal) }
+}

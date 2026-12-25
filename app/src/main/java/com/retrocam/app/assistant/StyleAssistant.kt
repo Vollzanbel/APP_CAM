@@ -6,10 +6,24 @@ import com.retrocam.app.recipe.StyleGoal
 import kotlin.math.abs
 
 /** The scene as the assistant understands it. */
-data class SceneReading(val stats: PhotoStats, val faces: List<FaceBox>) {
+data class SceneReading(
+    val stats: PhotoStats,
+    val faces: List<FaceBox>,
+    /** What is in the picture, the clearest first; null when the recognition did not work. */
+    val subjects: List<FoundSubject>? = null,
+) {
 
     val isDark: Boolean get() = stats.brightness < 0.27f
     val isVeryBright: Boolean get() = stats.brightness > 0.72f || stats.whiteShare > 0.12f
+
+    /** The subjects in one sentence. */
+    val content: String = when {
+        subjects == null -> "Isi foto tidak bisa dikenali di HP ini, jadi saran hanya memakai cahaya dan warna."
+        subjects.isEmpty() -> "Isi foto belum bisa dikenali."
+        else -> subjects.joinToString(", ") { "${it.subject.name} (yakin ${it.percent}%)" }
+    }
+
+    fun strengthOf(subjectId: String): Float = subjects.orEmpty().firstOrNull { it.subject.id == subjectId }?.confidence ?: 0f
 
     /** Short findings shown to the user, so a wrong reading is easy to spot. */
     val findings: List<String> = buildList {
@@ -51,14 +65,15 @@ data class StyleSuggestion(
 )
 
 /** Feature of the app that helps in the scene. */
-enum class AdviceTopic { FLASH, STEADY, BRIGHTNESS, PRO, GRID, TIMER, ZOOM, TEMPLATE }
+enum class AdviceTopic { FOCUS, FLASH, STEADY, BRIGHTNESS, PRO, GRID, TIMER, ZOOM, TEMPLATE }
 
 data class ShootingAdvice(val topic: AdviceTopic, val text: String)
 
 /**
  * Puts the ready-made looks in order for one scene. It is a set of fixed, readable rules and runs
- * entirely on the phone: every look is rendered on the real picture first, then judged by its purpose,
- * the light it was made for, and what is left of shadows, highlights, and colours. It can be wrong.
+ * entirely on the phone: image recognition tells what is in the picture, every look is rendered on the
+ * real picture, and then judged by its purpose, the light it was made for, and what is left of shadows,
+ * highlights, and colours. It can be wrong.
  */
 object StyleAssistant {
 
@@ -85,14 +100,56 @@ object StyleAssistant {
             StyleGoal.STREET to 0.5f * (1f - 0.6f * landscape) * (1f - 0.5f * portrait),
             StyleGoal.MONOCHROME to if (stats.colorfulness < 0.06f) 0.7f else 0.2f,
             StyleGoal.RETRO to 0.25f,
+            StyleGoal.OBJECT to 0.2f,
+            StyleGoal.INDOOR to 0.15f,
         )
-        val strongest = raw.values.max()
-        return raw.mapValues { it.value / strongest }
+        val guessed = if (scene.subjects == null) raw else withSubjects(raw, scene)
+        val strongest = guessed.values.max()
+        return guessed.mapValues { it.value / strongest }
+    }
+
+    /** What the picture shows counts more than what its colours hint at. */
+    private fun withSubjects(byColor: Map<StyleGoal, Float>, scene: SceneReading): Map<StyleGoal, Float> {
+        val seen = HashMap<StyleGoal, Float>()
+        for (found in scene.subjects.orEmpty()) {
+            val strength = ramp(found.confidence, 0.2f, 0.75f)
+            for ((goal, weight) in found.subject.goals) seen[goal] = maxOf(seen[goal] ?: 0f, strength * weight)
+        }
+        val clarity = seen.values.maxOrNull() ?: 0f
+        val nearby = listOf(StyleGoal.OBJECT, StyleGoal.FOOD, StyleGoal.INDOOR).maxOf { seen[it] ?: 0f }
+        val people = scene.strengthOf("person")
+        return byColor.mapValues { (goal, value) ->
+            val hint = when (goal) {
+                // Whether it is dark or without colour is measured, not guessed.
+                StyleGoal.MONOCHROME, StyleGoal.RETRO -> value
+                StyleGoal.NIGHT -> value * (1f - 0.45f * nearby)
+                // Figures and pictures of people have faces too.
+                StyleGoal.PORTRAIT, StyleGoal.PARTY -> if (scene.faces.isNotEmpty()) value * (1f - 0.6f * (clarity - people).coerceAtLeast(0f)) else value * (1f - clarity)
+                else -> value * (1f - 0.85f * clarity)
+            }
+            maxOf(hint, seen[goal] ?: 0f)
+        }
+    }
+
+    /** The purpose the advice is about: the chosen one, or the most likely one. */
+    fun mainGoal(scene: SceneReading, chosen: StyleGoal?): StyleGoal = chosen ?: guessGoals(scene).maxBy { it.value }.key
+
+    private fun goalWeights(scene: SceneReading, goal: StyleGoal?): Map<StyleGoal, Float> =
+        if (goal == null) guessGoals(scene) else guessGoals(scene).mapValues { it.value * 0.15f } + (goal to 1f)
+
+    /** All looks, the most promising first, judged before anything is rendered. */
+    fun promising(scene: SceneReading, goal: StyleGoal?, combos: List<ComboSpec>): List<ComboSpec> {
+        val goals = goalWeights(scene, goal)
+        return combos.sortedByDescending { combo ->
+            val unsuited = if (combo.avoidFaces && scene.faces.isNotEmpty()) 0.35f else 0f
+            PURPOSE_WEIGHT * purposeFit(goals, combo).second + LIGHT_WEIGHT * lightFit(scene.stats.brightness, combo.light) -
+                PICTURE_WEIGHT * unsuited
+        }
     }
 
     /** Best look first. [results] holds every look with the measurements of the picture it produced. */
     fun rank(scene: SceneReading, goal: StyleGoal?, results: List<Pair<ComboSpec, PhotoStats>>): List<StyleSuggestion> {
-        val goals = if (goal == null) guessGoals(scene) else guessGoals(scene).mapValues { it.value * 0.15f } + (goal to 1f)
+        val goals = goalWeights(scene, goal)
         val judged = results.map { (combo, result) -> judge(scene, goals, combo, result) }.sortedByDescending { it.score }
         return judged.mapIndexed { index, suggestion ->
             val fit = when {
@@ -110,9 +167,7 @@ object StyleAssistant {
         val good = ArrayList<Remark>()
         val bad = ArrayList<Remark>()
 
-        val (goal, purpose) = combo.goals
-            .mapIndexed { rank, goal -> goal to (goals[goal] ?: 0f) * (1f - 0.18f * rank) }
-            .maxBy { it.second }
+        val (goal, purpose) = purposeFit(goals, combo)
         if (purpose > 0.45f) good += Remark("dibuat untuk ${purposeText(goal)}", purpose)
 
         val light = lightFit(scene.stats.brightness, combo.light)
@@ -134,6 +189,10 @@ object StyleAssistant {
             caution = bad.maxByOrNull { it.weight }?.text,
         )
     }
+
+    private fun purposeFit(goals: Map<StyleGoal, Float>, combo: ComboSpec): Pair<StyleGoal, Float> = combo.goals
+        .mapIndexed { rank, goal -> goal to (goals[goal] ?: 0f) * (1f - 0.18f * rank) }
+        .maxBy { it.second }
 
     /** Quality of the rendered picture from 0 to 1; compared with the scene, which may itself be dark or flat. */
     private fun judgePicture(
@@ -194,7 +253,7 @@ object StyleAssistant {
     /** What to do and which feature to use in this scene; at most four, the most useful first. */
     fun advise(scene: SceneReading, goal: StyleGoal?): List<ShootingAdvice> {
         val stats = scene.stats
-        val main = goal ?: guessGoals(scene).maxBy { it.value }.key
+        val main = mainGoal(scene, goal)
         return buildList {
             if (scene.isDark && scene.faces.isNotEmpty()) {
                 add(ShootingAdvice(AdviceTopic.FLASH, "Nyalakan Flash bila orangnya dekat, sekitar 1 sampai 3 meter."))
@@ -214,6 +273,17 @@ object StyleAssistant {
                 StyleGoal.LANDSCAPE, StyleGoal.STREET, StyleGoal.MONOCHROME ->
                     add(ShootingAdvice(AdviceTopic.GRID, "Nyalakan Garis untuk meluruskan cakrawala dan bangunan."))
                 StyleGoal.FOOD -> add(ShootingAdvice(AdviceTopic.BRIGHTNESS, "Potret dekat jendela dan matikan Flash agar makanan tidak silau."))
+                StyleGoal.OBJECT -> add(
+                    ShootingAdvice(
+                        AdviceTopic.FOCUS,
+                        if (scene.strengthOf("toy") > 0f) {
+                            "Potret sejajar mata figurnya supaya terlihat hidup, lalu ketuk wajahnya untuk fokus."
+                        } else {
+                            "Ketuk bendanya untuk fokus, dan pakai latar yang polos supaya menonjol."
+                        },
+                    ),
+                )
+                StyleGoal.INDOOR -> add(ShootingAdvice(AdviceTopic.GRID, "Nyalakan Garis supaya dinding dan rak tetap lurus."))
                 StyleGoal.PARTY, StyleGoal.RETRO ->
                     add(ShootingAdvice(AdviceTopic.TEMPLATE, "Beberapa momen sekaligus? Coba Susunan, misalnya Strip Foto."))
                 StyleGoal.NIGHT -> if (!scene.isDark) {
@@ -227,7 +297,9 @@ object StyleAssistant {
         StyleGoal.PORTRAIT -> "wajah dan orang"
         StyleGoal.LANDSCAPE -> "pemandangan"
         StyleGoal.NIGHT -> "suasana malam"
-        StyleGoal.FOOD -> "makanan dan kafe"
+        StyleGoal.FOOD -> "makanan dan minuman"
+        StyleGoal.OBJECT -> "benda dan mainan"
+        StyleGoal.INDOOR -> "ruangan dan kafe"
         StyleGoal.STREET -> "suasana jalan"
         StyleGoal.PARTY -> "acara dan foto bersama"
         StyleGoal.MONOCHROME -> "hitam putih"
