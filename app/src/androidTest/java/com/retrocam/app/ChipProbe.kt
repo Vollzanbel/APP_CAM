@@ -15,7 +15,6 @@ import android.opengl.EGLExt
 import android.opengl.EGLSurface
 import android.opengl.GLES30
 import android.opengl.GLUtils
-import com.retrocam.app.effects.CaptureProcessor
 import com.retrocam.app.effects.EffectUniforms
 import com.retrocam.app.effects.FrameRenderParams
 import com.retrocam.app.effects.ShaderLoader
@@ -43,66 +42,37 @@ class ChipProbe(private val context: Context, private val say: (String) -> Unit)
         }
         val painted = painted()
 
-        val uploads = listOf<Pair<String, () -> Int>>(
-            "GLUtils" to { texture().also { GLUtils.texImage2D(GLES30.GL_TEXTURE_2D, 0, painted, 0) } },
-            "GLUtils RGBA8" to { texture().also { GLUtils.texImage2D(GLES30.GL_TEXTURE_2D, 0, GLES30.GL_RGBA8, painted, 0) } },
-            "buffer" to { texture().also { GLES30.glTexImage2D(GLES30.GL_TEXTURE_2D, 0, GLES30.GL_RGBA8, w, h, 0, GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, bytes(painted)) } },
-            "storage + GLUtils" to {
-                texture().also {
-                    GLES30.glTexStorage2D(GLES30.GL_TEXTURE_2D, 1, GLES30.GL_RGBA8, w, h)
-                    GLUtils.texSubImage2D(GLES30.GL_TEXTURE_2D, 0, 0, 0, painted)
-                }
-            },
-            "GLUtils with align 1" to {
-                GLES30.glPixelStorei(GLES30.GL_UNPACK_ALIGNMENT, 1)
-                texture().also { GLUtils.texImage2D(GLES30.GL_TEXTURE_2D, 0, painted, 0) }
-            },
-        )
-        for ((name, upload) in uploads) {
-            attempt("$name, read at once") { claimed { read(upload()) } }
-            attempt("$name, read after letting go") {
-                var id = 0
-                claimed { id = upload() }
-                claimed { read(id) }
-            }
-            attempt("$name, drawn plainly") { claimed { drawn(upload(), PLAIN) } }
-            attempt("$name, drawn after letting go") {
-                var id = 0
-                claimed { id = upload() }
-                claimed { drawn(id, PLAIN) }
-            }
-        }
-
-        val upload = uploads.first().second
+        val upload = { texture().also { GLUtils.texImage2D(GLES30.GL_TEXTURE_2D, 0, painted, 0) } }
         val body = ShaderLoader.loadAssetText(context.assets, "shaders/retro_pipeline.frag")
         val last = "fragColor = vec4(color, sampleColor.a);"
-        check(last in body)
-        val ends = listOf(
-            "whole" to last,
-            "place" to "fragColor = vec4(vImageUv, 0.0, 1.0);",
-            "mapped place" to "fragColor = vec4(mapImageUvToSource(vImageUv), 0.0, 1.0);",
-            "bare photo" to "fragColor = vec4(texture(uInputTexture, vImageUv).rgb, 1.0);",
-            "mapped photo" to "fragColor = vec4(texture(uInputTexture, mapImageUvToSource(vImageUv)).rgb, 1.0);",
-            "softness" to "fragColor = sampleWithSoftness(vImageUv);",
-            "quality" to "fragColor = vec4(float(uQualityLevel) * 0.25, uGradeCubeSize, uSoftness, 1.0);",
+        val start = body.indexOf("void main() {")
+        val tools = body.substring(0, start)
+        val whole = body
+        fun mainOf(vararg lines: String) = tools + "void main() {\n vec2 imgUv = applyLensDistortion(vImageUv);\n vec4 sampleColor = sampleWithSoftness(imgUv);\n vec3 color = sampleColor.rgb;\n float vignette = 1.0;\n" + lines.joinToString("\n") + "\n fragColor = vec4(color, 1.0);\n}\n"
+        val order = listOf("as in the app", "unit 0 again", "photo in every unit", "tables after the photo", "photo before and after", "no table uniforms")
+        for (way in order) attempt("whole, $way") { claimed { drawn(upload(), whole, way) } }
+        val stages = listOf(
+            "aberration" to "color = applyChromaticAberration(color, imgUv);",
+            "bloom" to "color = applyBloomAndHalation(color, imgUv);",
+            "flare" to "color = applyLensFlare(color, imgUv);",
+            "clarity" to "color = applyClarity(color, imgUv);",
+            "vignette" to "vignette = computeVignetteFactor(vImageUv); color = color * vignette;",
+            "grade" to "color = applyColorGrade(color);",
+            "cube" to "color = (uGradeCubeSize >= 2.0) ? applyGradeCube(color) : color;",
+            "sharpen" to "color = clamp(color + vec3(computeSharpenDetail(imgUv) * vignette), 0.0, 1.0);",
+            "grain" to "color = applyFilmGrain(color, vImageUv);",
+            "leak" to "color = applyLightLeak(color, vImageUv);",
+            "date" to "color = applyDateStamp(color, vImageUv);",
+            "assist" to "if (uAssist != 0) { color = applyAssist(color, sampleColor.rgb, imgUv); }",
         )
-        for ((name, end) in ends) {
-            attempt("pipeline, $name") { claimed { drawn(upload(), body.replace(last, end), pipeline = true) } }
-        }
-        val noTables = body.replace("texture(uGradeCube, place).rgb", "place").replace("texture(uSoftMap, imgUv).r", "luma")
-            .replace("uniform highp sampler3D uGradeCube;", "").replace("uniform highp sampler2D uSoftMap;", "")
-        attempt("pipeline without tables") { claimed { drawn(upload(), noTables, pipeline = true) } }
-        attempt("pipeline with tables bound") { claimed { val id = upload(); fillers(); drawn(id, body, pipeline = true) } }
-        attempt("pipeline, let go in between") {
-            var id = 0
-            claimed { id = upload() }
-            claimed { drawn(id, body, pipeline = true) }
-        }
-        attempt("PhotoSession") {
-            CaptureProcessor(context).open(painted).use { it.render(FinalRecipe()) }.let { picture ->
-                List(5) { Color.red(picture.getPixel((w - 1) * it / 4, h / 2)) }.toString()
-            }
-        }
+        attempt("only softness") { claimed { drawn(upload(), mainOf(), "as in the app") } }
+        for ((name, line) in stages) attempt("only $name") { claimed { drawn(upload(), mainOf(line), "as in the app") } }
+        for (count in 2..stages.size) attempt("up to ${stages[count - 1].first}") { claimed { drawn(upload(), mainOf(*stages.take(count).map { it.second }.toTypedArray()), "as in the app") } }
+        val noCube = whole.replace("texture(uGradeCube, place).rgb", "place").replace("uniform highp sampler3D uGradeCube;", "")
+        val noMap = whole.replace("texture(uSoftMap, imgUv).r", "luma").replace("uniform highp sampler2D uSoftMap;", "")
+        attempt("without the cube") { claimed { drawn(upload(), noCube, "as in the app") } }
+        attempt("without the soft map") { claimed { drawn(upload(), noMap, "as in the app") } }
+        attempt("without the cube, unit 0 again") { claimed { drawn(upload(), noCube, "unit 0 again") } }
         say("RESULT OK")
     }
 
@@ -114,11 +84,6 @@ class ChipProbe(private val context: Context, private val say: (String) -> Unit)
     private fun painted(): Bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also {
         val light = LinearGradient(0f, 0f, w.toFloat(), 0f, Color.BLACK, Color.WHITE, Shader.TileMode.CLAMP)
         Canvas(it).drawPaint(Paint().apply { shader = light })
-    }
-
-    private fun bytes(picture: Bitmap): Buffer = ByteBuffer.allocateDirect(w * h * 4).order(ByteOrder.nativeOrder()).also {
-        picture.copyPixelsToBuffer(it)
-        it.rewind()
     }
 
     private fun texture(): Int {
@@ -133,21 +98,6 @@ class ChipProbe(private val context: Context, private val say: (String) -> Unit)
         return ids[0]
     }
 
-    /** Something in the units of the colour table and the soft map. */
-    private fun fillers() {
-        val ids = IntArray(2)
-        GLES30.glGenTextures(2, ids, 0)
-        GLES30.glActiveTexture(GLES30.GL_TEXTURE1)
-        GLES30.glBindTexture(GLES30.GL_TEXTURE_3D, ids[0])
-        GLES30.glTexParameteri(GLES30.GL_TEXTURE_3D, GLES30.GL_TEXTURE_MIN_FILTER, GLES30.GL_LINEAR)
-        GLES30.glTexImage3D(GLES30.GL_TEXTURE_3D, 0, GLES30.GL_RGBA8, 2, 2, 2, 0, GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, ByteBuffer.allocateDirect(32))
-        GLES30.glActiveTexture(GLES30.GL_TEXTURE2)
-        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, ids[1])
-        GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MIN_FILTER, GLES30.GL_LINEAR)
-        GLES30.glTexImage2D(GLES30.GL_TEXTURE_2D, 0, GLES30.GL_RGBA8, 2, 2, 0, GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, ByteBuffer.allocateDirect(16))
-        GLES30.glActiveTexture(GLES30.GL_TEXTURE0)
-    }
-
     private fun frame(id: Int): Int {
         val ids = IntArray(1)
         GLES30.glGenFramebuffers(1, ids, 0)
@@ -157,12 +107,6 @@ class ChipProbe(private val context: Context, private val say: (String) -> Unit)
         return ids[0]
     }
 
-    /** Five places from left to right: red, green, and alpha of each. */
-    private fun read(id: Int): String {
-        frame(id)
-        return pixels()
-    }
-
     private fun pixels(): String {
         val row = ByteBuffer.allocateDirect(w * 4).order(ByteOrder.nativeOrder())
         GLES30.glPixelStorei(GLES30.GL_PACK_ALIGNMENT, 1)
@@ -170,10 +114,10 @@ class ChipProbe(private val context: Context, private val say: (String) -> Unit)
         GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0)
         val places = List(5) { (w - 1) * it / 4 * 4 }
         fun part(i: Int) = places.map { row.get(it + i).toInt() and 255 }
-        return "red ${part(0)} green ${part(1)} alpha ${part(3)} error 0x${GLES30.glGetError().toString(16)}"
+        return "${part(0)} g${part(1)[2]} a${part(3)[2]}"
     }
 
-    private fun drawn(photo: Int, body: String, pipeline: Boolean = false): String {
+    private fun drawn(photo: Int, body: String, way: String): String {
         val vertex = ShaderLoader.loadAssetText(context.assets, "shaders/retro_pipeline.vert")
         val program = ShaderLoader.compileProgram(vertex, ShaderLoader.buildFragmentSource(body, useExternalOes = false))
         val target = texture()
@@ -183,16 +127,46 @@ class ChipProbe(private val context: Context, private val say: (String) -> Unit)
         GLES30.glClearColor(0f, 1f, 0f, 1f)
         GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT)
         GLES30.glUseProgram(program)
+        val input = GLES30.glGetUniformLocation(program, "uInputTexture")
         GLES30.glUniform4f(GLES30.glGetUniformLocation(program, "uImageUvRect"), 0f, 0f, 1f, 1f)
         GLES30.glUniformMatrix4fv(GLES30.glGetUniformLocation(program, "uTexMatrix"), 1, false, identity, 0)
-        if (pipeline) EffectUniforms.lookup(program).apply(FinalRecipe(), FrameRenderParams.forPhoto(1f, null), w.toFloat() / h, 0)
-        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, photo)
-        GLES30.glUniform1i(GLES30.glGetUniformLocation(program, "uInputTexture"), 0)
+        val uniforms = EffectUniforms.lookup(program)
+        fun set() = uniforms.apply(FinalRecipe(), FrameRenderParams.forPhoto(1f, null), w.toFloat() / h, 0)
+        fun bind() {
+            GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, photo)
+            GLES30.glUniform1i(input, 0)
+        }
+        when (way) {
+            "unit 0 again" -> { set(); GLES30.glActiveTexture(GLES30.GL_TEXTURE0); bind() }
+            "photo in every unit" -> {
+                set()
+                for (unit in 4 downTo 0) {
+                    GLES30.glActiveTexture(GLES30.GL_TEXTURE0 + unit)
+                    GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, photo)
+                }
+                GLES30.glUniform1i(input, 0)
+            }
+            "tables after the photo" -> { bind(); set() }
+            "photo before and after" -> { bind(); set(); GLES30.glActiveTexture(GLES30.GL_TEXTURE1); GLES30.glActiveTexture(GLES30.GL_TEXTURE0); bind() }
+            "no table uniforms" -> { bind(); GLES30.glUniform1i(GLES30.glGetUniformLocation(program, "uGradeCube"), 1); GLES30.glUniform1f(GLES30.glGetUniformLocation(program, "uContrast"), 1f); GLES30.glUniform1f(GLES30.glGetUniformLocation(program, "uSaturation"), 1f) }
+            else -> { set(); bind() }
+        }
+        val state = IntArray(3)
+        GLES30.glGetIntegerv(GLES30.GL_ACTIVE_TEXTURE, state, 0)
+        GLES30.glGetIntegerv(GLES30.GL_TEXTURE_BINDING_2D, state, 1)
+        GLES30.glGetUniformiv(program, input, state, 2)
         GLES30.glBindVertexArray(quad)
+        val before = GLES30.glGetError()
         GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, 4)
+        val after = GLES30.glGetError()
         GLES30.glBindVertexArray(0)
         GLES30.glFinish()
-        return pixels().also { GLES30.glDeleteProgram(program) }
+        val valid = IntArray(1)
+        GLES30.glValidateProgram(program)
+        GLES30.glGetProgramiv(program, GLES30.GL_VALIDATE_STATUS, valid, 0)
+        val log = GLES30.glGetProgramInfoLog(program).orEmpty().trim()
+        val extra = " unit ${state[0] - GLES30.GL_TEXTURE0} photo ${state[1] == photo} sampler ${state[2]} draw 0x${before.toString(16)}/0x${after.toString(16)} valid ${valid[0]} $log"
+        return pixels() + (if (way == "as in the app" && valid[0] == 1 && before + after == 0) "" else extra).also { GLES30.glDeleteProgram(program) }
     }
 
     private fun quad(): Int {
@@ -236,9 +210,5 @@ class ChipProbe(private val context: Context, private val say: (String) -> Unit)
         } finally {
             EGL14.eglMakeCurrent(display, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_CONTEXT)
         }
-    }
-
-    private companion object {
-        const val PLAIN = "precision highp float;\nin vec2 vImageUv;\nout vec4 fragColor;\nuniform sampler2D uInputTexture;\nvoid main() { fragColor = texture(uInputTexture, vImageUv); }\n"
     }
 }
