@@ -9,6 +9,7 @@ import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
 import android.util.Log
+import java.io.OutputStream
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -24,15 +25,33 @@ class PhotoSaver(context: Context) {
         bitmap: Bitmap,
         quality: Int = 98,
         metadata: RecipeExifMetadata? = null,
-    ): Result<Uri> {
-        val timestamp = SimpleDateFormat("yyyyMMdd_HHmmss_SSS", Locale.US).format(Date())
-        val displayName = "RetroCam_$timestamp.jpg"
+    ): Result<Uri> = save(namePrefix = "RetroCam", album = PHOTO_ALBUM) { uri ->
+        write(uri) { out ->
+            if (!bitmap.compress(Bitmap.CompressFormat.JPEG, quality, out)) {
+                throw IllegalStateException("Bitmap.compress failed")
+            }
+        }
+        if (metadata != null) writeRecipeExif(uri, metadata)
+    }
 
+    /** Keeps the camera's own JPEG as it is, in an album of its own; only its rotation is noted in the file. */
+    fun saveOriginal(jpeg: ByteArray, rotationDegrees: Int): Result<Uri> =
+        save(namePrefix = "Asli_RetroCam", album = ORIGINAL_ALBUM) { uri ->
+            write(uri) { it.write(jpeg) }
+            resolver.openFileDescriptor(uri, "rw")?.use { pfd ->
+                val exif = ExifInterface(pfd.fileDescriptor)
+                exif.setAttribute(ExifInterface.TAG_ORIENTATION, exifOrientation(rotationDegrees).toString())
+                exif.saveAttributes()
+            }
+        }
+
+    private fun save(namePrefix: String, album: String, fill: (Uri) -> Unit): Result<Uri> {
+        val timestamp = SimpleDateFormat("yyyyMMdd_HHmmss_SSS", Locale.US).format(Date())
         val values = ContentValues().apply {
-            put(MediaStore.Images.Media.DISPLAY_NAME, displayName)
+            put(MediaStore.Images.Media.DISPLAY_NAME, "${namePrefix}_$timestamp.jpg")
             put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                put(MediaStore.Images.Media.RELATIVE_PATH, "${Environment.DIRECTORY_PICTURES}/RetroCam")
+                put(MediaStore.Images.Media.RELATIVE_PATH, "${Environment.DIRECTORY_PICTURES}/$album")
                 put(MediaStore.Images.Media.IS_PENDING, 1)
             }
         }
@@ -41,20 +60,7 @@ class PhotoSaver(context: Context) {
             ?: return Result.failure(IllegalStateException("MediaStore insert failed"))
 
         return try {
-            val stream = resolver.openOutputStream(uri)
-                ?: throw IllegalStateException("Unable to open output stream for $uri")
-            stream.use { out ->
-                val compressed = bitmap.compress(Bitmap.CompressFormat.JPEG, quality, out)
-                if (!compressed) {
-                    throw IllegalStateException("Bitmap.compress failed")
-                }
-                out.flush()
-            }
-
-            if (metadata != null) {
-                writeRecipeExif(uri, metadata)
-            }
-
+            fill(uri)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 val publish = ContentValues().apply {
                     put(MediaStore.Images.Media.IS_PENDING, 0)
@@ -65,6 +71,15 @@ class PhotoSaver(context: Context) {
         } catch (t: Throwable) {
             runCatching { resolver.delete(uri, null, null) }
             Result.failure(t)
+        }
+    }
+
+    private fun write(uri: Uri, block: (OutputStream) -> Unit) {
+        val stream = resolver.openOutputStream(uri)
+            ?: throw IllegalStateException("Unable to open output stream for $uri")
+        stream.use { out ->
+            block(out)
+            out.flush()
         }
     }
 
@@ -83,5 +98,17 @@ class PhotoSaver(context: Context) {
 
     companion object {
         private const val TAG = "PhotoSaver"
+
+        /** Album of the finished photos, the only one the in-app gallery shows. */
+        const val PHOTO_ALBUM = "RetroCam"
+        const val ORIGINAL_ALBUM = "RetroCam Asli"
+
+        /** EXIF orientation value for a picture that must be turned clockwise by [rotationDegrees]. */
+        fun exifOrientation(rotationDegrees: Int): Int = when (rotationDegrees) {
+            90 -> 6
+            180 -> 3
+            270 -> 8
+            else -> 1
+        }
     }
 }

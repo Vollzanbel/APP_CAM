@@ -1,7 +1,9 @@
 package com.retrocam.app.storage
 
 import android.content.ContentUris
+import android.app.RecoverableSecurityException
 import android.content.Context
+import android.content.IntentSender
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.media.ExifInterface
@@ -54,7 +56,7 @@ class GalleryRepository(context: Context) {
         val selectionArgs: Array<String>
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             selection = "${MediaStore.Images.Media.RELATIVE_PATH} LIKE ? AND ${MediaStore.Images.Media.IS_PENDING} = 0"
-            selectionArgs = arrayOf("${Environment.DIRECTORY_PICTURES}/RetroCam%")
+            selectionArgs = arrayOf("${Environment.DIRECTORY_PICTURES}/${PhotoSaver.PHOTO_ALBUM}/%")
         } else {
             selection = "${MediaStore.Images.Media.DISPLAY_NAME} LIKE ?"
             selectionArgs = arrayOf("RetroCam_%")
@@ -152,6 +154,35 @@ class GalleryRepository(context: Context) {
         } catch (_: Throwable) {
             false
         }
+    }
+
+    /** Outcome of deleting one photo. */
+    sealed interface Deletion {
+        data object Done : Deletion
+
+        /** The photo belongs to an earlier installation, so Android asks the user itself. */
+        data class NeedsConsent(val request: IntentSender, val deletesByItself: Boolean) : Deletion
+        data object Failed : Deletion
+    }
+
+    fun delete(uri: Uri): Deletion = try {
+        // No row left also means the photo is gone.
+        if (resolver.delete(uri, null, null) > 0 || !exists(uri)) Deletion.Done else Deletion.Failed
+    } catch (t: SecurityException) {
+        when {
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.R -> Deletion.NeedsConsent(
+                request = MediaStore.createDeleteRequest(resolver, listOf(uri)).intentSender,
+                deletesByItself = true,
+            )
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && t is RecoverableSecurityException -> Deletion.NeedsConsent(
+                request = t.userAction.actionIntent.intentSender,
+                deletesByItself = false,
+            )
+            else -> Deletion.Failed
+        }
+    } catch (t: Throwable) {
+        Log.w(TAG, "Failed deleting $uri", t)
+        Deletion.Failed
     }
 
     fun readRecipeMetadata(uri: Uri): RecipeExifMetadata? {

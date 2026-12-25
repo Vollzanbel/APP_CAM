@@ -1,5 +1,6 @@
 package com.retrocam.app.ui
 
+import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -8,8 +9,10 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import android.util.LruCache
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -173,6 +176,56 @@ fun GalleryScreen(
         noticeMessage = "Foto sudah dihapus dari penyimpanan perangkat."
     }
 
+    /** Takes a deleted photo out of the list; the viewer moves on to its neighbour. */
+    fun removeDeleted(item: GalleryPhotoItem) {
+        val index = photos.indexOfFirst { it.mediaId == item.mediaId }
+        if (index < 0) return
+        thumbnailCache.remove(item.mediaId)
+        val remaining = photos.filterNot { it.mediaId == item.mediaId }
+        if (selectedPhoto?.mediaId == item.mediaId) {
+            selectedPhoto = remaining.getOrNull(index.coerceAtMost(remaining.lastIndex))
+        }
+        photos = remaining
+        totalCount = (totalCount - 1).coerceAtLeast(0)
+        nextOffset = (nextOffset - 1).coerceAtLeast(0)
+        noticeMessage = "Foto dihapus."
+    }
+
+    var askDelete by remember { mutableStateOf<GalleryPhotoItem?>(null) }
+    var waitingForConsent by remember { mutableStateOf<Pair<GalleryPhotoItem, Boolean>?>(null) }
+    var afterConsent by remember { mutableStateOf<GalleryPhotoItem?>(null) }
+    val deleteConsent = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartIntentSenderForResult(),
+    ) { result ->
+        val (item, alreadyDeleted) = waitingForConsent ?: return@rememberLauncherForActivityResult
+        waitingForConsent = null
+        if (result.resultCode == Activity.RESULT_OK) {
+            if (alreadyDeleted) removeDeleted(item) else afterConsent = item
+        }
+    }
+
+    fun deletePhoto(item: GalleryPhotoItem) {
+        scope.launch {
+            when (val outcome = withContext(Dispatchers.IO) { repository.delete(item.uri) }) {
+                GalleryRepository.Deletion.Done -> removeDeleted(item)
+                is GalleryRepository.Deletion.NeedsConsent -> {
+                    waitingForConsent = item to outcome.deletesByItself
+                    deleteConsent.launch(IntentSenderRequest.Builder(outcome.request).build())
+                }
+                GalleryRepository.Deletion.Failed ->
+                    Toast.makeText(context, "Foto gagal dihapus.", Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
+    // Android 10 only grants the permission; the photo still has to be deleted afterwards.
+    LaunchedEffect(afterConsent) {
+        afterConsent?.let { item ->
+            afterConsent = null
+            deletePhoto(item)
+        }
+    }
+
     LaunchedEffect(Unit) {
         reloadGallery()
     }
@@ -288,8 +341,11 @@ fun GalleryScreen(
             PhotoViewer(
                 count = photos.size,
                 startIndex = startIndex,
-                keyOf = { photos[it].mediaId },
-                captionOf = { photoCaption(photos[it], catalog) },
+                // While a photo is being removed the viewer may still ask for the old last page once.
+                keyOf = { photos.getOrNull(it)?.mediaId ?: "gone-$it" },
+                captionOf = { index ->
+                    photos.getOrNull(index)?.let { photoCaption(it, catalog) } ?: PhotoCaption("", "", "")
+                },
                 loadPhoto = { index, detailed ->
                     val item = photos.getOrNull(index)
                     val bitmap = item?.let {
@@ -317,7 +373,18 @@ fun GalleryScreen(
                 },
                 onReuse = { index -> photos.getOrNull(index)?.metadata?.let(onReuseRecipe) },
                 onEdit = { index -> photos.getOrNull(index)?.let { onEditPhoto(it.uri, it.dateAddedSeconds * 1000L) } },
+                onDelete = { index -> askDelete = photos.getOrNull(index) },
                 onClose = { selectedPhoto = null },
+            )
+        }
+
+        askDelete?.let { item ->
+            DeletePhotoDialog(
+                onConfirm = {
+                    askDelete = null
+                    deletePhoto(item)
+                },
+                onDismiss = { askDelete = null },
             )
         }
     }

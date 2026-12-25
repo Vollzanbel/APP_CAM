@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -52,6 +53,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.retrocam.app.ui.theme.RetroAmber
 import com.retrocam.app.ui.theme.RetroDarkBackground
+import com.retrocam.app.ui.theme.RetroError
 import com.retrocam.app.ui.theme.RetroSurface
 import com.retrocam.app.ui.theme.RetroTextPrimary
 import com.retrocam.app.ui.theme.RetroTextSecondary
@@ -143,6 +145,19 @@ fun EditPhotoRow(onClick: () -> Unit, modifier: Modifier = Modifier) {
     }
 }
 
+/** Deleting cannot be undone, so it always takes a second tap. */
+@Composable
+fun DeletePhotoDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = RetroSurface,
+        title = { Text(text = "Hapus foto ini?") },
+        text = { Text(text = "Foto akan dihapus dari HP dan tidak bisa dikembalikan.") },
+        confirmButton = { TextButton(onClick = onConfirm) { Text(text = "Hapus", color = RetroError) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(text = "Batal", color = RetroTextPrimary) } },
+    )
+}
+
 /** One-line hint with an action, e.g. asking for access to older photos. */
 @Composable
 fun NoticeCard(
@@ -186,6 +201,7 @@ fun PhotoViewer(
     onShare: (Int) -> Unit,
     onReuse: (Int) -> Unit,
     onEdit: (Int) -> Unit,
+    onDelete: (Int) -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -211,6 +227,7 @@ fun PhotoViewer(
             actions = {
                 IconAction(icon = AppIcon.EDIT, label = "Edit foto", onClick = { onEdit(current) })
                 IconAction(icon = AppIcon.SHARE, label = "Bagikan foto", onClick = { onShare(current) })
+                IconAction(icon = AppIcon.TRASH, label = "Hapus foto", onClick = { onDelete(current) })
             },
         )
         HorizontalPager(

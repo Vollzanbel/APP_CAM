@@ -49,6 +49,8 @@ enum class AppIcon {
     COMBO,
     TEMPLATE,
     EDIT,
+    PRO,
+    TRASH,
 }
 
 @Composable
@@ -195,6 +197,21 @@ private class IconPen(private val scope: DrawScope, private val tint: Color) {
             AppIcon.EDIT -> {
                 poly(4f, 20f, 4.8f, 15.8f, 15.8f, 4.8f, 19.2f, 8.2f, 8.2f, 19.2f, closed = true)
                 line(13.4f, 7.2f, 16.8f, 10.6f)
+            }
+            AppIcon.PRO -> {
+                circle(12f, 13f, 6f)
+                line(12f, 13f, 14.8f, 10.2f)
+                for (degrees in listOf(180, 225, 270, 315, 360)) {
+                    val a = (degrees * PI / 180).toFloat()
+                    line(12f + 8.6f * cos(a), 13f + 8.6f * sin(a), 12f + 9.8f * cos(a), 13f + 9.8f * sin(a))
+                }
+            }
+            AppIcon.TRASH -> {
+                line(4f, 6.5f, 20f, 6.5f)
+                poly(9f, 6.5f, 9f, 3.5f, 15f, 3.5f, 15f, 6.5f)
+                poly(6f, 6.5f, 7f, 20.5f, 17f, 20.5f, 18f, 6.5f)
+                line(10.2f, 10.5f, 10.5f, 16.5f)
+                line(13.8f, 10.5f, 13.5f, 16.5f)
             }
         }
     }
