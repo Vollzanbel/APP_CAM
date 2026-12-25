@@ -6,19 +6,18 @@ import android.provider.OpenableColumns
 import android.util.Log
 import android.util.LruCache
 import com.retrocam.app.effects.CubeLut
+import com.retrocam.app.effects.LutEntry
 import java.io.File
 
 /** The colour tables (.cube files) the user brought into the app. They are kept inside the app, in a shorter form. */
 class LutStore(context: Context) {
 
-    data class Entry(val id: String, val name: String)
-
     private val app = context.applicationContext
     private val folder = File(app.filesDir, "luts")
     private val cache = object : LruCache<String, CubeLut>(3) {}
 
-    fun entries(): List<Entry> = folder.listFiles { file -> file.extension == EXTENSION }.orEmpty()
-        .map { Entry(it.nameWithoutExtension, load(it.nameWithoutExtension)?.title ?: it.nameWithoutExtension) }
+    fun entries(): List<LutEntry> = folder.listFiles { file -> file.extension == EXTENSION }.orEmpty()
+        .map { LutEntry(it.nameWithoutExtension, load(it.nameWithoutExtension)?.title ?: it.nameWithoutExtension) }
         .sortedBy { it.name.lowercase() }
 
     /** Called from drawing threads; null when the table was deleted or cannot be read. */
@@ -27,7 +26,7 @@ class LutStore(context: Context) {
     }.onFailure { Log.w("LutStore", "Reading the colour table $id failed", it) }.getOrNull()?.also { cache.put(id, it) }
 
     /** Reads the file behind [uri]. The message of a failure can be shown to the user. */
-    fun import(uri: Uri): Result<Entry> = runCatching {
+    fun import(uri: Uri): Result<LutEntry> = runCatching {
         val name = displayName(uri).substringBeforeLast('.').ifBlank { "LUT" }
         val table = app.contentResolver.openInputStream(uri).use { input ->
             requireNotNull(input) { "Berkas ini tidak bisa dibuka" }
@@ -40,7 +39,7 @@ class LutStore(context: Context) {
         val part = File(folder, "$id.part")
         part.outputStream().use(table::write)
         check(part.renameTo(File(folder, "$id.$EXTENSION"))) { "Tabel warna ini gagal disimpan" }
-        Entry(id, table.title)
+        LutEntry(id, table.title)
     }
 
     fun delete(id: String) {

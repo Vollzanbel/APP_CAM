@@ -2,6 +2,7 @@ package com.retrocam.app.ui.kit
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,11 +15,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -26,6 +29,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -75,11 +79,31 @@ fun <K> ReadoutRow(
     height: Dp = 42.dp,
     /** Less space between many fields. */
     dense: Boolean = false,
+    /** Fields are never narrower than this; when they do not fit side by side, the row scrolls. */
+    least: Dp = 0.dp,
 ) {
     val finish = Finish.current
     BoxWithConstraints(modifier = modifier.fillMaxWidth().height(height)) {
-        val share = maxWidth / items.sumOf { it.weight.toDouble() }.toFloat()
-        Row {
+        val weights = items.sumOf { it.weight.toDouble() }.toFloat()
+        val fitting = maxWidth / weights
+        val scrolls = fitting < least
+        // Half a field at the edge shows that there is more.
+        val share = if (scrolls) maxWidth / ((maxWidth / least - 0.5f).toInt() + 0.5f).coerceAtLeast(1.5f) else fitting
+        val place = rememberScrollState()
+        if (scrolls) {
+            val density = LocalDensity.current
+            val chosen = items.indexOfFirst { it.key == selected }
+            LaunchedEffect(chosen, share) {
+                if (chosen < 0) return@LaunchedEffect
+                val before = items.take(chosen).sumOf { it.weight.toDouble() }.toFloat()
+                val middle = share * (before + items[chosen].weight / 2f) - maxWidth / 2
+                place.animateScrollTo(with(density) { middle.roundToPx() }.coerceAtLeast(0))
+            }
+        }
+        val scrolling = Modifier
+            .fadingSides(before = { place.canScrollBackward }, after = { place.canScrollForward })
+            .horizontalScroll(place, flingBehavior = rememberHeavyFling())
+        Row(if (scrolls) scrolling else Modifier) {
             items.forEachIndexed { index, item ->
                 if (index > 0) Box(Modifier.padding(vertical = 8.dp).width(1.dp).fillMaxHeight().background(finish.line))
                 val chosen = item.key == selected
@@ -89,7 +113,7 @@ fun <K> ReadoutRow(
                 val push = pushOf(source)
                 Row(
                     modifier = Modifier
-                        .weight(item.weight)
+                        .then(if (scrolls) Modifier.width(share * item.weight) else Modifier.weight(item.weight))
                         .fillMaxHeight()
                         .drawBehind {
                             if (!chosen) return@drawBehind

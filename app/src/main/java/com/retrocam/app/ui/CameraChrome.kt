@@ -68,6 +68,7 @@ import com.retrocam.app.ui.kit.TextKey
 import com.retrocam.app.ui.kit.bodyPaint
 import com.retrocam.app.ui.kit.engraved
 import com.retrocam.app.ui.kit.pushKey
+import com.retrocam.app.ui.pro.GridKind
 import com.retrocam.app.ui.theme.AppFonts
 import com.retrocam.app.ui.theme.Engraving
 import com.retrocam.app.ui.theme.Finish
@@ -437,9 +438,9 @@ fun ViewfinderMessage(text: String, isError: Boolean, modifier: Modifier = Modif
 }
 
 @Composable
-fun GridOverlay(modifier: Modifier = Modifier) {
+fun GridOverlay(modifier: Modifier = Modifier, kind: GridKind = GridKind.THIRDS) {
     Canvas(modifier = modifier) {
-        for (seg in GridOverlayMath.computeRuleOfThirdsLines(size.width, size.height)) {
+        for (seg in GridOverlayMath.lines(kind, size.width, size.height)) {
             val start = Offset(seg.startX, seg.startY)
             val end = Offset(seg.endX, seg.endY)
             drawLine(color = Color.Black.copy(alpha = 0.28f), start = start, end = end, strokeWidth = 2.5f)

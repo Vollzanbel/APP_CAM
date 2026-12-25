@@ -147,3 +147,6 @@ class CubeLut(
         }
     }
 }
+
+/** A colour table the user brought into the app: [id] is what a grade keeps, [name] what is shown. */
+data class LutEntry(val id: String, val name: String)

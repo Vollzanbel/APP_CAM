@@ -10,6 +10,9 @@ import com.retrocam.app.recipe.LookIds
 import com.retrocam.app.recipe.LookStrength
 import com.retrocam.app.ui.OWN_LOOK
 import com.retrocam.app.ui.kit.VibrationLevel
+import com.retrocam.app.ui.pro.GridKind
+import com.retrocam.app.ui.pro.PeakingMode
+import com.retrocam.app.ui.pro.ZebraLevel
 import com.retrocam.app.ui.theme.Finish
 
 /** Everything the settings screen changes. */
@@ -20,6 +23,13 @@ data class AppSettings(
     /** Shows the strength ring on the picture after a new camera, lens, film, or package. */
     val effectDial: Boolean = true,
     val grid: Boolean = false,
+    val gridKind: GridKind = GridKind.THIRDS,
+    /** A line that shows whether the phone is held straight. */
+    val level: Boolean = false,
+    // These help in the Pro mode only.
+    val histogram: Boolean = false,
+    val zebra: ZebraLevel = ZebraLevel.OFF,
+    val peaking: PeakingMode = PeakingMode.AUTO,
     val volumeShutter: Boolean = true,
     val photoResult: PhotoResult = PhotoResult.CAMERA,
     val keepOriginal: Boolean = false,
@@ -36,6 +46,8 @@ class SettingsStore(context: Context) {
         val strength: LookStrength,
         /** Colours worked on by hand, part of the last look. */
         val grade: ColorGrade,
+        /** The same for [ownLook]. */
+        val ownLookGrade: ColorGrade,
         /** Colour work the user saved under a name. */
         val ownGrades: List<GradePreset>,
         val settings: AppSettings,
@@ -62,6 +74,7 @@ class SettingsStore(context: Context) {
             ownLook = LookIds.decode(prefs.getString(OWN_LOOK, null)) ?: look,
             strength = LookStrength.decode(prefs.getString(STRENGTH, null)),
             grade = GradePresets.decodeGrade(prefs.getString(GRADE, null)),
+            ownLookGrade = GradePresets.decodeGrade(prefs.getString(OWN_LOOK_GRADE, null)),
             ownGrades = GradePresets.decode(prefs.getString(OWN_GRADES, null)),
             settings = AppSettings(
                 finish = Finish.named(prefs.getString(FINISH, null)),
@@ -69,6 +82,11 @@ class SettingsStore(context: Context) {
                 sounds = prefs.getBoolean(SOUNDS, true),
                 effectDial = prefs.getBoolean(EFFECT_DIAL, true),
                 grid = prefs.getBoolean(GRID, false),
+                gridKind = named(prefs.getString(GRID_KIND, null), GridKind.THIRDS),
+                level = prefs.getBoolean(LEVEL, false),
+                histogram = prefs.getBoolean(HISTOGRAM, false),
+                zebra = named(prefs.getString(ZEBRA, null), ZebraLevel.OFF),
+                peaking = named(prefs.getString(PEAKING, null), PeakingMode.AUTO),
                 volumeShutter = prefs.getBoolean(VOLUME_SHUTTER, true),
                 photoResult = PhotoResult.decode(prefs.getString(PHOTO_RESULT, null)),
                 keepOriginal = prefs.getBoolean(KEEP_ORIGINAL, false),
@@ -94,8 +112,11 @@ class SettingsStore(context: Context) {
         prefs.edit().putString(STRENGTH, strength.encode()).apply()
     }
 
-    fun saveGrade(grade: ColorGrade) {
-        prefs.edit().putString(GRADE, GradePresets.encodeGrade(grade)).apply()
+    fun saveGrade(grade: ColorGrade, ownLook: ColorGrade) {
+        prefs.edit()
+            .putString(GRADE, GradePresets.encodeGrade(grade))
+            .putString(OWN_LOOK_GRADE, GradePresets.encodeGrade(ownLook))
+            .apply()
     }
 
     fun saveOwnGrades(grades: List<GradePreset>) {
@@ -109,6 +130,11 @@ class SettingsStore(context: Context) {
             .putBoolean(SOUNDS, settings.sounds)
             .putBoolean(EFFECT_DIAL, settings.effectDial)
             .putBoolean(GRID, settings.grid)
+            .putString(GRID_KIND, settings.gridKind.name)
+            .putBoolean(LEVEL, settings.level)
+            .putBoolean(HISTOGRAM, settings.histogram)
+            .putString(ZEBRA, settings.zebra.name)
+            .putString(PEAKING, settings.peaking.name)
             .putBoolean(VOLUME_SHUTTER, settings.volumeShutter)
             .putString(PHOTO_RESULT, settings.photoResult.name)
             .putBoolean(KEEP_ORIGINAL, settings.keepOriginal)
@@ -141,6 +167,8 @@ class SettingsStore(context: Context) {
             .apply()
     }
 
+    private inline fun <reified T : Enum<T>> named(name: String?, usual: T): T = enumValues<T>().firstOrNull { it.name == name } ?: usual
+
     private companion object {
         const val CAMERA = "camera_id"
         const val LENS = "lens_id"
@@ -148,12 +176,18 @@ class SettingsStore(context: Context) {
         const val OWN_LOOK = "own_look"
         const val STRENGTH = "strength"
         const val GRADE = "grade"
+        const val OWN_LOOK_GRADE = "own_look_grade"
         const val OWN_GRADES = "own_grades"
         const val FINISH = "finish"
         const val VIBRATION = "vibration"
         const val SOUNDS = "sounds"
         const val EFFECT_DIAL = "effect_dial"
         const val GRID = "grid_enabled"
+        const val GRID_KIND = "grid_kind"
+        const val LEVEL = "level"
+        const val HISTOGRAM = "histogram"
+        const val ZEBRA = "zebra"
+        const val PEAKING = "peaking"
         const val VOLUME_SHUTTER = "volume_shutter"
         const val PHOTO_RESULT = "photo_result"
         const val PHOTO_RESULT_KNOWN = "photo_result_known"
