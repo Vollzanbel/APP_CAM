@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
@@ -41,7 +42,9 @@ import com.retrocam.app.template.TemplateGeometry
 import com.retrocam.app.template.TemplateSeams
 import com.retrocam.app.template.TemplateShape
 import com.retrocam.app.template.TemplateSlot
-import com.retrocam.app.ui.theme.RetroAmber
+import com.retrocam.app.ui.kit.engraved
+import com.retrocam.app.ui.theme.AppFonts
+import com.retrocam.app.ui.theme.RetroAccent
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.max
@@ -84,11 +87,11 @@ fun TemplateView(
         for ((index, slot) in template.slots.withIndex()) {
             if (index == liveSlot) {
                 atSlot(slot, SlotEdit(turn = -slot.rotation), unit) {
-                    drawPath(slotPath(slot, unit), RetroAmber, style = Stroke(width = 2.dp.toPx()))
+                    drawPath(slotPath(slot, unit), RetroAccent, style = Stroke(width = 2.dp.toPx()))
                 }
             } else if (index !in photos) {
-                val style = TextStyle(color = Color.White, fontSize = (minOf(slot.width, slot.height) * unit * 0.34f).toSp())
-                val number = measurer.measure("${index + 1}", style, density = this)
+                val style = TextStyle(color = Color.White, fontFamily = AppFonts.engraved, fontSize = (minOf(slot.width, slot.height) * unit * 0.34f).toSp())
+                val number = measurer.measure(engraved("${index + 1}", style), style, density = this)
                 drawText(
                     number,
                     topLeft = Offset(slot.centerX * unit - number.size.width / 2f, slot.centerY * unit - number.size.height / 2f),
@@ -98,7 +101,7 @@ fun TemplateView(
         selected?.let(template.slots::getOrNull)?.let { slot ->
             val edit = edits.of(selected)
             atSlot(slot, edit, unit) {
-                drawPath(slotPath(slot, unit), RetroAmber, style = Stroke(width = 2.5.dp.toPx() / edit.size))
+                drawPath(slotPath(slot, unit), RetroAccent, style = Stroke(width = 2.5.dp.toPx() / edit.size))
             }
         }
         for (guide in guides) {

@@ -4,7 +4,6 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.runtime.Composable
@@ -12,7 +11,7 @@ import androidx.compose.ui.Modifier
 import com.retrocam.app.assistant.AssistantSession
 import com.retrocam.app.recipe.ComboSpec
 import com.retrocam.app.recipe.RecipeCatalog
-import com.retrocam.app.ui.theme.RetroDarkBackground
+import com.retrocam.app.ui.kit.bodyPaint
 
 @Composable
 fun AssistantScreen(
@@ -40,7 +39,7 @@ fun AssistantScreen(
         onClearTally = session::clearTally,
         onBack = onBack,
         modifier = Modifier
-            .background(RetroDarkBackground)
+            .bodyPaint()
             .systemBarsPadding()
             .displayCutoutPadding(),
     )

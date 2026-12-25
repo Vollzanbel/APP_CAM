@@ -25,17 +25,11 @@ import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -60,18 +54,23 @@ import com.retrocam.app.recipe.FinalRecipe
 import com.retrocam.app.recipe.RecipeCatalog
 import com.retrocam.app.storage.CalibrationExporter
 import com.retrocam.app.storage.CalibrationJsonBuilder
-import com.retrocam.app.ui.theme.RetroAmber
+import com.retrocam.app.ui.kit.Corners
+import com.retrocam.app.ui.kit.KeyTone
+import com.retrocam.app.ui.kit.LeverSwitch
+import com.retrocam.app.ui.kit.TextKey
+import com.retrocam.app.ui.kit.bodyPaint
+import com.retrocam.app.ui.theme.RetroAccent
 import com.retrocam.app.ui.theme.RetroDarkBackground
 import com.retrocam.app.ui.theme.RetroError
 import com.retrocam.app.ui.theme.RetroSurface
 import com.retrocam.app.ui.theme.RetroSurfaceBorder
 import com.retrocam.app.ui.theme.RetroTextPrimary
 import com.retrocam.app.ui.theme.RetroTextSecondary
+import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.util.Locale
 
 @Composable
 fun CalibrationDebugScreen(
@@ -166,42 +165,20 @@ fun CalibrationDebugScreen(
                 loadError = null
             },
             onFailure = { err ->
-                loadError = err.localizedMessage ?: "Gagal memproses simulasi GL"
+                loadError = err.localizedMessage ?: "Gagal memproses gambar"
             },
         )
     }
 
-    Surface(
-        modifier = Modifier
-            .fillMaxSize()
-            .systemBarsPadding(),
-        color = RetroDarkBackground,
-    ) {
+    Column(modifier = Modifier.fillMaxSize().bodyPaint().systemBarsPadding()) {
+        ScreenHeader(title = "Kalibrasi", onBack = onBack)
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                TextButton(onClick = onBack) {
-                    Text(text = "← Kembali", color = RetroAmber)
-                }
-                Spacer(modifier = Modifier.weight(1f))
-                Text(
-                    text = "Debug & Kalibrasi",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = RetroTextPrimary,
-                )
-                Spacer(modifier = Modifier.weight(1f))
-            }
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            // Target selector: Active Camera Recipe OR any of the 15 Camera Archetypes
+            // Target selector: the active camera recipe or any of the camera archetypes
             Text(
                 text = "Target Kalibrasi (${cameraArchetypes.size} Arketipe + Resep Aktif)",
                 style = MaterialTheme.typography.titleSmall,
@@ -240,16 +217,16 @@ fun CalibrationDebugScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(Corners.key)
                     .background(RetroSurface)
-                    .border(1.dp, RetroSurfaceBorder, RoundedCornerShape(12.dp))
+                    .border(1.dp, RetroSurfaceBorder, Corners.key)
                     .padding(12.dp),
             ) {
                 if (activeArchetype != null) {
                     Text(
                         text = "Arketipe: ${activeArchetype.displayName}",
                         style = MaterialTheme.typography.titleSmall,
-                        color = RetroAmber,
+                        color = RetroAccent,
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
@@ -269,7 +246,7 @@ fun CalibrationDebugScreen(
                         Text(
                             text = "lookTags: ${activeArchetype.lookTags.joinToString(", ")}",
                             style = MaterialTheme.typography.labelSmall,
-                            color = RetroAmber,
+                            color = RetroAccent,
                         )
                     }
                     Spacer(modifier = Modifier.height(4.dp))
@@ -284,7 +261,7 @@ fun CalibrationDebugScreen(
                     Text(
                         text = "Kamera Aktif: ${selectedCamera?.displayName ?: "-"}",
                         style = MaterialTheme.typography.titleSmall,
-                        color = RetroAmber,
+                        color = RetroAccent,
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
@@ -307,7 +284,7 @@ fun CalibrationDebugScreen(
                     Text(
                         text = "Film Aktif: ${selectedFilm?.displayName ?: "-"}",
                         style = MaterialTheme.typography.titleSmall,
-                        color = RetroAmber,
+                        color = RetroAccent,
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
@@ -348,15 +325,7 @@ fun CalibrationDebugScreen(
                     color = RetroTextPrimary,
                 )
                 Spacer(modifier = Modifier.weight(1f))
-                Button(
-                    onClick = { galleryPicker.launch("image/*") },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = RetroAmber,
-                        contentColor = RetroDarkBackground,
-                    ),
-                ) {
-                    Text(text = "Pilih Foto")
-                }
+                TextKey(text = "Pilih foto", onClick = { galleryPicker.launch("image/*") }, tone = KeyTone.PLAIN)
             }
 
             Spacer(modifier = Modifier.height(8.dp))
@@ -374,7 +343,7 @@ fun CalibrationDebugScreen(
                         modifier = Modifier.weight(1f),
                     )
                     ComparisonPane(
-                        title = "Simulasi Resep",
+                        title = "Hasil resep",
                         bitmap = simBmp ?: refBmp,
                         modifier = Modifier.weight(1f),
                     )
@@ -384,9 +353,9 @@ fun CalibrationDebugScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(140.dp)
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(Corners.key)
                         .background(RetroSurface)
-                        .border(1.dp, RetroSurfaceBorder, RoundedCornerShape(12.dp))
+                        .border(1.dp, RetroSurfaceBorder, Corners.key)
                         .padding(16.dp),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -484,12 +453,12 @@ fun CalibrationDebugScreen(
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .clip(RoundedCornerShape(8.dp))
+                            .clip(Corners.key)
                             .background(RetroSurface)
                             .border(
                                 width = 1.dp,
-                                color = if (selected) RetroAmber else RetroSurfaceBorder,
-                                shape = RoundedCornerShape(8.dp),
+                                color = if (selected) RetroAccent else RetroSurfaceBorder,
+                                shape = Corners.key,
                             )
                             .clickable { draftRecipe = draftRecipe.copy(aspectRatio = ratio) }
                             .padding(vertical = 8.dp),
@@ -498,7 +467,7 @@ fun CalibrationDebugScreen(
                         Text(
                             text = ratio,
                             style = MaterialTheme.typography.labelSmall,
-                            color = if (selected) RetroAmber else RetroTextSecondary,
+                            color = if (selected) RetroAccent else RetroTextSecondary,
                         )
                     }
                 }
@@ -616,16 +585,11 @@ fun CalibrationDebugScreen(
                     color = RetroTextPrimary,
                 )
                 Spacer(modifier = Modifier.weight(1f))
-                OutlinedButton(
-                    onClick = {
-                        draftRecipe = draftRecipe.copy(dateStampEnabled = !draftRecipe.dateStampEnabled)
-                    },
-                ) {
-                    Text(
-                        text = if (draftRecipe.dateStampEnabled) "AKTIF" else "NONAKTIF",
-                        color = if (draftRecipe.dateStampEnabled) RetroAmber else RetroTextSecondary,
-                    )
-                }
+                LeverSwitch(
+                    on = draftRecipe.dateStampEnabled,
+                    description = "Cap tanggal",
+                    onChange = { draftRecipe = draftRecipe.copy(dateStampEnabled = it) },
+                )
             }
             ParameterSlider(
                 label = "Date Stamp Intensity",
@@ -652,8 +616,10 @@ fun CalibrationDebugScreen(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                OutlinedButton(
+                TextKey(
+                    text = "Reset",
                     modifier = Modifier.weight(1f),
+                    tone = KeyTone.PLAIN,
                     onClick = {
                         draftRecipe = resetBaselineRecipe
                         onResetOverride()
@@ -663,33 +629,28 @@ fun CalibrationDebugScreen(
                             "Direset ke resep JSON aktif"
                         }
                     },
-                ) {
-                    Text(text = "Reset", color = RetroTextPrimary)
-                }
-                Button(
+                )
+                TextKey(
+                    text = "Terapkan ke preview",
                     modifier = Modifier.weight(1f),
+                    tone = KeyTone.PLAIN,
                     onClick = {
                         onApplyPreviewOverride(draftRecipe)
                         statusNote = "Diterapkan ke preview kamera"
                     },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = RetroSurface,
-                        contentColor = RetroAmber,
-                    ),
-                ) {
-                    Text(text = "Terapkan ke Preview")
-                }
+                )
             }
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            Button(
+            TextKey(
+                text = if (isExporting) "Menyimpan..." else "Simpan sebagai calibrated",
                 modifier = Modifier.fillMaxWidth(),
                 enabled = !isExporting && (activeArchetype != null || selectedCamera != null),
                 onClick = {
                     val targetArch = activeArchetype
                     val targetCam = selectedCamera
-                    if (targetArch == null && targetCam == null) return@Button
+                    if (targetArch == null && targetCam == null) return@TextKey
                     isExporting = true
                     statusNote = "Menyimpan JSON ke Documents/RetroCam/export/..."
                     scope.launch {
@@ -715,19 +676,11 @@ fun CalibrationDebugScreen(
                         )
                     }
                 },
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = RetroAmber,
-                    contentColor = RetroDarkBackground,
-                ),
-            ) {
-                Text(
-                    text = if (isExporting) "Menyimpan..." else "Simpan sebagai calibrated",
-                )
-            }
+            )
 
             statusNote?.let { note ->
                 Spacer(modifier = Modifier.height(6.dp))
-                Text(text = note, style = MaterialTheme.typography.bodySmall, color = RetroAmber)
+                Text(text = note, style = MaterialTheme.typography.bodySmall, color = RetroAccent)
             }
 
             Spacer(modifier = Modifier.height(14.dp))
@@ -736,9 +689,9 @@ fun CalibrationDebugScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(Corners.key)
                     .background(RetroSurface)
-                    .border(1.dp, RetroSurfaceBorder, RoundedCornerShape(12.dp))
+                    .border(1.dp, RetroSurfaceBorder, Corners.key)
                     .padding(12.dp),
             ) {
                 Text(
@@ -779,12 +732,12 @@ private fun TargetChip(
 ) {
     Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(16.dp))
-            .background(if (selected) RetroAmber else RetroSurface)
+            .clip(Corners.key)
+            .background(if (selected) RetroAccent else RetroSurface)
             .border(
                 width = 1.dp,
-                color = if (selected) RetroAmber else RetroSurfaceBorder,
-                shape = RoundedCornerShape(16.dp),
+                color = if (selected) RetroAccent else RetroSurfaceBorder,
+                shape = Corners.key,
             )
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 7.dp),
@@ -822,9 +775,9 @@ private fun ComparisonPane(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(1f)
-                .clip(RoundedCornerShape(10.dp))
+                .clip(Corners.picture)
                 .background(RetroSurface)
-                .border(1.dp, RetroSurfaceBorder, RoundedCornerShape(10.dp)),
+                .border(1.dp, RetroSurfaceBorder, Corners.picture),
         )
     }
 }
@@ -851,7 +804,7 @@ private fun ParameterSlider(
             Text(
                 text = String.format(Locale.US, format, value),
                 style = MaterialTheme.typography.labelMedium,
-                color = RetroAmber,
+                color = RetroAccent,
             )
         }
         Slider(
@@ -859,8 +812,8 @@ private fun ParameterSlider(
             onValueChange = onValueChange,
             valueRange = range,
             colors = SliderDefaults.colors(
-                thumbColor = RetroAmber,
-                activeTrackColor = RetroAmber,
+                thumbColor = RetroAccent,
+                activeTrackColor = RetroAccent,
                 inactiveTrackColor = RetroSurfaceBorder,
             ),
         )

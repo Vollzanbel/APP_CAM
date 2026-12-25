@@ -2,7 +2,6 @@ package com.retrocam.app.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateCentroid
@@ -15,6 +14,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -24,10 +24,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,20 +34,18 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.retrocam.app.recipe.HexColorParser
 import com.retrocam.app.template.PhotoTemplate
@@ -60,10 +56,16 @@ import com.retrocam.app.template.TemplateEdits
 import com.retrocam.app.template.TemplateGeometry
 import com.retrocam.app.template.TemplateSeams
 import com.retrocam.app.template.TemplateSnap
-import com.retrocam.app.ui.theme.RetroAmber
-import com.retrocam.app.ui.theme.RetroDarkBackground
-import com.retrocam.app.ui.theme.RetroSurface
-import com.retrocam.app.ui.theme.RetroSurfaceBorder
+import com.retrocam.app.ui.kit.Cover
+import com.retrocam.app.ui.kit.Feel
+import com.retrocam.app.ui.kit.Hairline
+import com.retrocam.app.ui.kit.KeyTone
+import com.retrocam.app.ui.kit.LocalTouch
+import com.retrocam.app.ui.kit.TextKey
+import com.retrocam.app.ui.kit.engraved
+import com.retrocam.app.ui.kit.pushKey
+import com.retrocam.app.ui.theme.RetroAccent
+import com.retrocam.app.ui.theme.RetroSurfaceHigh
 import com.retrocam.app.ui.theme.RetroTextPrimary
 import com.retrocam.app.ui.theme.RetroTextSecondary
 import kotlin.math.abs
@@ -98,10 +100,9 @@ fun TemplateEditor(
     var selected by remember(template) { mutableStateOf<Int?>(null) }
     var swapping by remember(template) { mutableStateOf(false) }
     var mode by remember(template) { mutableStateOf(if (template.loose) EditMode.FRAME else EditMode.CONTENT) }
-
     var snapping by remember { mutableStateOf(true) }
     var guides by remember(template) { mutableStateOf(emptyList<SnapGuide>()) }
-    val haptics = LocalHapticFeedback.current
+    val touch = LocalTouch.current
 
     val picture = @Composable { areaModifier: Modifier ->
         Box(modifier = areaModifier, contentAlignment = Alignment.Center) {
@@ -123,7 +124,12 @@ fun TemplateEditor(
                         enabled = !saving,
                         onTap = { slot ->
                             val first = selected
-                            if (swapping && first != null && slot != null && slot != first) onSwap(first, slot)
+                            if (swapping && first != null && slot != null && slot != first) {
+                                touch.feel(Feel.LAND)
+                                onSwap(first, slot)
+                            } else {
+                                touch.feel(Feel.PRESS)
+                            }
                             selected = if (swapping || slot != first) slot else null
                             swapping = false
                         },
@@ -131,7 +137,7 @@ fun TemplateEditor(
                             // The shared line belongs to both photos.
                             selected = slot.takeIf { mode != EditMode.SEAM }
                             swapping = false
-                            if (snapped.guides.any { it !in guides }) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            if (snapped.guides.any { it !in guides }) touch.feel(Feel.NOTCH)
                             guides = snapped.guides
                             onEdit(snapped.edits)
                         },
@@ -142,6 +148,16 @@ fun TemplateEditor(
         }
     }
     val tools = @Composable {
+        Hairline()
+        Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+            // Two joined photos have a shared line instead of loose frames.
+            for (choice in EditMode.entries - (if (template.seam != null) EditMode.FRAME else EditMode.SEAM)) {
+                WordTab(text = choice.label, selected = choice == mode, onClick = { mode = choice })
+            }
+            Spacer(modifier = Modifier.weight(1f))
+            WordTab(text = "Pas", selected = snapping, enabled = !saving, onClick = { snapping = !snapping })
+        }
+        Hairline()
         Text(
             text = when {
                 swapping -> "Ketuk foto lain untuk bertukar tempat."
@@ -149,67 +165,64 @@ fun TemplateEditor(
                 else -> mode.hint
             },
             style = MaterialTheme.typography.bodySmall,
-            color = if (swapping) RetroAmber else RetroTextSecondary,
-            textAlign = TextAlign.Center,
+            color = if (swapping) RetroAccent else RetroTextSecondary,
             minLines = 2,
             maxLines = 3,
+            modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 10.dp, bottom = 6.dp),
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            // Two joined photos have a shared line instead of loose frames.
-            for (choice in EditMode.entries - (if (template.seam != null) EditMode.FRAME else EditMode.SEAM)) {
-                FilterPill(text = choice.label, selected = choice == mode, onClick = { mode = choice })
-            }
-            EditorAction(AppIcon.GRID, "Pas", enabled = !saving, active = snapping) { snapping = !snapping }
-        }
-        Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            modifier = Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             val slot = selected
             EditorAction(AppIcon.LENS, "Ambil ulang", enabled = slot != null && !saving) { slot?.let(onRetake) }
             EditorAction(AppIcon.FLIP, "Tukar", enabled = slot != null && !saving, active = swapping) { swapping = !swapping }
             EditorAction(AppIcon.REFRESH, "Semula", enabled = edits != TemplateEdits() && !saving) { onEdit(TemplateEdits()) }
         }
         Row(
-            modifier = Modifier.heightIn(min = 38.dp).horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            modifier = Modifier.heightIn(min = 52.dp).horizontalScroll(rememberScrollState()).padding(horizontal = 9.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (template.seam != null) {
                 for (style in SeamStyle.entries) {
-                    FilterPill(text = style.label, selected = style == edits.seam, onClick = { if (!saving) onEdit(edits.copy(seam = style)) })
+                    WordTab(text = style.label, selected = style == edits.seam, onClick = { if (!saving) onEdit(edits.copy(seam = style)) })
                 }
             }
             // Joined photos cover the background, except for the line between them.
-            if (template.seam == null || edits.seam == SeamStyle.LINE) BackgroundDots(template, edits, enabled = !saving, onEdit = onEdit)
+            if (template.seam == null || edits.seam == SeamStyle.LINE) PaperColors(template, edits, enabled = !saving, onEdit = onEdit)
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = onDiscard, enabled = !saving) { Text(text = "Ulang dari awal", color = RetroTextPrimary) }
-            PrimaryButton(text = if (saving) "Menyimpan..." else "Simpan", onClick = { if (!saving) onSave() })
+        Hairline()
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TextKey(text = "Ulang dari awal", onClick = onDiscard, enabled = !saving, modifier = Modifier.weight(1f))
+            TextKey(text = if (saving) "Menyimpan..." else "Simpan", onClick = { if (!saving) onSave() }, tone = KeyTone.MAIN, modifier = Modifier.weight(1f))
         }
     }
 
-    val screen = modifier
-        .fillMaxSize()
-        .background(RetroDarkBackground)
-        // Keeps taps from reaching the camera behind.
-        .pointerInput(Unit) { detectTapGestures { selected = null } }
-        .padding(16.dp)
-    if (landscape) {
-        Row(modifier = screen, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            picture(Modifier.weight(1f).fillMaxHeight())
-            Column(
-                modifier = Modifier.width(320.dp).fillMaxHeight(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically),
-            ) { tools() }
-        }
-    } else {
-        Column(
-            modifier = screen,
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Text(text = "Atur susunan", style = MaterialTheme.typography.titleMedium, color = RetroTextPrimary)
-            picture(Modifier.weight(1f).fillMaxWidth())
-            tools()
+    Cover(modifier.pointerInput(Unit) { detectTapGestures { selected = null } }) {
+        if (landscape) {
+            Row(modifier = Modifier.fillMaxSize()) {
+                picture(Modifier.weight(1f).fillMaxHeight().padding(14.dp))
+                Column(
+                    modifier = Modifier.width(336.dp).fillMaxHeight(),
+                    verticalArrangement = Arrangement.Center,
+                ) { tools() }
+            }
+        } else {
+            Column(modifier = Modifier.fillMaxSize()) {
+                val title = MaterialTheme.typography.titleLarge
+                Text(
+                    text = engraved("Atur susunan", title),
+                    style = title,
+                    color = RetroTextPrimary,
+                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp),
+                )
+                picture(Modifier.weight(1f).fillMaxWidth().padding(start = 18.dp, end = 18.dp, bottom = 14.dp))
+                tools()
+            }
         }
     }
 }
@@ -222,34 +235,38 @@ private fun EditorAction(icon: AppIcon, text: String, enabled: Boolean, active: 
         icon = icon,
         enabled = enabled,
         onClick = onClick,
-        container = RetroSurface,
+        container = RetroSurfaceHigh,
     )
 }
 
+/** Sheets of coloured paper to put the photos on. */
 @Composable
-private fun BackgroundDots(template: PhotoTemplate, edits: TemplateEdits, enabled: Boolean, onEdit: (TemplateEdits) -> Unit) {
+private fun PaperColors(template: PhotoTemplate, edits: TemplateEdits, enabled: Boolean, onEdit: (TemplateEdits) -> Unit) {
     val colors = listOf(template.background) + BackgroundColors.filterNot { it.equals(template.background, ignoreCase = true) }
+    val accent = RetroAccent
     for (hex in colors) {
         val chosen = hex == (edits.background ?: template.background)
         val fill = HexColorParser.parseOrDefault(hex).let { Color(it.r, it.g, it.b) }
         Box(
             modifier = Modifier
-                .size(38.dp)
-                .clip(CircleShape)
-                .clickable(enabled = enabled, role = Role.RadioButton) {
+                .size(width = 36.dp, height = 48.dp)
+                .pushKey(enabled = enabled, role = Role.RadioButton, depth = 0.10f) {
                     onEdit(edits.copy(background = hex.takeIf { it != template.background }))
                 }
                 .semantics {
                     contentDescription = "Warna latar $hex"
                     this.selected = chosen
+                }
+                .drawBehind {
+                    if (chosen) drawRect(accent, Offset(6.dp.toPx(), size.height - 5.dp.toPx()), Size(size.width - 12.dp.toPx(), 2.dp.toPx()))
                 },
             contentAlignment = Alignment.Center,
         ) {
             Box(
                 modifier = Modifier
-                    .size(26.dp)
-                    .background(fill, CircleShape)
-                    .border(if (chosen) 2.5.dp else 1.dp, if (chosen) RetroAmber else RetroSurfaceBorder, CircleShape),
+                    .size(width = 24.dp, height = 30.dp)
+                    .background(fill)
+                    .border(1.dp, Color.White.copy(alpha = 0.16f)),
             )
         }
     }

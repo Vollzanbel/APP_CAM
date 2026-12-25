@@ -71,6 +71,12 @@ object ExposureCompensationMath {
         return index.coerceIn(bounds.minIndex, bounds.maxIndex) * bounds.stepEv
     }
 
+    /** Brightness of one notch on the ring: about a third of a step, but always something the camera can do. */
+    fun ringUnit(bounds: ExposureBounds): Float {
+        if (!bounds.supported || bounds.stepEv <= 0f) return 1f / 3f
+        return bounds.stepEv * (1f / 3f / bounds.stepEv).roundToInt().coerceAtLeast(1)
+    }
+
     fun formatEv(ev: Float): String {
         val normalized = if (abs(ev) < 0.05f) 0f else ev
         return when {

@@ -38,16 +38,17 @@ class CameraControlsMathTest {
     }
 
     @Test
-    fun zoomDial_isSlowSymmetricAndLogarithmic() {
-        assertEquals(1f, CameraControlsMath.dialZoomFactor(0f), eps)
-        assertEquals(1f, CameraControlsMath.dialZoomFactor(Float.NaN), eps)
-        assertEquals(2f, CameraControlsMath.dialZoomFactor(-CameraControlsMath.DIAL_DP_PER_DOUBLING), eps)
-        // One millimetre of finger travel (about 6 dp) changes the zoom by less than five percent.
-        assertTrue(CameraControlsMath.dialZoomFactor(-6f) in 1.01f..1.05f)
-        // Sliding away and back returns to the same zoom.
-        assertEquals(1f, CameraControlsMath.dialZoomFactor(-37f) * CameraControlsMath.dialZoomFactor(37f), eps)
-        // The ruler moves exactly with the finger.
-        assertEquals(-40f, CameraControlsMath.dialOffsetDp(3f, 3f * CameraControlsMath.dialZoomFactor(-40f)), 1e-2f)
+    fun zoomRing_isLogarithmicAndStaysInRange() {
+        val bounds = ZoomBounds(0.6f, 10f)
+        assertEquals(0f, CameraControlsMath.zoomPlace(0.6f, bounds), eps)
+        // The same turn doubles the zoom anywhere on the ring.
+        assertEquals(CameraControlsMath.PLACES_PER_DOUBLING, CameraControlsMath.zoomPlace(4f, bounds) - CameraControlsMath.zoomPlace(2f, bounds), eps)
+        for (ratio in listOf(0.6f, 1f, 2.3f, 10f)) {
+            assertEquals(ratio, CameraControlsMath.zoomAt(CameraControlsMath.zoomPlace(ratio, bounds), bounds), 1e-3f)
+        }
+        assertEquals(10f, CameraControlsMath.zoomAt(900f, bounds), eps)
+        assertEquals(0.6f, CameraControlsMath.zoomAt(-5f, bounds), eps)
+        assertEquals(1f, CameraControlsMath.zoomAt(Float.NaN, bounds), eps)
     }
 
     @Test

@@ -1,7 +1,8 @@
 package com.retrocam.app.ui
 
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
@@ -25,9 +27,9 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.retrocam.app.ui.theme.RetroDarkBackground
-import com.retrocam.app.ui.theme.RetroTextSecondary
+import com.retrocam.app.ui.theme.RetroTextFaint
 
 /** What the edit screen shows in the picture area. */
 data class EditPicture(
@@ -38,7 +40,10 @@ data class EditPicture(
     val working: String? = null,
 )
 
-/** Edit screen frame: header, picture, and [controls] below it, or beside it in [landscape]. */
+/**
+ * Edit screen frame: header, picture, and [controls] below it, or beside it in [landscape]. The picture
+ * makes room for a drawer of [drawerHeight]. [onPicture] lies on top of it.
+ */
 @Composable
 fun EditLayout(
     landscape: Boolean,
@@ -49,6 +54,8 @@ fun EditLayout(
     onBack: () -> Unit,
     controls: @Composable () -> Unit,
     modifier: Modifier = Modifier,
+    drawerHeight: Dp = 0.dp,
+    onPicture: @Composable () -> Unit = {},
 ) {
     val header = @Composable {
         ScreenHeader(
@@ -65,35 +72,32 @@ fun EditLayout(
             },
         )
     }
-    val screen = modifier.fillMaxSize().background(RetroDarkBackground)
     if (landscape) {
-        // The header sits above the picture only, so the picker gets the full height.
-        Row(modifier = screen) {
+        Row(modifier = modifier.fillMaxSize()) {
             Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
                 header()
-                ComparePicture(picture, note, Modifier.weight(1f).fillMaxWidth())
+                ComparePicture(picture, note, onPicture, Modifier.weight(1f).fillMaxWidth())
             }
-            Column(
-                modifier = Modifier.width(380.dp).fillMaxHeight(),
-                verticalArrangement = Arrangement.Center,
-            ) { controls() }
+            Column(modifier = Modifier.width(336.dp).fillMaxHeight(), verticalArrangement = Arrangement.Center) { controls() }
         }
     } else {
-        Column(modifier = screen) {
+        Column(modifier = modifier.fillMaxSize()) {
             header()
-            ComparePicture(picture, note, Modifier.weight(1f).fillMaxWidth())
-            controls()
+            // An open drawer lies over the line below the picture.
+            ComparePicture(picture, note.takeIf { drawerHeight == 0.dp }, onPicture, Modifier.weight(1f).fillMaxWidth(), hint = drawerHeight == 0.dp)
+            val room by animateDpAsState(drawerHeight, spring(dampingRatio = 1f, stiffness = 260f), label = "room")
+            Column(modifier = Modifier.heightIn(min = room)) { controls() }
         }
     }
 }
 
 /** Edited photo; the original shows while a finger rests on it. */
 @Composable
-private fun ComparePicture(picture: EditPicture, note: String?, modifier: Modifier) {
+private fun ComparePicture(picture: EditPicture, note: String?, onPicture: @Composable () -> Unit, modifier: Modifier, hint: Boolean = true) {
     var comparing by remember { mutableStateOf(false) }
     val shown = if (comparing) picture.original else picture.edited ?: picture.original
     Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+        Box(modifier = Modifier.weight(1f).fillMaxWidth().padding(top = 10.dp), contentAlignment = Alignment.Center) {
             if (shown != null) {
                 Image(
                     bitmap = shown,
@@ -112,6 +116,7 @@ private fun ComparePicture(picture: EditPicture, note: String?, modifier: Modifi
                         },
                 )
             }
+            if (!comparing) onPicture()
             if (picture.working != null) {
                 ViewfinderStatus(
                     icon = AppIcon.COMBO,
@@ -127,11 +132,11 @@ private fun ComparePicture(picture: EditPicture, note: String?, modifier: Modifi
             }
         }
         Text(
-            text = if (shown == null) "" else note ?: "Tahan foto untuk melihat aslinya.",
-            style = MaterialTheme.typography.labelSmall,
-            color = RetroTextSecondary,
+            text = if (shown == null || !hint) "" else note ?: "Tahan foto untuk melihat aslinya.",
+            style = MaterialTheme.typography.bodySmall,
+            color = RetroTextFaint,
             textAlign = TextAlign.Center,
-            modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
+            modifier = Modifier.padding(horizontal = 24.dp, vertical = 7.dp),
         )
     }
 }

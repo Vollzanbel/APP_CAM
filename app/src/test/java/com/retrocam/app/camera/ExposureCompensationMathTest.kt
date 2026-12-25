@@ -68,4 +68,13 @@ class ExposureCompensationMathTest {
         assertEquals("+1.3 EV", ExposureCompensationMath.formatEv(1.333f))
         assertEquals("-2.0 EV", ExposureCompensationMath.formatEv(-2.0f))
     }
+
+    @Test
+    fun ringUnit_isAboutAThirdAndAlwaysAStepOfTheCamera() {
+        for ((step, expected) in listOf(1f / 3f to 1f / 3f, 1f / 6f to 1f / 3f, 0.1f to 0.3f, 0.5f to 0.5f)) {
+            val bounds = ExposureCompensationMath.computeBounds(true, (-2f / step).toInt(), (2f / step).toInt(), step)
+            assertEquals(expected, ExposureCompensationMath.ringUnit(bounds), 1e-4f)
+        }
+        assertEquals(1f / 3f, ExposureCompensationMath.ringUnit(ExposureCompensationMath.ExposureBounds.UNSUPPORTED), 1e-4f)
+    }
 }

@@ -1,14 +1,11 @@
 package com.retrocam.app.ui
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,37 +13,38 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
-import com.retrocam.app.ui.theme.RetroAmber
+import androidx.compose.ui.unit.sp
+import com.retrocam.app.ui.kit.EngravedText
+import com.retrocam.app.ui.kit.Feel
+import com.retrocam.app.ui.kit.LocalTouch
+import com.retrocam.app.ui.kit.RingEvents
+import com.retrocam.app.ui.kit.RingMath
+import com.retrocam.app.ui.kit.RingState
+import com.retrocam.app.ui.kit.RingTrack
+import com.retrocam.app.ui.kit.RingWeight
+import com.retrocam.app.ui.kit.pushOf
+import com.retrocam.app.ui.kit.sinking
+import com.retrocam.app.ui.kit.turnable
+import com.retrocam.app.ui.theme.Engraving
+import com.retrocam.app.ui.theme.RetroAccent
 import com.retrocam.app.ui.theme.RetroTextPrimary
 import com.retrocam.app.ui.theme.RetroTextSecondary
 import kotlin.math.abs
-import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 
 /** One entry of the turning menu: [label] is written below the icon, [description] is read aloud. */
@@ -71,130 +69,90 @@ fun IconWheel(items: List<WheelItem>, vertical: Boolean, modifier: Modifier = Mo
     if (items.isEmpty()) return
     val frame = if (vertical) modifier.width(ITEM_WIDTH).fillMaxHeight() else modifier.fillMaxWidth().height(ITEM_HEIGHT)
     BoxWithConstraints(modifier = frame) {
-        val itemLength = if (vertical) ITEM_HEIGHT else ITEM_WIDTH
-        val length = if (vertical) maxHeight else maxWidth
-        if (length >= itemLength * items.size) {
-            StillIcons(items, vertical)
-            return@BoxWithConstraints
-        }
-
-        val state = rememberLazyListState(WheelMath.startPosition(items.size))
+        val step = if (vertical) ITEM_HEIGHT else ITEM_WIDTH
+        val still = (if (vertical) maxHeight else maxWidth) >= step * items.size
+        val state = remember(items.size) { RingState(0f) }
+        val track = remember { RingTrack(range = null) }
         val scope = rememberCoroutineScope()
-        val haptics = LocalHapticFeedback.current
-        val sounds = LocalUiSounds.current
-        LaunchedEffect(state) {
-            snapshotFlow { state.middlePosition() }
-                .drop(2)
-                .collect {
-                    if (state.isScrollInProgress) {
-                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        sounds.play(UiSound.TICK)
-                    }
+        val touch = LocalTouch.current
+        val events = remember(touch) {
+            object : RingEvents {
+                override fun onLine(line: Int, speed: Float) = touch.feel(Feel.NOTCH, (0.45f + speed * 0.04f).coerceAtMost(0.9f))
+                override fun onLand(place: Float, distance: Float) {
+                    if (distance > 0.3f) touch.feel(Feel.LAND, 0.5f)
                 }
+            }
         }
-        val current by rememberUpdatedState(items)
-        val content: LazyListScope.() -> Unit = {
-            items(count = WheelMath.ENDLESS, key = null) { position ->
-                val item = current[WheelMath.itemAt(position, current.size)]
+        val halfLength = with(LocalDensity.current) { (if (vertical) maxHeight else maxWidth).toPx() / 2f }
+        val stepPx = with(LocalDensity.current) { step.toPx() }
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .clipToBounds()
+                .then(if (still) Modifier else Modifier.turnable(state, track, RingWeight.MENU, events, step, scope, vertical)),
+            contentAlignment = Alignment.Center,
+        ) {
+            items.forEachIndexed { index, item ->
+                // Only the layer moves with the drum; nothing is measured or composed again.
+                val pose = Modifier.graphicsLayer {
+                    val away: Float
+                    if (still) {
+                        away = ((index + 0.5f) / items.size - 0.5f) * 2f * halfLength
+                    } else {
+                        val radius = RingMath.radius(halfLength)
+                        val angle = RingMath.angle((RingMath.nearestTurn(state.shown, index, items.size) - state.shown) * stepPx, radius)
+                        val visible = abs(angle) < RingMath.EDGE
+                        // Out of sight it lies far beside the drum. A size of zero would catch every tap instead.
+                        val squeeze = if (visible) RingMath.squeeze(angle) else 1f
+                        away = if (visible) RingMath.place(angle, radius) else 4f * halfLength
+                        alpha = if (visible) (squeeze * squeeze * 1.1f).coerceAtMost(1f) else 0f
+                        scaleX = if (vertical) 0.9f + 0.1f * squeeze else squeeze
+                        scaleY = if (vertical) squeeze else 0.9f + 0.1f * squeeze
+                    }
+                    if (vertical) translationY = away else translationX = away
+                }
                 WheelIcon(
                     item = item,
                     onClick = {
                         item.onClick()
-                        scope.launch { state.animateScrollToItem(position) }
+                        if (!still) scope.launch { state.glideTo(RingMath.nearestTurn(state.position, index, items.size), track, RingWeight.MENU) }
                     },
-                    modifier = Modifier.graphicsLayer {
-                        val info = state.layoutInfo
-                        val place = info.visibleItemsInfo.firstOrNull { it.index == position } ?: return@graphicsLayer
-                        val middle = (info.viewportStartOffset + info.viewportEndOffset) / 2f
-                        val half = (info.viewportEndOffset - info.viewportStartOffset) / 2f
-                        val pose = WheelMath.pose((place.offset + place.size / 2f - middle) / half, half)
-                        scaleX = pose.scale
-                        scaleY = pose.scale
-                        alpha = pose.alpha
-                        cameraDistance = 12f * density
-                        if (vertical) {
-                            rotationX = -pose.degrees
-                            translationY = pose.shift
-                        } else {
-                            rotationY = pose.degrees
-                            translationX = pose.shift
-                        }
-                    },
+                    modifier = pose,
                 )
             }
-        }
-        // The space at both ends puts the first visible position in the middle of the drum.
-        val side = (length - itemLength) / 2
-        val fling = rememberSnapFlingBehavior(state)
-        if (vertical) {
-            LazyColumn(Modifier.fillMaxSize(), state, PaddingValues(vertical = side), flingBehavior = fling, content = content)
-        } else {
-            LazyRow(Modifier.fillMaxSize(), state, PaddingValues(horizontal = side), flingBehavior = fling, content = content)
-        }
-    }
-}
-
-private fun LazyListState.middlePosition(): Int? {
-    val info = layoutInfo
-    val middle = (info.viewportStartOffset + info.viewportEndOffset) / 2
-    return info.visibleItemsInfo.minByOrNull { abs(it.offset + it.size / 2 - middle) }?.index
-}
-
-@Composable
-private fun StillIcons(items: List<WheelItem>, vertical: Boolean) {
-    if (vertical) {
-        Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceEvenly) {
-            for (item in items) WheelIcon(item, item.onClick)
-        }
-    } else {
-        Row(modifier = Modifier.fillMaxSize(), horizontalArrangement = Arrangement.SpaceEvenly) {
-            for (item in items) WheelIcon(item, item.onClick)
         }
     }
 }
 
 @Composable
 private fun WheelIcon(item: WheelItem, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val source = remember { MutableInteractionSource() }
+    val push = pushOf(source)
     Column(
         modifier = modifier
             .size(width = ITEM_WIDTH, height = ITEM_HEIGHT)
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = ripple(bounded = false, radius = 34.dp),
-                enabled = item.enabled,
-                role = Role.Button,
-                onClick = onClick,
-            )
+            .clickable(interactionSource = source, indication = null, enabled = item.enabled, role = Role.Button, onClick = onClick)
             .semantics { contentDescription = item.description }
-            .alpha(if (item.enabled) 1f else 0.4f),
+            .sinking(push, depth = 0.09f)
+            .alpha(if (item.enabled) 1f else 0.35f),
         verticalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box {
-            LineIcon(
-                icon = item.icon,
-                tint = if (item.active) RetroAmber else RetroTextPrimary,
-                modifier = Modifier.size(24.dp),
-            )
+            LineIcon(icon = item.icon, tint = if (item.active) RetroAccent else RetroTextPrimary, modifier = Modifier.size(23.dp))
             if (item.badge != null) {
-                Text(
-                    text = item.badge,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = RetroAmber,
-                    modifier = Modifier.offset(x = 23.dp, y = (-4).dp),
-                )
+                EngravedText(text = item.badge, color = RetroAccent, modifier = Modifier.offset(x = 23.dp, y = (-5).dp))
             }
         }
-        Text(
+        EngravedText(
             text = item.label,
-            style = MaterialTheme.typography.labelSmall,
-            color = if (item.active) RetroAmber else RetroTextSecondary,
-            maxLines = 1,
-            softWrap = false,
+            style = caption,
+            color = if (item.active) RetroAccent else RetroTextSecondary,
             modifier = Modifier.clearAndSetSemantics {},
         )
     }
 }
 
+private val caption: TextStyle get() = Engraving.mark.copy(fontSize = 11.5.sp, lineHeight = 14.sp)
 private val ITEM_WIDTH = 68.dp
-private val ITEM_HEIGHT = 60.dp
+private val ITEM_HEIGHT = 56.dp

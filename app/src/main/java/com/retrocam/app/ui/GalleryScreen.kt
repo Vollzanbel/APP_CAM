@@ -15,19 +15,20 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -46,6 +47,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.retrocam.app.recipe.CameraNames
+import com.retrocam.app.recipe.LookPart
+import com.retrocam.app.recipe.LookStrength
 import com.retrocam.app.recipe.RecipeCatalog
 import com.retrocam.app.storage.GalleryAccess
 import com.retrocam.app.storage.GalleryAccessPolicy
@@ -53,8 +56,9 @@ import com.retrocam.app.storage.GalleryPagination
 import com.retrocam.app.storage.GalleryPhotoItem
 import com.retrocam.app.storage.GalleryRepository
 import com.retrocam.app.storage.RecipeExifMetadata
-import com.retrocam.app.ui.theme.RetroAmber
-import com.retrocam.app.ui.theme.RetroDarkBackground
+import com.retrocam.app.ui.kit.bodyPaint
+import com.retrocam.app.ui.kit.rememberHeavyFling
+import com.retrocam.app.ui.theme.RetroAccent
 import com.retrocam.app.ui.theme.RetroError
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -85,6 +89,8 @@ fun GalleryScreen(
     var access by remember { mutableStateOf(readGalleryAccess(context)) }
     var permissionRefused by remember { mutableStateOf(false) }
     var selectedPhoto by remember { mutableStateOf<GalleryPhotoItem?>(null) }
+    // Circled on the contact sheet, so the place is found again after closing a photo.
+    var lookedAt by remember { mutableStateOf<Long?>(null) }
 
     val gridState = rememberLazyGridState()
 
@@ -254,7 +260,7 @@ fun GalleryScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(RetroDarkBackground)
+            .bodyPaint()
             .systemBarsPadding()
             .displayCutoutPadding(),
     ) {
@@ -280,7 +286,6 @@ fun GalleryScreen(
                 onClick = {
                     photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                 },
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
             )
 
             if (access != GalleryAccess.FULL) {
@@ -288,7 +293,6 @@ fun GalleryScreen(
                     text = "Izinkan akses foto untuk melihat foto dari pemasangan lama.",
                     actionLabel = if (permissionRefused) "Buka setelan" else "Izinkan",
                     onAction = { requestAccess() },
-                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
                 )
             }
             noticeMessage?.let { GalleryMessage(text = it, isError = false) }
@@ -299,7 +303,7 @@ fun GalleryScreen(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center,
                 ) {
-                    CircularProgressIndicator(color = RetroAmber)
+                    LoadingLine(Modifier.width(140.dp))
                 }
 
                 photos.isEmpty() && loadError == null -> GalleryEmpty(onTakePhoto = onBack)
@@ -307,13 +311,19 @@ fun GalleryScreen(
                 else -> LazyVerticalGrid(
                     columns = GridCells.Adaptive(minSize = 116.dp),
                     state = gridState,
-                    horizontalArrangement = Arrangement.spacedBy(2.dp),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                    flingBehavior = rememberHeavyFling(),
+                    verticalArrangement = Arrangement.spacedBy(7.dp),
+                    contentPadding = PaddingValues(top = 10.dp, bottom = 18.dp),
                     modifier = Modifier.fillMaxSize(),
                 ) {
-                    items(items = photos, key = { it.mediaId }) { item ->
+                    itemsIndexed(items = photos, key = { _, item -> item.mediaId }) { index, item ->
                         GalleryPhotoTile(
                             item = item,
+                            edge = FilmEdge(
+                                number = (totalCount - index).coerceAtLeast(1).toString(),
+                                film = catalog.films.firstOrNull { it.id == item.metadata?.filmId }?.displayName.orEmpty(),
+                            ),
+                            circled = item.mediaId == lookedAt,
                             repository = repository,
                             thumbnailCache = thumbnailCache,
                             onMissing = { pruneMissingPhoto(item.mediaId) },
@@ -344,7 +354,7 @@ fun GalleryScreen(
                 // While a photo is being removed the viewer may still ask for the old last page once.
                 keyOf = { photos.getOrNull(it)?.mediaId ?: "gone-$it" },
                 captionOf = { index ->
-                    photos.getOrNull(index)?.let { photoCaption(it, catalog) } ?: PhotoCaption("", "", "")
+                    photos.getOrNull(index)?.let { photoCaption(it, catalog) } ?: PhotoCaption(camera = "")
                 },
                 loadPhoto = { index, detailed ->
                     val item = photos.getOrNull(index)
@@ -360,7 +370,10 @@ fun GalleryScreen(
                     bitmap?.asImageBitmap()
                 },
                 onPageShown = { index ->
-                    photos.getOrNull(index)?.let { selectedPhoto = it }
+                    photos.getOrNull(index)?.let {
+                        selectedPhoto = it
+                        lookedAt = it.mediaId
+                    }
                     if (index >= photos.size - VIEWER_PREFETCH) loadNextPage()
                 },
                 onShare = { index ->
@@ -395,7 +408,7 @@ private fun GalleryMessage(text: String, isError: Boolean) {
     Text(
         text = text,
         style = MaterialTheme.typography.bodySmall,
-        color = if (isError) RetroError else RetroAmber,
+        color = if (isError) RetroError else RetroAccent,
         modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 12.dp),
     )
 }
@@ -403,6 +416,8 @@ private fun GalleryMessage(text: String, isError: Boolean) {
 @Composable
 private fun GalleryPhotoTile(
     item: GalleryPhotoItem,
+    edge: FilmEdge,
+    circled: Boolean,
     repository: GalleryRepository,
     thumbnailCache: LruCache<Long, Bitmap>,
     onMissing: () -> Unit,
@@ -429,6 +444,8 @@ private fun GalleryPhotoTile(
         photo = remember(thumbnail) { thumbnail?.asImageBitmap() },
         failed = failedLoad,
         label = item.recipeLabel,
+        edge = edge,
+        circled = circled,
         onClick = onClick,
     )
 }
@@ -436,13 +453,15 @@ private fun GalleryPhotoTile(
 private fun photoCaption(item: GalleryPhotoItem, catalog: RecipeCatalog): PhotoCaption {
     val date = SimpleDateFormat("d MMMM yyyy, HH.mm", Locale("id"))
         .format(Date(item.dateAddedSeconds * 1000L))
-    val metadata = item.metadata ?: return PhotoCaption(title = item.recipeLabel, recipe = "", date = date)
+    val metadata = item.metadata ?: return PhotoCaption(camera = item.recipeLabel, date = date)
     val camera = catalog.cameras.firstOrNull { it.id == metadata.cameraId }
     val lens = catalog.lenses.firstOrNull { it.id == metadata.lensId }
     val film = catalog.films.firstOrNull { it.id == metadata.filmId }
     return PhotoCaption(
-        title = camera?.let(CameraNames::short) ?: metadata.cameraId,
-        recipe = "${lens?.displayName ?: metadata.lensId} · ${film?.displayName ?: metadata.filmId}",
+        camera = camera?.let(CameraNames::short) ?: metadata.cameraId,
+        lens = lens?.displayName ?: metadata.lensId,
+        film = film?.displayName ?: metadata.filmId,
+        strength = metadata.strength?.let(LookStrength::decode)?.describe(),
         date = date,
         reusable = camera != null && lens != null && film != null,
     )
@@ -464,6 +483,12 @@ private fun sharePhoto(context: Context, item: GalleryPhotoItem) {
         context.startActivity(Intent.createChooser(shareIntent, "Bagikan foto RetroCam"))
     }
 }
+
+/** Like "60%, film 80%"; parts at their normal strength are left out. */
+private fun LookStrength.describe(): String =
+    LookPart.entries.filter { it == LookPart.ALL || percent(it) != 100 }.joinToString(", ") {
+        if (it == LookPart.ALL) "${percent(it)}%" else "${it.label.lowercase()} ${percent(it)}%"
+    }
 
 private const val VIEWER_EDGE_PX = 1600
 /** Large enough that a 12 MP photo is decoded at full size. */

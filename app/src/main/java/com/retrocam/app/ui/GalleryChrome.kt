@@ -3,7 +3,6 @@ package com.retrocam.app.ui
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.rememberTransformableState
 import androidx.compose.foundation.gestures.transformable
@@ -18,14 +17,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -35,65 +31,162 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import com.retrocam.app.ui.theme.RetroAmber
+import com.retrocam.app.ui.kit.AskDialog
+import com.retrocam.app.ui.kit.Cover
+import com.retrocam.app.ui.kit.EngravedLabel
+import com.retrocam.app.ui.kit.EngravedText
+import com.retrocam.app.ui.kit.Feel
+import com.retrocam.app.ui.kit.Hairline
+import com.retrocam.app.ui.kit.KeyTone
+import com.retrocam.app.ui.kit.LocalTouch
+import com.retrocam.app.ui.kit.TextKey
+import com.retrocam.app.ui.kit.engraved
+import com.retrocam.app.ui.kit.pushKey
+import com.retrocam.app.ui.theme.Engraving
+import com.retrocam.app.ui.theme.RetroAccent
 import com.retrocam.app.ui.theme.RetroDarkBackground
-import com.retrocam.app.ui.theme.RetroError
 import com.retrocam.app.ui.theme.RetroSurface
+import com.retrocam.app.ui.theme.RetroTextFaint
 import com.retrocam.app.ui.theme.RetroTextPrimary
 import com.retrocam.app.ui.theme.RetroTextSecondary
+import kotlin.math.cos
+import kotlin.math.roundToInt
+import kotlin.math.sin
 
-/** Text shown with one photo in the viewer; [reusable] when its camera, lens, and film still exist. */
-data class PhotoCaption(val title: String, val recipe: String, val date: String, val reusable: Boolean = false)
+/** What is known about one photo in the viewer; [reusable] when its camera, lens, and film still exist. */
+data class PhotoCaption(
+    val camera: String,
+    val lens: String = "",
+    val film: String = "",
+    /** Only when the look was not used at its normal strength. */
+    val strength: String? = null,
+    val date: String = "",
+    val reusable: Boolean = false,
+)
 
+/** What is exposed along the edge of a film next to a picture: its [number] and the name of the film. */
+data class FilmEdge(val number: String, val film: String)
+
+/**
+ * One frame of a contact sheet: perforation above and below, the picture in between, and the edge print.
+ * Neighbours join up to a strip. The photo looked at last is circled with a grease pencil.
+ */
 @Composable
 fun GalleryTile(
     photo: ImageBitmap?,
     failed: Boolean,
     label: String,
+    edge: FilmEdge,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    circled: Boolean = false,
 ) {
-    Box(
+    val body = RetroDarkBackground
+    val accent = RetroAccent
+    Column(
         modifier = modifier
             .fillMaxWidth()
-            .aspectRatio(1f)
-            .background(RetroSurface)
-            .clickable(role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = label },
-        contentAlignment = Alignment.Center,
+            .drawBehind {
+                drawRect(FilmBase)
+                drawPerforation(body)
+            }
+            .pushKey(depth = 0.03f, onClick = onClick)
+            .semantics { contentDescription = label }
+            .padding(top = PerforationHeight),
     ) {
-        if (photo != null) {
-            Image(
-                bitmap = photo,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-            )
-        } else if (failed) {
+        Box(
+            modifier = Modifier
+                .padding(horizontal = 4.dp)
+                .fillMaxWidth()
+                .aspectRatio(1f)
+                .drawWithContent {
+                    drawContent()
+                    if (circled) drawGreasePencil(accent)
+                },
+            contentAlignment = Alignment.Center,
+        ) {
+            if (photo != null) {
+                Image(bitmap = photo, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            } else {
+                Box(Modifier.fillMaxSize().background(Color(0xFF1D1712)), contentAlignment = Alignment.Center) {
+                    if (failed) Text(text = "Gagal memuat", style = MaterialTheme.typography.labelMedium, color = RetroTextSecondary)
+                }
+            }
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth().height(PerforationHeight + EdgePrintHeight).padding(start = 5.dp, end = 5.dp, top = 3.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            EngravedText(edge.number, color = EdgePrint, style = Engraving.label)
             Text(
-                text = "Gagal memuat",
-                style = MaterialTheme.typography.labelSmall,
-                color = RetroTextSecondary,
+                text = engraved(edge.film.uppercase(), Engraving.label),
+                style = Engraving.label,
+                color = EdgePrint.copy(alpha = 0.72f),
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Clip,
+                modifier = Modifier.weight(1f).clearAndSetSemantics { },
             )
         }
     }
 }
+
+private fun DrawScope.drawPerforation(hole: Color) {
+    val pitch = 11.dp.toPx()
+    val holeSize = Size(6.5.dp.toPx(), 5.dp.toPx())
+    val corner = CornerRadius(1.6.dp.toPx())
+    val count = (size.width / pitch).roundToInt().coerceAtLeast(1)
+    val step = size.width / count
+    val above = (PerforationHeight.toPx() - holeSize.height) / 2f
+    for (index in 0 until count) {
+        val x = step * (index + 0.5f) - holeSize.width / 2f
+        drawRoundRect(hole, Offset(x, above), holeSize, corner)
+        drawRoundRect(hole, Offset(x, size.height - above - holeSize.height), holeSize, corner)
+    }
+}
+
+/** A quick loop drawn by hand: it does not close, and its line gets thinner and thicker. */
+private fun DrawScope.drawGreasePencil(color: Color) {
+    val points = 46
+    var before: Offset? = null
+    for (index in 0..points) {
+        val part = index / points.toFloat()
+        val angle = (-1.9f + part * 6.75f)
+        val wobble = 1f + 0.035f * sin(part * 9.5f) - 0.05f * part
+        val at = Offset(
+            center.x + cos(angle) * size.width * 0.445f * wobble,
+            center.y + sin(angle) * size.height * 0.415f * (2f - wobble),
+        )
+        before?.let { drawLine(color.copy(alpha = 0.9f), it, at, strokeWidth = (2.4f + 1.1f * sin(part * 7f)).dp.toPx(), cap = StrokeCap.Round) }
+        before = at
+    }
+}
+
+private val PerforationHeight = 11.dp
+private val EdgePrintHeight = 15.dp
+private val FilmBase = Color(0xFF241A12)
+private val EdgePrint = Color(0xFFE8A24A)
 
 @Composable
 fun GalleryEmpty(onTakePhoto: () -> Unit, modifier: Modifier = Modifier) {
@@ -104,10 +197,10 @@ fun GalleryEmpty(onTakePhoto: () -> Unit, modifier: Modifier = Modifier) {
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        LineIcon(icon = AppIcon.GALLERY, tint = RetroTextSecondary, modifier = Modifier.size(48.dp))
-        Spacer(modifier = Modifier.height(20.dp))
-        Text(text = "Belum ada foto", style = MaterialTheme.typography.titleLarge, color = RetroTextPrimary)
-        Spacer(modifier = Modifier.height(8.dp))
+        LineIcon(icon = AppIcon.GALLERY, tint = RetroTextFaint, modifier = Modifier.size(44.dp))
+        Spacer(modifier = Modifier.height(18.dp))
+        Text(text = "Rolnya masih kosong", style = MaterialTheme.typography.titleLarge, color = RetroTextPrimary)
+        Spacer(modifier = Modifier.height(6.dp))
         Text(
             text = "Foto yang Anda ambil dengan RetroCam akan muncul di sini.",
             style = MaterialTheme.typography.bodyMedium,
@@ -115,74 +208,69 @@ fun GalleryEmpty(onTakePhoto: () -> Unit, modifier: Modifier = Modifier) {
             textAlign = TextAlign.Center,
         )
         Spacer(modifier = Modifier.height(24.dp))
-        PrimaryButton(text = "Ambil foto", onClick = onTakePhoto)
+        TextKey(text = "Ambil foto", onClick = onTakePhoto, tone = KeyTone.MAIN)
     }
 }
 
 /** Entry to editing any photo of the phone, not only the ones taken here. */
 @Composable
 fun EditPhotoRow(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(RetroSurface)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        LineIcon(icon = AppIcon.EDIT, tint = RetroAmber, modifier = Modifier.size(22.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(text = "Edit foto dari HP", style = MaterialTheme.typography.titleSmall, color = RetroTextPrimary)
-            Text(
-                text = "Beri gaya kamera, lensa, dan film pada foto lama.",
-                style = MaterialTheme.typography.bodySmall,
-                color = RetroTextSecondary,
-            )
+    Column(modifier) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .pushKey(depth = 0.012f, onClick = onClick)
+                .padding(horizontal = 18.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            LineIcon(icon = AppIcon.EDIT, tint = RetroAccent, modifier = Modifier.size(20.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(text = "Edit foto dari HP", style = MaterialTheme.typography.titleSmall, color = RetroTextPrimary)
+                Text(
+                    text = "Beri gaya kamera, lensa, dan film pada foto lama.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = RetroTextSecondary,
+                )
+            }
+            LineIcon(icon = AppIcon.CHEVRON, tint = RetroTextSecondary, modifier = Modifier.size(16.dp))
         }
-        LineIcon(icon = AppIcon.CHEVRON, tint = RetroTextSecondary, modifier = Modifier.size(18.dp))
+        Hairline()
     }
 }
 
 /** Deleting cannot be undone, so it always takes a second tap. */
 @Composable
 fun DeletePhotoDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = RetroSurface,
-        title = { Text(text = "Hapus foto ini?") },
-        text = { Text(text = "Foto akan dihapus dari HP dan tidak bisa dikembalikan.") },
-        confirmButton = { TextButton(onClick = onConfirm) { Text(text = "Hapus", color = RetroError) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(text = "Batal", color = RetroTextPrimary) } },
+    AskDialog(
+        title = "Hapus foto ini?",
+        text = "Foto akan dihapus dari HP dan tidak bisa dikembalikan.",
+        confirm = "Hapus",
+        onConfirm = onConfirm,
+        onDismiss = onDismiss,
     )
 }
 
 /** One-line hint with an action, e.g. asking for access to older photos. */
 @Composable
-fun NoticeCard(
-    text: String,
-    actionLabel: String,
-    onAction: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(RetroSurface)
-            .padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.bodySmall,
-            color = RetroTextSecondary,
+fun NoticeCard(text: String, actionLabel: String, onAction: () -> Unit, modifier: Modifier = Modifier) {
+    Column(modifier) {
+        Row(
             modifier = Modifier
-                .weight(1f)
-                .padding(vertical = 8.dp),
-        )
-        TextButton(onClick = onAction) { Text(text = actionLabel, color = RetroAmber) }
+                .fillMaxWidth()
+                .background(RetroSurface)
+                .padding(start = 18.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = text,
+                style = MaterialTheme.typography.bodySmall,
+                color = RetroTextSecondary,
+                modifier = Modifier.weight(1f).padding(vertical = 8.dp),
+            )
+            WordTab(text = actionLabel, selected = true, onClick = onAction)
+        }
+        Hairline()
     }
 }
 
@@ -206,75 +294,80 @@ fun PhotoViewer(
     modifier: Modifier = Modifier,
 ) {
     val pager = rememberPagerState(initialPage = startIndex) { count }
+    val touch = LocalTouch.current
     var zoomed by remember { mutableStateOf(false) }
 
     LaunchedEffect(pager.settledPage) {
         zoomed = false
         onPageShown(pager.settledPage)
     }
+    val arrived = remember { intArrayOf(startIndex) }
+    LaunchedEffect(pager.currentPage) {
+        if (pager.currentPage != arrived[0]) touch.feel(Feel.NOTCH, 0.8f)
+        arrived[0] = pager.currentPage
+    }
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .background(RetroDarkBackground)
-            // Keeps taps from reaching the grid behind the viewer.
-            .pointerInput(Unit) {},
-    ) {
-        val current = pager.currentPage.coerceIn(0, (count - 1).coerceAtLeast(0))
-        ScreenHeader(
-            title = "${current + 1} dari $count",
-            onBack = onClose,
-            actions = {
-                IconAction(icon = AppIcon.EDIT, label = "Edit foto", onClick = { onEdit(current) })
-                IconAction(icon = AppIcon.SHARE, label = "Bagikan foto", onClick = { onShare(current) })
-                IconAction(icon = AppIcon.TRASH, label = "Hapus foto", onClick = { onDelete(current) })
-            },
-        )
-        HorizontalPager(
-            state = pager,
-            key = keyOf,
-            userScrollEnabled = !zoomed,
-            pageSpacing = 12.dp,
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f)
-                .clipToBounds(),
-        ) { page ->
-            ZoomablePhoto(
-                photoKey = keyOf(page),
-                description = captionOf(page).title,
-                active = page == pager.settledPage,
-                load = { detailed -> loadPhoto(page, detailed) },
-                onZoomedChange = { if (page == pager.settledPage) zoomed = it },
+    Cover(modifier) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            val current = pager.currentPage.coerceIn(0, (count - 1).coerceAtLeast(0))
+            ScreenHeader(
+                title = "${current + 1} dari $count",
+                onBack = onClose,
+                actions = {
+                    IconAction(icon = AppIcon.EDIT, label = "Edit foto", onClick = { onEdit(current) })
+                    IconAction(icon = AppIcon.SHARE, label = "Bagikan foto", onClick = { onShare(current) })
+                    IconAction(icon = AppIcon.TRASH, label = "Hapus foto", onClick = { onDelete(current) })
+                },
             )
-        }
-        val caption = captionOf(current)
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(
+            HorizontalPager(
+                state = pager,
+                key = keyOf,
+                userScrollEnabled = !zoomed,
+                pageSpacing = 12.dp,
                 modifier = Modifier
+                    .fillMaxWidth()
                     .weight(1f)
-                    .padding(end = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(3.dp),
-            ) {
-                Text(
-                    text = caption.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = RetroTextPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                    .background(Color.Black)
+                    .clipToBounds(),
+            ) { page ->
+                ZoomablePhoto(
+                    photoKey = keyOf(page),
+                    description = captionOf(page).camera,
+                    active = page == pager.settledPage,
+                    load = { detailed -> loadPhoto(page, detailed) },
+                    onZoomedChange = { if (page == pager.settledPage) zoomed = it },
                 )
-                if (caption.recipe.isNotEmpty()) {
-                    Text(text = caption.recipe, style = MaterialTheme.typography.bodyMedium, color = RetroAmber)
-                }
-                Text(text = caption.date, style = MaterialTheme.typography.bodySmall, color = RetroTextSecondary)
             }
-            if (caption.reusable) PrimaryButton(text = "Pakai gaya ini", onClick = { onReuse(current) })
+            Hairline()
+            PhotoData(captionOf(current), onReuse = { onReuse(current) })
         }
+    }
+}
+
+/** The note behind a print: what the photo was taken with. */
+@Composable
+private fun PhotoData(caption: PhotoCaption, onReuse: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(start = 18.dp, end = 16.dp, top = 14.dp, bottom = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f).padding(end = 12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            DataLine("Kamera", caption.camera)
+            DataLine("Lensa", caption.lens)
+            DataLine("Film", caption.film)
+            caption.strength?.let { DataLine("Efek", it) }
+            DataLine("Tanggal", caption.date)
+        }
+        if (caption.reusable) TextKey(text = "Pakai gaya ini", onClick = onReuse, tone = KeyTone.MAIN)
+    }
+}
+
+@Composable
+private fun DataLine(label: String, value: String) {
+    if (value.isEmpty()) return
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        EngravedLabel(label, modifier = Modifier.width(74.dp))
+        Text(text = value, style = MaterialTheme.typography.labelLarge, color = RetroTextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -345,7 +438,7 @@ private fun ZoomablePhoto(
                 color = RetroTextSecondary,
             )
 
-            else -> CircularProgressIndicator(color = Color.White.copy(alpha = 0.5f), modifier = Modifier.size(28.dp))
+            else -> LoadingLine(Modifier.width(120.dp))
         }
     }
 }

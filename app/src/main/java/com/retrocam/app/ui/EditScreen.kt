@@ -5,10 +5,9 @@ import android.graphics.Bitmap
 import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.displayCutoutPadding
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
@@ -28,14 +27,19 @@ import androidx.compose.ui.unit.dp
 import com.retrocam.app.effects.CaptureProcessor
 import com.retrocam.app.recipe.FavoriteCategory
 import com.retrocam.app.recipe.FavoriteIds
-import com.retrocam.app.recipe.FinalRecipe
+import com.retrocam.app.recipe.LookIds
+import com.retrocam.app.recipe.LookStrength
 import com.retrocam.app.recipe.RecipeCatalog
-import com.retrocam.app.recipe.RecipeCompositor
+import com.retrocam.app.recipe.available
+import com.retrocam.app.recipe.comboOf
+import com.retrocam.app.recipe.look
 import com.retrocam.app.storage.PhotoImportMath
 import com.retrocam.app.storage.PhotoImporter
 import com.retrocam.app.storage.PhotoSaver
 import com.retrocam.app.storage.RecipeExifMetadata
-import com.retrocam.app.ui.theme.RetroDarkBackground
+import com.retrocam.app.ui.kit.KeyTone
+import com.retrocam.app.ui.kit.TextKey
+import com.retrocam.app.ui.kit.bodyPaint
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
@@ -53,10 +57,9 @@ fun EditScreen(
     /** When the gallery entry was made, for photos whose file does not say when they were taken. */
     galleryTimeMillis: Long?,
     catalog: RecipeCatalog,
-    startCameraId: String?,
-    startLensId: String?,
-    startFilmId: String?,
-    favoriteIds: FavoriteIds,
+    start: LookIds,
+    startStrength: LookStrength,
+    favorites: FavoriteIds,
     onToggleFavorite: (FavoriteCategory, String) -> Unit,
     onSaved: () -> Unit,
     onBack: () -> Unit,
@@ -71,23 +74,35 @@ fun EditScreen(
     // One at a time: quick choices must not pile up several GPU jobs.
     val renderDispatcher = remember { Dispatchers.Default.limitedParallelism(1) }
 
-    var cameraId by rememberSaveable { mutableStateOf(startCameraId) }
-    var lensId by rememberSaveable { mutableStateOf(startLensId) }
-    var filmId by rememberSaveable { mutableStateOf(startFilmId) }
+    var ids by rememberSaveable(stateSaver = LookIdsSaver) { mutableStateOf(catalog.available(start)) }
+    var ownIds by rememberSaveable(stateSaver = LookIdsSaver) { mutableStateOf(catalog.available(start)) }
+    var strength by rememberSaveable(stateSaver = LookStrengthSaver) { mutableStateOf(startStrength) }
     var dateStamp by rememberSaveable { mutableStateOf(false) }
     var pickerTab by rememberSaveable { mutableStateOf<PickerTab?>(PickerTab.COMBO) }
+    var dial by rememberSaveable { mutableStateOf(Dial.COMBO) }
+    var showEffect by remember { mutableStateOf(false) }
 
-    val camera = catalog.cameras.firstOrNull { it.id == cameraId } ?: catalog.cameras.firstOrNull()
-    val lens = catalog.lenses.firstOrNull { it.id == lensId } ?: catalog.lenses.firstOrNull()
-    val film = catalog.films.firstOrNull { it.id == filmId } ?: catalog.films.firstOrNull()
-    val recipe = remember(camera, lens, film, dateStamp, catalog) {
-        val composed = if (camera != null && lens != null && film != null) {
-            RecipeCompositor.compose(camera, lens, film, catalog.archetypes, catalog.lookTagMap)
-        } else {
-            FinalRecipe.NEUTRAL
-        }
-        composed.copy(dateStampEnabled = dateStamp)
+    fun choose(next: LookIds) {
+        ids = next
+        if (catalog.comboOf(next) == null) ownIds = next
     }
+
+    val look = LookChoice(
+        catalog = catalog,
+        camera = catalog.cameras.firstOrNull { it.id == ids.camera },
+        lens = catalog.lenses.firstOrNull { it.id == ids.lens },
+        film = catalog.films.firstOrNull { it.id == ids.film },
+        strength = strength,
+        favorites = favorites,
+        onCamera = { choose(ids.copy(camera = it.id)) },
+        onLens = { choose(ids.copy(lens = it.id)) },
+        onFilm = { choose(ids.copy(film = it.id)) },
+        onCombo = { choose(it.look) },
+        onOwn = { choose(ownIds) },
+        onStrength = { strength = it },
+        onFavorite = onToggleFavorite,
+    )
+    val recipe = remember(ids, strength, dateStamp, catalog) { look.recipe().copy(dateStampEnabled = dateStamp) }
 
     var source by remember { mutableStateOf<Bitmap?>(null) }
     var takenOn by remember { mutableStateOf<Int?>(null) }
@@ -122,9 +137,9 @@ fun EditScreen(
 
     LaunchedEffect(source, recipe) {
         val bitmap = source ?: return@LaunchedEffect
-        picture = picture.copy(working = APPLYING)
         // Several quick choices are worked out once, for the last one.
         delay(RENDER_DELAY_MS)
+        picture = picture.copy(working = APPLYING)
         val result = withContext(renderDispatcher) { runCatching { render(bitmap) } }
         picture = result.fold(
             onSuccess = { picture.copy(edited = it.asImageBitmap(), working = null, error = null) },
@@ -146,7 +161,8 @@ fun EditScreen(
                         full.recycle()
                     }
                     try {
-                        saver.saveJpeg(edited, metadata = RecipeExifMetadata.fromSpecs(camera, lens, film)).getOrThrow()
+                        val metadata = RecipeExifMetadata.fromSpecs(look.camera, look.lens, look.film, look.strength)
+                        saver.saveJpeg(edited, metadata = metadata).getOrThrow()
                     } finally {
                         edited.recycle()
                     }
@@ -166,67 +182,49 @@ fun EditScreen(
         }
     }
 
-    BackHandler(enabled = saving || pickerTab != null) { if (!saving) pickerTab = null }
+    BackHandler(enabled = saving || pickerTab != null || showEffect) {
+        if (!saving) {
+            if (pickerTab != null) pickerTab = null else showEffect = false
+        }
+    }
 
-    EditLayout(
-        landscape = landscape,
-        picture = picture,
-        note = if (hasLook) "Foto ini sudah punya gaya RetroCam. Gaya baru ditambahkan di atasnya." else null,
-        dateStampEnabled = dateStamp,
-        onToggleDateStamp = { dateStamp = !dateStamp },
-        onBack = { if (!saving) onBack() },
-        modifier = Modifier
-            .background(RetroDarkBackground)
-            .systemBarsPadding()
-            .displayCutoutPadding(),
-        controls = {
-            val tab = pickerTab
-            if (tab != null) {
-                PickerSheet(
-                    catalog = catalog,
-                    tab = tab,
-                    onTabChange = { pickerTab = it },
-                    selectedCamera = camera,
-                    selectedLens = lens,
-                    selectedFilm = film,
-                    favoriteIds = favoriteIds,
-                    onToggleFavorite = onToggleFavorite,
-                    onSelectCamera = { cameraId = it.id },
-                    onSelectLens = { lensId = it.id },
-                    onSelectFilm = { filmId = it.id },
-                    onSelectCombo = { combo ->
-                        cameraId = combo.cameraId
-                        lensId = combo.lensId
-                        filmId = combo.filmId
-                    },
-                    onDismiss = { pickerTab = null },
-                    sidePanel = landscape,
-                    compact = configuration.screenHeightDp < SMALL_SCREEN_DP,
+    val open = { choice: Dial ->
+        val list = choice.list
+        if (list != null) pickerTab = list else if (choice == Dial.EFFECT) showEffect = !showEffect
+    }
+    val listHeight = if (configuration.screenHeightDp < SMALL_SCREEN_DP) 236.dp else 312.dp
+    Box(modifier = Modifier.fillMaxSize().bodyPaint().systemBarsPadding().displayCutoutPadding()) {
+        EditLayout(
+            landscape = landscape,
+            picture = picture,
+            note = if (hasLook) "Foto ini sudah punya gaya RetroCam. Gaya baru ditambahkan di atasnya." else null,
+            dateStampEnabled = dateStamp,
+            onToggleDateStamp = { dateStamp = !dateStamp },
+            onBack = { if (!saving) onBack() },
+            drawerHeight = if (pickerTab == null) 0.dp else listHeight + 66.dp,
+            onPicture = { if (showEffect && picture.error == null) EffectDial(strength = strength, onStrength = { strength = it }) },
+            controls = {
+                ControlPanel(
+                    upper = equipmentReadouts(look),
+                    lower = listOf(comboReadout(look), effectReadout(strength)),
+                    dial = dial,
+                    onDial = { dial = it },
+                    onOpen = open,
+                    ring = { DialRing(dial = dial, look = look, camera = null, onOpen = open) },
                 )
-            } else {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    RecipeSummary(
-                        camera = camera,
-                        lens = lens,
-                        film = film,
-                        onOpenPicker = { pickerTab = it },
-                        comboActive = catalog.combos.any { it.matches(camera?.id, lens?.id, film?.id) },
-                    )
-                    PrimaryButton(
-                        text = if (saving) "Menyimpan..." else "Simpan sebagai foto baru",
-                        onClick = { save() },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-            }
-        },
-    )
+                TextKey(
+                    text = if (saving) "Menyimpan..." else "Simpan sebagai foto baru",
+                    onClick = { save() },
+                    tone = KeyTone.MAIN,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp),
+                )
+            },
+        )
+        PickerDrawer(tab = pickerTab, onTabChange = { pickerTab = it }, look = look, onDismiss = { pickerTab = null }, side = landscape, listHeight = listHeight)
+    }
 }
 
-private const val RENDER_DELAY_MS = 250L
+private const val RENDER_DELAY_MS = 220L
 private const val OPENING = "Membuka foto"
 private const val APPLYING = "Menerapkan gaya"
 private const val SMALL_SCREEN_DP = 720

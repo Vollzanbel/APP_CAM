@@ -20,12 +20,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.requiredWidth
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -39,45 +37,47 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.retrocam.app.camera.PhotoResult
 import com.retrocam.app.camera.PhotoSource
-import com.retrocam.app.ui.theme.RetroAmber
-import com.retrocam.app.ui.theme.RetroDarkBackground
+import com.retrocam.app.ui.kit.Corners
+import com.retrocam.app.ui.kit.Cover
+import com.retrocam.app.ui.kit.Hairline
+import com.retrocam.app.ui.kit.KeyTone
+import com.retrocam.app.ui.kit.TextKey
+import com.retrocam.app.ui.kit.engraved
+import com.retrocam.app.ui.theme.RetroAccent
+import com.retrocam.app.ui.theme.RetroTextFaint
 import com.retrocam.app.ui.theme.RetroTextPrimary
 import com.retrocam.app.ui.theme.RetroTextSecondary
 
-/** Thin line filling from left to right; without [progress] a short piece keeps running across. */
+/**
+ * The scale of a film counter that lights up from left to right; without [progress] a few lit lines keep
+ * running across.
+ */
 @Composable
 fun LoadingLine(modifier: Modifier = Modifier, progress: Float? = null) {
     val running by rememberInfiniteTransition(label = "loading").animateFloat(
         initialValue = 0f,
         targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(1100, easing = LinearEasing), RepeatMode.Restart),
+        animationSpec = infiniteRepeatable(tween(1_250, easing = LinearEasing), RepeatMode.Restart),
         label = "position",
     )
-    Canvas(modifier = modifier.height(3.dp).clipToBounds()) {
-        val middle = size.height / 2f
-        fun line(from: Float, to: Float, color: Color) = drawLine(
-            color = color,
-            start = Offset(from * size.width, middle),
-            end = Offset(to * size.width, middle),
-            strokeWidth = size.height,
-            cap = StrokeCap.Round,
-        )
-        line(0f, 1f, Color.White.copy(alpha = 0.22f))
-        if (progress != null) {
-            if (progress > 0f) line(0f, progress.coerceAtMost(1f), RetroAmber)
-        } else {
-            val end = running * 1.4f
-            line((end - 0.4f).coerceAtLeast(0f), end.coerceAtMost(1f), RetroAmber)
+    val accent = RetroAccent
+    Canvas(modifier = modifier.height(9.dp)) {
+        val count = (size.width / 5.dp.toPx()).toInt().coerceAtLeast(5) / 5 * 5
+        val width = 1.4.dp.toPx()
+        for (index in 0..count) {
+            val at = index / count.toFloat()
+            val lit = if (progress != null) progress > 0f && at <= progress + 0.001f else running * 1.4f - at in 0f..0.4f
+            val x = width / 2f + at * (size.width - width)
+            val top = if (index % 5 == 0) 0f else size.height * 0.45f
+            drawLine(if (lit) accent else Color.White.copy(alpha = 0.26f), Offset(x, top), Offset(x, size.height), width)
         }
     }
 }
@@ -88,15 +88,15 @@ fun ViewfinderStatus(icon: AppIcon, text: String, modifier: Modifier = Modifier,
     Column(
         modifier = modifier
             // Keeps its width over a narrow picture, where the text would otherwise break up.
-            .requiredWidth(232.dp)
-            .clip(RoundedCornerShape(14.dp))
-            .background(Color.Black.copy(alpha = 0.7f))
-            .padding(horizontal = 14.dp, vertical = 11.dp),
+            .requiredWidth(228.dp)
+            .clip(Corners.key)
+            .background(Color.Black.copy(alpha = 0.72f))
+            .padding(start = 14.dp, end = 14.dp, top = 11.dp, bottom = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-            LineIcon(icon = icon, tint = RetroAmber, modifier = Modifier.size(18.dp))
-            Text(text = text, style = MaterialTheme.typography.bodySmall, color = Color.White, maxLines = 2)
+            LineIcon(icon = icon, tint = RetroAccent, modifier = Modifier.size(17.dp))
+            Text(text = text, style = MaterialTheme.typography.labelLarge, color = Color.White, maxLines = 2)
         }
         LoadingLine(modifier = Modifier.fillMaxWidth(), progress = progress)
     }
@@ -139,86 +139,89 @@ fun PhotoChoice(
         )
     }
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .background(RetroDarkBackground)
-            // Keeps taps from reaching the camera behind.
-            .pointerInput(Unit) { detectTapGestures {} }
-            .padding(16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        Text(
-            text = if (firstTime) "Satu foto, dua hasil" else "Pilih hasil foto",
-            style = MaterialTheme.typography.titleMedium,
-            color = RetroTextPrimary,
-        )
-        if (firstTime) {
+    Cover(modifier) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            val title = MaterialTheme.typography.titleLarge
             Text(
-                text = "Foto tadi tersimpan dengan dua cara. Bandingkan lewat dua tombol ini, cubit untuk melihat detailnya.",
-                style = MaterialTheme.typography.bodySmall,
-                color = RetroTextSecondary,
-                textAlign = TextAlign.Center,
+                text = engraved(if (firstTime) "Satu foto, dua hasil" else "Pilih hasil foto", title),
+                style = title,
+                color = RetroTextPrimary,
+                modifier = Modifier.padding(start = 18.dp, top = 16.dp),
             )
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            for (source in PhotoSource.entries) {
-                FilterPill(text = source.label, selected = source == shown, onClick = { shown = source })
-            }
-        }
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f)
-                .clipToBounds()
-                .onSizeChanged { area = it }
-                .pointerInput(Unit) { detectTapGestures(onDoubleTap = { zoomTo(if (scale > 1.01f) 1f else 3f) }) }
-                .transformable(rememberTransformableState { zoom, pan, _ -> zoomTo(scale * zoom, pan) }),
-            contentAlignment = Alignment.Center,
-        ) {
-            val picture = pictures[shown]
-            if (picture == null) {
-                ViewfinderStatus(icon = AppIcon.GALLERY, text = "Membuka foto")
-            } else {
-                Image(
-                    bitmap = picture,
-                    contentDescription = "Hasil ${shown.label}",
-                    contentScale = ContentScale.Fit,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .graphicsLayer {
-                            scaleX = scale
-                            scaleY = scale
-                            translationX = offset.x
-                            translationY = offset.y
-                        },
+            if (firstTime) {
+                Text(
+                    text = "Foto tadi tersimpan dengan dua cara. Bandingkan lewat dua pilihan ini, cubit untuk melihat detailnya.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = RetroTextSecondary,
+                    modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 4.dp),
                 )
             }
-        }
-        Text(
-            text = when (shown) {
-                PhotoSource.CAMERA -> if (firstTime) CAMERA_EXPLAINED else PhotoResult.CAMERA.detail
-                PhotoSource.SCREEN -> if (firstTime) SCREEN_EXPLAINED else PhotoResult.SCREEN.detail
-            },
-            style = MaterialTheme.typography.bodySmall,
-            color = RetroTextSecondary,
-            textAlign = TextAlign.Center,
-            minLines = 2,
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = onKeepBoth) {
-                Text(text = if (firstTime) "Tanya setiap kali" else "Simpan keduanya", color = RetroTextPrimary)
+            Row(modifier = Modifier.padding(start = 9.dp, top = 10.dp)) {
+                for (source in PhotoSource.entries) WordTab(text = source.label, selected = source == shown, onClick = { shown = source })
             }
-            PrimaryButton(text = if (firstTime) "Pakai ini seterusnya" else "Simpan yang ini", onClick = { onKeep(shown) })
-        }
-        if (firstTime) {
+            Hairline()
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .background(Color.Black)
+                    .clipToBounds()
+                    .onSizeChanged { area = it }
+                    .pointerInput(Unit) { detectTapGestures(onDoubleTap = { zoomTo(if (scale > 1.01f) 1f else 3f) }) }
+                    .transformable(rememberTransformableState { zoom, pan, _ -> zoomTo(scale * zoom, pan) }),
+                contentAlignment = Alignment.Center,
+            ) {
+                val picture = pictures[shown]
+                if (picture == null) {
+                    ViewfinderStatus(icon = AppIcon.GALLERY, text = "Membuka foto")
+                } else {
+                    Image(
+                        bitmap = picture,
+                        contentDescription = "Hasil ${shown.label}",
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .graphicsLayer {
+                                scaleX = scale
+                                scaleY = scale
+                                translationX = offset.x
+                                translationY = offset.y
+                            },
+                    )
+                }
+            }
+            Hairline()
             Text(
-                text = "Hasil yang tidak dipilih dihapus. Pilihan bisa diubah di Atur, bagian Hasil foto.",
-                style = MaterialTheme.typography.labelSmall,
+                text = when (shown) {
+                    PhotoSource.CAMERA -> if (firstTime) CAMERA_EXPLAINED else PhotoResult.CAMERA.detail
+                    PhotoSource.SCREEN -> if (firstTime) SCREEN_EXPLAINED else PhotoResult.SCREEN.detail
+                },
+                style = MaterialTheme.typography.bodySmall,
                 color = RetroTextSecondary,
-                textAlign = TextAlign.Center,
+                minLines = 2,
+                modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 12.dp),
             )
+            if (firstTime) {
+                Text(
+                    text = "Hasil yang tidak dipilih dihapus. Pilihan bisa diubah di Atur, bagian Hasil foto.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = RetroTextFaint,
+                    modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 4.dp),
+                )
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TextKey(text = if (firstTime) "Tanya setiap kali" else "Simpan keduanya", onClick = onKeepBoth, modifier = Modifier.weight(1f))
+                TextKey(
+                    text = if (firstTime) "Pakai ini seterusnya" else "Simpan yang ini",
+                    onClick = { onKeep(shown) },
+                    tone = KeyTone.MAIN,
+                    modifier = Modifier.weight(1.2f),
+                )
+            }
         }
     }
 }

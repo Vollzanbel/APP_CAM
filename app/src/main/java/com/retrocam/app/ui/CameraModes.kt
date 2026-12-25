@@ -1,0 +1,89 @@
+package com.retrocam.app.ui
+
+import androidx.compose.runtime.Immutable
+import com.retrocam.app.recipe.CameraSpec
+import com.retrocam.app.recipe.ComboSpec
+import com.retrocam.app.recipe.FavoriteCategory
+import com.retrocam.app.recipe.FavoriteIds
+import com.retrocam.app.recipe.FilmSpec
+import com.retrocam.app.recipe.LensSpec
+import com.retrocam.app.recipe.LookIds
+import com.retrocam.app.recipe.LookStrength
+import com.retrocam.app.recipe.RecipeCatalog
+import com.retrocam.app.recipe.comboOf
+
+/** What the camera screen is used for; the words stand on the ring above the shutter. */
+enum class CameraMode(val label: String) {
+    AI("AI"),
+    TEMPLATE("Susunan"),
+    PHOTO("Foto"),
+    PRO("Pro"),
+    ;
+
+    /** What the ring turns right after changing to this mode. */
+    val firstDial: Dial
+        get() = when (this) {
+            AI, PHOTO -> Dial.ZOOM
+            TEMPLATE -> Dial.TEMPLATE
+            PRO -> Dial.ISO
+        }
+}
+
+/** Everything the big ring can turn. */
+enum class Dial(val label: String) {
+    CAMERA("Kamera"),
+    LENS("Lensa"),
+    FILM("Film"),
+    ZOOM("Zoom"),
+    LIGHT("Cahaya"),
+    EFFECT("Efek"),
+    COMBO("Paket"),
+    TEMPLATE("Susunan"),
+    ISO("ISO"),
+    SHUTTER("S"),
+    WHITE_BALANCE("WB"),
+    FOCUS("AF"),
+    ;
+
+    /** The list with pictures and explanations that belongs to this value. */
+    val list: PickerTab?
+        get() = when (this) {
+            CAMERA -> PickerTab.CAMERA
+            LENS -> PickerTab.LENS
+            FILM -> PickerTab.FILM
+            COMBO -> PickerTab.COMBO
+            else -> null
+        }
+
+    /** Whether the value is still there after changing to [mode]. */
+    fun fits(mode: CameraMode): Boolean = when (this) {
+        CAMERA, LENS, FILM, ZOOM, LIGHT, EFFECT -> true
+        COMBO -> mode == CameraMode.PHOTO || mode == CameraMode.AI
+        TEMPLATE -> mode == CameraMode.TEMPLATE
+        ISO, SHUTTER, WHITE_BALANCE, FOCUS -> mode == CameraMode.PRO
+    }
+}
+
+/** The chosen equipment, how strongly it is used, and how to change both. */
+@Immutable
+class LookChoice(
+    val catalog: RecipeCatalog,
+    val camera: CameraSpec?,
+    val lens: LensSpec?,
+    val film: FilmSpec?,
+    val strength: LookStrength = LookStrength.FULL,
+    val favorites: FavoriteIds = FavoriteIds(),
+    val onCamera: (CameraSpec) -> Unit = {},
+    val onLens: (LensSpec) -> Unit = {},
+    val onFilm: (FilmSpec) -> Unit = {},
+    val onCombo: (ComboSpec) -> Unit = {},
+    /** Brings back what was put together by hand before a package was chosen. */
+    val onOwn: () -> Unit = {},
+    val onStrength: (LookStrength) -> Unit = {},
+    val onFavorite: (FavoriteCategory, String) -> Unit = { _, _ -> },
+) {
+    val ids: LookIds? = LookIds.of(camera?.id, lens?.id, film?.id)
+
+    /** The package that consists of exactly this equipment. */
+    val combo: ComboSpec? = ids?.let(catalog::comboOf)
+}

@@ -1,8 +1,8 @@
 package com.retrocam.app.ui
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -15,75 +15,91 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.retrocam.app.camera.PhotoResult
 import com.retrocam.app.recipe.RecipeCatalog
 import com.retrocam.app.template.PhotoTemplate
 import com.retrocam.app.template.SeamStyle
 import com.retrocam.app.template.TemplateEdits
 import com.retrocam.app.template.TemplateSeams
-import com.retrocam.app.ui.theme.RetroAmber
-import com.retrocam.app.ui.theme.RetroDarkBackground
+import com.retrocam.app.ui.kit.Corners
+import com.retrocam.app.ui.kit.Cover
+import com.retrocam.app.ui.kit.EngravedLabel
+import com.retrocam.app.ui.kit.EngravedText
+import com.retrocam.app.ui.kit.Hairline
+import com.retrocam.app.ui.kit.KeyTone
+import com.retrocam.app.ui.kit.ReadoutRow
+import com.retrocam.app.ui.kit.TextKey
+import com.retrocam.app.ui.kit.engraved
+import com.retrocam.app.ui.kit.plate
+import com.retrocam.app.ui.theme.Engraving
+import com.retrocam.app.ui.theme.RetroAccent
 import com.retrocam.app.ui.theme.RetroSurface
-import com.retrocam.app.ui.theme.RetroSurfaceBorder
+import com.retrocam.app.ui.theme.RetroSurfaceHigh
 import com.retrocam.app.ui.theme.RetroTextPrimary
 import com.retrocam.app.ui.theme.RetroTextSecondary
 import kotlinx.coroutines.launch
 
 /** Pages of the guide: a title, one sentence, and up to four short points with an icon. */
-enum class WelcomePage(val title: String, val text: String, val points: List<Pair<AppIcon, String>>) {
+enum class WelcomePage(val title: String, val text: String, val points: List<Pair<AppIcon, String>> = emptyList()) {
     LOOK(
-        title = "Selamat datang di RetroCam",
-        text = "Setiap foto punya tiga pilihan: kamera, lensa, dan film. Gabungannya menentukan warna dan suasana, dan langsung terlihat di layar sebelum Anda memotret.",
-        points = emptyList(),
+        title = "Kamera, lensa, film",
+        text = "Setiap foto punya tiga pilihan itu. Gabungannya menentukan warna dan suasana, dan langsung terlihat di layar sebelum Anda memotret.",
+    ),
+    RING(
+        title = "Sentuh, lalu putar",
+        text = "Sentuh satu kolom di layar baca, lalu putar cincin di bawahnya. Coba di atas. Sentuh kolom yang sama sekali lagi untuk membuka daftar lengkapnya.",
     ),
     HELP(
         title = "Tidak perlu hafal kamera",
         text = "Dua jalan pintas ini memilihkan gaya untuk Anda.",
         points = listOf(
-            AppIcon.COMBO to "Paket: gabungan kamera, lensa, dan film yang sudah dipasangkan. Tinggal ketuk.",
-            AppIcon.ASSISTANT to "Asisten AI: mengenali isi dan cahaya foto, lalu menyarankan paket beserta alasannya. AI bisa keliru, jadi tetap nilai dengan mata Anda.",
+            AppIcon.COMBO to "Paket: gabungan kamera, lensa, dan film yang sudah dipasangkan. Tinggal pilih.",
+            AppIcon.ASSISTANT to "Mode AI: mengenali isi dan cahaya foto, lalu menyarankan paket beserta alasannya. AI bisa keliru, jadi tetap nilai dengan mata Anda.",
         ),
     ),
     WHEEL(
-        title = "Putar menunya",
-        text = "Semua fitur ada di roda ini. Geser ke kiri atau kanan, putarannya tidak ada habisnya. Coba di atas.",
-        points = emptyList(),
+        title = "Menu di atas juga berputar",
+        text = "Flash, timer, rasio, dan pengaturan ada di roda ini. Geser ke kiri atau kanan, putarannya tidak ada habisnya.",
     ),
     SHOOT(
-        title = "Memotret lebih mudah",
+        title = "Memotret",
         text = "Gerakan yang berguna di layar kamera:",
         points = listOf(
-            AppIcon.SEARCH to "Cubit gambar atau geser penggaris untuk zoom.",
+            AppIcon.SEARCH to "Cubit gambar atau putar cincin Zoom.",
             AppIcon.LENS to "Ketuk untuk fokus, tahan untuk mengunci fokus dan cahaya.",
-            AppIcon.PLUS to "Tekan tombol volume untuk memotret.",
-            AppIcon.PRO to "Mode Pro mengatur ISO, kecepatan, warna, dan fokus sendiri.",
+            AppIcon.EXPOSURE to "Setelah memilih gaya, cincin di tengah gambar mengatur seberapa kuat efeknya.",
+            AppIcon.PLUS to "Tombol volume juga memotret.",
         ),
     ),
     MORE(
-        title = "Lebih dari satu foto",
-        text = "Gabungkan momen atau hidupkan lagi foto lama.",
+        title = "Empat mode",
+        text = "Cincin kecil di atas tombol rana mengganti mode.",
         points = listOf(
             AppIcon.TEMPLATE to "Susunan: potret beberapa foto ke dalam satu tata letak, lalu atur posisinya.",
-            AppIcon.EDIT to "Edit foto: beri gaya pada foto dari galeri HP. Foto aslinya tidak berubah.",
+            AppIcon.PRO to "Pro: atur ISO, kecepatan, warna, dan fokus sendiri.",
+            AppIcon.EDIT to "Di galeri, Edit foto memberi gaya pada foto lama. Foto aslinya tidak berubah.",
         ),
     ),
     RESULT(
@@ -106,37 +122,40 @@ fun WelcomeLayout(
 ) {
     val scope = rememberCoroutineScope()
     val last = pager.currentPage == WelcomePage.entries.lastIndex
-    Column(modifier = modifier.fillMaxSize().background(RetroDarkBackground)) {
-        Box(modifier = Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 8.dp)) {
-            if (!last) {
-                TextButton(onClick = onDone, modifier = Modifier.align(Alignment.CenterEnd)) {
-                    Text(text = "Lewati", color = RetroTextSecondary)
-                }
-            }
+    Column(modifier = modifier.fillMaxSize()) {
+        Row(modifier = Modifier.fillMaxWidth().height(56.dp).padding(start = 20.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            EngravedText("RETROCAM", style = Engraving.markLarge, color = RetroAccent, modifier = Modifier.weight(1f))
+            if (!last) TextKey(text = "Lewati", onClick = onDone, tone = KeyTone.QUIET)
         }
+        Hairline()
         HorizontalPager(state = pager, modifier = Modifier.weight(1f)) { index ->
             Page(WelcomePage.entries[index], catalog, templates)
         }
+        Hairline()
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp),
+            modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                for (index in WelcomePage.entries.indices) {
-                    val current = index == pager.currentPage
-                    Box(
-                        modifier = Modifier
-                            .size(width = if (current) 22.dp else 8.dp, height = 8.dp)
-                            .background(if (current) RetroAmber else RetroSurfaceBorder, CircleShape),
-                    )
-                }
-            }
-            PrimaryButton(
+            FrameCounter(pager.currentPage + 1, WelcomePage.entries.size)
+            TextKey(
                 text = if (last) "Mulai memotret" else "Lanjut",
-                onClick = { if (last) onDone() else scope.launch { pager.animateScrollToPage(pager.currentPage + 1) } },
+                tone = KeyTone.MAIN,
+                onClick = { if (last) onDone() else scope.launch { pager.animateScrollToPage(pager.currentPage + 1, animationSpec = spring(dampingRatio = 1f, stiffness = 210f)) } },
             )
         }
+    }
+}
+
+/** The page as the frame counter of a camera would show it. */
+@Composable
+private fun FrameCounter(page: Int, count: Int) {
+    Row(
+        modifier = Modifier.clip(Corners.picture).background(Color.Black).padding(horizontal = 11.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.Bottom,
+    ) {
+        Text(text = "$page", style = Engraving.digits.copy(fontSize = 22.sp, lineHeight = 22.sp), color = RetroAccent)
+        Text(text = "/$count", style = Engraving.digits, color = RetroAccent.copy(alpha = 0.55f))
     }
 }
 
@@ -144,37 +163,26 @@ fun WelcomeLayout(
 private fun Page(page: WelcomePage, catalog: RecipeCatalog, templates: List<PhotoTemplate>) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val words = @Composable { modifier: Modifier ->
-            Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                Text(text = page.title, style = MaterialTheme.typography.headlineSmall, color = RetroTextPrimary)
-                Text(text = page.text, style = MaterialTheme.typography.bodyMedium, color = RetroTextSecondary)
+            Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(13.dp)) {
+                val title = MaterialTheme.typography.headlineMedium
+                Text(text = engraved(page.title, title), style = title, color = RetroTextPrimary)
+                Text(text = page.text, style = MaterialTheme.typography.bodyLarge, color = RetroTextSecondary)
                 for ((icon, text) in page.points) IconLine(icon, text)
             }
         }
         val picture = @Composable { modifier: Modifier ->
-            Box(
-                modifier = modifier
-                    .clip(RoundedCornerShape(24.dp))
-                    .background(RetroSurface),
-                contentAlignment = Alignment.Center,
-            ) { PagePicture(page, catalog, templates) }
+            Box(modifier = modifier.background(RetroSurface), contentAlignment = Alignment.Center) { PagePicture(page, catalog, templates) }
         }
         if (maxWidth > maxHeight) {
-            Row(
-                modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp),
-                horizontalArrangement = Arrangement.spacedBy(28.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
+            Row(modifier = Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
                 picture(Modifier.weight(1f).fillMaxHeight())
-                words(Modifier.weight(1f).verticalScroll(rememberScrollState()))
+                words(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 26.dp, vertical = 18.dp))
             }
         } else {
-            Column(
-                modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp).verticalScroll(rememberScrollState()),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(28.dp),
-            ) {
-                picture(Modifier.fillMaxWidth().height((this@BoxWithConstraints.maxHeight * 0.42f).coerceIn(180.dp, 340.dp)))
-                words(Modifier.widthIn(max = 520.dp).fillMaxWidth())
+            Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                picture(Modifier.fillMaxWidth().height((this@BoxWithConstraints.maxHeight * 0.44f).coerceIn(190.dp, 360.dp)))
+                Hairline()
+                words(Modifier.widthIn(max = 560.dp).fillMaxWidth().padding(horizontal = 20.dp, vertical = 22.dp))
             }
         }
     }
@@ -184,27 +192,28 @@ private fun Page(page: WelcomePage, catalog: RecipeCatalog, templates: List<Phot
 private fun PagePicture(page: WelcomePage, catalog: RecipeCatalog, templates: List<PhotoTemplate>) {
     when (page) {
         WelcomePage.LOOK -> Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp),
             horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.Bottom,
         ) {
-            val art = Modifier.size(72.dp)
-            catalog.cameras.firstOrNull { it.iconType == "slr_film" }?.let { Labelled("Kamera") { CameraArt(it, art) } }
-            catalog.lenses.getOrNull(2)?.let { Labelled("Lensa") { LensArt(it, art) } }
-            catalog.films.firstOrNull()?.let { Labelled("Film") { FilmArt(catalog.films.getOrElse(12) { _ -> it }, art) } }
+            catalog.cameras.firstOrNull { it.iconType == "slr_film" }?.let { Labelled("Kamera") { CameraArt(it, Modifier.size(150.dp, 108.dp)) } }
+            catalog.lenses.getOrNull(2)?.let { Labelled("Lensa") { LensArt(it, Modifier.size(97.dp, 70.dp)) } }
+            catalog.films.getOrNull(12)?.let { Labelled("Film") { FilmArt(it, Modifier.size(97.dp, 70.dp)) } }
         }
-        WelcomePage.HELP -> Row(horizontalArrangement = Arrangement.spacedBy(40.dp)) {
-            Labelled("Paket") { LineIcon(AppIcon.COMBO, RetroAmber, Modifier.size(76.dp)) }
-            Labelled("Asisten AI") { LineIcon(AppIcon.ASSISTANT, RetroAmber, Modifier.size(76.dp)) }
+        // The real parts, so the first turn already feels like the camera screen.
+        WelcomePage.RING -> RingDemo(catalog)
+        WelcomePage.HELP -> Row(horizontalArrangement = Arrangement.spacedBy(44.dp)) {
+            Labelled("Paket") { LineIcon(AppIcon.COMBO, RetroAccent, Modifier.size(70.dp)) }
+            Labelled("Mode AI") { LineIcon(AppIcon.ASSISTANT, RetroAccent, Modifier.size(70.dp)) }
         }
-        // The real menu, so the first turn already feels like the camera screen.
         WelcomePage.WHEEL -> IconWheel(items = DemoItems, vertical = false)
         WelcomePage.SHOOT -> Box(contentAlignment = Alignment.Center) {
             FocusFrame(u = 0.5f, v = 0.5f, locked = true, modifier = Modifier.fillMaxSize())
-            LineIcon(AppIcon.LENS, RetroTextPrimary, Modifier.size(34.dp))
+            LineIcon(AppIcon.LENS, RetroTextPrimary, Modifier.size(32.dp))
         }
         WelcomePage.MORE -> Row(
-            modifier = Modifier.padding(16.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.padding(18.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             for (template in templates.filter { it.id in ShownTemplates }) {
@@ -216,10 +225,25 @@ private fun PagePicture(page: WelcomePage, catalog: RecipeCatalog, templates: Li
                 )
             }
         }
-        WelcomePage.RESULT -> Row(horizontalArrangement = Arrangement.spacedBy(40.dp)) {
-            Labelled(PhotoResult.CAMERA.label) { LineIcon(AppIcon.LENS, RetroAmber, Modifier.size(76.dp)) }
-            Labelled(PhotoResult.SCREEN.label) { LineIcon(AppIcon.GALLERY, RetroAmber, Modifier.size(76.dp)) }
+        WelcomePage.RESULT -> Row(horizontalArrangement = Arrangement.spacedBy(44.dp)) {
+            Labelled(PhotoResult.CAMERA.label) { LineIcon(AppIcon.LENS, RetroAccent, Modifier.size(70.dp)) }
+            Labelled(PhotoResult.SCREEN.label) { LineIcon(AppIcon.GALLERY, RetroAccent, Modifier.size(70.dp)) }
         }
+    }
+}
+
+@Composable
+private fun RingDemo(catalog: RecipeCatalog) {
+    var dial by remember { mutableStateOf(Dial.LENS) }
+    var camera by remember { mutableStateOf(catalog.cameras.firstOrNull { it.iconType == "slr_film" } ?: catalog.cameras.firstOrNull()) }
+    var lens by remember { mutableStateOf(catalog.lenses.getOrNull(2)) }
+    var film by remember { mutableStateOf(catalog.films.getOrNull(12)) }
+    val look = LookChoice(catalog, camera, lens, film, onCamera = { camera = it }, onLens = { lens = it }, onFilm = { film = it })
+    Column {
+        Hairline()
+        ReadoutRow(items = equipmentReadouts(look), selected = dial, onSelect = { dial = it }, height = 52.dp)
+        DialRing(dial = dial, look = look, camera = null, onOpen = {}, height = 64.dp)
+        Hairline()
     }
 }
 
@@ -227,19 +251,30 @@ private fun PagePicture(page: WelcomePage, catalog: RecipeCatalog, templates: Li
 private fun Labelled(text: String, art: @Composable () -> Unit) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         art()
-        Text(text = text, style = MaterialTheme.typography.labelLarge, color = RetroTextPrimary)
+        EngravedLabel(text)
     }
 }
 
 /** Features explained once, at the moment they are used for the first time. */
 enum class FeatureTip(val icon: AppIcon, val title: String, val points: List<String>) {
+    /** For everyone who knows the app from before the camera got its rings. */
+    RINGS(
+        icon = AppIcon.LENS,
+        title = "Cara baru memilih",
+        points = listOf(
+            "Sentuh satu kolom di bawah gambar, misalnya Lensa atau Zoom, lalu putar cincin besarnya.",
+            "Sentuh kolom yang sama sekali lagi untuk membuka daftar dengan gambar dan penjelasan.",
+            "Cincin kecil di atas tombol rana mengganti mode: AI, Susunan, Foto, dan Pro.",
+            "Setelah memilih gaya, cincin di tengah gambar mengatur seberapa kuat efeknya.",
+        ),
+    ),
     AI(
         icon = AppIcon.ASSISTANT,
         title = "Mode AI",
         points = listOf(
             "Arahkan kamera. Nama benda yang terbaca muncul di atas gambar.",
             "Tekan tombol AI di tengah untuk mendapat saran gaya. Foto belum diambil.",
-            "Ketuk AI di menu atas lagi untuk kembali memotret biasa. AI bisa keliru.",
+            "Putar cincin mode ke Foto untuk memotret biasa. AI bisa keliru.",
         ),
     ),
     TEMPLATE(
@@ -256,50 +291,49 @@ enum class FeatureTip(val icon: AppIcon, val title: String, val points: List<Str
         title = "Mode Pro",
         points = listOf(
             "ISO: makin tinggi makin terang, tetapi bintiknya bertambah.",
-            "Kecepatan: angka besar seperti 1/500 membekukan gerakan, 1/30 menangkap lebih banyak cahaya.",
-            "Biarkan Auto pada bagian yang tidak ingin Anda atur. Ketuk Pro lagi untuk mematikannya.",
+            "S, kecepatan rana: angka besar seperti 1/500 membekukan gerakan, 1/30 menangkap lebih banyak cahaya.",
+            "WB: warna cahaya. AF: jarak fokus.",
+            "Biarkan Auto pada bagian yang tidak ingin Anda atur. Putar cincin mode ke Foto, semuanya kembali otomatis.",
         ),
     ),
 }
 
 @Composable
 fun FeatureTipCard(tip: FeatureTip, onDone: () -> Unit, modifier: Modifier = Modifier) {
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.7f))
-            // Keeps taps from reaching the camera behind.
-            .pointerInput(Unit) { detectTapGestures {} }
-            .padding(24.dp),
-        contentAlignment = Alignment.Center,
-    ) {
+    Cover(modifier, color = Color.Black.copy(alpha = 0.7f)) {
+        val arriving = remember { Animatable(0f) }
+        LaunchedEffect(arriving) { arriving.animateTo(1f, spring(dampingRatio = 0.86f, stiffness = 260f)) }
         Column(
             modifier = Modifier
+                .align(Alignment.Center)
+                .padding(24.dp)
                 .widthIn(max = 420.dp)
-                .clip(RoundedCornerShape(24.dp))
-                .background(RetroSurface)
-                .border(1.dp, RetroSurfaceBorder, RoundedCornerShape(24.dp))
+                .graphicsLayer {
+                    translationY = (1f - arriving.value) * 60.dp.toPx()
+                    alpha = (arriving.value * 1.6f).coerceIn(0f, 1f)
+                }
+                .plate(Corners.key, RetroSurfaceHigh)
                 .verticalScroll(rememberScrollState())
-                .padding(24.dp),
+                .padding(22.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            LineIcon(icon = tip.icon, tint = RetroAmber, modifier = Modifier.size(36.dp))
-            Text(text = tip.title, style = MaterialTheme.typography.titleLarge, color = RetroTextPrimary)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                LineIcon(icon = tip.icon, tint = RetroAccent, modifier = Modifier.size(26.dp))
+                Text(text = tip.title, style = MaterialTheme.typography.headlineSmall, color = RetroTextPrimary)
+            }
             for ((index, point) in tip.points.withIndex()) {
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(text = "${index + 1}", style = MaterialTheme.typography.titleSmall, color = RetroAmber)
-                    Text(text = point, style = MaterialTheme.typography.bodyMedium, color = RetroTextSecondary, textAlign = TextAlign.Start)
+                Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    EngravedText("${index + 1}", style = Engraving.markLarge, color = RetroAccent, modifier = Modifier.width(12.dp))
+                    Text(text = point, style = MaterialTheme.typography.bodyMedium, color = RetroTextPrimary)
                 }
             }
-            PrimaryButton(text = "Mengerti", onClick = onDone, modifier = Modifier.fillMaxWidth())
+            TextKey(text = "Mengerti", onClick = onDone, tone = KeyTone.MAIN, modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
         }
     }
 }
 
 private val DemoItems = listOf(
-    WheelItem(AppIcon.ASSISTANT, "AI", "Asisten AI", {}),
-    WheelItem(AppIcon.TEMPLATE, "Susunan", "Susunan foto", {}),
-    WheelItem(AppIcon.PRO, "Pro", "Mode Pro", {}),
+    WheelItem(AppIcon.COMBO, "Paket", "Daftar paket gaya", {}),
     WheelItem(AppIcon.RATIO, "Rasio", "Rasio foto", {}),
     WheelItem(AppIcon.DATE, "Tanggal", "Cap tanggal", {}),
     WheelItem(AppIcon.GRID, "Garis", "Garis bantu", {}),
