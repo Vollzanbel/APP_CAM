@@ -4,14 +4,15 @@
     {
       "id": "atas_bawah",
       "displayName": "Atas Bawah",
-      "description": "Dua foto sama besar, satu di atas dan satu di bawah.",
+      "description": "Dua foto atas dan bawah yang menyatu tanpa garis.",
       "width": 1080,
       "height": 1440,
       "background": "#FFFFFF",
       "slots": [
-        {"x": 0, "y": 0, "width": 1080, "height": 714},
-        {"x": 0, "y": 726, "width": 1080, "height": 714}
-      ]
+        {"x": 0, "y": 0, "width": 1080, "height": 720},
+        {"x": 0, "y": 720, "width": 1080, "height": 720}
+      ],
+      "seam": {"from": 720}
     },
     {
       "id": "kiri_kanan",
@@ -21,9 +22,10 @@
       "height": 1080,
       "background": "#FFFFFF",
       "slots": [
-        {"x": 0, "y": 0, "width": 534, "height": 1080},
-        {"x": 546, "y": 0, "width": 534, "height": 1080}
-      ]
+        {"x": 0, "y": 0, "width": 540, "height": 1080},
+        {"x": 540, "y": 0, "width": 540, "height": 1080}
+      ],
+      "seam": {"from": 540, "vertical": true}
     },
     {
       "id": "belah_miring",
@@ -33,9 +35,10 @@
       "height": 1440,
       "background": "#FFFFFF",
       "slots": [
-        {"x": 0, "y": 0, "width": 1080, "height": 830, "form": "polygon", "points": [0, 0, 1, 0, 1, 0.72, 0, 1]},
-        {"x": 0, "y": 610, "width": 1080, "height": 830, "form": "polygon", "points": [0, 0.28, 1, 0, 1, 1, 0, 1]}
-      ]
+        {"x": 0, "y": 0, "width": 1080, "height": 836, "form": "polygon", "points": [0, 0, 1, 0, 1, 0.7225, 0, 1]},
+        {"x": 0, "y": 604, "width": 1080, "height": 836, "form": "polygon", "points": [0, 0.2775, 1, 0, 1, 1, 0, 1]}
+      ],
+      "seam": {"from": 836, "to": 604}
     },
     {
       "id": "sorotan",

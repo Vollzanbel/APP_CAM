@@ -37,6 +37,9 @@ import androidx.compose.ui.unit.dp
 import com.retrocam.app.camera.PhotoResult
 import com.retrocam.app.recipe.RecipeCatalog
 import com.retrocam.app.template.PhotoTemplate
+import com.retrocam.app.template.SeamStyle
+import com.retrocam.app.template.TemplateEdits
+import com.retrocam.app.template.TemplateSeams
 import com.retrocam.app.ui.theme.RetroAmber
 import com.retrocam.app.ui.theme.RetroDarkBackground
 import com.retrocam.app.ui.theme.RetroSurface
@@ -206,7 +209,8 @@ private fun PagePicture(page: WelcomePage, catalog: RecipeCatalog, templates: Li
         ) {
             for (template in templates.filter { it.id in ShownTemplates }) {
                 TemplateView(
-                    template = template,
+                    // The line shows how the photos are divided.
+                    template = TemplateSeams.arrange(template, TemplateEdits(seam = SeamStyle.LINE)),
                     photos = emptyMap(),
                     modifier = Modifier.weight(1f).aspectRatio(template.aspect),
                 )

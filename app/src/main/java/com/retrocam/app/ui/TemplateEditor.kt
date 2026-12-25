@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -40,8 +41,10 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -50,8 +53,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.retrocam.app.recipe.HexColorParser
 import com.retrocam.app.template.PhotoTemplate
+import com.retrocam.app.template.SeamStyle
+import com.retrocam.app.template.SnapGuide
+import com.retrocam.app.template.Snapped
 import com.retrocam.app.template.TemplateEdits
 import com.retrocam.app.template.TemplateGeometry
+import com.retrocam.app.template.TemplateSeams
+import com.retrocam.app.template.TemplateSnap
 import com.retrocam.app.ui.theme.RetroAmber
 import com.retrocam.app.ui.theme.RetroDarkBackground
 import com.retrocam.app.ui.theme.RetroSurface
@@ -63,6 +71,7 @@ import kotlin.math.abs
 private enum class EditMode(val label: String, val hint: String) {
     CONTENT("Geser isi foto", "Geser untuk menggeser isi foto, cubit untuk memperbesar."),
     FRAME("Pindah bingkai", "Geser untuk memindah, cubit untuk ukuran, putar dua jari untuk memiringkan."),
+    SEAM("Geser batas", "Geser untuk memberi ruang lebih pada salah satu foto."),
 }
 
 /** Backgrounds that suit photos; the designed one always comes first in the row. */
@@ -90,13 +99,18 @@ fun TemplateEditor(
     var swapping by remember(template) { mutableStateOf(false) }
     var mode by remember(template) { mutableStateOf(if (template.loose) EditMode.FRAME else EditMode.CONTENT) }
 
+    var snapping by remember { mutableStateOf(true) }
+    var guides by remember(template) { mutableStateOf(emptyList<SnapGuide>()) }
+    val haptics = LocalHapticFeedback.current
+
     val picture = @Composable { areaModifier: Modifier ->
         Box(modifier = areaModifier, contentAlignment = Alignment.Center) {
             TemplateView(
-                template = template,
+                template = TemplateSeams.arrange(template, edits),
                 photos = photos,
                 edits = edits,
-                selected = selected.takeIf { !saving },
+                selected = selected.takeIf { !saving && guides.isEmpty() },
+                guides = guides,
                 modifier = Modifier
                     .aspectRatio(template.aspect, matchHeightConstraintsFirst = true)
                     .clipToBounds()
@@ -105,6 +119,7 @@ fun TemplateEditor(
                         template = template,
                         edits = edits,
                         mode = mode,
+                        snapping = snapping,
                         enabled = !saving,
                         onTap = { slot ->
                             val first = selected
@@ -112,11 +127,15 @@ fun TemplateEditor(
                             selected = if (swapping || slot != first) slot else null
                             swapping = false
                         },
-                        onDrag = { slot, changed ->
-                            selected = slot
+                        onDrag = { slot, snapped ->
+                            // The shared line belongs to both photos.
+                            selected = slot.takeIf { mode != EditMode.SEAM }
                             swapping = false
-                            onEdit(changed)
+                            if (snapped.guides.any { it !in guides }) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            guides = snapped.guides
+                            onEdit(snapped.edits)
                         },
+                        onDragEnd = { guides = emptyList() },
                     ),
             )
             if (saving) ViewfinderStatus(icon = AppIcon.TEMPLATE, text = "Menyimpan susunan")
@@ -135,18 +154,32 @@ fun TemplateEditor(
             minLines = 2,
             maxLines = 3,
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            for (choice in EditMode.entries) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            // Two joined photos have a shared line instead of loose frames.
+            for (choice in EditMode.entries - (if (template.seam != null) EditMode.FRAME else EditMode.SEAM)) {
                 FilterPill(text = choice.label, selected = choice == mode, onClick = { mode = choice })
             }
+            EditorAction(AppIcon.GRID, "Pas", enabled = !saving, active = snapping) { snapping = !snapping }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             val slot = selected
             EditorAction(AppIcon.LENS, "Ambil ulang", enabled = slot != null && !saving) { slot?.let(onRetake) }
             EditorAction(AppIcon.FLIP, "Tukar", enabled = slot != null && !saving, active = swapping) { swapping = !swapping }
             EditorAction(AppIcon.REFRESH, "Semula", enabled = edits != TemplateEdits() && !saving) { onEdit(TemplateEdits()) }
         }
-        BackgroundRow(template, edits, enabled = !saving, onEdit = onEdit)
+        Row(
+            modifier = Modifier.heightIn(min = 38.dp).horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (template.seam != null) {
+                for (style in SeamStyle.entries) {
+                    FilterPill(text = style.label, selected = style == edits.seam, onClick = { if (!saving) onEdit(edits.copy(seam = style)) })
+                }
+            }
+            // Joined photos cover the background, except for the line between them.
+            if (template.seam == null || edits.seam == SeamStyle.LINE) BackgroundDots(template, edits, enabled = !saving, onEdit = onEdit)
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = onDiscard, enabled = !saving) { Text(text = "Ulang dari awal", color = RetroTextPrimary) }
             PrimaryButton(text = if (saving) "Menyimpan..." else "Simpan", onClick = { if (!saving) onSave() })
@@ -194,36 +227,30 @@ private fun EditorAction(icon: AppIcon, text: String, enabled: Boolean, active: 
 }
 
 @Composable
-private fun BackgroundRow(template: PhotoTemplate, edits: TemplateEdits, enabled: Boolean, onEdit: (TemplateEdits) -> Unit) {
-    Row(
-        modifier = Modifier.horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        val colors = listOf(template.background) + BackgroundColors.filterNot { it.equals(template.background, ignoreCase = true) }
-        for (hex in colors) {
-            val chosen = hex == (edits.background ?: template.background)
-            val fill = HexColorParser.parseOrDefault(hex).let { Color(it.r, it.g, it.b) }
+private fun BackgroundDots(template: PhotoTemplate, edits: TemplateEdits, enabled: Boolean, onEdit: (TemplateEdits) -> Unit) {
+    val colors = listOf(template.background) + BackgroundColors.filterNot { it.equals(template.background, ignoreCase = true) }
+    for (hex in colors) {
+        val chosen = hex == (edits.background ?: template.background)
+        val fill = HexColorParser.parseOrDefault(hex).let { Color(it.r, it.g, it.b) }
+        Box(
+            modifier = Modifier
+                .size(38.dp)
+                .clip(CircleShape)
+                .clickable(enabled = enabled, role = Role.RadioButton) {
+                    onEdit(edits.copy(background = hex.takeIf { it != template.background }))
+                }
+                .semantics {
+                    contentDescription = "Warna latar $hex"
+                    this.selected = chosen
+                },
+            contentAlignment = Alignment.Center,
+        ) {
             Box(
                 modifier = Modifier
-                    .size(38.dp)
-                    .clip(CircleShape)
-                    .clickable(enabled = enabled, role = Role.RadioButton) {
-                        onEdit(edits.copy(background = hex.takeIf { it != template.background }))
-                    }
-                    .semantics {
-                        contentDescription = "Warna latar $hex"
-                        this.selected = chosen
-                    },
-                contentAlignment = Alignment.Center,
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(26.dp)
-                        .background(fill, CircleShape)
-                        .border(if (chosen) 2.5.dp else 1.dp, if (chosen) RetroAmber else RetroSurfaceBorder, CircleShape),
-                )
-            }
+                    .size(26.dp)
+                    .background(fill, CircleShape)
+                    .border(if (chosen) 2.5.dp else 1.dp, if (chosen) RetroAmber else RetroSurfaceBorder, CircleShape),
+            )
         }
     }
 }
@@ -234,19 +261,24 @@ private fun Modifier.editGestures(
     template: PhotoTemplate,
     edits: TemplateEdits,
     mode: EditMode,
+    snapping: Boolean,
     enabled: Boolean,
     onTap: (Int?) -> Unit,
-    onDrag: (Int, TemplateEdits) -> Unit,
+    onDrag: (Int, Snapped) -> Unit,
+    onDragEnd: () -> Unit,
 ): Modifier {
     val currentEdits by rememberUpdatedState(edits)
     val currentTap by rememberUpdatedState(onTap)
     val currentDrag by rememberUpdatedState(onDrag)
-    return pointerInput(template, mode, enabled) {
+    val currentDragEnd by rememberUpdatedState(onDragEnd)
+    return pointerInput(template, mode, snapping, enabled) {
         if (!enabled) return@pointerInput
         awaitEachGesture {
             val down = awaitFirstDown()
-            val slot = template.slotAt(down.position.x / size.width, down.position.y / size.height, currentEdits)
+            val slot = TemplateSeams.arrange(template, currentEdits)
+                .slotAt(down.position.x / size.width, down.position.y / size.height, currentEdits)
             // Fingers can move several times before the screen is drawn again, so the gesture counts on its own.
+            // It also stays unsnapped, so a longer drag leaves a snapped position again.
             var changed = currentEdits
             var travelled = Offset.Zero
             var dragging = false
@@ -262,13 +294,19 @@ private fun Modifier.editGestures(
                 }
                 if (dragging && slot != null && event.calculateCentroid() != Offset.Unspecified) {
                     changed = changed.dragged(template, slot, mode, pan * (template.width / size.width.toFloat()), zoom, turn)
-                    currentDrag(slot, changed)
+                    currentDrag(slot, if (snapping) changed.snapped(template, slot, mode) else Snapped(changed))
                 }
                 event.changes.forEach { if (it.positionChanged()) it.consume() }
             }
-            if (!dragging) currentTap(slot)
+            if (dragging) currentDragEnd() else currentTap(slot)
         }
     }
+}
+
+private fun TemplateEdits.snapped(template: PhotoTemplate, index: Int, mode: EditMode): Snapped = when (mode) {
+    EditMode.CONTENT -> TemplateSnap.content(TemplateSeams.arrange(template, this), this, index)
+    EditMode.FRAME -> TemplateSnap.frame(template, this, index)
+    EditMode.SEAM -> TemplateSnap.seam(template, this)
 }
 
 private fun TemplateEdits.dragged(
@@ -279,7 +317,7 @@ private fun TemplateEdits.dragged(
     zoom: Float,
     turn: Float,
 ): TemplateEdits {
-    val slot = template.slots[index]
+    val slot = TemplateSeams.arrange(template, this).slots[index]
     val edit = of(index)
     return when (mode) {
         EditMode.FRAME -> onTop(index).with(index, edit.moved(slot, template, pan.x, pan.y, zoom, turn))
@@ -288,5 +326,8 @@ private fun TemplateEdits.dragged(
             val (dx, dy) = TemplateGeometry.turn(pan.x, pan.y, -(slot.rotation + edit.turn))
             with(index, edit.shifted(dx / (slot.width * edit.size), dy / (slot.height * edit.size), zoom))
         }
+        EditMode.SEAM -> copy(
+            seamShift = TemplateSeams.clampShift(template, seamShift + if (template.seam?.vertical == true) pan.x else pan.y),
+        )
     }
 }

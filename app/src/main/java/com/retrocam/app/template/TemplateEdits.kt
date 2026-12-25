@@ -56,6 +56,9 @@ data class TemplateEdits(
     val background: String? = null,
     /** Photos the user picked up, the last one on top. */
     val lifted: List<Int> = emptyList(),
+    /** How two joined photos meet, and how far their line was moved in template units. */
+    val seam: SeamStyle = SeamStyle.SOFT,
+    val seamShift: Float = 0f,
 ) {
     fun of(slot: Int): SlotEdit = slots[slot] ?: SlotEdit()
 

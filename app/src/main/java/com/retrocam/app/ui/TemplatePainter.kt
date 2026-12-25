@@ -8,11 +8,14 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -31,9 +34,11 @@ import com.retrocam.app.recipe.HexColorParser
 import com.retrocam.app.template.PhotoTemplate
 import com.retrocam.app.template.SlotEdit
 import com.retrocam.app.template.SlotFrame
+import com.retrocam.app.template.SnapGuide
 import com.retrocam.app.template.TemplateEdits
 import com.retrocam.app.template.TemplateForm
 import com.retrocam.app.template.TemplateGeometry
+import com.retrocam.app.template.TemplateSeams
 import com.retrocam.app.template.TemplateShape
 import com.retrocam.app.template.TemplateSlot
 import com.retrocam.app.ui.theme.RetroAmber
@@ -51,6 +56,12 @@ const val TEMPLATE_OUTPUT_SCALE = 2
 
 private val EmptySlot = Color(0xFF8E8E88)
 
+/** Slow at both ends, so neither end of the fade shows as a line. */
+private val FadeStops = Array(9) { i ->
+    val t = i / 8f
+    t to Color.Black.copy(alpha = t * t * (3f - 2f * t))
+}
+
 /**
  * The layout on screen. [liveSlot] is left open so the camera surface below shows through, with a frame
  * around it; slots without a photo show their number. The camera surface cannot be turned, so a tilted
@@ -64,6 +75,7 @@ fun TemplateView(
     liveSlot: Int? = null,
     edits: TemplateEdits = TemplateEdits(),
     selected: Int? = null,
+    guides: List<SnapGuide> = emptyList(),
 ) {
     val measurer = rememberTextMeasurer(cacheSize = 32)
     Canvas(modifier = modifier) {
@@ -89,6 +101,13 @@ fun TemplateView(
                 drawPath(slotPath(slot, unit), RetroAmber, style = Stroke(width = 2.5.dp.toPx() / edit.size))
             }
         }
+        for (guide in guides) {
+            val at = guide.position * unit
+            val (start, end) = if (guide.vertical) Offset(at, 0f) to Offset(at, size.height) else Offset(0f, at) to Offset(size.width, at)
+            // Dark below light, so the line shows on any photo.
+            drawLine(Color.Black.copy(alpha = 0.5f), start, end, strokeWidth = 3.dp.toPx())
+            drawLine(Color.White, start, end, strokeWidth = 1.2.dp.toPx())
+        }
     }
 }
 
@@ -106,7 +125,7 @@ fun composeTemplate(
         layoutDirection = LayoutDirection.Ltr,
         canvas = Canvas(picture),
         size = Size(width.toFloat(), height.toFloat()),
-    ) { drawTemplate(template, photos, edits, liveSlot = null) }
+    ) { drawTemplate(TemplateSeams.arrange(template, edits), photos, edits, liveSlot = null) }
     return picture
 }
 
@@ -162,7 +181,9 @@ private fun DrawScope.drawPhoto(slot: TemplateSlot, edit: SlotEdit, photo: Image
     val top = edit.shiftY * height - photo.height * scale / 2f
     val x = floor(left).toInt()
     val y = floor(top).toInt()
+    val fade = slot.fade
     clipPath(path) {
+        if (fade != null) drawContext.canvas.saveLayer(Rect(-width / 2f, -height / 2f, width / 2f, height / 2f), Paint())
         drawImage(
             image = photo,
             dstOffset = IntOffset(x, y),
@@ -172,6 +193,16 @@ private fun DrawScope.drawPhoto(slot: TemplateSlot, edit: SlotEdit, photo: Image
             ),
             filterQuality = FilterQuality.Medium,
         )
+        if (fade != null) {
+            val mask = Brush.linearGradient(
+                colorStops = FadeStops,
+                start = Offset(fade.startX * unit, fade.startY * unit),
+                end = Offset(fade.endX * unit, fade.endY * unit),
+            )
+            // Larger than the photo: a soft mask edge would leave its outermost pixels standing as a thin line.
+            drawRect(mask, topLeft = Offset(-width / 2f - 4f, -height / 2f - 4f), size = Size(width + 8f, height + 8f), blendMode = BlendMode.DstIn)
+            drawContext.canvas.restore()
+        }
     }
 }
 
