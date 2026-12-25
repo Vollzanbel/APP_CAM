@@ -265,6 +265,17 @@ di `AndroidManifest.xml`. Yang wajib tetap dilepas adalah `TransportBackendDisco
 langsung dibuang, sedangkan dengannya pustaka mencoba mengirim dan bisa menutup aplikasi karena tidak ada izin.
 `build.yml` memeriksa izin pada APK, dan `device-check.yml` menjalankan asisten di emulator.
 
+**Mode AI di layar kamera** hanya membaca: `LiveReader` menerima salinan kecil gambar kamera, `SteadyLabels` meratakan
+label antar gambar, dan `AiFinder` menampilkan nama bendanya. Jeda baca dua kali lama kerjanya, supaya preview di HP
+lambat tetap lancar. Asisten baru berjalan setelah tombol AI ditekan, dan WAJIB berhenti begitu layar kamera kembali
+(`AssistantSession.stop`), karena keduanya memakai GPU yang sama.
+
+Emulator tanpa GPU berhenti 10 detik atau lebih pada gambar pertama kamera, juga saat aplikasi baru dibuka. Itu waktu
+menggambar efek dengan prosesor, bukan aplikasi yang macet; `MainThreadWatch` di `DeviceCheck` mencatatnya.
+
+`words` di `photo_subjects.json` adalah nama benda dalam bahasa Indonesia; setiap label wajib punya. Penilaian Benar atau
+Salah dari pengguna hanya dihitung (`AccuracyTally`) dan tidak mengubah saran.
+
 Layar asisten WAJIB menjelaskan cara kerjanya, menampilkan hasil bacaan gambar, dan menyebut bahwa AI bisa keliru.
 
 ### 7.4 Aturan penggabungan (`RecipeCompositor`)
@@ -344,6 +355,10 @@ fokus. Bagian yang tidak memakai kelas Android (`UiKit`, `AppIcons`, `CameraChro
    belum benar, foto diperlakukan sebagai `PhotoResult.ASK` dan `PhotoChoice` menjelaskan kedua hasil.
    `FeatureTip` menjelaskan Susunan dan mode Pro saat pertama dipakai. Semua tanda ada di `SelectionStore`.
 7. **AssistantScreen**: lihat bagian 7.3c. Bisa dimulai dari gambar kamera atau foto galeri.
+
+**Suara dan gerakan**: komponen memutar suara lewat `LocalUiSounds`, sehingga tetap bisa dirender tanpa Android. Suara
+dihitung di `SoundShapes`; jangan menambah rekaman tanpa memeriksa lisensinya. Gerakan memakai `Motion.kt`, singkat, dan
+tidak boleh mengubah ukuran viewfinder karena itu membuka ulang kamera.
 
 Item terakhir yang dipilih disimpan dan dipulihkan saat aplikasi dibuka.
 

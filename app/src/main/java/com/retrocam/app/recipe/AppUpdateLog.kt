@@ -17,6 +17,23 @@ object AppUpdateLog {
 
     val entries: List<AppUpdate> = listOf(
         AppUpdate(
+            version = "0.9.0",
+            date = "25 Desember 2026",
+            added = listOf(
+                "Mode AI di layar kamera: nama benda yang terbaca muncul dulu di atas gambar. Tekan tombol AI di tengah untuk meminta saran.",
+                "Tombol tengah bertuliskan AI atau PRO sesuai mode yang aktif.",
+                "Asisten menyebut bendanya, misalnya kucing, motor, kopi, atau sepatu, bukan hanya jenis fotonya.",
+                "Tombol Benar dan Salah di hasil asisten, untuk menghitung seberapa sering AI tepat di foto Anda.",
+                "Suara rana, zoom, dan pergantian mode. Bisa dimatikan di Pengaturan.",
+                "Gerakan halus pada tombol, panel, dan perpindahan layar.",
+            ),
+            fixed = listOf(
+                "Tujuan yang dipilih untuk satu foto tidak lagi terbawa ke foto berikutnya.",
+                "Memilih tujuan lain kini menjelaskan apakah sarannya berubah, dan paket yang khusus untuk tujuan itu didahulukan.",
+                "Kembali ke kamera saat asisten masih bekerja kini menghentikan asisten, supaya baterai dan memori tidak terpakai percuma.",
+            ),
+        ),
+        AppUpdate(
             version = "0.8.0",
             date = "25 Desember 2026",
             added = listOf(

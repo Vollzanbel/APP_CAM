@@ -12,17 +12,17 @@ Dokumen ini mencatat ide fitur yang **belum dikerjakan** dan dijadwalkan di luar
   - Meminta kamera mengurangi penajaman dan penghalusan (`EDGE_MODE`, `NOISE_REDUCTION_MODE`) agar foto resolusi penuh lebih mirip preview. Tidak semua HP mematuhinya, jadi perlu dicoba di perangkat.
 - **Ganti Lensa Fisik Perangkat**
   - Opsi memilih sensor ultra-wide / wide / tele fisik perangkat bila tersedia (pinch-to-zoom sudah ada).
-- **Histogram Live & Indikator Clipping Highlight**
-  - Opsional untuk membantu kontrol eksposur saat memotret di kondisi kontras tinggi.
+- **Mode Pro yang Lebih Lengkap** *(diminta pemilik proyek, berikutnya)*
+  - Penyesuaian warna seperti *grading* (suhu, tint, kontras, bayangan, sorotan, kejenuhan), histogram, penanda bagian yang memutih, dan tampilan panel yang lebih profesional.
 
 ---
 
 ## 2. Pengalaman Pengguna (UI/UX)
 
-- **Paket Khusus Figur dan Ruangan**
-  - Asisten sudah mengenali mainan dan ruangan, tetapi belum ada paket yang dibuat khusus untuk keduanya; yang disarankan adalah paket umum yang paling mendekati.
-- **Model Pengenal Buatan Sendiri**
-  - Hanya bila uji di HP menunjukkan jenis foto yang sering salah terbaca. Perlu sekitar 100 foto per jenis.
+- **Tulisan di Susunan Foto** *(diminta pemilik proyek)*
+  - Keterangan yang diisi sendiri, baris detail (kamera, lensa, film, tanggal) yang bisa diatur, dan tata letak baru mengikuti gaya yang sedang ramai.
+- **Pengenal Benda yang Lebih Rinci** *(menunggu keputusan pemilik proyek)*
+  - Model bawaan ML Kit mengenal sekitar 430 nama; lampu, figur aksi, dan merek atau jenis mobil tidak termasuk. Pilihannya model tambahan yang siap pakai, atau model buatan sendiri dengan sekitar 100 foto per jenis.
 - **Asisten yang Mengenal Selera Pengguna**
   - Asisten memakai aturan tetap. Lanjutannya: mencatat di HP paket mana yang dipilih atau ditolak, lalu menyesuaikan urutan saran. Perlu tombol untuk menghapus catatan itu.
 - **Foto Susunan Bertahan Saat Aplikasi Ditutup Sistem**

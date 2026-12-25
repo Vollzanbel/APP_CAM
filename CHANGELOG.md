@@ -136,3 +136,14 @@ Format mengacu pada [Keep a Changelog](https://keepachangelog.com/id-ID/1.0.0/).
   - **Proses bertahap**: 3 paket yang paling menjanjikan dicoba lebih dulu. Sisanya menyusul dengan perkiraan waktu yang diukur di HP itu; bila lebih dari 12 detik, menunggu permintaan pengguna (`WorkPace`).
   - **Uji di emulator** (`device-check.yml`, `DeviceCheck`): asisten sungguhan dijalankan pada foto berlisensi bebas.
   - APK hanya memuat kode untuk prosesor ARM (`arm64-v8a`, `armeabi-v7a`).
+- **v0.9.0 (mode AI di kamera, suara, dan gerakan)**:
+  - **Mode AI di layar kamera**: gambar kamera dibaca berkala (`LiveReader`, salinan kecil 480 piksel) dan nama bendanya tampil di atas gambar. Asisten baru bekerja setelah tombol AI ditekan. Jeda baca mengikuti kecepatan HP.
+  - **Tombol tengah** bertuliskan `AI` atau `PRO` sesuai mode; kedua mode tidak bisa aktif bersamaan.
+  - **Nama benda**: `photo_subjects.json` (`schemaVersion: 2`) memuat kata Indonesia untuk 337 label (`words`), ditambah jenis `Olahraga`.
+  - **Penilaian akurasi**: tombol Benar dan Salah, dicatat di HP per jenis foto (`AccuracyTally`, `AccuracyStore`).
+  - **Suara** rana, takik zoom dan menu, serta pergantian mode; dihitung oleh aplikasi, bukan rekaman (`SoundShapes`, `UiSoundPlayer`). Bisa dimatikan di Pengaturan.
+  - **Gerakan halus** pada tombol, panel, bingkai fokus, dan perpindahan layar (`Motion.kt`).
+  - **Perbaikan**: tujuan yang dipilih untuk satu foto tidak terbawa ke foto berikutnya; paket yang khusus untuk tujuan pilihan pengguna didahulukan, dan perubahannya dijelaskan.
+  - **Perbaikan**: kamera yang baru menutup setelah layarnya ditinggalkan kini tetap melepas permukaannya, sehingga memorinya langsung bebas.
+  - **Perbaikan**: asisten berhenti saat pengguna kembali ke kamera (`AssistantSession.stop`). Sebelumnya sisa paket tetap dicoba di latar belakang, padahal hasilnya tidak pernah ditampilkan.
+  - `DeviceCheck` kini juga memakai layar kamera di emulator: memotret, menyalakan mode Pro dan AI, lalu meminta saran.

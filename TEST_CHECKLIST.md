@@ -169,3 +169,13 @@ Checklist pengujian manual yang dijalankan setiap kali satu tahap (`M0`–`M6`) 
   - [ ] HP lambat: muncul tombol `Coba ... paket lainnya`
   - [ ] Kembali ke kamera saat asisten masih bekerja: kamera tetap lancar
   - [ ] `Pengaturan -> Riwayat pembaruan`: versi `0.8.0` bertanda `Terpasang`
+- [ ] **v0.9.0 — Mode AI, Suara, dan Gerakan** *(uji setelah memasang v0.9.0)*:
+  - [ ] `AI` di menu atas: nama benda muncul di atas gambar dan berganti saat kamera diarahkan ke benda lain; preview tetap lancar
+  - [ ] Tombol tengah bertuliskan `AI`; menekannya membuka saran. Tombol kembali atau `AI` lagi: memotret seperti biasa
+  - [ ] Mode Pro: tombol tengah bertuliskan `PRO`; menyalakan AI mematikan Pro, dan sebaliknya
+  - [ ] Hasil asisten: `Benar` dan `Salah` mengubah hitungan; `Ulang dari 0` mengosongkannya
+  - [ ] Foto kedua di asisten kembali memakai tebakan AI, bukan tujuan dari foto pertama
+  - [ ] `Pakai gaya ini di kamera` saat paket lain masih dicoba: kamera muncul tanpa jeda yang terasa
+  - [ ] Suara rana, zoom, dan menu terdengar pas; mode senyap HP dan sakelar `Suara` mematikannya
+  - [ ] Panel dan layar bergerak halus tanpa tersendat
+  - [ ] `Pengaturan -> Riwayat pembaruan`: versi `0.9.0` bertanda `Terpasang`
