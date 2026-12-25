@@ -4,7 +4,107 @@ Semua perubahan penting pada proyek ini akan dicatat di file ini.
 
 Format mengacu pada [Keep a Changelog](https://keepachangelog.com/id-ID/1.0.0/).
 
-## [Unreleased]
+## [0.9.0] - 2026-12-25
+
+Mode AI di kamera, suara, dan gerakan.
+
+- **Mode AI di layar kamera**: gambar kamera dibaca berkala (`LiveReader`, salinan kecil 480 piksel) dan nama bendanya tampil di atas gambar. Asisten baru bekerja setelah tombol AI ditekan. Jeda baca mengikuti kecepatan HP.
+- **Tombol tengah** bertuliskan `AI` atau `PRO` sesuai mode; kedua mode tidak bisa aktif bersamaan.
+- **Nama benda**: `photo_subjects.json` (`schemaVersion: 2`) memuat kata Indonesia untuk 337 label (`words`), ditambah jenis `Olahraga`.
+- **Penilaian akurasi**: tombol Benar dan Salah, dicatat di HP per jenis foto (`AccuracyTally`, `AccuracyStore`).
+- **Suara** rana, takik zoom dan menu, serta pergantian mode; dihitung oleh aplikasi, bukan rekaman (`SoundShapes`, `UiSoundPlayer`). Bisa dimatikan di Pengaturan.
+- **Gerakan halus** pada tombol, panel, bingkai fokus, dan perpindahan layar (`Motion.kt`).
+- **Perbaikan**: tujuan yang dipilih untuk satu foto tidak terbawa ke foto berikutnya; paket yang khusus untuk tujuan pilihan pengguna didahulukan, dan perubahannya dijelaskan.
+- **Perbaikan**: kamera yang baru menutup setelah layarnya ditinggalkan kini tetap melepas permukaannya, sehingga memorinya langsung bebas.
+- **Perbaikan**: asisten berhenti saat pengguna kembali ke kamera (`AssistantSession.stop`). Sebelumnya sisa paket tetap dicoba di latar belakang, padahal hasilnya tidak pernah ditampilkan.
+- `DeviceCheck` kini juga memakai layar kamera di emulator: memotret, menyalakan mode Pro dan AI, lalu meminta saran.
+
+## [0.8.0] - 2026-12-25
+
+Asisten AI mengenali isi foto.
+
+- **Pengenalan isi foto** dengan ML Kit Image Labeling dari Google (model ikut di dalam aplikasi, sekitar 430 label). `photo_subjects.json` menerjemahkan label menjadi 14 jenis isi foto dan tujuannya (`PhotoRecognizer`, `SubjectCatalog`, `PhotoSubjectsTest`). Isi foto lebih menentukan daripada warnanya.
+- **Tetap luring**: izin `INTERNET` dan `ACCESS_NETWORK_STATE` serta komponen pengirim statistik bawaan pustaka dilepas dari manifest. Build gagal bila izin itu muncul kembali.
+- **Tujuan baru** `Benda & mainan` dan `Ruangan`; tujuan beberapa paket di `combos.json` disesuaikan.
+- **Proses bertahap**: 3 paket yang paling menjanjikan dicoba lebih dulu. Sisanya menyusul dengan perkiraan waktu yang diukur di HP itu; bila lebih dari 12 detik, menunggu permintaan pengguna (`WorkPace`).
+- **Uji di emulator** (`device-check.yml`, `DeviceCheck`): asisten sungguhan dijalankan pada foto berlisensi bebas.
+- APK hanya memuat kode untuk prosesor ARM (`arm64-v8a`, `armeabi-v7a`).
+
+## [0.7.1] - 2026-12-25
+
+Foto menyatu, posisi pas.
+
+- **Sambungan dua foto** untuk Atas Bawah, Kiri Kanan, dan Belah Miring: `Menyatu` (bawaan, satu foto memudar ke foto lain), `Rapat`, atau `Garis`. Batasnya bisa digeser; setiap foto mendapat paling sedikit seperempat gambar (`TemplateSeams`, `TemplateSeamTest`).
+- **Posisi pas**: bingkai menempel ke tengah, tepi, jarak tepi, atau sejajar foto lain; kemiringan kecil menjadi tegak; isi foto kembali tepat ke tengah; batas berhenti di setengah dan sepertiga. Garis bantu dan getaran kecil menandainya (`TemplateSnap`, `TemplateSnapTest`).
+
+## [0.7.0] - 2026-12-25
+
+Asisten AI, menu roda, susunan baru, pengenalan.
+
+- **Asisten AI** berbasis aturan dan luring: mengukur terang, warna, dan kontras, mencari wajah dengan `FaceDetector` Android, merender 16 paket pada gambar yang sama, lalu mengurutkannya beserta alasan, kekurangan, dan saran memotret. Aplikasi menjelaskan cara kerjanya dan bahwa AI bisa keliru (`assistant/`, `AssistantChrome`, `StyleAssistantTest`). `combos.json` mendapat `goals`, `light`, dan `avoidFaces`.
+- **Menu roda**: ikon layar kamera berputar tanpa ujung, berhenti pas di tengah, dan punya nama (`IconWheel`, `WheelMath`, `WheelMathTest`).
+- **Pemilih**: baris panjang yang digulir ke bawah dengan gambar, nama, rincian, dan keterangan (`PickerSheet`, `CameraNotes`). Catatan simulasi dihapus.
+- **20 susunan foto** (`templates.json` skema 2): bingkai miring, bentuk bebas, dan bingkai instan. Atas Bawah berada di urutan pertama. Tulisan dihapus.
+- **Editor susunan**: geser isi foto, pindah bingkai, tukar, ambil ulang, warna latar, dan kembali semula (`TemplateEditor`, `TemplateEdits`, `TemplateGeometry`).
+- **Pengenalan**: enam halaman saat pertama dibuka, perbandingan dua hasil pada foto pertama, serta penjelasan sekali tampil untuk Susunan dan mode Pro. `Pengaturan -> Lihat panduan lagi` mengulang semuanya (`WelcomeScreen`, `WelcomeChrome`, `PhotoChoice`).
+- **Film**: Arang 400, Grafit 50, Kenanga 64, Zamrud 50, dan Kabut 3200 disetel ulang. Kombinasi buatan sendiri yang memakai film ini ikut berubah.
+
+## [0.6.0] - 2026-12-25
+
+Mode Pro, pilihan hasil foto, keterangan proses.
+
+- **Ikon aplikasi**: vektor ikon berisi satu jalur kosong yang tidak bisa dibaca Android, sehingga sistem menampilkan ikon robot. Jalur itu dihapus dan `IconResourceTest` menjaga agar tidak terulang.
+- **Ganti kamera**: gambar terakhir kamera lama digambar dengan arah kamera baru, jadi terbalik sekejap. Sekarang setiap kamera punya aliran dan arah sendiri, dan arah baru baru dipakai bersama gambar pertamanya (`PreviewStreams`, `PreviewStreamsTest`).
+- **Hasil foto**: `Detail kamera` (bawaan, seperti sebelumnya), `Seperti layar` (salinan gambar preview, sekitar 3 MP), atau `Pilih setelah memotret` untuk membandingkan keduanya. Lampu kilat selalu memakai hasil kamera (`PhotoPlan`, `PhotoChoice`, `PhotoPlanTest`).
+- **Mode Pro**: ISO, kecepatan rana, warna cahaya, dan fokus lewat Camera2 interop. Hanya pengaturan yang didukung kamera yang aktif. Bila hanya ISO atau kecepatan yang diatur, nilai satunya menyesuaikan agar terang foto tetap (`ProControls`, `ProControlsRow`, `ProControlsTest`).
+- **Keterangan proses**: garis tipis dan teks singkat saat memotret, mengganti gaya, mengganti kamera, dan mengedit foto. Pergantian gaya yang cepat diproses sekali untuk pilihan terakhir (`CaptureStatus`).
+- **Tombol volume untuk memotret** (bawaan nyala) dan **simpan foto asli** ke album `RetroCam Asli` (bawaan mati), keduanya di Pengaturan.
+- **Galeri**: hapus foto dari penampil, selalu dengan konfirmasi. Foto dari pemasangan lama meminta persetujuan Android.
+- **Susunan foto**: tulisan bisa diganti di layar hasil; tulisan panjang mengecil agar muat.
+
+## [0.5.0] - 2026-12-25
+
+Edit foto lama, susunan foto, paket, penggaris zoom.
+
+- **Edit foto dari HP**: pilih foto lewat pemilih foto sistem (tanpa izin tambahan) atau ikon pensil di penampil foto, pilih gaya, lalu simpan sebagai berkas baru. Foto asli hanya dibaca. Tahan gambar untuk melihat aslinya. Cap tanggal memakai tanggal foto itu diambil. Foto di atas 16,5 MP diperkecil agar memori cukup (`EditScreen`, `EditChrome`, `PhotoImporter`, `PhotoImportMathTest`).
+- **10 susunan foto** (`assets/templates.json`): kamera hidup di dalam kotak yang aktif, foto yang sudah diambil mengisi kotaknya, dan hasil baru bisa disimpan setelah semua kotak terisi. Ketuk kotak yang sudah terisi untuk mengulang foto itu (`template/`, `TemplatePainter`, `TemplateSheet`, `PhotoTemplateTest`, `BitmapScalerMathTest`).
+- **16 paket siap pakai** (`assets/combos.json`): kamera, lensa, dan film yang sudah dipasangkan beserta kegunaannya (`ComboCatalog`, `ComboCatalogTest`). Sumber riset di `docs/catalog/combos_templates.md`.
+- **Penggaris zoom** yang digeser perlahan, dalam baris tetap di bawah gambar bersama pengatur kecerahan (`ZoomDial`, `CameraControlsMath`).
+- **Perbaikan cap tanggal di preview**: tanggal dikirim ke shader sebagai satu angka enam digit, terlalu besar untuk bilangan bulat 16-bit yang boleh dipakai GPU di shader preview. Sekarang dikirim sebagai tiga angka kecil (`uDateParts`, `OverlayMath.splitDateYmd`).
+- **Pemilih**: panel yang rendah menampilkan satu baris kartu supaya nama tidak terpotong.
+
+## [0.4.0] - 2026-12-25
+
+Rasio foto, ikon piksel, catatan simulasi.
+
+- **Rasio foto**: `Auto` (rasio bawaan kamera), 1:1, 5:4, 4:3, 3:2, 16:9, 21:9, atau bebas dengan mengatur lebar dan tinggi, tegak maupun mendatar. Pilihan tersimpan dan berlaku untuk semua kamera. Rasio memotong gambar, jadi tidak menambah luas pandang (`FrameRatio`, `RatioSheet`, `FrameRatioTest`).
+- **Ikon aplikasi piksel** buatan sendiri, termasuk versi satu warna untuk ikon bertema di Android 13 ke atas.
+- **Pemilih**: keterangan arketipe kamera diganti catatan bahwa hasil adalah simulasi; kelompok "Mainan & sekali pakai" menjadi "Plastik & sekali pakai".
+- **Timer**: hitungan bisa dibatalkan dengan mengetuk gambar, tombol rana, atau ikon timer. Ikon timer saat menghitung hanya membatalkan, tidak lagi mengganti lama waktu.
+
+## [0.3.0] - 2026-12-25
+
+Film & lensa baru, ikon berwarna, timer, riwayat pembaruan.
+
+- **Diperbaiki**: foto di galeri aplikasi tidak bisa dibuka ("Foto ini tidak bisa dibuka") walau izin sudah diberikan. Pembacaan ukuran gambar selalu dianggap gagal karena `BitmapFactory` memang mengembalikan `null` pada mode itu (`SampledDecoder`, `SampledDecoderTest`).
+- **9 film & 6 lensa baru** (`draft`): `Kirana 100`, `Zamrud 50`, `Jernih 100`, `Kenanga 64`, `Bara 100`, `Usang 200`, `Silang 100`, `Grafit 50`, `Kabut 3200`; `Mata Ikan`, `21mm f4`, `40mm f2.8`, `50mm f1.5`, `50mm Lawas`, `60mm Plastik`. Arketipe film baru `experimental_altered`. Riset, sumber, dan hal yang belum bisa dibuat ada di `docs/catalog/film_lens_additions.md`.
+- **Gambar berwarna** untuk kamera, lensa, dan film (`RecipeArt`), menggantikan ikon garis dan contoh warna lama. Film kini punya kelompok: Hangat, Potret, Cerah, Malam, Hitam putih, Eksperimen (`FilmGroup`).
+- **Timer 3 dan 10 detik**: hitungan mundur di atas gambar; ketuk rana untuk membatalkan (`SelfTimer`).
+- **"Pakai gaya ini"** di penampil foto: mengaktifkan lagi kamera, lensa, dan film dari foto itu.
+- **Riwayat pembaruan** di Pengaturan: isi singkat tiap versi. Setiap kenaikan versi wajib punya catatan (`AppUpdateLog`, `AppUpdateLogTest`).
+
+## [0.2.0] - 2026-12-25
+
+Gelap minimalis.
+
+- **Layar kamera**: baris ikon (flash, garis bantu, cap tanggal, pengaturan), gambar kamera lebih besar, nama kamera pendek, tombol galeri menampilkan foto terakhir, dan pengatur kecerahan tersembunyi di balik satu chip. Tersedia tata letak khusus landscape.
+- **Pemilih**: tab `Kamera | Lensa | Film` menggantikan tiga baris bertumpuk sehingga preview tetap terlihat; kelompok kamera dengan kata biasa menggantikan chip `#lookTag` (tag tetap bisa dicari); contoh warna film dihitung dari grade film itu sendiri (`CameraPresentation`, `CameraPresentationTest`).
+- **Galeri**: petak foto rapat, geser antar foto, cubit atau ketuk dua kali untuk memperbesar. Saat diperbesar, berkas ukuran penuh dimuat agar detail aslinya terlihat.
+- **Pengaturan**: isi sementara diganti pilihan nyata (garis bantu, info performa, isi koleksi, versi, kalibrasi). Angka `ms` dan `ECO` di layar kamera kini hanya muncul bila `Info performa` dinyalakan.
+- **Diperbaiki**: pesan "foto tersimpan" dulu mengubah ukuran viewfinder sehingga kamera dibuka ulang setiap selesai memotret; kini pesan melayang di atas gambar.
+- **Diperbaiki**: ikon status HP tidak terbaca (gelap di atas hitam) bila HP memakai mode terang.
+
+## Tahap awal (M0 sampai M6)
 
 ### Fixed
 - **Orientasi Preview M1 (Bug Prioritas Tertinggi)**:
@@ -83,67 +183,3 @@ Format mengacu pada [Keep a Changelog](https://keepachangelog.com/id-ID/1.0.0/).
   - **Kontras tanpa memotong sorotan**: kontras di atas 1 kini melandai di area terang sehingga gradasi awan dan kulit tidak hilang (preview dan foto sama; `ColorGradeMath`, `ColorGradeGoldenTest`).
   - **Kualitas foto akhir**: pendaran lampu memakai 48 titik sampel yang diputar per piksel (sebelumnya 16 titik tetap yang membentuk cincin), grain foto tiga lapis tanpa pola kotak, mode potret `MAXIMIZE_QUALITY`, dan JPEG kualitas 98. Jepretan bisa sedikit lebih lama diproses.
   - **Kunci tanda tangan APK debug disimpan di cache CI** agar APK baru dapat dipasang menimpa yang lama.
-- **Perombakan Tampilan (v0.2.0, gelap minimalis)**:
-  - **Layar kamera**: baris ikon (flash, garis bantu, cap tanggal, pengaturan), gambar kamera lebih besar, nama kamera pendek, tombol galeri menampilkan foto terakhir, dan pengatur kecerahan tersembunyi di balik satu chip. Tersedia tata letak khusus landscape.
-  - **Pemilih**: tab `Kamera | Lensa | Film` menggantikan tiga baris bertumpuk sehingga preview tetap terlihat; kelompok kamera dengan kata biasa menggantikan chip `#lookTag` (tag tetap bisa dicari); contoh warna film dihitung dari grade film itu sendiri (`CameraPresentation`, `CameraPresentationTest`).
-  - **Galeri**: petak foto rapat, geser antar foto, cubit atau ketuk dua kali untuk memperbesar. Saat diperbesar, berkas ukuran penuh dimuat agar detail aslinya terlihat.
-  - **Pengaturan**: isi sementara diganti pilihan nyata (garis bantu, info performa, isi koleksi, versi, kalibrasi). Angka `ms` dan `ECO` di layar kamera kini hanya muncul bila `Info performa` dinyalakan.
-  - **Diperbaiki**: pesan "foto tersimpan" dulu mengubah ukuran viewfinder sehingga kamera dibuka ulang setiap selesai memotret; kini pesan melayang di atas gambar.
-  - **Diperbaiki**: ikon status HP tidak terbaca (gelap di atas hitam) bila HP memakai mode terang.
-- **v0.3.0 (film & lensa baru, ikon berwarna, timer, riwayat pembaruan)**:
-  - **Diperbaiki**: foto di galeri aplikasi tidak bisa dibuka ("Foto ini tidak bisa dibuka") walau izin sudah diberikan. Pembacaan ukuran gambar selalu dianggap gagal karena `BitmapFactory` memang mengembalikan `null` pada mode itu (`SampledDecoder`, `SampledDecoderTest`).
-  - **9 film & 6 lensa baru** (`draft`): `Kirana 100`, `Zamrud 50`, `Jernih 100`, `Kenanga 64`, `Bara 100`, `Usang 200`, `Silang 100`, `Grafit 50`, `Kabut 3200`; `Mata Ikan`, `21mm f4`, `40mm f2.8`, `50mm f1.5`, `50mm Lawas`, `60mm Plastik`. Arketipe film baru `experimental_altered`. Riset, sumber, dan hal yang belum bisa dibuat ada di `docs/catalog/film_lens_additions.md`.
-  - **Gambar berwarna** untuk kamera, lensa, dan film (`RecipeArt`), menggantikan ikon garis dan contoh warna lama. Film kini punya kelompok: Hangat, Potret, Cerah, Malam, Hitam putih, Eksperimen (`FilmGroup`).
-  - **Timer 3 dan 10 detik**: hitungan mundur di atas gambar; ketuk rana untuk membatalkan (`SelfTimer`).
-  - **"Pakai gaya ini"** di penampil foto: mengaktifkan lagi kamera, lensa, dan film dari foto itu.
-  - **Riwayat pembaruan** di Pengaturan: isi singkat tiap versi. Setiap kenaikan versi wajib punya catatan (`AppUpdateLog`, `AppUpdateLogTest`).
-- **v0.4.0 (rasio foto, ikon piksel, catatan simulasi)**:
-  - **Rasio foto**: `Auto` (rasio bawaan kamera), 1:1, 5:4, 4:3, 3:2, 16:9, 21:9, atau bebas dengan mengatur lebar dan tinggi, tegak maupun mendatar. Pilihan tersimpan dan berlaku untuk semua kamera. Rasio memotong gambar, jadi tidak menambah luas pandang (`FrameRatio`, `RatioSheet`, `FrameRatioTest`).
-  - **Ikon aplikasi piksel** buatan sendiri, termasuk versi satu warna untuk ikon bertema di Android 13 ke atas.
-  - **Pemilih**: keterangan arketipe kamera diganti catatan bahwa hasil adalah simulasi; kelompok "Mainan & sekali pakai" menjadi "Plastik & sekali pakai".
-  - **Timer**: hitungan bisa dibatalkan dengan mengetuk gambar, tombol rana, atau ikon timer. Ikon timer saat menghitung hanya membatalkan, tidak lagi mengganti lama waktu.
-- **v0.5.0 (edit foto lama, susunan foto, paket, penggaris zoom)**:
-  - **Edit foto dari HP**: pilih foto lewat pemilih foto sistem (tanpa izin tambahan) atau ikon pensil di penampil foto, pilih gaya, lalu simpan sebagai berkas baru. Foto asli hanya dibaca. Tahan gambar untuk melihat aslinya. Cap tanggal memakai tanggal foto itu diambil. Foto di atas 16,5 MP diperkecil agar memori cukup (`EditScreen`, `EditChrome`, `PhotoImporter`, `PhotoImportMathTest`).
-  - **10 susunan foto** (`assets/templates.json`): kamera hidup di dalam kotak yang aktif, foto yang sudah diambil mengisi kotaknya, dan hasil baru bisa disimpan setelah semua kotak terisi. Ketuk kotak yang sudah terisi untuk mengulang foto itu (`template/`, `TemplatePainter`, `TemplateSheet`, `PhotoTemplateTest`, `BitmapScalerMathTest`).
-  - **16 paket siap pakai** (`assets/combos.json`): kamera, lensa, dan film yang sudah dipasangkan beserta kegunaannya (`ComboCatalog`, `ComboCatalogTest`). Sumber riset di `docs/catalog/combos_templates.md`.
-  - **Penggaris zoom** yang digeser perlahan, dalam baris tetap di bawah gambar bersama pengatur kecerahan (`ZoomDial`, `CameraControlsMath`).
-  - **Perbaikan cap tanggal di preview**: tanggal dikirim ke shader sebagai satu angka enam digit, terlalu besar untuk bilangan bulat 16-bit yang boleh dipakai GPU di shader preview. Sekarang dikirim sebagai tiga angka kecil (`uDateParts`, `OverlayMath.splitDateYmd`).
-  - **Pemilih**: panel yang rendah menampilkan satu baris kartu supaya nama tidak terpotong.
-- **v0.6.0 (mode Pro, pilihan hasil foto, keterangan proses)**:
-  - **Ikon aplikasi**: vektor ikon berisi satu jalur kosong yang tidak bisa dibaca Android, sehingga sistem menampilkan ikon robot. Jalur itu dihapus dan `IconResourceTest` menjaga agar tidak terulang.
-  - **Ganti kamera**: gambar terakhir kamera lama digambar dengan arah kamera baru, jadi terbalik sekejap. Sekarang setiap kamera punya aliran dan arah sendiri, dan arah baru baru dipakai bersama gambar pertamanya (`PreviewStreams`, `PreviewStreamsTest`).
-  - **Hasil foto**: `Detail kamera` (bawaan, seperti sebelumnya), `Seperti layar` (salinan gambar preview, sekitar 3 MP), atau `Pilih setelah memotret` untuk membandingkan keduanya. Lampu kilat selalu memakai hasil kamera (`PhotoPlan`, `PhotoChoice`, `PhotoPlanTest`).
-  - **Mode Pro**: ISO, kecepatan rana, warna cahaya, dan fokus lewat Camera2 interop. Hanya pengaturan yang didukung kamera yang aktif. Bila hanya ISO atau kecepatan yang diatur, nilai satunya menyesuaikan agar terang foto tetap (`ProControls`, `ProControlsRow`, `ProControlsTest`).
-  - **Keterangan proses**: garis tipis dan teks singkat saat memotret, mengganti gaya, mengganti kamera, dan mengedit foto. Pergantian gaya yang cepat diproses sekali untuk pilihan terakhir (`CaptureStatus`).
-  - **Tombol volume untuk memotret** (bawaan nyala) dan **simpan foto asli** ke album `RetroCam Asli` (bawaan mati), keduanya di Pengaturan.
-  - **Galeri**: hapus foto dari penampil, selalu dengan konfirmasi. Foto dari pemasangan lama meminta persetujuan Android.
-  - **Susunan foto**: tulisan bisa diganti di layar hasil; tulisan panjang mengecil agar muat.
-- **v0.7.0 (Asisten AI, menu roda, susunan baru, pengenalan)**:
-  - **Asisten AI** berbasis aturan dan luring: mengukur terang, warna, dan kontras, mencari wajah dengan `FaceDetector` Android, merender 16 paket pada gambar yang sama, lalu mengurutkannya beserta alasan, kekurangan, dan saran memotret. Aplikasi menjelaskan cara kerjanya dan bahwa AI bisa keliru (`assistant/`, `AssistantChrome`, `StyleAssistantTest`). `combos.json` mendapat `goals`, `light`, dan `avoidFaces`.
-  - **Menu roda**: ikon layar kamera berputar tanpa ujung, berhenti pas di tengah, dan punya nama (`IconWheel`, `WheelMath`, `WheelMathTest`).
-  - **Pemilih**: baris panjang yang digulir ke bawah dengan gambar, nama, rincian, dan keterangan (`PickerSheet`, `CameraNotes`). Catatan simulasi dihapus.
-  - **20 susunan foto** (`templates.json` skema 2): bingkai miring, bentuk bebas, dan bingkai instan. Atas Bawah berada di urutan pertama. Tulisan dihapus.
-  - **Editor susunan**: geser isi foto, pindah bingkai, tukar, ambil ulang, warna latar, dan kembali semula (`TemplateEditor`, `TemplateEdits`, `TemplateGeometry`).
-  - **Pengenalan**: enam halaman saat pertama dibuka, perbandingan dua hasil pada foto pertama, serta penjelasan sekali tampil untuk Susunan dan mode Pro. `Pengaturan -> Lihat panduan lagi` mengulang semuanya (`WelcomeScreen`, `WelcomeChrome`, `PhotoChoice`).
-  - **Film**: Arang 400, Grafit 50, Kenanga 64, Zamrud 50, dan Kabut 3200 disetel ulang. Kombinasi buatan sendiri yang memakai film ini ikut berubah.
-- **v0.7.1 (foto menyatu, posisi pas)**:
-  - **Sambungan dua foto** untuk Atas Bawah, Kiri Kanan, dan Belah Miring: `Menyatu` (bawaan, satu foto memudar ke foto lain), `Rapat`, atau `Garis`. Batasnya bisa digeser; setiap foto mendapat paling sedikit seperempat gambar (`TemplateSeams`, `TemplateSeamTest`).
-  - **Posisi pas**: bingkai menempel ke tengah, tepi, jarak tepi, atau sejajar foto lain; kemiringan kecil menjadi tegak; isi foto kembali tepat ke tengah; batas berhenti di setengah dan sepertiga. Garis bantu dan getaran kecil menandainya (`TemplateSnap`, `TemplateSnapTest`).
-- **v0.8.0 (Asisten AI mengenali isi foto)**:
-  - **Pengenalan isi foto** dengan ML Kit Image Labeling dari Google (model ikut di dalam aplikasi, sekitar 430 label). `photo_subjects.json` menerjemahkan label menjadi 14 jenis isi foto dan tujuannya (`PhotoRecognizer`, `SubjectCatalog`, `PhotoSubjectsTest`). Isi foto lebih menentukan daripada warnanya.
-  - **Tetap luring**: izin `INTERNET` dan `ACCESS_NETWORK_STATE` serta komponen pengirim statistik bawaan pustaka dilepas dari manifest. Build gagal bila izin itu muncul kembali.
-  - **Tujuan baru** `Benda & mainan` dan `Ruangan`; tujuan beberapa paket di `combos.json` disesuaikan.
-  - **Proses bertahap**: 3 paket yang paling menjanjikan dicoba lebih dulu. Sisanya menyusul dengan perkiraan waktu yang diukur di HP itu; bila lebih dari 12 detik, menunggu permintaan pengguna (`WorkPace`).
-  - **Uji di emulator** (`device-check.yml`, `DeviceCheck`): asisten sungguhan dijalankan pada foto berlisensi bebas.
-  - APK hanya memuat kode untuk prosesor ARM (`arm64-v8a`, `armeabi-v7a`).
-- **v0.9.0 (mode AI di kamera, suara, dan gerakan)**:
-  - **Mode AI di layar kamera**: gambar kamera dibaca berkala (`LiveReader`, salinan kecil 480 piksel) dan nama bendanya tampil di atas gambar. Asisten baru bekerja setelah tombol AI ditekan. Jeda baca mengikuti kecepatan HP.
-  - **Tombol tengah** bertuliskan `AI` atau `PRO` sesuai mode; kedua mode tidak bisa aktif bersamaan.
-  - **Nama benda**: `photo_subjects.json` (`schemaVersion: 2`) memuat kata Indonesia untuk 337 label (`words`), ditambah jenis `Olahraga`.
-  - **Penilaian akurasi**: tombol Benar dan Salah, dicatat di HP per jenis foto (`AccuracyTally`, `AccuracyStore`).
-  - **Suara** rana, takik zoom dan menu, serta pergantian mode; dihitung oleh aplikasi, bukan rekaman (`SoundShapes`, `UiSoundPlayer`). Bisa dimatikan di Pengaturan.
-  - **Gerakan halus** pada tombol, panel, bingkai fokus, dan perpindahan layar (`Motion.kt`).
-  - **Perbaikan**: tujuan yang dipilih untuk satu foto tidak terbawa ke foto berikutnya; paket yang khusus untuk tujuan pilihan pengguna didahulukan, dan perubahannya dijelaskan.
-  - **Perbaikan**: kamera yang baru menutup setelah layarnya ditinggalkan kini tetap melepas permukaannya, sehingga memorinya langsung bebas.
-  - **Perbaikan**: asisten berhenti saat pengguna kembali ke kamera (`AssistantSession.stop`). Sebelumnya sisa paket tetap dicoba di latar belakang, padahal hasilnya tidak pernah ditampilkan.
-  - `DeviceCheck` kini juga memakai layar kamera di emulator: memotret, menyalakan mode Pro dan AI, lalu meminta saran.
