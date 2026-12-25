@@ -126,3 +126,6 @@ Format mengacu pada [Keep a Changelog](https://keepachangelog.com/id-ID/1.0.0/).
   - **Editor susunan**: geser isi foto, pindah bingkai, tukar, ambil ulang, warna latar, dan kembali semula (`TemplateEditor`, `TemplateEdits`, `TemplateGeometry`).
   - **Pengenalan**: enam halaman saat pertama dibuka, perbandingan dua hasil pada foto pertama, serta penjelasan sekali tampil untuk Susunan dan mode Pro. `Pengaturan -> Lihat panduan lagi` mengulang semuanya (`WelcomeScreen`, `WelcomeChrome`, `PhotoChoice`).
   - **Film**: Arang 400, Grafit 50, Kenanga 64, Zamrud 50, dan Kabut 3200 disetel ulang. Kombinasi buatan sendiri yang memakai film ini ikut berubah.
+- **v0.7.1 (foto menyatu, posisi pas)**:
+  - **Sambungan dua foto** untuk Atas Bawah, Kiri Kanan, dan Belah Miring: `Menyatu` (bawaan, satu foto memudar ke foto lain), `Rapat`, atau `Garis`. Batasnya bisa digeser; setiap foto mendapat paling sedikit seperempat gambar (`TemplateSeams`, `TemplateSeamTest`).
+  - **Posisi pas**: bingkai menempel ke tengah, tepi, jarak tepi, atau sejajar foto lain; kemiringan kecil menjadi tegak; isi foto kembali tepat ke tengah; batas berhenti di setengah dan sepertiga. Garis bantu dan getaran kecil menandainya (`TemplateSnap`, `TemplateSnapTest`).

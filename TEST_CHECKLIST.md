@@ -155,3 +155,9 @@ Checklist pengujian manual yang dijalankan setiap kali satu tahap (`M0`–`M6`) 
   - [ ] Editor susunan: geser, cubit, putar, tukar, ambil ulang, `Semula`, dan warna latar; hasil simpan sama dengan layar
   - [ ] Paket Plastik Artistik, Garis Kota, Majalah Mode, Pemandangan Pekat, dan Panggung Redup di dalam ruangan: bagian gelap masih terlihat
   - [ ] `Pengaturan -> Riwayat pembaruan`: versi `0.7.0` bertanda `Terpasang`
+- [ ] **v0.7.1 — Foto Menyatu, Posisi Pas** *(uji setelah memasang v0.7.1)*:
+  - [ ] `Atas Bawah`: hasil tersimpan tidak memiliki garis di tengah; `Rapat` dan `Garis` juga sama dengan yang terlihat di layar
+  - [ ] `Geser batas`: batas bergerak mengikuti jari dan berhenti sebentar di setengah dan sepertiga
+  - [ ] `Polaroid Tumpuk -> Pindah bingkai`: foto menempel di tengah dan sejajar foto lain dengan garis bantu; terus digeser, foto lepas lagi
+  - [ ] `Pas` dimatikan: foto bergerak bebas tanpa menempel
+  - [ ] `Pengaturan -> Riwayat pembaruan`: versi `0.7.1` bertanda `Terpasang`

@@ -17,6 +17,15 @@ object AppUpdateLog {
 
     val entries: List<AppUpdate> = listOf(
         AppUpdate(
+            version = "0.7.1",
+            date = "25 Desember 2026",
+            added = listOf(
+                "Susunan Atas Bawah, Kiri Kanan, dan Belah Miring bisa menyatu tanpa garis. Pilihannya: Menyatu, Rapat, atau Garis.",
+                "Geser batas: beri ruang lebih pada salah satu dari dua foto yang menyatu.",
+                "Posisi pas: foto menempel sendiri di tengah, di tepi, atau sejajar dengan foto lain. Bisa dimatikan lewat tombol Pas.",
+            ),
+        ),
+        AppUpdate(
             version = "0.7.0",
             date = "25 Desember 2026",
             added = listOf(

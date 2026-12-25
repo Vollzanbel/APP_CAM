@@ -231,12 +231,17 @@ Setiap susunan punya `width`, `height`, dan `background`, lalu:
   kemiringan, bentuk selain persegi (`TemplateForm`), dan bingkai kertas (`SlotFrame`).
 - `shapes`: hiasan, bisa diulang dengan `count`, `stepX`, `stepY`; `front` = di atas foto.
 
+- `seam` (opsional, hanya untuk dua foto yang memenuhi kanvas): garis pertemuan (`from`, `to`, `vertical`).
+  `TemplateSeams` menghitung bentuk kedua foto dari garis ini; `slots` hanya menentukan bentuk gambar kamera
+  dan harus cocok dengan garisnya (`TemplateSeamTest`).
+
 Satuan semua ukuran adalah unit kanvas, bukan piksel layar. Susunan tidak memuat tulisan.
 
 Layar kamera dan berkas hasil digambar oleh `TemplatePainter` yang sama, dan berkas hasil dua kali
 ukuran kanvas. Menambah susunan baru cukup dengan menambah entri JSON.
 Perubahan pengguna di `TemplateEditor` (posisi, ukuran, putaran, tukar foto, warna latar) disimpan
-terpisah dalam `TemplateEdits`, jadi data susunan tidak pernah berubah.
+terpisah dalam `TemplateEdits`, jadi data susunan tidak pernah berubah. `TemplateSnap` menempelkan posisi
+yang hampir pas; gerakan jari tetap dihitung dari posisi yang belum ditempelkan supaya bisa lepas lagi.
 
 ### 7.3c Asisten gaya (`assistant/`)
 
