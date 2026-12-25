@@ -1,5 +1,6 @@
-# Personal reference images (not tracked in repo)
+# Personal reference images and test videos (not tracked in repo)
 docs/references/
+*.mp4
 
 # Gradle / Android build
 .gradle/
