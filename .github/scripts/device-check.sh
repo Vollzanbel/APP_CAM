@@ -8,22 +8,47 @@ set -u
 
 apk=app/build/outputs/apk
 emulator=
+broken=
 
 phone() { timeout -k 5 "$1" "$ANDROID_HOME/platform-tools/adb" "${@:2}"; }
 
 # Makes one line of a text, as the notes on the page of a run need it.
 note() { sed -e 's/%/%25/g' | tr -d '\r' | awk 'BEGIN { ORS = "%0A" } { print }'; }
 
+# One command with a name, so a run that stops says where: step <name> <seconds> <adb arguments>
+step() {
+  local name=$1 limit=$2 from=$SECONDS
+  shift 2
+  if phone "$limit" "$@" > step.log 2>&1; then
+    echo "$name: $((SECONDS - from)) s"
+    return 0
+  fi
+  broken="$name stopped after $((SECONDS - from)) s. $(tail -3 step.log | tr '\n' ' ')"
+  echo "$broken"
+  return 1
+}
+
+# A phone that has only just started may leave the first try hanging.
+put() {
+  step "Installing $(basename "$1")" 150 install --no-streaming -r "$1" && return 0
+  phone 10 kill-server
+  sleep 10
+  step "Installing $(basename "$1") again" 200 install --no-streaming -r "$1"
+}
+
 start() {
   nohup "$ANDROID_HOME/emulator/emulator" -avd check -no-window -no-audio -no-boot-anim -no-snapshot -wipe-data \
     -camera-back emulated -gpu swiftshader_indirect -memory 3072 > emulator.log 2>&1 &
   emulator=$!
-  # The proportions of a usual phone with few pixels, because the graphics are drawn by the processor.
-  phone 240 wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' \
-    && phone 30 shell wm size 540x1200 \
-    && phone 30 shell wm density 210 \
-    && phone 120 install -r "$apk/release/app-release.apk" \
-    && phone 120 install -r "$apk/androidTest/release/app-release-androidTest.apk"
+  # A new phone is busy with itself for a while after it reports that it has started. It gets the proportions
+  # of a usual one with few pixels, because the graphics are drawn by the processor.
+  step 'Starting' 240 wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' \
+    && step 'Settling' 150 shell 'until pm path android && dumpsys window displays; do sleep 2; done > /dev/null 2>&1; sleep 45' \
+    && put "$apk/release/app-release.apk" \
+    && put "$apk/androidTest/release/app-release-androidTest.apk" \
+    && step 'Screen size' 30 shell wm size 540x1200 \
+    && step 'Screen density' 30 shell wm density 210 \
+    && sleep 5
 }
 
 stop() {
@@ -36,8 +61,12 @@ stop() {
 
 # Succeeds when the part came to a result, good or bad.
 part() {
+  local from=$SECONDS
   phone "$2" shell am instrument -w -e part "$1" com.retrocam.app.test/com.retrocam.app.DeviceCheck | tee "$1.txt"
-  grep -q RESULT "$1.txt"
+  echo "Part $1: $((SECONDS - from)) s"
+  grep -q RESULT "$1.txt" && return 0
+  broken="The part $1 gave no result within $((SECONDS - from)) s. $(tail -3 "$1.txt" | tr '\n' ' ')"
+  return 1
 }
 
 for attempt in 1 2; do
@@ -52,8 +81,10 @@ for attempt in 1 2; do
     phone 60 pull /sdcard/Android/data/com.retrocam.app/files/check screens
   fi
   [ "$finished" = yes ] && break
-  echo "::warning title=Emulator::Attempt $attempt ended without a result.%0A$(tail -15 emulator.log | note)"
+  echo "::warning title=Emulator::Attempt $attempt ended without a result. $(echo "$broken" | note)$(tail -6 emulator.log | note)"
   stop
+  # Another try must still fit into the time the whole job has.
+  [ "$SECONDS" -gt 1320 ] && break
 done
 
 # Shown on the page of the run, readable without downloading anything. One note holds 4 KB, so every part gets its own.
