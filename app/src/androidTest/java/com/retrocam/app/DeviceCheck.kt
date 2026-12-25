@@ -58,11 +58,17 @@ class DeviceCheck : Instrumentation() {
         finish(if (problems.isEmpty()) Activity.RESULT_OK else Activity.RESULT_CANCELED, Bundle().apply { putString("report", "\n$text\n") })
     }
 
+    /** Goes into the report and at once into the device log, which is all that is left when the device stops. */
+    private fun say(line: String) {
+        Log.i(TAG, line)
+        report.appendLine(line)
+    }
+
     private fun checkOffline() {
         val info = targetContext.packageManager.getPackageInfo(targetContext.packageName, PackageManager.GET_PERMISSIONS)
         val network = info.requestedPermissions.orEmpty().filter { "INTERNET" in it || "NETWORK" in it }
         if (network.isNotEmpty()) problems += "The app asks for $network"
-        report.appendLine("permissions: ${info.requestedPermissions.orEmpty().joinToString { it.substringAfterLast('.') }}")
+        say("permissions: ${info.requestedPermissions.orEmpty().joinToString { it.substringAfterLast('.') }}")
     }
 
     private fun checkAssistant() {
@@ -89,16 +95,16 @@ class DeviceCheck : Instrumentation() {
             val expected = name.substringBefore('_')
             val guess = first.mainGoal?.name?.lowercase()
             if (guess == expected) right++
-            report.appendLine("$name -> $guess${if (guess == expected) "" else " (WRONG)"} | ${scene.content} | faces ${scene.faces.size}")
-            report.appendLine("   things: ${scene.things.joinToString { "${it.word} ${it.percent}" }}")
-            report.appendLine("   labels: ${labels.orEmpty().take(8).joinToString { "%s %.2f".format(it.text, it.confidence) }}")
-            report.appendLine("   looks: ${first.suggestions.take(3).joinToString { it.combo.displayName }} after $firstMillis ms, waiting ${first.waiting}")
+            say("$name -> $guess${if (guess == expected) "" else " (WRONG)"} | ${scene.content} | faces ${scene.faces.size}")
+            say("   things: ${scene.things.joinToString { "${it.word} ${it.percent}" }}")
+            say("   labels: ${labels.orEmpty().take(8).joinToString { "%s %.2f".format(it.text, it.confidence) }}")
+            say("   looks: ${first.suggestions.take(3).joinToString { it.combo.displayName }} after $firstMillis ms, waiting ${first.waiting}")
             if (index == 0) {
                 checkRemaining(session, catalog.combos.size)
                 checkLive(picture)
             }
         }
-        report.appendLine("purpose right: $right of ${files.size}")
+        say("purpose right: $right of ${files.size}")
     }
 
     /** Every look has to be tried in the end, by itself or after the user asked for it. */
@@ -106,7 +112,7 @@ class DeviceCheck : Instrumentation() {
         val paused = waitFor(session) { it.step == null }
         if (paused.waiting != null) runOnMainSync { session.tryRemaining() }
         val done = waitFor(session) { it.step == null && it.waiting == null && it.pictures.size == count }
-        report.appendLine("   all looks: ${done.pictures.size} of $count, suggestions ${done.suggestions.size}")
+        say("   all looks: ${done.pictures.size} of $count, suggestions ${done.suggestions.size}")
         if (done.suggestions.size != count) problems += "Only ${done.suggestions.size} of $count looks were tried"
     }
 
@@ -117,7 +123,7 @@ class DeviceCheck : Instrumentation() {
             if (reader.read(picture) == null) problems += "The live reading does not work"
             SystemClock.elapsedRealtime() - started
         }
-        report.appendLine("   live reading: ${times.joinToString()} ms")
+        say("   live reading: ${times.joinToString()} ms")
     }
 
     private fun checkScreen() {
@@ -140,7 +146,7 @@ class DeviceCheck : Instrumentation() {
         val activity = startActivitySync(Intent(targetContext, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         SystemClock.sleep(4_000)
         if (activity.isFinishing || activity.isDestroyed) problems += "The app closed by itself"
-        report.appendLine("app starts: ${!activity.isFinishing}")
+        say("app starts: ${!activity.isFinishing}")
 
         // An emulator opens its camera slowly; the app then asks to wait.
         var tries = 0
@@ -149,7 +155,7 @@ class DeviceCheck : Instrumentation() {
             val answer = see("Foto tersimpan", 40, "Tunggu sebentar", "Kamera belum siap")
             SystemClock.sleep(3_000)
         } while ("Foto tersimpan" !in answer && ++tries < 8)
-        report.appendLine("opening the camera, " + opening.finish().trim())
+        say("opening the camera, " + opening.finish().trim())
         keep("kamera")
         press("Kamera,")
         press("Kamera,")
@@ -167,7 +173,7 @@ class DeviceCheck : Instrumentation() {
         keep("pro")
         turn("Mode kamera", MODE_AI)
         val live = see("Tekan tombol AI", 40, "Belum ada yang jelas")
-        report.appendLine("AI mode says: $live")
+        say("AI mode says: $live")
         keep("ai")
         press("Minta saran AI")
         see("Yang terbaca", 60)
@@ -182,7 +188,7 @@ class DeviceCheck : Instrumentation() {
         try {
             see("Ambil foto", 40)
         } finally {
-            report.appendLine(stalls.finish())
+            say(stalls.finish())
         }
         press("Buka galeri")
         see("Edit foto dari HP", 20)
@@ -234,6 +240,7 @@ class DeviceCheck : Instrumentation() {
     }
 
     private fun press(text: String) {
+        Log.i(TAG, "press \"$text\"")
         val node = await(text, 20)
         var target: AccessibilityNodeInfo? = node
         while (target != null && !target.isClickable) target = target.parent
@@ -243,6 +250,7 @@ class DeviceCheck : Instrumentation() {
 
     /** Turns the ring named [ring] to [place], as a screen reader would. */
     private fun turn(ring: String, place: Int) {
+        Log.i(TAG, "turn \"$ring\" to $place")
         val to = Bundle().apply { putFloat(AccessibilityNodeInfo.ACTION_ARGUMENT_PROGRESS_VALUE, place.toFloat()) }
         val node = awaitNode("the ring \"$ring\"", 20) { it.rangeInfo != null && it.contentDescription?.toString() == ring }
         if (!node.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS.id, to)) problems += "\"$ring\" cannot be turned"
@@ -253,7 +261,7 @@ class DeviceCheck : Instrumentation() {
     private fun keep(name: String) {
         val screen = uiAutomation.takeScreenshot()
         if (screen == null) {
-            report.appendLine("   no picture of $name")
+            say("   no picture of $name")
             return
         }
         val folder = File(targetContext.getExternalFilesDir(null), "check").apply { mkdirs() }
@@ -279,7 +287,7 @@ class DeviceCheck : Instrumentation() {
         val started = SystemClock.elapsedRealtime()
         val node = await(text, seconds, *orElse)
         val words = (node.text ?: node.contentDescription).toString()
-        report.appendLine("   saw \"$words\" after ${SystemClock.elapsedRealtime() - started} ms")
+        say("   saw \"$words\" after ${SystemClock.elapsedRealtime() - started} ms")
         return words
     }
 
@@ -332,6 +340,8 @@ class DeviceCheck : Instrumentation() {
     }
 
     private companion object {
+        const val TAG = "DeviceCheck"
+
         /** Places on the mode ring. */
         const val MODE_AI = 0
         const val MODE_TEMPLATE = 1

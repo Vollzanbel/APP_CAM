@@ -8,6 +8,7 @@ set -u
 
 apk=app/build/outputs/apk
 emulator=
+listener=
 broken=
 
 phone() { timeout -k 5 "$1" "$ANDROID_HOME/platform-tools/adb" "${@:2}"; }
@@ -48,10 +49,24 @@ start() {
     && put "$apk/androidTest/release/app-release-androidTest.apk" \
     && step 'Screen size' 30 shell wm size 540x1200 \
     && step 'Screen density' 30 shell wm density 210 \
-    && sleep 5
+    && sleep 5 || return 1
+  # Written down while it happens, because nobody can ask an emulator that is gone.
+  timeout 1500 "$ANDROID_HOME/platform-tools/adb" logcat -v time > logcat.txt 2> /dev/null &
+  listener=$!
+}
+
+# What became of the emulator itself; it can end without a word to the commands that wait for it.
+health() {
+  if kill -0 "$emulator" 2> /dev/null; then
+    echo "The emulator is still running. $(phone 10 get-state 2>&1 | tr '\n' ' ')"
+  else
+    wait "$emulator"
+    echo "The emulator has ended with code $?."
+  fi
 }
 
 stop() {
+  [ -n "$listener" ] && kill "$listener" 2> /dev/null
   phone 10 emu kill
   sleep 5
   kill -9 "$emulator" 2> /dev/null
@@ -69,6 +84,20 @@ part() {
   return 1
 }
 
+# The lines of the device log that tell something about the app, the newest last.
+app_log() {
+  grep -aE 'DeviceCheck|AndroidRuntime|DEBUG   |libc    |lowmemorykiller|PhotoRecognizer|TransportRuntime|TRuntime|BackendRegistry|AssistantSession|PhoneTouch|LiveReader|CameraController|EffectEngine|CameraDevice|SurfaceFlinger' logcat.txt \
+    | grep -avE 'Transport backend|PreviewPerf' | cut -c 7-180 | tail -"$1"
+}
+
+# What the emulator says about itself: its end, and before that every complaint once.
+emulator_log() {
+  grep -aE 'FATAL|PANIC|ERROR|rash|egmentation|bort' emulator.log | sed -E 's/[0-9]+/N/g' | sort | uniq -c | sort -rn | head -8
+  tail -5 emulator.log
+}
+
+version=$("$ANDROID_HOME/emulator/emulator" -version 2> /dev/null | grep -m 1 version)
+echo "$version"
 for attempt in 1 2; do
   : > screen.txt
   : > pictures.txt
@@ -76,12 +105,12 @@ for attempt in 1 2; do
   finished=no
   if start; then
     part screen 330 && part pictures 480 && finished=yes
-    phone 60 logcat -d > logcat.txt
     rm -rf screens
     phone 60 pull /sdcard/Android/data/com.retrocam.app/files/check screens
   fi
   [ "$finished" = yes ] && break
-  echo "::warning title=Emulator::Attempt $attempt ended without a result. $(echo "$broken" | note)$(tail -6 emulator.log | note)"
+  echo "::warning title=Emulator::Attempt $attempt ended without a result. $({ echo "$broken"; health; echo "$version"; emulator_log; } | note)"
+  echo "::warning title=Last words of attempt $attempt::$(app_log 32 | note)"
   stop
   # Another try must still fit into the time the whole job has.
   [ "$SECONDS" -gt 1320 ] && break
@@ -90,7 +119,5 @@ done
 # Shown on the page of the run, readable without downloading anything. One note holds 4 KB, so every part gets its own.
 echo "::notice title=Screen::$(note < screen.txt)"
 echo "::notice title=Pictures::$(grep -v 'labels:' pictures.txt | note)"
-grep -E 'AndroidRuntime|PhotoRecognizer|TransportRuntime|TRuntime|BackendRegistry|AssistantSession|PhoneTouch|LiveReader|CameraController|EffectEngine' logcat.txt \
-  | grep -vE 'Transport backend|PreviewPerf' | tail -45 > notes.txt
-echo "::notice title=Device log::$(note < notes.txt)"
+echo "::notice title=Device log::$(app_log 32 | note)"
 grep -q 'RESULT OK' screen.txt && grep -q 'RESULT OK' pictures.txt
