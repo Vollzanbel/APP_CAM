@@ -136,7 +136,8 @@ fun <K> ReadoutRow(
                             interactionSource = source,
                             indication = null,
                             enabled = item.enabled,
-                            role = Role.Tab,
+                            // Pressing the chosen field again opens something. A chosen tab could not be pressed by a screen reader.
+                            role = Role.Button,
                             onClick = { onSelect(item.key) },
                         )
                         .semantics { contentDescription = "${item.label}, ${item.value}" }

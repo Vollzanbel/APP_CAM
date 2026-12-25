@@ -7,9 +7,13 @@
 set -u
 
 apk=app/build/outputs/apk
+# Who draws the picture inside the emulator. Its usual drawer, swiftshader_indirect, ended the whole emulator as
+# soon as the pictures of the cameras were drawn; see docs/CATATAN_BUILD.md.
+GPU=swangle_indirect
 emulator=
 listener=
 broken=
+condition=
 
 phone() { timeout -k 5 "$1" "$ANDROID_HOME/platform-tools/adb" "${@:2}"; }
 
@@ -39,7 +43,7 @@ put() {
 
 start() {
   nohup "$ANDROID_HOME/emulator/emulator" -avd check -no-window -no-audio -no-boot-anim -no-snapshot -wipe-data \
-    -camera-back emulated -gpu swiftshader_indirect -memory 3072 > emulator.log 2>&1 &
+    -camera-back emulated -gpu "$GPU" -memory 3072 > emulator.log 2>&1 &
   emulator=$!
   # A new phone is busy with itself for a while after it reports that it has started. It gets the proportions
   # of a usual one with few pixels, because the graphics are drawn by the processor.
@@ -55,14 +59,16 @@ start() {
   listener=$!
 }
 
-# What became of the emulator itself; it can end without a word to the commands that wait for it.
+# What became of the emulator itself; it can end without a word to the commands that wait for it. The answer
+# goes into $condition, because only the shell that started a program may ask how it ended, not a $(...) of it.
 health() {
-  if kill -0 "$emulator" 2> /dev/null; then
-    echo "The emulator is still running. $(phone 10 get-state 2>&1 | tr '\n' ' ')"
-  else
-    wait "$emulator"
-    echo "The emulator has ended with code $?."
-  fi
+  case $(ps -o stat= -p "$emulator" 2> /dev/null) in
+    '' | Z*)
+      wait "$emulator"
+      condition="The emulator has ended with code $?."
+      ;;
+    *) condition="The emulator is still running. $(phone 10 get-state 2>&1 | tr '\n' ' ')" ;;
+  esac
 }
 
 stop() {
@@ -109,7 +115,8 @@ for attempt in 1 2; do
     phone 60 pull /sdcard/Android/data/com.retrocam.app/files/check screens
   fi
   [ "$finished" = yes ] && break
-  echo "::warning title=Emulator::Attempt $attempt ended without a result. $({ echo "$broken"; health; echo "$version"; emulator_log; } | note)"
+  health
+  echo "::warning title=Emulator::Attempt $attempt ended without a result. $({ echo "$broken"; echo "$condition"; echo "$version"; emulator_log; } | note)"
   echo "::warning title=Last words of attempt $attempt::$(app_log 32 | note)"
   stop
   # Another try must still fit into the time the whole job has.
