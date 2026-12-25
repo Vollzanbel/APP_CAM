@@ -8,12 +8,10 @@ Dokumen ini mencatat ide fitur yang **belum dikerjakan** dan dijadwalkan di luar
 
 - **Perekaman Video dengan Efek Live** *(dikerjakan paling akhir, keputusan pemilik proyek)*
   - Memanfaatkan fondasi *video-ready* yang sudah disiapkan sejak M2 (`EffectEngine` multi-surface, `FrameRenderParams` dengan `uTimeSec` / `uFrameIndex` / `uGrainSeed` per frame, dan `RenderQuality.VIDEO`), dibungkus ke `CameraEffect` + `SurfaceProcessor` CameraX 1.4.0 (`PREVIEW or VIDEO_CAPTURE`) sesuai `docs/ARCHITECTURE.md` bagian 16.
-- **Mode Pro**
-  - Pengaturan manual ISO, kecepatan rana, white balance, dan fokus lewat Camera2 interop, hanya ditampilkan bila perangkat mendukung.
+- **Foto Resolusi Penuh dengan Olahan HP Lebih Ringan**
+  - Meminta kamera mengurangi penajaman dan penghalusan (`EDGE_MODE`, `NOISE_REDUCTION_MODE`) agar foto resolusi penuh lebih mirip preview. Tidak semua HP mematuhinya, jadi perlu dicoba di perangkat.
 - **Ganti Lensa Fisik Perangkat**
   - Opsi memilih sensor ultra-wide / wide / tele fisik perangkat bila tersedia (pinch-to-zoom sudah ada).
-- **Tombol Volume sebagai Rana**
-  - Sensasi rana fisik. Timer 3/10 detik sudah ada.
 - **Histogram Live & Indikator Clipping Highlight**
   - Opsional untuk membantu kontrol eksposur saat memotret di kondisi kontras tinggi.
 
@@ -21,8 +19,9 @@ Dokumen ini mencatat ide fitur yang **belum dikerjakan** dan dijadwalkan di luar
 
 ## 2. Pengalaman Pengguna (UI/UX)
 
-- **Teks Susunan Foto yang Bisa Diubah**
-  - Tulisan pada susunan (`assets/templates.json`) masih tetap. Pengguna bisa diberi kolom untuk mengganti judul atau keterangan sebelum menyimpan.
+- **Asisten Pemilih Gaya** *(menunggu persetujuan pemilik proyek)*
+  - Pengguna memilih satu foto dan tujuannya (mis. malam, potret, liburan). Aplikasi mengukur terang, warna, dan kontras foto, mencoba 16 paket dengan garis kemajuan, lalu menampilkan sekitar 10 hasil terbaik dengan satu rekomendasi dan alasannya.
+  - Berbasis aturan dan berjalan luring di HP, tanpa pustaka baru. Deteksi wajah memakai yang sudah ada di Android.
 - **Foto Susunan Bertahan Saat Aplikasi Ditutup Sistem**
   - Foto yang belum lengkap hanya ada di memori; hilang bila Android menutup aplikasi.
 - **Mengisi Susunan dari Foto Lama**
@@ -30,7 +29,7 @@ Dokumen ini mencatat ide fitur yang **belum dikerjakan** dan dijadwalkan di luar
 - **Pemberitahuan Versi Baru**
   - Butuh izin internet; aplikasi saat ini sepenuhnya luring.
 - **Opsi Kualitas & Format Penyimpanan di `SettingsScreen`**
-  - Pengaturan kualitas kompresi JPEG, opsi menyimpan salinan asli tanpa efek, atau dukungan RAW/DNG bila perangkat mendukung.
+  - Pengaturan kualitas kompresi JPEG atau dukungan RAW/DNG bila perangkat mendukung.
 
 ---
 
@@ -44,6 +43,8 @@ Dokumen ini mencatat ide fitur yang **belum dikerjakan** dan dijadwalkan di luar
   - `Game Boy Camera` saat ini hanya hitam putih; belum ada efek resolusi rendah / 4 tingkat abu-abu.
 - **Ekspor Kalibrasi "Resep Aktif" yang Terpisah per Bagian**
   - Ekspor saat ini menulis hasil gabungan Camera + Lens + Film ke satu JSON kamera, sehingga efek lensa dan film terhitung dua kali bila file itu dipakai lagi sebagai kamera. Kalibrasi per arketipe tidak terpengaruh.
+- **Penyetelan 5 Paket Setelah Uji di HP** *(menunggu persetujuan pemilik proyek)*
+  - Bagian gelap terlalu pekat di dalam ruangan atau malam: `Plastik Artistik`, `Garis Kota`, `Majalah Mode`, `Pemandangan Pekat` (merahnya juga terlalu kuat). Butiran terlalu berat: `Panggung Redup`.
 - **Kalibrasi Camcorder & Film**
   - `camcorder_mini_dv_vhs` butuh cuplikan foto/video asli; 21 film butuh foto referensi tanpa kompresi agar bisa naik dari `draft`.
 - **Perluasan Katalog Lensa & Film**

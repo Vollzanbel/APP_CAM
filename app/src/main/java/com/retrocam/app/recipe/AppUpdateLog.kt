@@ -17,6 +17,23 @@ object AppUpdateLog {
 
     val entries: List<AppUpdate> = listOf(
         AppUpdate(
+            version = "0.6.0",
+            date = "25 Desember 2026",
+            added = listOf(
+                "Mode Pro: atur sendiri ISO, kecepatan rana, warna cahaya, dan fokus. Bisa dipakai bersama semua gaya.",
+                "Hasil foto bisa dipilih di Pengaturan: detail kamera, persis seperti layar, atau bandingkan setelah memotret.",
+                "Tombol volume bisa dipakai untuk memotret, dan bisa dimatikan di Pengaturan.",
+                "Simpan juga foto asli tanpa gaya, di album RetroCam Asli.",
+                "Hapus foto langsung dari galeri aplikasi.",
+                "Tulisan pada susunan foto bisa diganti sebelum disimpan.",
+            ),
+            changed = listOf("Keterangan proses tampil saat memotret, mengganti gaya, dan mengganti kamera."),
+            fixed = listOf(
+                "Ikon aplikasi tampil sebagai robot Android.",
+                "Gambar terbalik sekejap saat mengganti kamera depan dan belakang.",
+            ),
+        ),
+        AppUpdate(
             version = "0.5.0",
             date = "25 Desember 2026",
             added = listOf(

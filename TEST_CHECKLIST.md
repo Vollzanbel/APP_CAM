@@ -128,3 +128,16 @@ Checklist pengujian manual yang dijalankan setiap kali satu tahap (`M0`–`M6`) 
   - [ ] Simpan hasil edit: foto baru muncul di galeri dan foto asli tidak berubah
   - [ ] Edit foto beresolusi besar (50 MP ke atas): aplikasi tidak tertutup sendiri
   - [ ] `Pengaturan -> Riwayat pembaruan`: versi `0.5.0` bertanda `Terpasang`
+- [ ] **v0.6.0 — Ikon, Hasil Foto, Mode Pro, Hapus** *(uji setelah memasang v0.6.0)*:
+  - [ ] Ikon aplikasi: kamera piksel bergaris, bukan robot Android
+  - [ ] Ganti kamera depan/belakang beberapa kali: gambar tidak pernah terbalik, keterangan "Mengganti kamera" tampil lalu hilang
+  - [ ] Memotret: keterangan proses tampil dengan garis bergerak, lalu "Foto tersimpan"
+  - [ ] Ganti gaya cepat beberapa kali: garis berjalan sekali dan gaya terakhir yang dipakai
+  - [ ] `Hasil foto -> Pilih setelah memotret`: kedua hasil bisa diperbesar di titik yang sama; `Simpan yang ini` menyisakan satu foto, `Simpan keduanya` dan tombol kembali menyimpan dua
+  - [ ] `Hasil foto -> Seperti layar` pada zoom 10x: foto sama dengan gambar di layar, arah benar di kamera depan dan posisi mendatar
+  - [ ] Mode Pro: ISO, kecepatan, warna, dan fokus mengubah gambar di layar dan foto; `Auto` mengembalikan; mematikan mode Pro mengembalikan semuanya
+  - [ ] Mode Pro dengan lampu kilat dan dengan fokus sentuh: muncul keterangan, aplikasi tidak macet
+  - [ ] Tombol volume memotret satu kali per tekan di layar kamera saja; mati bila dimatikan di Pengaturan
+  - [ ] `Simpan juga foto asli`: album `RetroCam Asli` berisi foto tanpa gaya dengan arah yang benar
+  - [ ] Galeri: hapus foto baru dan foto lama; foto berikutnya tampil dan jumlah foto berkurang
+  - [ ] Susunan foto: `Ganti tulisan`, termasuk tulisan panjang; hasil tersimpan memakai tulisan baru

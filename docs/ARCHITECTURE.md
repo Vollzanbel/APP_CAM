@@ -108,6 +108,13 @@ Maka:
 - Tingkat `photo` boleh lebih halus dan lebih detail daripada preview: pendaran 48 sampel, flare
   24 sampel per pantulan, dan grain tiga lapis. Kekuatan grain dijaga setara preview oleh unit test.
 
+- Setiap kamera yang dibuka punya aliran sendiri dengan ukuran dan arah sendiri (`PreviewStreams`).
+  Gambar terakhir kamera lama tetap tampil dengan arahnya sendiri sampai gambar pertama kamera baru tiba.
+- Pengguna boleh memilih sumber piksel foto (`PhotoResult`): hasil kamera resolusi penuh, atau salinan
+  preview yang digambar ulang di `EffectEngine` dengan sisi pendek 1440 piksel. Keduanya memakai
+  shader dan resep yang sama; bedanya, hasil kamera sudah ditajamkan dan dihaluskan oleh HP.
+  `PhotoPlan` menentukan gambar mana yang dibuat untuk satu tekanan rana.
+
 ## 7. Skema data dan aturan penggabungan
 
 Semua file punya `schemaVersion`. Mengubah skema = naikkan versi + migrasi + perbarui dokumen ini.
@@ -224,6 +231,7 @@ Setiap susunan punya `width`, `height`, dan `background`, lalu:
 
 Layar kamera dan berkas hasil digambar oleh `TemplatePainter` yang sama, dan berkas hasil dua kali
 ukuran kanvas. Menambah susunan baru cukup dengan menambah entri JSON.
+Pengguna bisa mengganti isi `texts` sebelum menyimpan; tulisan yang tidak muat diperkecil saat digambar.
 
 ### 7.4 Aturan penggabungan (`RecipeCompositor`)
 
@@ -251,13 +259,18 @@ Desain WAJIB orisinal (ikon, warna, tata letak buatan sendiri). Boleh terinspira
 Gaya: gelap minimalis. Latar hitam, ikon garis, satu warna aksen (kuning), dan gambar kamera sebagai
 fokus. Bagian yang tidak memakai kelas Android (`UiKit`, `AppIcons`, `CameraChrome`, `GalleryChrome`,
 `PickerSheet`, `SettingsScreen`, `RecipeArt`, `RatioSheet`, `UpdateLogScreen`, `ZoomDial`,
-`TemplatePainter`, `TemplateSheet`, `EditChrome`) dipisah agar bisa dirender dan diperiksa tanpa HP.
+`TemplatePainter`, `TemplateSheet`, `EditChrome`, `CaptureStatus`, `ProControlsRow`) dipisah agar bisa dirender dan diperiksa tanpa HP.
 
 1. **CameraScreen**
-   - Baris ikon: flash (mati/otomatis/nyala/senter), timer (mati/3/10 detik), rasio, garis bantu, cap tanggal, pengaturan.
+   - Baris ikon: flash (mati/otomatis/nyala/senter), timer (mati/3/10 detik), rasio, susunan foto, mode Pro, garis bantu, cap tanggal, pengaturan.
    - Viewfinder live (efek aktif): ketuk = fokus + ukur cahaya, tahan = kunci AE/AF, cubit = zoom.
    - Baris tetap di bawah viewfinder (`LensControlsRow`): penggaris zoom yang digeser, chip zoom (ketuk =
      kembali 1x), dan chip EV yang menukar penggaris dengan penggeser exposure compensation -2..+2.
+   - **Mode Pro** (`ProControlsRow`) menempati baris yang sama dengan tinggi yang sama: ISO, kecepatan,
+     warna, fokus. Kemampuan dibaca dari kamera aktif (`ProLimits`). Mengganti kamera atau mematikan mode
+     mengembalikan semuanya ke otomatis. Lampu kilat tidak menyala saat ISO atau kecepatan diatur sendiri.
+   - **Keterangan proses** (`CaptureStatus`): memotret, mengganti gaya, dan mengganti kamera. Gaya baru
+     dipakai setelah garis 0,45 detik selesai, jadi pilihan yang berganti cepat hanya diproses sekali.
    - Pesan dan panel WAJIB melayang di atas viewfinder. Bila ikut memakan ruang tata letak, ukuran
      viewfinder berubah dan kamera dibuka ulang.
    - Ringkasan resep: nama kamera, lalu tombol lensa dan film. Mengetuk salah satunya membuka
@@ -282,11 +295,12 @@ fokus. Bagian yang tidak memakai kelas Android (`UiKit`, `AppIcons`, `CameraChro
    - Gambar kamera, lensa, dan film digambar di kode (`RecipeArt`). Warna gambar film dihitung dari
      grade film itu sendiri lewat `ColorGradeMath`.
 3. **GalleryScreen**: petak foto hasil aplikasi; penampil layar penuh dengan geser antar foto, zoom,
-   bagikan, label resep (kamera, lensa, film), dan "Pakai gaya ini" untuk mengaktifkan resep itu lagi. Berkas ukuran penuh hanya dimuat saat diperbesar.
+   bagikan, hapus (dengan konfirmasi), label resep (kamera, lensa, film), dan "Pakai gaya ini" untuk mengaktifkan resep itu lagi. Berkas ukuran penuh hanya dimuat saat diperbesar.
    Dari sini juga dibuka **EditScreen**: foto dari pemilih foto sistem atau dari penampil diproses oleh
    `CaptureProcessor` yang sama, lalu disimpan sebagai berkas baru. Foto asli hanya dibaca, dan pilihan
    gaya di sini tidak mengubah layar kamera. Pratinjau memakai salinan kecil; hasil paling besar 16,5 MP.
-4. **SettingsScreen**: garis bantu, info performa (waktu frame di viewfinder, bawaan mati), lokasi foto,
+   Galeri hanya menampilkan album `RetroCam`; foto asli tanpa gaya ada di album `RetroCam Asli`.
+4. **SettingsScreen**: garis bantu, tombol volume untuk memotret, hasil foto, simpan foto asli, info performa (waktu frame di viewfinder, bawaan mati), lokasi foto,
    isi koleksi, riwayat pembaruan, dan layar kalibrasi (lihat bagian 11, M6).
 5. **UpdateLogScreen**: isi `AppUpdateLog`. Setiap menaikkan `versionName`, tambahkan catatan singkat
    berbahasa sehari-hari di sana; `AppUpdateLogTest` gagal bila catatannya tidak ada.

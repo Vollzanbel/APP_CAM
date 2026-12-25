@@ -109,3 +109,12 @@ Format mengacu pada [Keep a Changelog](https://keepachangelog.com/id-ID/1.0.0/).
   - **Penggaris zoom** yang digeser perlahan, dalam baris tetap di bawah gambar bersama pengatur kecerahan (`ZoomDial`, `CameraControlsMath`).
   - **Perbaikan cap tanggal di preview**: tanggal dikirim ke shader sebagai satu angka enam digit, terlalu besar untuk bilangan bulat 16-bit yang boleh dipakai GPU di shader preview. Sekarang dikirim sebagai tiga angka kecil (`uDateParts`, `OverlayMath.splitDateYmd`).
   - **Pemilih**: panel yang rendah menampilkan satu baris kartu supaya nama tidak terpotong.
+- **v0.6.0 (mode Pro, pilihan hasil foto, keterangan proses)**:
+  - **Ikon aplikasi**: vektor ikon berisi satu jalur kosong yang tidak bisa dibaca Android, sehingga sistem menampilkan ikon robot. Jalur itu dihapus dan `IconResourceTest` menjaga agar tidak terulang.
+  - **Ganti kamera**: gambar terakhir kamera lama digambar dengan arah kamera baru, jadi terbalik sekejap. Sekarang setiap kamera punya aliran dan arah sendiri, dan arah baru baru dipakai bersama gambar pertamanya (`PreviewStreams`, `PreviewStreamsTest`).
+  - **Hasil foto**: `Detail kamera` (bawaan, seperti sebelumnya), `Seperti layar` (salinan gambar preview, sekitar 3 MP), atau `Pilih setelah memotret` untuk membandingkan keduanya. Lampu kilat selalu memakai hasil kamera (`PhotoPlan`, `PhotoChoice`, `PhotoPlanTest`).
+  - **Mode Pro**: ISO, kecepatan rana, warna cahaya, dan fokus lewat Camera2 interop. Hanya pengaturan yang didukung kamera yang aktif. Bila hanya ISO atau kecepatan yang diatur, nilai satunya menyesuaikan agar terang foto tetap (`ProControls`, `ProControlsRow`, `ProControlsTest`).
+  - **Keterangan proses**: garis tipis dan teks singkat saat memotret, mengganti gaya, mengganti kamera, dan mengedit foto. Pergantian gaya yang cepat diproses sekali untuk pilihan terakhir (`CaptureStatus`).
+  - **Tombol volume untuk memotret** (bawaan nyala) dan **simpan foto asli** ke album `RetroCam Asli` (bawaan mati), keduanya di Pengaturan.
+  - **Galeri**: hapus foto dari penampil, selalu dengan konfirmasi. Foto dari pemasangan lama meminta persetujuan Android.
+  - **Susunan foto**: tulisan bisa diganti di layar hasil; tulisan panjang mengecil agar muat.

@@ -1,43 +1,107 @@
-# Aplikasi Kamera Retro (Camera + Lens + Film)
+<div align="center">
 
-Aplikasi kamera Android untuk pemakaian pribadi dengan kombinasi modular **Camera + Lens + Film**. Preview live dan foto hasil diproses melalui satu pipeline shader OpenGL ES 3.0 yang sama dan digerakkan oleh data JSON.
+<img src="docs/images/icon.png" alt="Ikon RetroCam" width="128">
 
-## Struktur Dokumen Proyek
+# RetroCam
 
-| File | Keterangan |
+**Kamera Android bergaya retro: pilih kamera, lensa, dan film, lalu lihat hasilnya langsung di layar.**
+
+![Versi](https://img.shields.io/badge/versi-0.6.0-E8A838)
+![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)
+![Kotlin](https://img.shields.io/badge/Kotlin-2.0-7F52FF?logo=kotlin&logoColor=white)
+![Tanpa internet](https://img.shields.io/badge/internet-tidak%20perlu-2F4858)
+[![Build](https://github.com/Vollzanbel/APP_CAM/actions/workflows/build.yml/badge.svg)](https://github.com/Vollzanbel/APP_CAM/actions/workflows/build.yml)
+
+[Fitur](#fitur-utama) • [Unduh APK](#unduh-aplikasi) • [Tech Stack](#tech-stack) • [Instalasi Dev](#menjalankan-secara-lokal) • [Changelog](CHANGELOG.md)
+
+</div>
+
+---
+
+## Ringkasan
+
+RetroCam menggabungkan tiga bagian yang bisa ditukar bebas: **kamera**, **lensa**, dan **film**. Gambar di layar dan foto yang disimpan diolah oleh efek yang sama. Semua proses berjalan di HP, tanpa akun dan tanpa internet.
+
+Hasilnya adalah simulasi dan bisa berbeda dari kamera atau film aslinya.
+
+## Fitur Utama
+
+| Fitur | Keterangan |
 |---|---|
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Sumber kebenaran arsitektur, skema JSON, tahapan, dan aturan kerja |
-| [docs/AGENT_PROMPT.md](docs/AGENT_PROMPT.md) | Prompt awal kerja agent dan ruang lingkup tahap M0–M1 |
-| [CHANGELOG.md](CHANGELOG.md) | Catatan perubahan tiap tahap |
-| [TEST_CHECKLIST.md](TEST_CHECKLIST.md) | Checklist uji manual di perangkat untuk setiap akhir tahap |
-| [.github/workflows/build.yml](.github/workflows/build.yml) | Workflow GitHub Actions untuk uji unit + build `app-debug.apk` |
+| **100 kamera, 12 lensa, 21 film** | Bebas dikombinasikan, dengan pencarian, kelompok, dan favorit |
+| **16 paket siap pakai** | Kombinasi yang sudah dipasangkan, lengkap dengan kegunaannya |
+| **Efek langsung di layar** | Warna, butiran, pendaran, distorsi, dan cap tanggal terlihat sebelum memotret |
+| **Mode Pro** | ISO, kecepatan rana, warna cahaya, dan fokus, sesuai kemampuan HP |
+| **Pilihan hasil foto** | Detail kamera, persis seperti layar, atau bandingkan setelah memotret |
+| **10 susunan foto** | Isi kotaknya satu per satu dari kamera; tulisannya bisa diganti |
+| **Edit foto lama** | Beri gaya RetroCam pada foto dari HP; foto asli tidak diubah |
+| **Kontrol kamera** | Penggaris zoom, fokus sentuh, kecerahan, lampu kilat, timer, garis bantu, dan tombol volume |
+| **Rasio bebas** | 1:1, 5:4, 4:3, 3:2, 16:9, 21:9, atau atur sendiri |
+| **Galeri** | Lihat, bagikan, edit, hapus, atau pakai lagi gaya sebuah foto |
 
-## Cara Build APK Lewat GitHub Actions (Tanpa Install SDK di Komputer)
+## Unduh Aplikasi
 
-1. **Buat repository private di GitHub**
-   - Buka GitHub, klik **New repository** (mis. `retrocam-android`), pilih **Private**, jangan centang *Initialize with README*, lalu klik **Create repository**.
-2. **Hubungkan repo lokal & push ke branch `main`**
-   - Jalankan perintah berikut di folder `APP CAM`:
-     ```powershell
-     git remote add origin https://github.com/<username-github>/<nama-repo>.git
-     git push -u origin main
-     ```
-3. **Unduh APK dari tab Actions**
-   - Buka repository Anda di GitHub -> klik tab **Actions**.
-   - Pilih workflow run terbaru (**Build Debug APK**) hingga berstatus hijau (selesai).
-   - Gulir ke bagian **Artifacts**, lalu unduh **`retrocam-debug-apk`** (berisi `app-debug.apk` di dalam file `.zip`).
-4. **Pasang APK di HP Android**
-   - Ekstrak file `.zip` yang diunduh, lalu pindahkan `app-debug.apk` ke HP (kabel USB, Google Drive, atau kirim ke diri sendiri).
-   - Ketuk `app-debug.apk` di HP, izinkan **Install unknown apps** bila diminta, lalu buka **RetroCam** dan jalankan checklist di [TEST_CHECKLIST.md](TEST_CHECKLIST.md).
+| Platform | Berkas | Cara mendapatkan |
+|---|---|---|
+| Android 8.0 ke atas | `app-debug.apk` | [Buka daftar build](https://github.com/Vollzanbel/APP_CAM/actions/workflows/build.yml?query=branch%3Amain+is%3Asuccess), pilih yang teratas, lalu unduh **retrocam-debug-apk** di bagian *Artifacts* |
 
-## Roadmap Tahapan
+> **Versi 0.6.0.** Mengunduh dari GitHub Actions memerlukan akun GitHub, dan berkasnya berupa `.zip` berisi APK. APK ini adalah versi uji (*debug*), jadi Android akan meminta izin untuk memasang aplikasi dari luar Play Store.
 
-- **M0 – Kerangka**: Proyek build, izin kamera, CameraX preview polos, navigasi layar kosong *(selesai)*
-- **M1 – Jalur GL tanpa efek**: Preview lewat `EffectEngine` (passthrough), foto lewat `CaptureProcessor` (passthrough), simpan ke galeri *(selesai)*
-- **M2 – Satu efek**: Color grade shader bersama + `ColorGradeMath` + `ColorGradeGoldenTest` *(selesai)*
-- **M3 – Resep dari JSON**: `RecipeRepository`, `RecipeCompositor` (+ unit test), 3 camera/3 lens/3 film + `assets/archetypes/`, `PickerSheet`, simpan pilihan terakhir, dan layar debug kalibrasi sederhana *(selesai)*
-- **M4 – Efek lengkap**: Grain, vignette, bloom/halation, chromatic aberration, distorsi, softness, crop rasio, date stamp *(kode selesai, menunggu uji di HP)*
-- **M5 – Pelengkap**: Exposure compensation, grid, galeri, label resep di EXIF, favorit *(kode selesai, menunggu uji di HP)*
-- **M6 – Kalibrasi dan konten**: Layar debug lanjutan (simpan kembali ke JSON), optimasi performa/panas, perluasan konten JSON *(kode selesai; 14 dari 15 arketipe kamera sudah dikalibrasi terhadap foto referensi)*
+1. Ekstrak berkas `.zip`, lalu pindahkan `app-debug.apk` ke HP.
+2. Ketuk APK dan izinkan pemasangan bila diminta.
+3. Buka RetroCam dan izinkan akses kamera.
 
-**Status saat ini:** kode M0–M6 selesai dengan 100 kamera, 12 lensa, dan 21 film. 14 dari 15 arketipe kamera sudah dikalibrasi terhadap foto referensi; film masih `draft`. Versi terbaru v0.5.0. Langkah berikutnya adalah uji v0.5.0 di HP lewat [TEST_CHECKLIST.md](TEST_CHECKLIST.md), lalu penyesuaian warna dan mode Pro; video dikerjakan paling akhir. Ide lanjutan ada di [docs/BACKLOG.md](docs/BACKLOG.md).
+Versi baru dapat dipasang di atas versi lama tanpa menghapus aplikasi.
+
+## Tech Stack
+
+- **Bahasa:** Kotlin 2.0
+- **Tampilan:** Jetpack Compose, Material 3
+- **Kamera:** CameraX 1.4 dengan Camera2 interop
+- **Efek gambar:** OpenGL ES 3.0 (GLSL), satu shader untuk layar dan foto
+- **Data:** JSON di `assets/`, dibaca dengan kotlinx.serialization
+- **Penyimpanan:** MediaStore; gaya yang dipakai dicatat di EXIF foto
+- **Build:** Gradle 8.9, GitHub Actions
+
+## Struktur Proyek
+
+```
+app/src/main/
+├── assets/          Data kamera, lensa, film, paket, susunan, dan shader
+└── java/com/retrocam/app/
+    ├── camera/      CameraX, zoom, mode Pro, rencana pengambilan foto
+    ├── effects/     Mesin efek OpenGL untuk preview dan foto
+    ├── recipe/      Pembacaan dan penggabungan kamera + lensa + film
+    ├── storage/     Penyimpanan, galeri, dan impor foto
+    ├── template/    Susunan foto
+    └── ui/          Layar dan komponen Compose
+app/src/test/        Unit test
+docs/                Arsitektur, backlog, dan sumber katalog
+```
+
+Rancangan lengkap ada di [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), dan rencana berikutnya di [docs/BACKLOG.md](docs/BACKLOG.md).
+
+## Menjalankan Secara Lokal
+
+Yang dibutuhkan: JDK 17, Android SDK 35, dan Gradle 8.9 (atau Android Studio versi terbaru).
+
+```bash
+git clone https://github.com/Vollzanbel/APP_CAM.git
+cd APP_CAM
+gradle testDebugUnitTest    # unit test
+gradle assembleDebug        # app/build/outputs/apk/debug/app-debug.apk
+```
+
+Repo ini tidak menyertakan Gradle Wrapper, jadi Gradle harus sudah terpasang. Setiap push ke `main` juga diuji dan dibuatkan APK oleh [GitHub Actions](.github/workflows/build.yml). Uji manual di HP mengikuti [TEST_CHECKLIST.md](TEST_CHECKLIST.md).
+
+## Catatan Merek
+
+Nama kamera dan film dipakai hanya untuk menjelaskan gaya yang disimulasikan. RetroCam tidak berafiliasi dengan pemilik merek mana pun.
+
+---
+
+<div align="center">
+
+Dibuat oleh **Vollzanbel**
+
+</div>
