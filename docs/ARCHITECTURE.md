@@ -245,12 +245,25 @@ yang hampir pas; gerakan jari tetap dihitung dari posisi yang belum ditempelkan 
 
 ### 7.3c Asisten gaya (`assistant/`)
 
-Berbasis aturan tetap, luring, dan tidak belajar dari pengguna. Urutannya:
+Luring dan tidak belajar dari pengguna. Urutannya:
 
-1. `PhotoStats` mengukur terang, kontras, warna, serta bagian hitam dan putih; `FaceDetector` Android mencari wajah.
-2. `CaptureProcessor` merender semua paket pada salinan kecil gambar itu, dengan shader yang sama seperti foto.
-3. `StyleAssistant` menilai kecocokan tujuan (42%), cahaya (20%), dan hasil render (38%), lalu menulis
-   alasan, kekurangan, dan saran memotret.
+1. `PhotoRecognizer` mengenali isi foto dengan ML Kit Image Labeling (model di dalam aplikasi). Label Inggrisnya
+   diterjemahkan oleh `SubjectCatalog` dari `assets/photo_subjects.json`: setiap jenis isi foto punya nama,
+   bobot tujuan, dan daftar label. Satu label hanya boleh dimiliki satu jenis.
+   Label bermakna ganda (`unless`), misalnya `Ear` pada kucing atau `Building` untuk bagian dalam toko, diabaikan
+   bila jenis lain yang disebutkan terbaca jelas.
+2. `PhotoStats` mengukur terang, kontras, warna, serta bagian hitam dan putih; `FaceDetector` Android mencari wajah.
+3. `StyleAssistant.promising` mengurutkan paket menurut tujuan dan cahaya, tanpa merender.
+4. `CaptureProcessor` merender paket satu per satu pada salinan kecil gambar itu, dengan shader yang sama seperti
+   foto. Tiga paket teratas dulu, lalu sisanya. `WorkPace` mengukur waktunya; bila sisanya lebih dari 12 detik,
+   asisten menunggu permintaan pengguna.
+5. `StyleAssistant.rank` menilai kecocokan tujuan (42%), cahaya (20%), dan hasil render (38%), lalu menulis
+   alasan, kekurangan, dan saran memotret. Bila isi foto tidak bisa dikenali, tujuan ditebak dari cahaya dan warna.
+
+**Aplikasi tidak boleh punya izin internet.** ML Kit membawa izin jaringan dan pengirim statistik; keduanya dilepas
+di `AndroidManifest.xml`. Yang wajib tetap dilepas adalah `TransportBackendDiscovery`: tanpa itu catatan statistik
+langsung dibuang, sedangkan dengannya pustaka mencoba mengirim dan bisa menutup aplikasi karena tidak ada izin.
+`build.yml` memeriksa izin pada APK, dan `device-check.yml` menjalankan asisten di emulator.
 
 Layar asisten WAJIB menjelaskan cara kerjanya, menampilkan hasil bacaan gambar, dan menyebut bahwa AI bisa keliru.
 
@@ -348,12 +361,12 @@ app/src/main/
     storage/       (PhotoSaver, PhotoImporter)
   assets/
     archetypes/ cameras/ lenses/ films/ luts/
-    combos.json  templates.json  look_tag_map.json
+    combos.json  templates.json  photo_subjects.json  look_tag_map.json
     shaders/       (*.glsl)
     icons/
   res/
 app/src/test/      (unit test compositor, validator)
-app/src/androidTest/ (golden-image test shader)
+app/src/androidTest/ (DeviceCheck: asisten sungguhan di emulator)
 docs/ARCHITECTURE.md  CHANGELOG.md  TEST_CHECKLIST.md
 ```
 

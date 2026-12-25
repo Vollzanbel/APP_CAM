@@ -19,11 +19,12 @@ Dokumen ini mencatat ide fitur yang **belum dikerjakan** dan dijadwalkan di luar
 
 ## 2. Pengalaman Pengguna (UI/UX)
 
-- **Asisten yang Mengenali Isi Foto** *(menunggu keputusan pemilik proyek)*
-  - Asisten v0.7.0 hanya mengukur cahaya, warna, dan wajah, jadi tidak tahu bahwa sebuah foto berisi mainan, makanan, atau pantai. Rencananya: model pengenal gambar siap pakai yang berjalan di HP, lalu setiap label dipetakan ke tujuan foto. Membutuhkan satu pustaka baru.
-  - Hanya paket teratas yang dirender lebih dulu, sisanya menyusul sesuai kemampuan HP, dengan tahap dan perkiraan waktu yang terukur.
+- **Paket Khusus Figur dan Ruangan**
+  - Asisten sudah mengenali mainan dan ruangan, tetapi belum ada paket yang dibuat khusus untuk keduanya; yang disarankan adalah paket umum yang paling mendekati.
+- **Model Pengenal Buatan Sendiri**
+  - Hanya bila uji di HP menunjukkan jenis foto yang sering salah terbaca. Perlu sekitar 100 foto per jenis.
 - **Asisten yang Mengenal Selera Pengguna**
-  - Asisten v0.7.0 memakai aturan tetap. Lanjutannya: mencatat di HP paket mana yang dipilih atau ditolak, lalu menyesuaikan urutan saran. Perlu tombol untuk menghapus catatan itu.
+  - Asisten memakai aturan tetap. Lanjutannya: mencatat di HP paket mana yang dipilih atau ditolak, lalu menyesuaikan urutan saran. Perlu tombol untuk menghapus catatan itu.
 - **Foto Susunan Bertahan Saat Aplikasi Ditutup Sistem**
   - Foto yang belum lengkap hanya ada di memori; hilang bila Android menutup aplikasi.
 - **Mengisi Susunan dari Foto Lama**

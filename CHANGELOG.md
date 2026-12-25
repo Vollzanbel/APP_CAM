@@ -129,3 +129,10 @@ Format mengacu pada [Keep a Changelog](https://keepachangelog.com/id-ID/1.0.0/).
 - **v0.7.1 (foto menyatu, posisi pas)**:
   - **Sambungan dua foto** untuk Atas Bawah, Kiri Kanan, dan Belah Miring: `Menyatu` (bawaan, satu foto memudar ke foto lain), `Rapat`, atau `Garis`. Batasnya bisa digeser; setiap foto mendapat paling sedikit seperempat gambar (`TemplateSeams`, `TemplateSeamTest`).
   - **Posisi pas**: bingkai menempel ke tengah, tepi, jarak tepi, atau sejajar foto lain; kemiringan kecil menjadi tegak; isi foto kembali tepat ke tengah; batas berhenti di setengah dan sepertiga. Garis bantu dan getaran kecil menandainya (`TemplateSnap`, `TemplateSnapTest`).
+- **v0.8.0 (Asisten AI mengenali isi foto)**:
+  - **Pengenalan isi foto** dengan ML Kit Image Labeling dari Google (model ikut di dalam aplikasi, sekitar 430 label). `photo_subjects.json` menerjemahkan label menjadi 14 jenis isi foto dan tujuannya (`PhotoRecognizer`, `SubjectCatalog`, `PhotoSubjectsTest`). Isi foto lebih menentukan daripada warnanya.
+  - **Tetap luring**: izin `INTERNET` dan `ACCESS_NETWORK_STATE` serta komponen pengirim statistik bawaan pustaka dilepas dari manifest. Build gagal bila izin itu muncul kembali.
+  - **Tujuan baru** `Benda & mainan` dan `Ruangan`; tujuan beberapa paket di `combos.json` disesuaikan.
+  - **Proses bertahap**: 3 paket yang paling menjanjikan dicoba lebih dulu. Sisanya menyusul dengan perkiraan waktu yang diukur di HP itu; bila lebih dari 12 detik, menunggu permintaan pengguna (`WorkPace`).
+  - **Uji di emulator** (`device-check.yml`, `DeviceCheck`): asisten sungguhan dijalankan pada foto berlisensi bebas.
+  - APK hanya memuat kode untuk prosesor ARM (`arm64-v8a`, `armeabi-v7a`).

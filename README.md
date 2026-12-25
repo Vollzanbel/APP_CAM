@@ -6,7 +6,7 @@
 
 **Kamera Android bergaya retro: pilih kamera, lensa, dan film, lalu lihat hasilnya langsung di layar.**
 
-![Versi](https://img.shields.io/badge/versi-0.7.1-E8A838)
+![Versi](https://img.shields.io/badge/versi-0.8.0-E8A838)
 ![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.0-7F52FF?logo=kotlin&logoColor=white)
 ![Tanpa internet](https://img.shields.io/badge/internet-tidak%20perlu-2F4858)
@@ -30,7 +30,7 @@ Hasilnya adalah simulasi dan bisa berbeda dari kamera atau film aslinya.
 |---|---|
 | **100 kamera, 12 lensa, 21 film** | Bebas dikombinasikan, dengan pencarian, kelompok, dan favorit |
 | **16 paket siap pakai** | Kombinasi yang sudah dipasangkan, lengkap dengan kegunaannya |
-| **Asisten AI** | Membaca kondisi foto, mencoba semua paket, lalu memberi saran beserta alasannya. Luring, berbasis aturan, dan bisa keliru |
+| **Asisten AI** | Mengenali isi foto, mencoba paket yang cocok, lalu memberi saran beserta alasannya. Berjalan luring dan bisa keliru |
 | **Efek langsung di layar** | Warna, butiran, pendaran, distorsi, dan cap tanggal terlihat sebelum memotret |
 | **Mode Pro** | ISO, kecepatan rana, warna cahaya, dan fokus, sesuai kemampuan HP |
 | **Pilihan hasil foto** | Detail kamera, persis seperti layar, atau bandingkan setelah memotret |
@@ -46,7 +46,7 @@ Hasilnya adalah simulasi dan bisa berbeda dari kamera atau film aslinya.
 |---|---|---|
 | Android 8.0 ke atas | `app-debug.apk` | [Buka daftar build](https://github.com/Vollzanbel/APP_CAM/actions/workflows/build.yml?query=branch%3Amain+is%3Asuccess), pilih yang teratas, lalu unduh **retrocam-debug-apk** di bagian *Artifacts* |
 
-> **Versi 0.7.1.** Mengunduh dari GitHub Actions memerlukan akun GitHub, dan berkasnya berupa `.zip` berisi APK. APK ini adalah versi uji (*debug*), jadi Android akan meminta izin untuk memasang aplikasi dari luar Play Store.
+> **Versi 0.8.0.** Mengunduh dari GitHub Actions memerlukan akun GitHub, dan berkasnya berupa `.zip` berisi APK. APK ini adalah versi uji (*debug*), jadi Android akan meminta izin untuk memasang aplikasi dari luar Play Store.
 
 1. Ekstrak berkas `.zip`, lalu pindahkan `app-debug.apk` ke HP.
 2. Ketuk APK dan izinkan pemasangan bila diminta.
@@ -60,6 +60,7 @@ Versi baru dapat dipasang di atas versi lama tanpa menghapus aplikasi.
 - **Tampilan:** Jetpack Compose, Material 3
 - **Kamera:** CameraX 1.4 dengan Camera2 interop
 - **Efek gambar:** OpenGL ES 3.0 (GLSL), satu shader untuk layar dan foto
+- **Pengenalan gambar:** Google ML Kit Image Labeling, model di dalam aplikasi
 - **Data:** JSON di `assets/`, dibaca dengan kotlinx.serialization
 - **Penyimpanan:** MediaStore; gaya yang dipakai dicatat di EXIF foto
 - **Build:** Gradle 8.9, GitHub Actions

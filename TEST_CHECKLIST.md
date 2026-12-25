@@ -161,3 +161,11 @@ Checklist pengujian manual yang dijalankan setiap kali satu tahap (`M0`–`M6`) 
   - [ ] `Polaroid Tumpuk -> Pindah bingkai`: foto menempel di tengah dan sejajar foto lain dengan garis bantu; terus digeser, foto lepas lagi
   - [ ] `Pas` dimatikan: foto bergerak bebas tanpa menempel
   - [ ] `Pengaturan -> Riwayat pembaruan`: versi `0.7.1` bertanda `Terpasang`
+- [ ] **v0.8.0 — Asisten Mengenali Isi Foto** *(uji setelah memasang v0.8.0)*:
+  - [ ] Info aplikasi di Android: tidak ada izin jaringan atau internet; asisten berfungsi dalam mode pesawat
+  - [ ] Asisten pada foto figur, kafe, ruangan, pantai, makanan, dan orang: catat isi yang terbaca dan tebakan yang salah
+  - [ ] `Mau memotret apa?`: memilih tujuan lain mengubah saran; `Otomatis` kembali ke tebakan AI
+  - [ ] Saran pertama tampil sebelum semua paket selesai; sisa waktu masuk akal; membuka paket lain tidak tertutup saat daftar bertambah
+  - [ ] HP lambat: muncul tombol `Coba ... paket lainnya`
+  - [ ] Kembali ke kamera saat asisten masih bekerja: kamera tetap lancar
+  - [ ] `Pengaturan -> Riwayat pembaruan`: versi `0.8.0` bertanda `Terpasang`

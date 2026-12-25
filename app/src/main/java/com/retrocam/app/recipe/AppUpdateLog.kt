@@ -17,6 +17,20 @@ object AppUpdateLog {
 
     val entries: List<AppUpdate> = listOf(
         AppUpdate(
+            version = "0.8.0",
+            date = "25 Desember 2026",
+            added = listOf(
+                "Asisten AI mengenali isi foto, misalnya mainan, makanan, ruangan, hewan, dan pantai. Tetap berjalan di HP tanpa internet.",
+                "Kartu \"Yang terbaca\" menampilkan isi foto dan tebakan AI, jadi Anda bisa membetulkannya.",
+                "Tujuan foto baru: Benda & mainan, serta Ruangan.",
+            ),
+            changed = listOf(
+                "Asisten mencoba 3 paket yang paling menjanjikan dulu, lalu paket lainnya dengan perkiraan waktu.",
+                "Di HP yang lambat, paket lainnya baru dicoba setelah Anda memintanya.",
+                "Ukuran aplikasi bertambah karena memuat model pengenal gambar.",
+            ),
+        ),
+        AppUpdate(
             version = "0.7.1",
             date = "25 Desember 2026",
             added = listOf(
