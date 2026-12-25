@@ -43,13 +43,17 @@ jobs:
         run: |
           dir=app/src/androidTest/assets/photos
           mkdir -p "$dir"
+          # A server that is busy for a moment must not fail the check.
+          fetch() {
+            curl -fsSL --retry 3 --retry-delay 10 --retry-all-errors "$2" -o "$dir/$1" \
+              || { rm -f "$dir/$1"; echo "::warning::$1 could not be fetched"; }
+          }
           sk=https://raw.githubusercontent.com/scikit-image/scikit-image/v0.22.0/skimage/data
-          curl -fsSL "$sk/astronaut.png" -o "$dir/portrait_astronaut.png"
-          curl -fsSL "$sk/chelsea.png" -o "$dir/object_cat.png"
-          curl -fsSL "$sk/coffee.png" -o "$dir/food_cup.png"
+          fetch portrait_astronaut.png "$sk/astronaut.png"
+          fetch object_cat.png "$sk/chelsea.png"
+          fetch food_cup.png "$sk/coffee.png"
           commons() {
-            curl -fsSL --retry 2 --retry-delay 10 "https://commons.wikimedia.org/wiki/Special:FilePath/$2?width=960" -o "$dir/$1.jpg" \
-              || { rm -f "$dir/$1.jpg"; echo "::warning::$1 could not be fetched"; }
+            fetch "$1.jpg" "https://commons.wikimedia.org/wiki/Special:FilePath/$2?width=960"
             sleep 3
           }
           commons object_figure_shop 'Action_figures_in_Argentina.jpg'
