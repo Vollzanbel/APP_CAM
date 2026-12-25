@@ -594,7 +594,7 @@ fun CameraScreen(
         Box(modifier = Modifier.fillMaxSize()) {
             CameraLayout(
                 landscape = landscapeWindow,
-                quickActions = { itemModifier ->
+                quickActions = {
                     CameraQuickActions(
                         hasFlash = controls.hasFlash,
                         flash = controls.flash,
@@ -635,7 +635,7 @@ fun CameraScreen(
                             onToggleDateStamp()
                         },
                         onOpenSettings = { navigateWhenSaved(onOpenSettings) },
-                        itemModifier = itemModifier,
+                        vertical = landscapeWindow,
                     )
                 },
                 viewfinder = {
