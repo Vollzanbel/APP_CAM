@@ -27,6 +27,8 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.FloatBuffer
 import java.util.concurrent.Executor
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Single OpenGL ES 3.0 live effect engine (video-ready).
@@ -34,7 +36,10 @@ import java.util.concurrent.Executor
  * camera names, or Compose UI. Supports rendering a single input texture frame into
  * one or more registered output surfaces (e.g. preview and future video encoder surface).
  */
-class EffectEngine(context: Context) {
+class EffectEngine(context: Context, private val colourTables: (String) -> CubeLut? = { null }) {
+
+    /** A look somebody asked for; a higher [number] is newer. */
+    private class Wish(val number: Int, val recipe: FinalRecipe)
 
     private data class OutputSurfaceTarget(
         val id: String,
@@ -64,8 +69,21 @@ class EffectEngine(context: Context) {
     /** The camera may let go of its surface after [release]; the GL thread is gone then, so that runs directly. */
     private val glExecutor = Executor { command -> if (released) command.run() else glHandler.post(command) }
 
+    /** The look asked for last. */
     @Volatile
-    private var currentRecipe: FinalRecipe = FinalRecipe()
+    private var newest = Wish(0, FinalRecipe())
+    private val wishes = AtomicInteger()
+
+    /** The look on screen, only touched by the GL thread. Follows [newest] as soon as its colours are worked out. */
+    private var shownWish = newest
+    private val currentRecipe: FinalRecipe get() = shownWish.recipe
+    private val baker = Executors.newSingleThreadExecutor { work -> Thread(work, "GradeBaker") }
+    private val screenTable = GradeTexture()
+    private val copyTable = GradeTexture()
+    private val softMap = SoftMap(assets, externalSource = true)
+
+    @Volatile
+    private var assist = PreviewAssist.OFF
 
     @Volatile
     private var grainSeedOverride: Float? = null
@@ -106,16 +124,54 @@ class EffectEngine(context: Context) {
         glHandler.post { initGl() }
     }
 
+    /**
+     * Shows [recipe]. Colours worked on by hand need a table first; it is made beside the drawing, so the
+     * picture keeps running with the previous look and always jumps to the newest one.
+     */
     fun setRecipe(recipe: FinalRecipe) {
-        currentRecipe = recipe
-        glHandler.post {
-            if (!released && outputTargets.isNotEmpty()) {
-                drawCurrentFrame()
+        if (released) return
+        val wish = Wish(wishes.incrementAndGet(), recipe)
+        newest = wish
+        if (recipe.grade.isNeutral) {
+            glHandler.post { show(wish, null) }
+        } else {
+            baker.execute {
+                if (newest !== wish || released) return@execute
+                val values = runCatching { bake(recipe) }.onFailure { Log.e(TAG, "Working out the colours failed", it) }.getOrNull()
+                if (values != null) glHandler.post { show(wish, values) }
             }
         }
     }
 
-    fun getRecipe(): FinalRecipe = currentRecipe
+    private fun show(wish: Wish, table: FloatArray?) {
+        if (released || wish.number < shownWish.number) return
+        if (table != null) {
+            makeCurrent(pbufferSurface)
+            screenTable.fill(wish.recipe.colours(), table, GradeColours.SCREEN_STEPS)
+        }
+        shownWish = wish
+        if (outputTargets.isNotEmpty()) drawCurrentFrame()
+    }
+
+    private fun bake(recipe: FinalRecipe): FloatArray =
+        GradeColours(recipe, recipe.grade.lut?.let(colourTables)).bake(GradeColours.SCREEN_STEPS)
+
+    /** The colour table for [recipe], or null when the look needs none. Runs on the GL thread. */
+    private fun tableFor(recipe: FinalRecipe): GradeTexture? {
+        if (recipe.grade.isNeutral) return null
+        val colours = recipe.colours()
+        if (screenTable.holds(colours)) return screenTable
+        if (!copyTable.holds(colours)) copyTable.fill(colours, bake(recipe), GradeColours.SCREEN_STEPS)
+        return copyTable
+    }
+
+    fun setAssist(next: PreviewAssist) {
+        if (assist == next) return
+        assist = next
+        glHandler.post { if (!released && outputTargets.isNotEmpty()) drawCurrentFrame() }
+    }
+
+    fun getRecipe(): FinalRecipe = newest.recipe
 
     fun getPreviewPerfSnapshot(): PreviewPerfSnapshot = latestPerfSnapshot
 
@@ -281,6 +337,7 @@ class EffectEngine(context: Context) {
     fun release() {
         if (released) return
         released = true
+        baker.shutdown()
         glHandler.post {
             releaseGl()
             glThread.quitSafely()
@@ -527,7 +584,11 @@ class EffectEngine(context: Context) {
         if (target.eglSurface == EGL14.EGL_NO_SURFACE) return
         if (!makeCurrent(target.eglSurface)) return
 
-        drawPicture(target.width.coerceAtLeast(1), target.height.coerceAtLeast(1), textureId, texMatrix, recipe, frameParams)
+        val help = if (target.id == PREVIEW_TARGET_ID) assist else PreviewAssist.OFF
+        val width = target.width.coerceAtLeast(1)
+        val height = target.height.coerceAtLeast(1)
+        if (recipe.clarity != 0f) softMap.update(textureId, texMatrix, width.toFloat() / height, vaoId)
+        drawPicture(width, height, textureId, texMatrix, recipe, frameParams, help)
         EGL14.eglSwapBuffers(eglDisplay, target.eglSurface)
     }
 
@@ -539,8 +600,10 @@ class EffectEngine(context: Context) {
         texMatrix: FloatArray,
         recipe: FinalRecipe,
         frameParams: FrameRenderParams,
+        help: PreviewAssist = PreviewAssist.OFF,
     ) {
         val imageAspect = viewW.toFloat() / viewH.toFloat()
+        val table = tableFor(recipe)
 
         GLES30.glViewport(0, 0, viewW, viewH)
         GLES30.glClearColor(0f, 0f, 0f, 1f)
@@ -549,10 +612,13 @@ class EffectEngine(context: Context) {
         GLES30.glUseProgram(programId)
         if (uImageUvRectLocation >= 0) {
             // Map GL bottom-up screen quad aTexCoord ((0,1)=top-left) to upright top-down vImageUv ((0,0)=top-left).
-            GLES30.glUniform4f(uImageUvRectLocation, 0f, 1f, 1f, -1f)
+            val (left, top, partW, partH) = help.part()
+            GLES30.glUniform4f(uImageUvRectLocation, left, top + partH, partW, -partH)
         }
         GLES30.glUniformMatrix4fv(uTexMatrixLocation, 1, false, texMatrix, 0)
-        effectUniforms?.apply(recipe, frameParams, imageAspect)
+        effectUniforms?.apply(recipe, frameParams, imageAspect, table?.steps ?: 0, help)
+        table?.bind()
+        if (recipe.clarity != 0f) softMap.bind()
 
         GLES30.glActiveTexture(GLES30.GL_TEXTURE0)
         GLES30.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, textureId)
@@ -568,6 +634,8 @@ class EffectEngine(context: Context) {
         val camera = cameraTextures[stream.id] ?: return null
         if (programId == 0 || !makeCurrent(pbufferSurface)) return null
 
+        val texMatrix = previewTexMatrix(stream, width, height)
+        if (recipe.clarity != 0f) softMap.update(camera.textureId, texMatrix, width.toFloat() / height, vaoId)
         val framebuffer = IntArray(1)
         val texture = IntArray(1)
         val pixels = ByteBuffer.allocateDirect(width * height * 4).order(ByteOrder.nativeOrder())
@@ -598,7 +666,7 @@ class EffectEngine(context: Context) {
                 viewW = width,
                 viewH = height,
                 textureId = camera.textureId,
-                texMatrix = previewTexMatrix(stream, width, height),
+                texMatrix = texMatrix,
                 recipe = recipe,
                 frameParams = frameParams,
             )
@@ -648,6 +716,9 @@ class EffectEngine(context: Context) {
             }
             for (camera in cameraTextures.values) GLES30.glDeleteTextures(1, intArrayOf(camera.textureId), 0)
             cameraTextures.clear()
+            screenTable.release()
+            copyTable.release()
+            softMap.release()
             if (vboId != 0) {
                 GLES30.glDeleteBuffers(1, intArrayOf(vboId), 0)
                 vboId = 0

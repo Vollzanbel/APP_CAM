@@ -47,12 +47,31 @@ class EffectUniforms private constructor(
     private val uFrameIndex: Int,
     private val uGrainSeed: Int,
     private val uQualityLevel: Int,
+    private val uGradeCube: Int,
+    private val uGradeCubeSize: Int,
+    private val uSoftMap: Int,
+    private val uClarity: Int,
+    private val uAssist: Int,
+    private val uZebraLevel: Int,
+    private val uAssistColor: Int,
 ) {
+    /** [gradeSteps] is the size of the bound colour table, 0 to draw the look without one. */
     fun apply(
         recipe: FinalRecipe,
         frame: FrameRenderParams = FrameRenderParams(),
         imageAspect: Float = 0.75f,
+        gradeSteps: Int = 0,
+        assist: PreviewAssist = PreviewAssist.OFF,
     ) {
+        // Samplers of different kinds may never share a unit, also when nothing is read from them.
+        if (uGradeCube >= 0) GLES30.glUniform1i(uGradeCube, GradeTexture.UNIT)
+        if (uSoftMap >= 0) GLES30.glUniform1i(uSoftMap, SoftMap.UNIT)
+        if (uGradeCubeSize >= 0) GLES30.glUniform1f(uGradeCubeSize, gradeSteps.toFloat())
+        if (uClarity >= 0) GLES30.glUniform1f(uClarity, recipe.clarity)
+        if (uAssist >= 0) GLES30.glUniform1i(uAssist, assist.flags)
+        if (uZebraLevel >= 0) GLES30.glUniform1f(uZebraLevel, assist.zebra ?: 1f)
+        if (uAssistColor >= 0) GLES30.glUniform3f(uAssistColor, 1f, 0.27f, 0.12f)
+
         if (uImageAspect >= 0) GLES30.glUniform1f(uImageAspect, imageAspect.coerceAtLeast(0.01f))
         if (uDistortionK1 >= 0) GLES30.glUniform1f(uDistortionK1, recipe.distortionK1)
         if (uSoftness >= 0) GLES30.glUniform1f(uSoftness, recipe.softness)
@@ -155,6 +174,13 @@ class EffectUniforms private constructor(
             uFrameIndex = GLES30.glGetUniformLocation(programId, "uFrameIndex"),
             uGrainSeed = GLES30.glGetUniformLocation(programId, "uGrainSeed"),
             uQualityLevel = GLES30.glGetUniformLocation(programId, "uQualityLevel"),
+            uGradeCube = GLES30.glGetUniformLocation(programId, "uGradeCube"),
+            uGradeCubeSize = GLES30.glGetUniformLocation(programId, "uGradeCubeSize"),
+            uSoftMap = GLES30.glGetUniformLocation(programId, "uSoftMap"),
+            uClarity = GLES30.glGetUniformLocation(programId, "uClarity"),
+            uAssist = GLES30.glGetUniformLocation(programId, "uAssist"),
+            uZebraLevel = GLES30.glGetUniformLocation(programId, "uZebraLevel"),
+            uAssistColor = GLES30.glGetUniformLocation(programId, "uAssistColor"),
         )
     }
 }

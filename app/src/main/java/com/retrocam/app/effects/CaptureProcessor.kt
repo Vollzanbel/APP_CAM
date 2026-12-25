@@ -23,7 +23,7 @@ import java.nio.FloatBuffer
  * shader pipeline as EffectEngine. Automatically tiles output when dimensions
  * exceed safe FBO limits so full-resolution captures do not OOM.
  */
-class CaptureProcessor(context: Context) {
+class CaptureProcessor(context: Context, private val colourTables: (String) -> CubeLut? = { null }) {
 
     private val assets = context.applicationContext.assets
 
@@ -50,6 +50,13 @@ class CaptureProcessor(context: Context) {
         var fboTexId = 0
         var vaoId = 0
         var vboId = 0
+        val softMap = SoftMap(assets, externalSource = false)
+        // Worked out before the graphics chip is claimed; the finer table keeps skies smooth in large prints.
+        val table = if (recipe.grade.isNeutral) {
+            null
+        } else {
+            GradeColours(recipe, recipe.grade.lut?.let(colourTables)).bake(GradeColours.PHOTO_STEPS)
+        }
 
         try {
             if (sourceBitmap.config != Bitmap.Config.ARGB_8888) {
@@ -182,6 +189,17 @@ class CaptureProcessor(context: Context) {
 
             val frameParams = FrameRenderParams.forPhoto(grainSeed, dateYmd)
             val imageAspect = outW.toFloat() / outH.toFloat()
+            if (table != null) {
+                GradeTexture().run {
+                    fill(recipe.colours(), table, GradeColours.PHOTO_STEPS)
+                    bind()
+                }
+            }
+            if (recipe.clarity != 0f) {
+                softMap.update(sourceTexId, photoTexMatrix, imageAspect, vaoId)
+                softMap.bind()
+            }
+            val gradeSteps = if (table != null) GradeColours.PHOTO_STEPS else 0
             val maxTile = minOf(maxTextureSize, MAX_TILE_DIMENSION)
             if (outW <= maxTile && outH <= maxTile) {
                 val pixelBuf = renderTileToBuffer(
@@ -197,6 +215,7 @@ class CaptureProcessor(context: Context) {
                     recipe = recipe,
                     frameParams = frameParams,
                     imageAspect = imageAspect,
+                    gradeSteps = gradeSteps,
                     uvOffsetX = 0f,
                     uvOffsetY = 0f,
                     uvScaleX = 1f,
@@ -232,6 +251,7 @@ class CaptureProcessor(context: Context) {
                         recipe = recipe,
                         frameParams = frameParams,
                         imageAspect = imageAspect,
+                        gradeSteps = gradeSteps,
                         uvOffsetX = x.toFloat() / outW.toFloat(),
                         uvOffsetY = y.toFloat() / outH.toFloat(),
                         uvScaleX = tileW.toFloat() / outW.toFloat(),
@@ -258,6 +278,7 @@ class CaptureProcessor(context: Context) {
                 }
                 if (fboId != 0) GLES30.glDeleteFramebuffers(1, intArrayOf(fboId), 0)
                 if (fboTexId != 0) GLES30.glDeleteTextures(1, intArrayOf(fboTexId), 0)
+                softMap.release()
                 if (sourceTexId != 0) GLES30.glDeleteTextures(1, intArrayOf(sourceTexId), 0)
                 if (vboId != 0) GLES30.glDeleteBuffers(1, intArrayOf(vboId), 0)
                 if (vaoId != 0) GLES30.glDeleteVertexArrays(1, intArrayOf(vaoId), 0)
@@ -295,6 +316,7 @@ class CaptureProcessor(context: Context) {
         recipe: FinalRecipe,
         frameParams: FrameRenderParams,
         imageAspect: Float,
+        gradeSteps: Int,
         uvOffsetX: Float,
         uvOffsetY: Float,
         uvScaleX: Float,
@@ -342,7 +364,7 @@ class CaptureProcessor(context: Context) {
             GLES30.glUniform4f(uImageUvRectLocation, uvOffsetX, uvOffsetY, uvScaleX, uvScaleY)
         }
         GLES30.glUniformMatrix4fv(uTexMatrixLocation, 1, false, texMatrix, 0)
-        effectUniforms.apply(recipe, frameParams, imageAspect)
+        effectUniforms.apply(recipe, frameParams, imageAspect, gradeSteps)
         GLES30.glActiveTexture(GLES30.GL_TEXTURE0)
         GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, sourceTexId)
         GLES30.glUniform1i(uInputTextureLocation, 0)

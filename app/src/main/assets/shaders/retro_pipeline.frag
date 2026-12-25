@@ -14,6 +14,19 @@ uniform sampler2D uInputTexture;
 uniform mat4 uTexMatrix;
 uniform float uImageAspect;
 
+// Colours worked on by hand: a table with every colour of the look already in it. 0 steps = not used.
+uniform highp sampler3D uGradeCube;
+uniform float uGradeCubeSize;
+
+// Contrast of shapes: a small, very soft brightness map of the picture to compare with.
+uniform highp sampler2D uSoftMap;
+uniform float uClarity;
+
+// Help lines for the photographer, only ever on the screen: 1 = zebra, 2 = peaking, 4 = false colour.
+uniform int uAssist;
+uniform float uZebraLevel;
+uniform vec3 uAssistColor;
+
 // Geometry (Stage 1)
 uniform float uDistortionK1;
 
@@ -373,6 +386,29 @@ vec3 applyColorGrade(vec3 c) {
     return c;
 }
 
+// The table covers the whole colour path of applyColorGrade. The tiny noise hides the steps that a strong
+// change of brightness would otherwise show in a clear sky.
+vec3 applyGradeCube(vec3 c) {
+    vec3 place = clamp(c, 0.0, 1.0) * ((uGradeCubeSize - 1.0) / uGradeCubeSize) + 0.5 / uGradeCubeSize;
+    float noise = hash12(gl_FragCoord.xy + 17.0) - 0.5;
+    return clamp(texture(uGradeCube, place).rgb + noise / 255.0, 0.0, 1.0);
+}
+
+// Makes shapes stand out from their surroundings, or melts them together below zero. Middle tones take
+// the most of it, and a limit keeps bright edges from getting a halo.
+vec3 applyClarity(vec3 c, vec2 imgUv) {
+    if (abs(uClarity) <= 0.0001) {
+        return c;
+    }
+    float luma = dot(c, vec3(0.2126, 0.7152, 0.0722));
+    float detail = luma - texture(uSoftMap, imgUv).r;
+    detail = detail / (1.0 + 2.5 * abs(detail));
+    float centered = 2.0 * luma - 1.0;
+    float change = uClarity * 0.85 * detail * (1.0 - centered * centered * centered * centered);
+    vec3 scaled = c * (max(luma + change, 0.0) / max(luma, 0.02));
+    return clamp(mix(c + change, scaled, 0.6), 0.0, 1.0);
+}
+
 float valueNoise(vec2 coord, float seedOffset) {
     vec2 i = floor(coord);
     vec2 f = fract(coord);
@@ -562,6 +598,49 @@ vec3 applyDateStamp(vec3 baseColor, vec2 imgUv) {
     return clamp(mix(withGlow, coreBoost, core * strength), 0.0, 1.0);
 }
 
+float lumaAt(vec2 imgUv) {
+    return dot(texture(uInputTexture, mapImageUvToSource(imgUv)).rgb, vec3(0.2126, 0.7152, 0.0722));
+}
+
+// Brightness in zones, as on a film monitor: violet and blue = lost in the dark, green = middle grey,
+// pink = one stop above (light skin), yellow and red = close to and at clipping.
+vec3 falseColour(float luma) {
+    if (luma < 0.03) return vec3(0.42, 0.16, 0.58);
+    if (luma < 0.10) return vec3(0.12, 0.30, 0.72);
+    if (luma > 0.985) return vec3(0.86, 0.10, 0.08);
+    if (luma > 0.92) return vec3(0.96, 0.80, 0.16);
+    if (abs(luma - 0.46) < 0.035) return vec3(0.24, 0.66, 0.30);
+    if (abs(luma - 0.63) < 0.030) return vec3(0.94, 0.56, 0.62);
+    return vec3(luma);
+}
+
+vec3 applyAssist(vec3 c, vec3 source, vec2 imgUv) {
+    float luma = dot(c, vec3(0.2126, 0.7152, 0.0722));
+    if ((uAssist & 4) != 0) {
+        c = falseColour(luma);
+    }
+    if ((uAssist & 1) != 0) {
+        float bright = max(luma, dot(source, vec3(0.2126, 0.7152, 0.0722)));
+        if (bright >= uZebraLevel) {
+            float stripe = step(0.5, fract((gl_FragCoord.x + gl_FragCoord.y) / 18.0));
+            c = mix(c, vec3(stripe), 0.72);
+        }
+    }
+    if ((uAssist & 2) != 0) {
+        // Fine detail only exists where the picture is sharp: compare a narrow with a wide neighbourhood.
+        vec2 near = shortSideStepToUv(0.0011);
+        vec2 wide = near * 3.0;
+        float middle = lumaAt(imgUv);
+        float fine = abs(lumaAt(imgUv + vec2(near.x, 0.0)) + lumaAt(imgUv - vec2(near.x, 0.0)) - 2.0 * middle)
+            + abs(lumaAt(imgUv + vec2(0.0, near.y)) + lumaAt(imgUv - vec2(0.0, near.y)) - 2.0 * middle);
+        float coarse = abs(lumaAt(imgUv + vec2(wide.x, 0.0)) - lumaAt(imgUv - vec2(wide.x, 0.0)))
+            + abs(lumaAt(imgUv + vec2(0.0, wide.y)) - lumaAt(imgUv - vec2(0.0, wide.y)));
+        float edge = fine / (0.05 + 0.30 * middle + 0.35 * coarse);
+        c = mix(c, uAssistColor, smoothstep(0.65, 1.0, edge));
+    }
+    return c;
+}
+
 void main() {
     // Stage 1: Geometry (normalized upright image coordinates + lens distortion)
     vec2 imgUv = applyLensDistortion(vImageUv);
@@ -571,11 +650,12 @@ void main() {
     vec3 color = applyChromaticAberration(sampleColor.rgb, imgUv);
     color = applyBloomAndHalation(color, imgUv);
     color = applyLensFlare(color, imgUv);
+    color = applyClarity(color, imgUv);
     float vignette = computeVignetteFactor(vImageUv);
     color = color * vignette;
 
     // Stage 3 & 4: Sensor/Camera + Film color grade & fade, then in-camera sharpening
-    color = applyColorGrade(color);
+    color = (uGradeCubeSize >= 2.0) ? applyGradeCube(color) : applyColorGrade(color);
     color = clamp(color + vec3(computeSharpenDetail(imgUv) * vignette), 0.0, 1.0);
 
     // Stage 4b: Film grain & sensor noise (short-side relative, video-ready seed)
@@ -584,6 +664,11 @@ void main() {
     // Stage 5: Overlay (optional light leak + original procedural digital date stamp)
     color = applyLightLeak(color, vImageUv);
     color = applyDateStamp(color, vImageUv);
+
+    // Never part of a saved picture
+    if (uAssist != 0) {
+        color = applyAssist(color, sampleColor.rgb, imgUv);
+    }
 
     fragColor = vec4(color, sampleColor.a);
 }

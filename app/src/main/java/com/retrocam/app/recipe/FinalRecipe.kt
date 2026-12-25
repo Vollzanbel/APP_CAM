@@ -43,7 +43,26 @@ data class FinalRecipe(
     val dateStampColorHex: String = "#FF8C1A",
     val lightLeakIntensity: Float = 0f,
     val lightLeakSeed: Float = 0.25f,
+    /** Colours worked on by hand; drawn through a colour table together with the look. */
+    val grade: ColorGrade = ColorGrade.NEUTRAL,
+    /** Contrast of shapes and textures, -1 to 1. */
+    val clarity: Float = 0f,
 ) {
+    /** Only what decides how a colour turns out, so two looks with the same colours can share a table. */
+    fun colours(): FinalRecipe = FinalRecipe(
+        temp = temp,
+        tint = tint,
+        contrast = contrast,
+        saturation = saturation,
+        highlightRolloff = highlightRolloff,
+        shadowLift = shadowLift,
+        blackLift = blackLift,
+        highlightTintHex = highlightTintHex,
+        shadowTintHex = shadowTintHex,
+        tintStrength = tintStrength,
+        grade = grade,
+    )
+
     companion object {
         val NEUTRAL = FinalRecipe()
     }
