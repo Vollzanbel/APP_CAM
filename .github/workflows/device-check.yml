@@ -72,7 +72,7 @@ jobs:
           "$sdk/sdkmanager" 'platforms;android-35' 'build-tools;35.0.0' platform-tools emulator "$image" > /dev/null
           mkdir -p "$ANDROID_AVD_HOME"
           echo no | "$sdk/avdmanager" create avd -n check -k "$image"
-          nohup "$ANDROID_HOME/emulator/emulator" -avd check -no-window -no-audio -no-boot-anim -no-snapshot \
+          nohup "$ANDROID_HOME/emulator/emulator" -avd check -no-window -no-audio -no-boot-anim -no-snapshot -camera-back emulated \
             -gpu swiftshader_indirect -memory 3072 > emulator.log 2>&1 &
           sleep 15
           if ! pgrep -f "avd check" > /dev/null; then
@@ -93,10 +93,14 @@ jobs:
           fi
           "$adb" install -r app/build/outputs/apk/debug/app-debug.apk
           "$adb" install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-          timeout 900 "$adb" shell am instrument -w com.retrocam.app.test/com.retrocam.app.DeviceCheck | tee report.txt || true
+          check() { timeout "$2" "$adb" shell am instrument -w -e part "$1" com.retrocam.app.test/com.retrocam.app.DeviceCheck | tee "$1.txt" || true; }
+          check screen 420
+          check pictures 600
           "$adb" logcat -d > logcat.txt || true
           # Shown on the page of the run, readable without downloading anything.
-          echo "::notice title=Device check::$(note < report.txt)"
-          grep -E 'AndroidRuntime|PhotoRecognizer|TransportRuntime|TRuntime|BackendRegistry|AssistantSession' logcat.txt | head -40 > notes.txt || true
+          # One note holds 4 KB, so every part gets its own.
+          echo "::notice title=Screen::$(note < screen.txt)"
+          echo "::notice title=Pictures::$(grep -v 'labels:' pictures.txt | note)"
+          grep -E 'AndroidRuntime|PhotoRecognizer|TransportRuntime|TRuntime|BackendRegistry|AssistantSession|UiSoundPlayer|LiveReader|CameraController|EffectEngine' logcat.txt | grep -vE "Transport backend|PreviewPerf" | tail -45 > notes.txt || true
           echo "::notice title=Device log::$(note < notes.txt)"
-          grep -q 'RESULT OK' report.txt
+          grep -q 'RESULT OK' screen.txt && grep -q 'RESULT OK' pictures.txt
