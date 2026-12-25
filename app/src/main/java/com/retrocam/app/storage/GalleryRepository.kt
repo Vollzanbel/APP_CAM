@@ -13,6 +13,8 @@ import android.os.Environment
 import android.provider.MediaStore
 import android.util.Log
 import android.util.Size
+import com.retrocam.app.camera.ShotInfo
+import com.retrocam.app.camera.shotInfo
 import com.retrocam.app.recipe.RecipeCatalog
 
 data class GalleryPhotoItem(
@@ -22,6 +24,8 @@ data class GalleryPhotoItem(
     val dateAddedSeconds: Long,
     val metadata: RecipeExifMetadata?,
     val recipeLabel: String,
+    /** How the phone took it; empty for photos from before version 0.11. */
+    val shot: ShotInfo = ShotInfo(),
 )
 
 data class GalleryPageResult(
@@ -103,7 +107,7 @@ class GalleryRepository(context: Context) {
                     )
 
                     if (exists(uri)) {
-                        val metadata = readRecipeMetadata(uri)
+                        val (metadata, shot) = readNotes(uri)
                         val label = RecipeExifMetadata.formatDisplayLabel(metadata, catalog)
                         loaded.add(
                             GalleryPhotoItem(
@@ -113,6 +117,7 @@ class GalleryRepository(context: Context) {
                                 dateAddedSeconds = dateAdded,
                                 metadata = metadata,
                                 recipeLabel = label,
+                                shot = shot,
                             ),
                         )
                     }
@@ -185,17 +190,16 @@ class GalleryRepository(context: Context) {
         Deletion.Failed
     }
 
-    fun readRecipeMetadata(uri: Uri): RecipeExifMetadata? {
-        return try {
-            resolver.openInputStream(uri)?.use { stream ->
-                val rawComment = ExifInterface(stream).getAttribute(ExifInterface.TAG_USER_COMMENT)
-                RecipeExifMetadata.decode(rawComment)
-            }
-        } catch (t: Throwable) {
-            Log.w(TAG, "Unable to read EXIF UserComment for $uri", t)
-            null
+    /** What is written in a photo: the recipe of its look, and how it was taken. */
+    private fun readNotes(uri: Uri): Pair<RecipeExifMetadata?, ShotInfo> = try {
+        resolver.openInputStream(uri)?.use { stream ->
+            val exif = ExifInterface(stream)
+            RecipeExifMetadata.decode(exif.getAttribute(ExifInterface.TAG_USER_COMMENT)) to exif.shotInfo()
         }
-    }
+    } catch (t: Throwable) {
+        Log.w(TAG, "Unable to read the notes of $uri", t)
+        null
+    } ?: (null to ShotInfo())
 
     fun loadThumbnail(uri: Uri, targetSizePx: Int = 360): Bitmap? {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {

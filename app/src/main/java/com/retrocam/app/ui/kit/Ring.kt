@@ -193,6 +193,8 @@ fun ScaleRing(
     height: Dp = RING_HEIGHT,
     weight: RingWeight = RingWeight.FINE,
     reach: Float = 0.5f,
+    /** Somebody else is changing the value all the time; the ring then goes along smoothly and without a sound. */
+    live: Boolean = false,
     /** A double tap brings the ring back to its normal place. */
     onReset: (() -> Unit)? = null,
 ) {
@@ -207,14 +209,14 @@ fun ScaleRing(
     }
     val state = remember(range) { RingState(position) }
     val turn by rememberUpdatedState(onTurn)
+    // The place reported last, which must not be reported again while the ring lies still.
+    val sent = remember(state) { floatArrayOf(Float.NaN) }
     val events = remember(state, track) {
         object : RingEvents {
-            private var sent = Float.NaN
-
             override fun onMove(place: Float) {
                 val next = if (track.free) place else place.roundToInt().toFloat()
-                if (next != sent) {
-                    sent = next
+                if (next != sent[0]) {
+                    sent[0] = next
                     turn(next)
                 }
             }
@@ -231,9 +233,15 @@ fun ScaleRing(
             override fun onEnd() = touch.feel(Feel.STOP)
         }
     }
-    // Changed from outside, for example by pinching the picture: the ring goes along and still clicks.
     LaunchedEffect(position) {
-        if (!state.turning && abs(state.position - position) > 0.001f) {
+        if (state.turning || abs(state.position - position) <= 0.001f) return@LaunchedEffect
+        // A value is often rounded to one that can be read, and the ring then settles on that.
+        val rounded = state.position == sent[0] && abs(position - state.position) < 1f
+        sent[0] = Float.NaN
+        if (live || rounded) {
+            state.glideTo(position, track, weight)
+        } else {
+            // Changed from outside, for example by pinching the picture: the ring goes along and still clicks.
             val before = track.line(state.position)
             state.jumpTo(position)
             if (track.line(position) != before) touch.feel(Feel.TICK, 0.5f)

@@ -48,7 +48,6 @@ import androidx.compose.ui.unit.sp
 import com.retrocam.app.camera.CameraControlsMath
 import com.retrocam.app.camera.ExposureCompensationMath
 import com.retrocam.app.camera.FlashSetting
-import com.retrocam.app.camera.ProDial
 import com.retrocam.app.camera.ProMath
 import com.retrocam.app.camera.SelfTimer
 import com.retrocam.app.recipe.CameraNames
@@ -205,13 +204,18 @@ fun comboReadout(look: LookChoice): Readout<Dial> =
 /** The values of the second row; which ones depends on the [mode]. */
 fun valueReadouts(mode: CameraMode, look: LookChoice, camera: CameraValues): List<Readout<Dial>> {
     val zoom = Readout(Dial.ZOOM, Dial.ZOOM.label, CameraControlsMath.formatZoom(camera.zoom), changed = abs(camera.zoom - 1f) > 0.04f, enabled = camera.zoomBounds.supported)
-    val light = Readout(
-        key = Dial.LIGHT,
-        label = if (mode == CameraMode.PRO) "EV" else Dial.LIGHT.label,
-        value = ExposureCompensationMath.formatEv(camera.ev).removeSuffix(" EV"),
-        changed = abs(camera.ev) >= 0.05f,
-        enabled = camera.evBounds.supported && !camera.pro.manualExposure,
-    )
+    // With ISO and time set by hand there is nothing left to correct; the field then is the light meter.
+    val light = if (camera.pro.fullyManual) {
+        Readout(Dial.LIGHT, "Meter", camera.stops?.let(ProMath::formatStops) ?: "-", changed = abs(camera.stops ?: 0f) >= 0.5f)
+    } else {
+        Readout(
+            key = Dial.LIGHT,
+            label = if (mode == CameraMode.PRO) "EV" else Dial.LIGHT.label,
+            value = ExposureCompensationMath.formatEv(camera.ev).removeSuffix(" EV"),
+            changed = abs(camera.ev) >= 0.05f,
+            enabled = camera.evBounds.supported,
+        )
+    }
     return when (mode) {
         CameraMode.PRO -> proReadouts(camera) + light + zoom + effectReadout(look.strength)
         CameraMode.TEMPLATE -> listOf(zoom, light, effectReadout(look.strength), Readout(Dial.TEMPLATE, Dial.TEMPLATE.label, camera.template?.displayName ?: "Pilih", weight = 1.35f, opens = true))
@@ -219,17 +223,22 @@ fun valueReadouts(mode: CameraMode, look: LookChoice, camera: CameraValues): Lis
     }
 }
 
+/** The values of the camera. An A behind the name says that the camera has chosen the value. */
 private fun proReadouts(camera: CameraValues): List<Readout<Dial>> {
     val limits = camera.limits
     val settings = camera.pro
-    val exposure = ProMath.exposure(settings, camera.measured, limits) ?: camera.measured
-    fun item(dial: Dial, pro: ProDial, value: String) =
-        Readout(dial, dial.label, if (limits.supports(pro)) value else "-", changed = !settings.isAuto(pro), enabled = limits.supports(pro))
+    val exposure = ProMath.shown(settings, camera.reading, limits)
+    fun item(dial: Dial, value: String?): Readout<Dial> {
+        val pro = checkNotNull(dial.pro)
+        val auto = settings.isAuto(pro)
+        val label = if (dial == Dial.FOCUS) (if (auto) "AF" else "MF") else if (auto) "${dial.label} A" else dial.label
+        return Readout(dial, label, if (limits.supports(pro)) value ?: "Auto" else "-", changed = !auto, enabled = limits.supports(pro))
+    }
     return listOf(
-        item(Dial.ISO, ProDial.ISO, exposure?.iso?.toString() ?: "Auto"),
-        item(Dial.SHUTTER, ProDial.SHUTTER, exposure?.let { ProMath.formatShutter(ProMath.standardShutter(it.shutterNs, limits)) } ?: "Auto"),
-        item(Dial.WHITE_BALANCE, ProDial.WHITE_BALANCE, settings.whiteBalance.label),
-        item(Dial.FOCUS, ProDial.FOCUS, settings.focus?.let(ProMath::formatFocus) ?: "Auto"),
+        item(Dial.ISO, exposure?.let { shown -> ProMath.isoStops(limits).let { it.getOrNull(ProMath.nearestIso(it, shown.iso)) } }?.toString()),
+        item(Dial.SHUTTER, exposure?.let { ProMath.formatShutter(ProMath.standardShutter(it.shutterNs, limits)) }),
+        item(Dial.WHITE_BALANCE, if (limits.whitePoint == null) settings.whiteBalance.label else (settings.kelvin ?: camera.reading.kelvin)?.let { "$it K" }),
+        item(Dial.FOCUS, (settings.focus ?: camera.reading.focus)?.let { ProMath.formatFocus(it, limits) }),
     )
 }
 
@@ -279,7 +288,10 @@ enum class ShutterMode(val label: String?) {
     PRO("PRO"),
 }
 
-/** Last photo, shutter, and camera flip. [progress] is the photo number inside a template, like "2/4". */
+/**
+ * Last photo, shutter, and camera flip. [progress] is the photo number inside a template, like "2/4". While
+ * the shutter of the camera stands open for long, the button is [stoppable] and closes it.
+ */
 @Composable
 fun ShutterRow(
     latestPhoto: ImageBitmap?,
@@ -292,13 +304,16 @@ fun ShutterRow(
     progress: String? = null,
     mode: ShutterMode = ShutterMode.PHOTO,
     size: Dp = 84.dp,
+    stoppable: Boolean = false,
 ) {
     val scanning = mode == ShutterMode.AI && !countingDown
+    val stops = countingDown || stoppable
     Row(modifier = modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
         LastPrint(photo = latestPhoto, onClick = onOpenGallery)
         ShutterKey(
-            face = if (countingDown) ShutterFace.STOP else if (scanning) ShutterFace.SCAN else ShutterFace.PHOTO,
+            face = if (stops) ShutterFace.STOP else if (scanning) ShutterFace.SCAN else ShutterFace.PHOTO,
             description = when {
+                stoppable -> "Hentikan bukaan rana"
                 isCapturing -> "Menyimpan foto"
                 countingDown -> "Batalkan timer"
                 scanning -> "Minta saran AI untuk gambar ini"
@@ -306,9 +321,9 @@ fun ShutterRow(
                 else -> "Ambil foto"
             },
             onClick = onShutter,
-            label = if (countingDown) null else mode.label,
-            detail = if (countingDown || scanning) null else progress,
-            busy = isCapturing,
+            label = if (stops) null else mode.label,
+            detail = if (stops || scanning) null else progress,
+            busy = isCapturing && !stoppable,
             size = size,
         )
         RoundKey(description = "Ganti kamera depan atau belakang", onClick = onFlipCamera, size = 54.dp) {

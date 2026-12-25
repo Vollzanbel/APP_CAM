@@ -21,7 +21,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
-/** What the desk lays over the live picture: the tones, the controls of the open page, and a note while the colour work is hidden. */
+/** What the desk lays over the live picture: the tones, the controls of the open page, the light meter, and a note while the colour work is hidden. */
 @Composable
 fun ProFinder(
     engine: EffectEngine,
@@ -31,6 +31,8 @@ fun ProFinder(
     plate: Boolean,
     /** False while something else needs the picture. */
     pads: Boolean,
+    /** By how many stops the photo gets too bright; null unless ISO and time are both set by hand. */
+    meter: Float?,
     modifier: Modifier = Modifier,
 ) {
     val watched = plate || desk.tab == DeskTab.CURVES
@@ -47,6 +49,9 @@ fun ProFinder(
     Box(modifier) {
         if (plate) HistogramPlate(histogram, Modifier.align(Alignment.TopStart).padding(10.dp))
         if (pads) DeskPads(desk, bench, Modifier.fillMaxSize(), histogram)
+        if (pads && meter != null && !desk.comparing && (desk.tab == DeskTab.CAMERA || desk.tab == DeskTab.TOOLS)) {
+            MeterScale(meter, Modifier.align(Alignment.BottomCenter).padding(12.dp))
+        }
         if (desk.comparing) ViewfinderChip("Tanpa racikan warna", active = false, modifier = Modifier.align(Alignment.BottomCenter).padding(12.dp))
     }
 }

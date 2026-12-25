@@ -290,9 +290,9 @@ enum class FeatureTip(val icon: AppIcon, val title: String, val points: List<Str
         icon = AppIcon.PRO,
         title = "Meja Pro",
         points = listOf(
-            "Baris nama adalah halaman. Kamera berisi ISO, kecepatan (S), cahaya (WB), dan fokus (AF). Cahaya sampai LUT berisi racikan warna. Geser barisnya untuk melihat semuanya.",
-            "Sentuh satu kolom, lalu putar cincin. Sentuh sekali lagi untuk membaca gunanya. Di Campuran, Roda, dan Kurva, gambarnya juga bisa disentuh.",
-            "Bingung mulai dari mana? Buka Simpanan dan coba racikan yang sudah jadi.",
+            "Baris nama adalah halaman. Kamera berisi ISO, kecepatan (S), warna cahaya (WB), dan fokus (AF). Cahaya sampai LUT berisi racikan warna. Geser barisnya untuk melihat semuanya.",
+            "Di halaman Kamera, cincin berdiri di nilai yang dipilih kamera. Huruf A berarti otomatis. Putar cincinnya untuk mengatur sendiri, sentuh kolomnya sekali lagi untuk kembali otomatis.",
+            "Di halaman warna, sentuh satu kolom lalu putar cincin. Sentuh sekali lagi untuk membaca gunanya. Bingung mulai dari mana? Buka Simpanan dan coba racikan yang sudah jadi.",
             "Tahan A/B untuk membandingkan, panah untuk mengurungkan. Warna yang Anda buat tetap dipakai di mode lain.",
         ),
     ),

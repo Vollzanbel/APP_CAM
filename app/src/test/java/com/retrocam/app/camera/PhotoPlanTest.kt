@@ -29,6 +29,14 @@ class PhotoPlanTest {
     }
 
     @Test
+    fun aLongExposureAlwaysUsesTheCameraPhoto() {
+        for (result in PhotoResult.entries) {
+            val plan = PhotoPlan.of(result, FlashSetting.OFF, keepOriginal = false, inTemplate = false, longExposure = true)
+            assertEquals("the screen cannot show it", setOf(PhotoSource.CAMERA), plan.sources)
+        }
+    }
+
+    @Test
     fun templatesAreNotInterruptedByQuestions() {
         assertEquals(setOf(PhotoSource.CAMERA), plan(PhotoResult.ASK, template = true).sources)
         assertFalse(plan(PhotoResult.CAMERA, original = true, template = true).keepOriginal)

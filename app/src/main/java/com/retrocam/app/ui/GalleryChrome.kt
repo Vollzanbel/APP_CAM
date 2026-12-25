@@ -81,6 +81,10 @@ data class PhotoCaption(
     val film: String = "",
     /** Only when the look was not used at its normal strength. */
     val strength: String? = null,
+    /** Only when the colours were worked on by hand. */
+    val colours: String? = null,
+    /** Time, aperture, ISO, and focal length, as far as they are known. */
+    val exposure: String = "",
     val date: String = "",
     val reusable: Boolean = false,
 )
@@ -356,6 +360,8 @@ private fun PhotoData(caption: PhotoCaption, onReuse: () -> Unit) {
             DataLine("Lensa", caption.lens)
             DataLine("Film", caption.film)
             caption.strength?.let { DataLine("Efek", it) }
+            caption.colours?.let { DataLine("Warna", it) }
+            DataLine("Paparan", caption.exposure)
             DataLine("Tanggal", caption.date)
         }
         if (caption.reusable) TextKey(text = "Pakai gaya ini", onClick = onReuse, tone = KeyTone.MAIN)

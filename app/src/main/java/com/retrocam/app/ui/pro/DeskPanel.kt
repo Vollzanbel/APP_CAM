@@ -159,7 +159,7 @@ fun DeskPanel(
                     modifier = Modifier.weight(1f),
                 )
             }
-            pages.reset(tab)?.let { reset ->
+            pages.reset(tab, chosen.key)?.let { reset ->
                 Box(Modifier.padding(vertical = 8.dp).width(1.dp).fillMaxHeight().background(finish.line))
                 Box(
                     modifier = Modifier
@@ -207,7 +207,7 @@ fun DeskPanel(
 
 private class Ask(val title: String, val text: String, val confirm: String, val act: () -> Unit)
 
-/** The key beside the values: brings the whole page back to its normal state. */
+/** The key beside the values: brings the page back to its normal state. */
 private class PageReset(val label: String, val description: String, val enabled: Boolean, val act: () -> Unit)
 
 /** The pages for a finished photo: nothing that belongs to a camera. */
@@ -234,11 +234,18 @@ private class DeskPages(
         else -> tab.grade?.changes(grade) == true
     }
 
-    fun reset(tab: DeskTab): PageReset? = when (tab) {
+    /** On the page of the camera the [chosen] value goes back first; when it is automatic already, all of them do. */
+    fun reset(tab: DeskTab, chosen: String): PageReset? = when (tab) {
         DeskTab.CAMERA -> camera?.values?.let { values ->
-            PageReset("Auto", "Kembalikan semua ke otomatis", changed(tab)) {
-                values.onPro(ProSettings())
-                values.onEv(0f)
+            val dial = Dial.entries.firstOrNull { it.name == chosen }
+            val own = dial?.pro?.takeIf { !values.pro.isAuto(it) }
+            when {
+                own != null -> PageReset("Auto", "Kembalikan ${own.label} ke otomatis", true) { values.onPro(values.pro.withAuto(own)) }
+                dial == Dial.LIGHT && abs(values.ev) >= 0.05f -> PageReset("Auto", "Kembalikan EV ke nol", true) { values.onEv(0f) }
+                else -> PageReset("Auto", "Kembalikan semua ke otomatis", changed(tab)) {
+                    values.onPro(ProSettings())
+                    values.onEv(0f)
+                }
             }
         }
         DeskTab.LOOK, DeskTab.TOOLS, DeskTab.PRESETS, DeskTab.LUT -> null
@@ -265,6 +272,8 @@ private class DeskPages(
             changed = item.changed,
             enabled = item.enabled,
             weight = if (item.key == Dial.CAMERA || item.key == Dial.COMBO) 1.35f else 1f,
+            // The light meter has no ring; a touch follows it.
+            act = if (item.key == Dial.LIGHT && camera?.values?.pro?.fullyManual == true) ({ onOpen(item.key) }) else null,
             more = { onOpen(item.key) },
             opens = item.opens,
             ring = { height -> DialRing(item.key, look, camera?.values, onOpen, height = height) },

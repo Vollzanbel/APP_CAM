@@ -21,6 +21,9 @@ enum class PhotoResult(val label: String, val detail: String) {
 /** Steps shown while a photo is being made. */
 enum class CaptureStage(val label: String) {
     TAKING("Mengambil foto, tahan HP"),
+
+    /** The shutter stays open for so long that the phone has to stand on something. */
+    EXPOSING("Rana terbuka, jangan goyang"),
     DEVELOPING("Menerapkan gaya"),
     SAVING("Menyimpan foto"),
 }
@@ -34,11 +37,12 @@ data class PhotoPlan(val sources: Set<PhotoSource>, val keepOriginal: Boolean = 
     companion object {
         /**
          * The flash only fires for a real photo, so a screen copy would stay dark; then the camera photo
-         * is used. Photos of a template are not compared one by one either.
+         * is used. The same goes for a [longExposure], which the screen cannot show. Photos of a template
+         * are not compared one by one either.
          */
-        fun of(result: PhotoResult, flash: FlashSetting, keepOriginal: Boolean, inTemplate: Boolean): PhotoPlan {
+        fun of(result: PhotoResult, flash: FlashSetting, keepOriginal: Boolean, inTemplate: Boolean, longExposure: Boolean = false): PhotoPlan {
             val sources = when {
-                flash.needsAutoExposure || result == PhotoResult.CAMERA -> setOf(PhotoSource.CAMERA)
+                flash.needsAutoExposure || longExposure || result == PhotoResult.CAMERA -> setOf(PhotoSource.CAMERA)
                 result == PhotoResult.SCREEN -> setOf(PhotoSource.SCREEN)
                 inTemplate -> setOf(PhotoSource.CAMERA)
                 else -> setOf(PhotoSource.CAMERA, PhotoSource.SCREEN)

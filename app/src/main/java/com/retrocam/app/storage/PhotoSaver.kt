@@ -9,14 +9,13 @@ import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
 import android.util.Log
+import com.retrocam.app.camera.ShotInfo
 import java.io.OutputStream
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-/**
- * Saves processed photos to the Android MediaStore gallery with RetroCam EXIF recipe metadata.
- */
+/** Saves finished photos to the gallery of the phone, together with notes about their look and how they were taken. */
 class PhotoSaver(context: Context) {
 
     private val resolver = context.applicationContext.contentResolver
@@ -25,13 +24,14 @@ class PhotoSaver(context: Context) {
         bitmap: Bitmap,
         quality: Int = 98,
         metadata: RecipeExifMetadata? = null,
+        shot: ShotInfo = ShotInfo(),
     ): Result<Uri> = save(namePrefix = "RetroCam", album = PHOTO_ALBUM) { uri ->
+        val notes = notes(metadata, shot)
         write(uri) { out ->
-            if (!bitmap.compress(Bitmap.CompressFormat.JPEG, quality, out)) {
+            if (!bitmap.compress(Bitmap.CompressFormat.JPEG, quality, if (notes == null) out else NotesInserter(out, notes))) {
                 throw IllegalStateException("Bitmap.compress failed")
             }
         }
-        if (metadata != null) writeRecipeExif(uri, metadata)
     }
 
     /** Keeps the camera's own JPEG as it is, in an album of its own; only its rotation is noted in the file. */
@@ -83,17 +83,18 @@ class PhotoSaver(context: Context) {
         }
     }
 
-    private fun writeRecipeExif(uri: Uri, metadata: RecipeExifMetadata) {
-        try {
-            val encoded = RecipeExifMetadata.encode(metadata)
-            resolver.openFileDescriptor(uri, "rw")?.use { pfd ->
-                val exif = ExifInterface(pfd.fileDescriptor)
-                exif.setAttribute(ExifInterface.TAG_USER_COMMENT, encoded)
-                exif.saveAttributes()
-            }
-        } catch (t: Throwable) {
-            Log.w(TAG, "Failed writing EXIF UserComment for $uri", t)
-        }
+    /** A photo without its notes is still a photo, so nothing in here may stop it. */
+    private fun notes(metadata: RecipeExifMetadata?, shot: ShotInfo): ByteArray? = try {
+        val now = Date()
+        ExifNotes(
+            time = SimpleDateFormat("yyyy:MM:dd HH:mm:ss", Locale.US).format(now),
+            offset = SimpleDateFormat("XXX", Locale.US).format(now),
+            shot = shot,
+            comment = metadata?.let(RecipeExifMetadata::encode),
+        ).segment()
+    } catch (t: Throwable) {
+        Log.w(TAG, "The notes of a photo could not be written", t)
+        null
     }
 
     companion object {

@@ -1,6 +1,8 @@
 package com.retrocam.app.ui
 
 import android.Manifest
+import android.app.Activity
+import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.net.Uri
@@ -68,7 +70,10 @@ import com.retrocam.app.camera.PhotoPlan
 import com.retrocam.app.camera.PhotoResult
 import com.retrocam.app.camera.PhotoSource
 import com.retrocam.app.camera.ProDial
-import com.retrocam.app.camera.ProExposure
+import com.retrocam.app.camera.ProLimits
+import com.retrocam.app.camera.ProMath
+import com.retrocam.app.camera.ProMeter
+import com.retrocam.app.camera.ProReading
 import com.retrocam.app.camera.ProSettings
 import com.retrocam.app.camera.SelfTimer
 import com.retrocam.app.effects.CaptureProcessor
@@ -104,11 +109,13 @@ import com.retrocam.app.ui.pro.Magnifier
 import com.retrocam.app.ui.pro.ProFinder
 import com.retrocam.app.ui.pro.ViewAids
 import com.retrocam.app.ui.pro.bandAt
+import com.retrocam.app.ui.pro.pixels
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlin.math.ceil
 
 /** Viewfinder focus frame: normalized position plus whether AE/AF is held. */
 private data class FocusMark(val u: Float, val v: Float, val locked: Boolean, val id: Long)
@@ -200,7 +207,11 @@ fun CameraScreen(
 
     var liveReading by remember { mutableStateOf<LiveReading?>(null) }
     var liveFailed by remember { mutableStateOf(false) }
-    var measuredExposure by remember { mutableStateOf<ProExposure?>(null) }
+    // What the camera chose by itself, and what the light meter says once it no longer does.
+    var proReading by remember { mutableStateOf(ProReading()) }
+    var meterStops by remember { mutableStateOf<Float?>(null) }
+    // How long the shutter stays open for the running photo; 0 for all photos that are over in a moment.
+    var exposingNs by remember { mutableLongStateOf(0L) }
 
     // These two aids end with the Pro mode; the others are kept in the settings.
     var falseColour by remember { mutableStateOf(false) }
@@ -328,14 +339,42 @@ fun CameraScreen(
         if (next == CameraMode.TEMPLATE && templateSession.template == null) showTemplates = true
     }
 
+    /** Holds the value that the camera has chosen right now, or gives it back to the camera. */
+    fun toggleAutomatic(value: ProDial) {
+        val next = pro.toggled(value, proReading, controls.proLimits)
+        statusMessage = when {
+            next == pro -> "Putar cincin untuk memilih"
+            next.isAuto(value) -> "${value.label} kembali otomatis"
+            else -> "${value.label} diatur sendiri. Sentuh lagi untuk otomatis."
+        }
+        if (next == pro) return
+        touch.feel(Feel.SWITCH)
+        changePro(next)
+    }
+
+    /** With ISO and time set by hand the light meter tells how far the photo is off; this follows it. */
+    fun followMeter() {
+        val stops = meterStops ?: return
+        val next = ProMath.matched(pro, stops, controls.proLimits)
+        statusMessage = if (next == pro) "Paparan sudah pas" else "Paparan disesuaikan dengan meter cahaya"
+        if (next == pro) return
+        touch.feel(Feel.SWITCH)
+        changePro(next)
+    }
+
     /** Second touch on a readout, or a touch on the name on the ring. */
     fun open(choice: Dial) {
         secondsLeft = 0
         val list = choice.list
+        val value = choice.pro
         when {
             list != null -> pickerTab = list
+            value != null -> toggleAutomatic(value)
             choice == Dial.TEMPLATE -> showTemplates = true
             choice == Dial.EFFECT -> effectDial = if (effectDial == EffectDialPlace.AWAY) EffectDialPlace.KEPT else EffectDialPlace.AWAY
+            choice == Dial.LIGHT && pro.fullyManual -> followMeter()
+            choice == Dial.LIGHT -> statusMessage = "Ketuk cincinnya dua kali untuk kembali ke 0"
+            choice == Dial.ZOOM -> statusMessage = "Ketuk cincinnya dua kali untuk kembali ke 1x"
         }
     }
 
@@ -431,10 +470,29 @@ fun CameraScreen(
         }
     }
 
-    LaunchedEffect(cameraController, mode) {
+    // A camera stops measuring as soon as ISO or time is set by hand. From then on the moving picture itself
+    // tells how bright the photo gets, so the app looks at a small copy of it a few times a second.
+    LaunchedEffect(cameraController, effectEngine, mode) {
+        proReading = ProReading()
+        meterStops = null
         while (mode == CameraMode.PRO) {
-            measuredExposure = cameraController.measuredExposure
-            delay(500)
+            if (!currentlyCapturing && cameraOpening == null) {
+                val brightness = effectEngine.screenPicture(FinalRecipe.NEUTRAL, METER_SHORT_SIDE)?.let { picture ->
+                    withContext(Dispatchers.Default) { ProMeter.brightness(picture.pixels(), picture.width, picture.height).also { picture.recycle() } }
+                }
+                if (brightness != null && !currentlyCapturing) {
+                    meterStops = cameraController.followLight(brightness)
+                    proReading = cameraController.proReading().calmed(proReading)
+                }
+            }
+            delay(METER_PAUSE_MS)
+        }
+    }
+    // Some phones promise to take a colour temperature and then ignore it; the camera finds that out.
+    LaunchedEffect(controls.proLimits, pro.kelvin) {
+        if (pro.kelvin != null && controls.proLimits != ProLimits() && controls.proLimits.whitePoint == null) {
+            changePro(pro.copy(kelvin = null))
+            statusMessage = "HP ini tidak menerima angka Kelvin dari aplikasi. Warna cahaya kembali otomatis."
         }
     }
 
@@ -525,6 +583,7 @@ fun CameraScreen(
         touch.feel(Feel.SHUTTER)
         captureStartedAt = SystemClock.elapsedRealtime()
         captureStage = CaptureStage.TAKING
+        exposingNs = cameraController.longExposureNs ?: 0L
         cameraError = null
         // The photo gets the style already chosen, even when the preview is still changing to it.
         effectEngine.setRecipe(recipe)
@@ -535,9 +594,22 @@ fun CameraScreen(
         scope.launch {
             delay((MIN_CAPTURE_STATUS_MS - (SystemClock.elapsedRealtime() - captureStartedAt)).coerceAtLeast(0L))
             captureStage = null
+            exposingNs = 0L
             isCapturing = false
             if (message != null) statusMessage = message
         }
+    }
+
+    // Turning the phone builds the screen anew, which would end an exposure that is still running.
+    DisposableEffect(exposingNs > 0L) {
+        val activity = context as? Activity
+        if (exposingNs > 0L) activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LOCKED
+        onDispose { if (exposingNs > 0L) activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED }
+    }
+    val exposed = remember { Animatable(0f) }
+    LaunchedEffect(captureStage) {
+        exposed.snapTo(0f)
+        if (captureStage == CaptureStage.EXPOSING) exposed.animateTo(1f, tween((exposingNs / 1_000_000L).toInt(), easing = LinearEasing))
     }
 
     /** The flash stays off while ISO or time is set by hand. */
@@ -546,6 +618,7 @@ fun CameraScreen(
         flash = if (pro.manualExposure) FlashSetting.OFF else controls.flash,
         keepOriginal = settings.keepOriginal,
         inTemplate = inTemplate,
+        longExposure = exposingNs > 0L,
     )
 
     fun takeTemplatePhoto(slotIndex: Int, slot: TemplateSlot) {
@@ -553,7 +626,7 @@ fun CameraScreen(
             effectEngine = effectEngine,
             captureProcessor = captureProcessor,
             plan = photoPlan(inTemplate = true),
-            finish = { photo, _ ->
+            finish = { photo, _, _ ->
                 BitmapScaler.cropTo(
                     source = photo,
                     width = slot.width * TEMPLATE_OUTPUT_SCALE,
@@ -578,13 +651,14 @@ fun CameraScreen(
             takeTemplatePhoto(liveSlot, slot)
             return
         }
+        val long = exposingNs > 0L
         val plan = photoPlan(inTemplate = false)
         val metadata = recipeMetadata()
         cameraController.capture(
             effectEngine = effectEngine,
             captureProcessor = captureProcessor,
             plan = plan,
-            finish = { photo, _ -> photoSaver.saveJpeg(bitmap = photo, metadata = metadata).getOrThrow() },
+            finish = { photo, _, shot -> photoSaver.saveJpeg(bitmap = photo, metadata = metadata, shot = shot).getOrThrow() },
             saveOriginal = { jpeg, rotation -> photoSaver.saveOriginal(jpeg, rotation).getOrThrow() },
             onStage = { captureStage = it },
         ) { result ->
@@ -597,14 +671,18 @@ fun CameraScreen(
                             captured.originalFailed -> "Foto tersimpan, tetapi foto asli gagal disimpan"
                             captured.pictures.size > 1 -> null
                             photoResultKnown && settings.photoResult != PhotoResult.CAMERA && PhotoSource.SCREEN !in plan.sources ->
-                                "Foto tersimpan. Lampu kilat memakai hasil kamera."
+                                if (long) "Foto tersimpan. Bukaan panjang memakai hasil kamera." else "Foto tersimpan. Lampu kilat memakai hasil kamera."
                             else -> "Foto tersimpan"
                         },
                     )
                 },
                 onFailure = { t ->
-                    cameraError = t.localizedMessage ?: "Gagal menyimpan foto"
-                    finishCapture(message = null)
+                    if (t is CameraController.ExposureStopped) {
+                        finishCapture(message = "Foto dibatalkan")
+                    } else {
+                        cameraError = t.localizedMessage ?: "Gagal menyimpan foto"
+                        finishCapture(message = null)
+                    }
                 },
             )
         }
@@ -707,6 +785,7 @@ fun CameraScreen(
 
     fun pressShutter() {
         when {
+            captureStage == CaptureStage.EXPOSING -> cameraController.stopExposure()
             templateDone || photoChoice != null || confirmDiscard != null || tip != null -> Unit
             secondsLeft > 0 -> secondsLeft = 0
             cameraOpening != null -> statusMessage = STILL_OPENING
@@ -728,7 +807,10 @@ fun CameraScreen(
     // The camera closes in the background, so a running timer must not fire there.
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_STOP) secondsLeft = 0
+            if (event == Lifecycle.Event.ON_STOP) {
+                secondsLeft = 0
+                cameraController.stopExposure()
+            }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
@@ -750,7 +832,8 @@ fun CameraScreen(
         onEv = { exposureEv = cameraController.setExposureCompensationEv(it) },
         limits = controls.proLimits,
         pro = pro,
-        measured = measuredExposure,
+        reading = proReading,
+        stops = meterStops,
         onPro = { changePro(it) },
         templates = templates,
         template = template,
@@ -861,7 +944,7 @@ fun CameraScreen(
                         LevelGauge(displayDegrees = displayRotation * 90, owner = lifecycleOwner, modifier = liveArea)
                     }
                     if (mode == CameraMode.PRO && cameraOpening == null) {
-                        ProFinder(effectEngine, desk, bench, plate = settings.histogram, pads = undisturbed, modifier = liveArea)
+                        ProFinder(effectEngine, desk, bench, plate = settings.histogram, pads = undisturbed, meter = meterStops, modifier = liveArea)
                     }
                     if (mode == CameraMode.AI && !effectShown) AiFinder(reading = liveReading, failed = liveFailed, modifier = Modifier.fillMaxSize())
                     AnimatedVisibility(visible = effectShown, enter = fadeIn(tween(140)), exit = fadeOut(tween(300))) {
@@ -899,6 +982,14 @@ fun CameraScreen(
                         cameraError?.let { ViewfinderMessage(text = it, isError = true) }
                         val stage = captureStage
                         when {
+                            stage == CaptureStage.EXPOSING -> {
+                                val secondsToGo = ceil((1f - exposed.value) * exposingNs / 1e9f).toInt()
+                                ViewfinderStatus(
+                                    icon = AppIcon.TIMER,
+                                    text = if (exposingNs >= COUNTED_NS) "${stage.label}. $secondsToGo detik lagi" else stage.label,
+                                    progress = exposed.value,
+                                )
+                            }
                             stage != null -> ViewfinderStatus(icon = AppIcon.LENS, text = stage.label)
                             applyingStyle -> ViewfinderStatus(icon = AppIcon.COMBO, text = "Menerapkan gaya", progress = styleProgress.value)
                             else -> statusMessage?.let { ViewfinderMessage(text = it, isError = false) }
@@ -948,6 +1039,7 @@ fun CameraScreen(
                     },
                     progress = if (template != null) "${liveSlot + 1}/${templateProgress.slotCount}" else null,
                     size = size.shutter,
+                    stoppable = captureStage == CaptureStage.EXPOSING,
                     onOpenGallery = { navigateWhenSaved(onOpenGallery) },
                     onShutter = { pressShutter() },
                     onFlipCamera = flip@{
@@ -956,7 +1048,8 @@ fun CameraScreen(
                         focusMark = null
                         // Every camera has its own limits, so the manual values start over.
                         onPro(ProSettings())
-                        measuredExposure = null
+                        proReading = ProReading()
+                        meterStops = null
                         magnifier = Magnifier.OFF
                         lastSpot = PictureMiddle
                         cameraOpening = "Mengganti kamera"
@@ -1056,5 +1149,12 @@ private const val CHOICE_MAX_EDGE_PX = 4096
 /** Enough for the recognition, and quick to copy. */
 private const val LIVE_SHORT_SIDE = 480
 private const val PICK_SHORT_SIDE = 240
+
+/** The light meter needs hardly any detail, but a look every moment. */
+private const val METER_SHORT_SIDE = 48
+private const val METER_PAUSE_MS = 220L
+
+/** From here on the seconds of an exposure are counted down. */
+private const val COUNTED_NS = 2_000_000_000L
 private const val LIVE_PAUSE_MS = 700L
 private const val LIVE_LONGEST_PAUSE_MS = 4000L

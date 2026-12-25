@@ -9,10 +9,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.retrocam.app.camera.CameraControlsMath
 import com.retrocam.app.camera.ExposureCompensationMath
+import com.retrocam.app.camera.KelvinScale
 import com.retrocam.app.camera.ProDial
-import com.retrocam.app.camera.ProExposure
 import com.retrocam.app.camera.ProLimits
 import com.retrocam.app.camera.ProMath
+import com.retrocam.app.camera.ProReading
 import com.retrocam.app.camera.ProSettings
 import com.retrocam.app.camera.ZoomBounds
 import com.retrocam.app.recipe.CameraNames
@@ -38,7 +39,10 @@ class CameraValues(
     val onEv: (Float) -> Unit,
     val limits: ProLimits = ProLimits(),
     val pro: ProSettings = ProSettings(),
-    val measured: ProExposure? = null,
+    /** What the camera chose for everything that is not set by hand. */
+    val reading: ProReading = ProReading(),
+    /** By how many stops the photo gets too bright; only known while ISO and time are both set by hand. */
+    val stops: Float? = null,
     val onPro: (ProSettings) -> Unit = {},
     val templates: List<PhotoTemplate> = emptyList(),
     val template: PhotoTemplate? = null,
@@ -174,61 +178,86 @@ private fun CameraRing(dial: Dial, camera: CameraValues, onOpen: (Dial) -> Unit,
             )
         }
 
+        // The rings of these four stand on what the camera chose, and turning one of them takes over.
         Dial.ISO -> {
             val stops = remember(camera.limits) { ProMath.isoStops(camera.limits) }
+            val shown = ProMath.shown(camera.pro, camera.reading, camera.limits) ?: ProMath.TYPICAL
             NameRing(
                 label = "ISO",
-                names = remember(stops) { listOf(AUTO) + stops.map { it.toString() } },
-                selected = camera.pro.iso?.let { ProMath.nearestIso(stops, it) + 1 } ?: 0,
-                onSelect = { index -> camera.onPro(camera.pro.copy(iso = stops.getOrNull(index - 1))) },
+                names = remember(stops) { stops.map { it.toString() } },
+                selected = ProMath.nearestIso(stops, shown.iso),
+                onSelect = { camera.onPro(camera.pro.copy(iso = stops[it])) },
                 step = 78.dp,
                 height = height,
                 endless = false,
+                onOpen = { onOpen(dial) },
             )
         }
 
         Dial.SHUTTER -> {
             val stops = remember(camera.limits) { ProMath.shutterStops(camera.limits) }
+            val shown = ProMath.shown(camera.pro, camera.reading, camera.limits) ?: ProMath.TYPICAL
             NameRing(
                 label = "Kecepatan rana",
-                names = remember(stops) { listOf(AUTO) + stops.map(ProMath::formatShutter) },
-                selected = camera.pro.shutterNs?.let { ProMath.nearestShutter(stops, it) + 1 } ?: 0,
-                onSelect = { index -> camera.onPro(camera.pro.copy(shutterNs = stops.getOrNull(index - 1))) },
+                names = remember(stops) { stops.map(ProMath::formatShutter) },
+                selected = ProMath.nearestShutter(stops, shown.shutterNs),
+                onSelect = { camera.onPro(camera.pro.copy(shutterNs = stops[it])) },
                 step = 84.dp,
                 height = height,
                 endless = false,
+                onOpen = { onOpen(dial) },
             )
         }
 
         Dial.WHITE_BALANCE -> {
             val choices = camera.limits.whiteBalances
-            if (choices.isNotEmpty()) NameRing(
-                label = "Warna cahaya",
-                names = remember(choices) { choices.map { it.label } },
-                selected = choices.indexOf(camera.pro.whiteBalance).coerceAtLeast(0),
-                onSelect = { camera.onPro(camera.pro.copy(whiteBalance = choices[it])) },
-                step = 104.dp,
-                height = height,
-                endless = false,
-            )
+            if (camera.limits.whitePoint != null) {
+                val kelvin = camera.pro.kelvin ?: camera.reading.kelvin ?: ProMath.TYPICAL_KELVIN
+                ScaleRing(
+                    label = "Warna cahaya",
+                    value = "$kelvin K",
+                    marks = kelvinMarks,
+                    range = KelvinScale.places,
+                    position = KelvinScale.place(kelvin),
+                    onTurn = { camera.onPro(camera.pro.copy(kelvin = KelvinScale.at(it))) },
+                    stops = kelvinStops,
+                    step = 14.dp,
+                    height = height,
+                    reach = 0.35f,
+                    live = camera.pro.kelvin == null,
+                    onReset = { camera.onPro(camera.pro.withAuto(ProDial.WHITE_BALANCE)) },
+                )
+            } else if (choices.isNotEmpty()) {
+                NameRing(
+                    label = "Warna cahaya",
+                    names = remember(choices) { choices.map { it.label } },
+                    selected = choices.indexOf(camera.pro.whiteBalance).coerceAtLeast(0),
+                    onSelect = { camera.onPro(camera.pro.copy(whiteBalance = choices[it])) },
+                    step = 104.dp,
+                    height = height,
+                    endless = false,
+                    onOpen = { onOpen(dial) },
+                )
+            }
         }
 
-        Dial.FOCUS -> ScaleRing(
-            label = "Jarak fokus",
-            value = camera.pro.focus?.let(ProMath::formatFocus) ?: AUTO,
-            marks = focusMarks,
-            range = 0f..FOCUS_NEAR,
-            position = camera.pro.focus?.let { FOCUS_FAR + it * (FOCUS_NEAR - FOCUS_FAR) } ?: 0f,
-            onTurn = { place ->
-                val focus = if (place < FOCUS_FAR / 2f) null else ((place - FOCUS_FAR) / (FOCUS_NEAR - FOCUS_FAR)).coerceIn(0f, 1f)
-                camera.onPro(camera.pro.copy(focus = focus))
-            },
-            stops = floatArrayOf(0f, FOCUS_FAR, FOCUS_NEAR),
-            step = 12.dp,
-            height = height,
-            reach = 1.4f,
-            onReset = { camera.onPro(camera.pro.withAuto(ProDial.FOCUS)) },
-        )
+        Dial.FOCUS -> {
+            val focus = camera.pro.focus ?: camera.reading.focus ?: 0f
+            ScaleRing(
+                label = "Jarak fokus",
+                value = ProMath.formatFocus(focus, camera.limits),
+                marks = remember(camera.limits) { focusMarks(camera.limits) },
+                range = 0f..FOCUS_PLACES,
+                position = focus * FOCUS_PLACES,
+                onTurn = { camera.onPro(camera.pro.copy(focus = (it / FOCUS_PLACES).coerceIn(0f, 1f))) },
+                stops = focusEnds,
+                step = 12.dp,
+                height = height,
+                reach = 1.4f,
+                live = camera.pro.focus == null,
+                onReset = { camera.onPro(camera.pro.withAuto(ProDial.FOCUS)) },
+            )
+        }
 
         Dial.TEMPLATE -> if (camera.templates.isNotEmpty()) NameRing(
             label = "Susunan foto",
@@ -246,7 +275,6 @@ private fun CameraRing(dial: Dial, camera: CameraValues, onOpen: (Dial) -> Unit,
 private fun signed(value: Int): String = if (value > 0) "+$value" else value.toString()
 
 internal const val OWN_LOOK = "Racikan sendiri"
-private const val AUTO = "Auto"
 private const val EFFECT_STEP = 5
 
 private val effectMarks = (0..(LookStrength.MAX * 100).toInt() / EFFECT_STEP).map { step ->
@@ -254,9 +282,18 @@ private val effectMarks = (0..(LookStrength.MAX * 100).toInt() / EFFECT_STEP).ma
     RingMark(step.toFloat(), if (percent % 50 == 0) percent.toString() else null, rank = if (percent % 50 == 0) 2 else if (percent % 25 == 0) 1 else 0)
 }
 
-// The first place of the focus ring is automatic; the distances start a little further on.
-private const val FOCUS_FAR = 5f
-private const val FOCUS_NEAR = 45f
-private val focusMarks = listOf(RingMark(0f, "AF", rank = 2)) + (0..40).map { step ->
-    RingMark(FOCUS_FAR + step, if (step == 0) "\u221E" else if (step == 40) "Dekat" else null, rank = if (step == 0 || step == 40) 2 else if (step % 10 == 0) 1 else 0)
+private val kelvinMarks = KelvinScale.lines.map { kelvin ->
+    val named = kelvin in KelvinScale.named
+    RingMark(KelvinScale.place(kelvin), if (named) kelvin.toString() else null, rank = if (named) 2 else if (kelvin % 500 == 0) 1 else 0)
+}
+private val kelvinStops = FloatArray(kelvinMarks.size) { kelvinMarks[it].at }
+
+private const val FOCUS_PLACES = 40f
+private val focusEnds = floatArrayOf(0f, FOCUS_PLACES)
+
+/** The distances this lens has a number for, with small lines in between. */
+private fun focusMarks(limits: ProLimits): List<RingMark> {
+    val named = ProMath.focusMarks(limits).map { (place, name) -> RingMark(place * FOCUS_PLACES, name, rank = 2) }
+    val between = (0..FOCUS_PLACES.toInt()).map { it.toFloat() }.filter { line -> named.none { abs(it.at - line) < 0.75f } }
+    return (named + between.map { RingMark(it) }).sortedBy { it.at }
 }

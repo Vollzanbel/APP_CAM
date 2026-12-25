@@ -9,6 +9,8 @@ import android.media.ExifInterface
 import android.net.Uri
 import android.os.Build
 import android.util.Log
+import com.retrocam.app.camera.ShotInfo
+import com.retrocam.app.camera.shotInfo
 import com.retrocam.app.effects.OverlayMath
 import java.util.Calendar
 import kotlin.math.ceil
@@ -27,19 +29,25 @@ class PhotoImporter(context: Context) {
         null
     }
 
-    /** Day the photo was taken as yymmdd, for the date stamp; null when the file does not say. */
-    fun takenOn(uri: Uri): Int? = runCatching {
-        resolver.openInputStream(uri)?.use { stream ->
-            PhotoImportMath.parseExifDate(ExifInterface(stream).getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL))
-        }
-    }.getOrNull()
+    /** What a photo tells about itself. */
+    class Notes(
+        /** Day it was taken as yymmdd, for the date stamp; null when the file does not say. */
+        val takenOn: Int? = null,
+        /** True for photos that RetroCam already gave a look. */
+        val hasLook: Boolean = false,
+        val shot: ShotInfo = ShotInfo(),
+    )
 
-    /** True for photos that RetroCam already gave a look. */
-    fun hasRetroCamLook(uri: Uri): Boolean = runCatching {
+    fun notes(uri: Uri): Notes = runCatching {
         resolver.openInputStream(uri)?.use { stream ->
-            RecipeExifMetadata.decode(ExifInterface(stream).getAttribute(ExifInterface.TAG_USER_COMMENT)) != null
+            val exif = ExifInterface(stream)
+            Notes(
+                takenOn = PhotoImportMath.parseExifDate(exif.getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL)),
+                hasLook = RecipeExifMetadata.decode(exif.getAttribute(ExifInterface.TAG_USER_COMMENT)) != null,
+                shot = exif.shotInfo(),
+            )
         }
-    }.getOrNull() ?: false
+    }.getOrNull() ?: Notes()
 
     private fun decodeModern(uri: Uri, maxPixels: Long): Bitmap {
         val source = ImageDecoder.createSource(resolver, uri)

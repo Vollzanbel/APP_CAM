@@ -3,23 +3,16 @@ package com.retrocam.app.camera
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import android.hardware.camera2.CameraCaptureSession
-import android.hardware.camera2.CameraCharacteristics
-import android.hardware.camera2.CameraMetadata
-import android.hardware.camera2.CaptureRequest
-import android.hardware.camera2.CaptureResult
-import android.hardware.camera2.TotalCaptureResult
 import android.util.Log
 import android.util.Rational
 import android.util.Size
 import androidx.annotation.OptIn
-import androidx.camera.camera2.interop.Camera2CameraControl
-import androidx.camera.camera2.interop.Camera2CameraInfo
 import androidx.camera.camera2.interop.Camera2Interop
-import androidx.camera.camera2.interop.CaptureRequestOptions
 import androidx.camera.camera2.interop.ExperimentalCamera2Interop
 import androidx.camera.core.Camera
+import androidx.camera.core.CameraInfo
 import androidx.camera.core.CameraSelector
+import androidx.camera.core.CameraState
 import androidx.camera.core.FocusMeteringAction
 import androidx.camera.core.ImageCapture
 import androidx.camera.core.ImageCaptureException
@@ -34,10 +27,20 @@ import androidx.camera.core.resolutionselector.ResolutionStrategy
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.Observer
 import com.retrocam.app.effects.CaptureProcessor
 import com.retrocam.app.effects.EffectEngine
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import kotlin.coroutines.resume
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Manages CameraX lifecycle binding, Preview SurfaceProvider wiring to EffectEngine,
@@ -63,6 +66,7 @@ class CameraController(context: Context) {
     private var exposureBounds: ExposureCompensationMath.ExposureBounds =
         ExposureCompensationMath.ExposureBounds.UNSUPPORTED
     private var requestedExposureEv: Float = 0f
+    private var appliedExposureEv: Float = 0f
     private var exposureStateListener: ((ExposureCompensationMath.ExposureBounds, Float) -> Unit)? = null
 
     /** Live controls available on the currently bound camera. */
@@ -77,17 +81,24 @@ class CameraController(context: Context) {
     /** Pictures made by one press of the shutter, keyed by where they came from. */
     data class Captured<T>(val pictures: Map<PhotoSource, T>, val originalFailed: Boolean)
 
+    /** A long exposure was ended before its time, so there is no photo. */
+    class ExposureStopped : IllegalStateException("Bukaan rana dihentikan")
+
     private var controlsState = ControlsState()
     private var requestedFlash: FlashSetting = FlashSetting.OFF
     private var requestedZoom: Float = 1f
     private var controlsStateListener: ((ControlsState) -> Unit)? = null
 
     private var proSettings = ProSettings()
+    private var manual: ManualCamera? = null
 
-    /** Last ISO and time chosen by the camera itself; written by the camera thread. */
-    @Volatile
-    var measuredExposure: ProExposure? = null
-        private set
+    /** What the cameras on both sides of the phone allow; reading it once is enough. */
+    private val knownLimits = HashMap<Int, ProLimits>()
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val longShutter = LongShutter(appContext)
+    private var longShot: Job? = null
+    private var errorListener: (Throwable) -> Unit = {}
 
     var lensFacing: Int = CameraSelector.LENS_FACING_BACK
         private set
@@ -111,6 +122,9 @@ class CameraController(context: Context) {
         boundViewportHeight = viewportHeight.coerceAtLeast(1)
         exposureStateListener = onExposureStateChanged
         controlsStateListener = onControlsStateChanged
+        errorListener = onError
+        // A long exposure has the camera for itself; right after it everything is bound with these values.
+        if (longShot != null) return
 
         val existing = cameraProvider
         if (existing != null) {
@@ -149,6 +163,7 @@ class CameraController(context: Context) {
         } catch (t: Throwable) {
             Log.w(TAG, "Failed to set exposure compensation index=$index", t)
         }
+        appliedExposureEv = appliedEv
         return appliedEv
     }
 
@@ -239,68 +254,28 @@ class CameraController(context: Context) {
     fun setProSettings(settings: ProSettings) {
         val flashChanges = settings.manualExposure != proSettings.manualExposure
         proSettings = settings
-        applyProSettings()
+        manual?.set(settings)
         if (flashChanges && controlsState.hasFlash) applyFlash(controlsState.flash)
     }
 
-    @OptIn(ExperimentalCamera2Interop::class)
-    private fun applyProSettings() {
-        val camera = boundCamera ?: return
-        val limits = controlsState.proLimits
-        try {
-            val options = CaptureRequestOptions.Builder()
-            ProMath.exposure(proSettings, measuredExposure, limits)?.let { exposure ->
-                options.setCaptureRequestOption(CaptureRequest.CONTROL_AE_MODE, CameraMetadata.CONTROL_AE_MODE_OFF)
-                options.setCaptureRequestOption(CaptureRequest.SENSOR_SENSITIVITY, exposure.iso)
-                options.setCaptureRequestOption(CaptureRequest.SENSOR_EXPOSURE_TIME, exposure.shutterNs)
-            }
-            if (proSettings.whiteBalance != ProWhiteBalance.AUTO && proSettings.whiteBalance in limits.whiteBalances) {
-                options.setCaptureRequestOption(CaptureRequest.CONTROL_AWB_MODE, proSettings.whiteBalance.awbMode)
-            }
-            proSettings.focus?.takeIf { limits.supports(ProDial.FOCUS) }?.let { focus ->
-                options.setCaptureRequestOption(CaptureRequest.CONTROL_AF_MODE, CameraMetadata.CONTROL_AF_MODE_OFF)
-                options.setCaptureRequestOption(CaptureRequest.LENS_FOCUS_DISTANCE, ProMath.focusDioptres(focus, limits))
-            }
-            Camera2CameraControl.from(camera.cameraControl).setCaptureRequestOptions(options.build())
-        } catch (t: Throwable) {
-            Log.w(TAG, "Failed to apply manual settings", t)
-        }
-    }
+    /** What the camera chose for everything that is not set by hand. */
+    fun proReading(): ProReading = manual?.reading() ?: ProReading()
 
-    @OptIn(ExperimentalCamera2Interop::class)
-    private fun readProLimits(camera: Camera): ProLimits = try {
-        val info = Camera2CameraInfo.from(camera.cameraInfo)
-        val manualSensor = info.getCameraCharacteristic(CameraCharacteristics.REQUEST_AVAILABLE_CAPABILITIES)
-            ?.contains(CameraMetadata.REQUEST_AVAILABLE_CAPABILITIES_MANUAL_SENSOR) == true
-        val iso = info.getCameraCharacteristic(CameraCharacteristics.SENSOR_INFO_SENSITIVITY_RANGE)
-        val shutter = info.getCameraCharacteristic(CameraCharacteristics.SENSOR_INFO_EXPOSURE_TIME_RANGE)
-        val awbModes = info.getCameraCharacteristic(CameraCharacteristics.CONTROL_AWB_AVAILABLE_MODES)
-        val focusOff = info.getCameraCharacteristic(CameraCharacteristics.CONTROL_AF_AVAILABLE_MODES)
-            ?.contains(CameraMetadata.CONTROL_AF_MODE_OFF) == true
-        val nearest = info.getCameraCharacteristic(CameraCharacteristics.LENS_INFO_MINIMUM_FOCUS_DISTANCE) ?: 0f
-        ProLimits(
-            iso = iso?.takeIf { manualSensor }?.let { it.lower..it.upper },
-            shutterNs = shutter?.takeIf { manualSensor }?.let { it.lower..it.upper },
-            nearestFocus = if (manualSensor && focusOff) nearest else 0f,
-            whiteBalances = ProWhiteBalance.entries.filter { awbModes?.contains(it.awbMode) == true },
-        )
-    } catch (t: Throwable) {
-        Log.w(TAG, "Failed to read manual limits", t)
-        ProLimits()
-    }
+    /** How long the shutter stays open for the next photo, when that is longer than the moving picture can show. */
+    val longExposureNs: Long? get() = manual?.longExposure?.shutterNs
 
-    /** Remembers what the automatic exposure chose, as the starting point for setting one value by hand. */
-    private val exposureReader = object : CameraCaptureSession.CaptureCallback() {
-        override fun onCaptureCompleted(
-            session: CameraCaptureSession,
-            request: CaptureRequest,
-            result: TotalCaptureResult,
-        ) {
-            if (result.get(CaptureResult.CONTROL_AE_MODE) == CameraMetadata.CONTROL_AE_MODE_OFF) return
-            val iso = result.get(CaptureResult.SENSOR_SENSITIVITY) ?: return
-            val time = result.get(CaptureResult.SENSOR_EXPOSURE_TIME) ?: return
-            if (iso > 0 && time > 0L) measuredExposure = ProExposure(iso, time)
+    /**
+     * Tells the light meter how bright the moving picture is. While ISO and time are both set by hand the
+     * answer is by how many stops the photo will be too bright.
+     */
+    fun followLight(brightness: Float): Float? {
+        val camera = manual ?: return null
+        val stops = camera.follow(brightness, appliedExposureEv)
+        if (camera.limits != controlsState.proLimits) {
+            knownLimits[lensFacing] = camera.limits
+            publishControls(controlsState.copy(proLimits = camera.limits))
         }
+        return stops
     }
 
     private fun publishControls(state: ControlsState) {
@@ -309,7 +284,10 @@ class CameraController(context: Context) {
     }
 
     /** Reads flash/zoom support of a freshly bound camera and restores the user's settings on it. */
-    private fun restoreControls(camera: Camera) {
+    private fun restoreControls(camera: Camera, reader: FrameReader) {
+        val manualCamera = ManualCamera(camera, reader, knownLimits[lensFacing])
+        manual = manualCamera
+        knownLimits[lensFacing] = manualCamera.limits
         val hasFlash = camera.cameraInfo.hasFlashUnit()
         val zoomState = camera.cameraInfo.zoomState.value
         val bounds = if (zoomState != null) {
@@ -325,9 +303,9 @@ class CameraController(context: Context) {
             flash = flash,
             zoomBounds = bounds,
             zoomRatio = 1f,
-            proLimits = readProLimits(camera),
+            proLimits = manualCamera.limits,
         )
-        applyProSettings()
+        manualCamera.set(proSettings)
         if (bounds.supported) {
             setZoomRatio(requestedZoom)
         } else {
@@ -342,9 +320,8 @@ class CameraController(context: Context) {
             CameraSelector.LENS_FACING_BACK
         }
         requestedZoom = 1f
-        // Another sensor has other limits, and its last measurement means nothing here.
+        // Another sensor has other limits.
         proSettings = ProSettings()
-        measuredExposure = null
         val provider = cameraProvider ?: return false
         bindUseCases(provider, onError)
         return true
@@ -359,7 +336,7 @@ class CameraController(context: Context) {
         effectEngine: EffectEngine,
         captureProcessor: CaptureProcessor,
         plan: PhotoPlan,
-        finish: (Bitmap, PhotoSource) -> T,
+        finish: (Bitmap, PhotoSource, ShotInfo) -> T,
         saveOriginal: (ByteArray, Int) -> Unit = { _, _ -> },
         onStage: (CaptureStage) -> Unit = {},
         onComplete: (Result<Captured<T>>) -> Unit,
@@ -375,6 +352,7 @@ class CameraController(context: Context) {
         val mirrorHorizontal = isFrontCamera()
         val recipe = effectEngine.getRecipe()
         val viewport = effectEngine.getPreviewViewportSize()
+        val onScreen = manual?.shot() ?: ShotInfo()
 
         // Everything below runs on the single capture thread, so plain variables are enough.
         val pictures = mutableMapOf<PhotoSource, T>()
@@ -400,14 +378,55 @@ class CameraController(context: Context) {
             mainExecutor.execute { onComplete(result) }
         }
 
+        fun develop(jpeg: ByteArray, rotationDegrees: Int) {
+            var rawBitmap: Bitmap? = null
+            var processedBitmap: Bitmap? = null
+            var error: Throwable? = null
+            try {
+                stage(CaptureStage.DEVELOPING)
+                val rotation = FrameTransform.normalizeRotation(rotationDegrees)
+                if (plan.keepOriginal) {
+                    runCatching { saveOriginal(jpeg, rotation) }.onFailure {
+                        Log.e(TAG, "Saving the original failed", it)
+                        originalFailed = true
+                    }
+                }
+                if (PhotoSource.CAMERA in plan.sources) {
+                    rawBitmap = BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size)
+                        ?: throw IllegalStateException("Gagal decode hasil JPEG kamera")
+                    processedBitmap = captureProcessor.process(
+                        sourceBitmap = rawBitmap,
+                        rotationDegrees = rotation,
+                        mirrorHorizontal = mirrorHorizontal,
+                        viewportWidth = viewport.width,
+                        viewportHeight = viewport.height,
+                        recipe = recipe,
+                    )
+                    stage(CaptureStage.SAVING)
+                    pictures[PhotoSource.CAMERA] = finish(processedBitmap, PhotoSource.CAMERA, shotInfoOf(jpeg).takeIf { !it.isEmpty } ?: onScreen)
+                }
+            } catch (t: Throwable) {
+                error = t
+            } finally {
+                processedBitmap?.recycle()
+                rawBitmap?.recycle()
+            }
+            partDone(error)
+        }
+
+        fun lost(error: Throwable) {
+            if (plan.keepOriginal) originalFailed = true
+            partDone(error)
+        }
+
         stage(CaptureStage.TAKING)
         if (PhotoSource.SCREEN in plan.sources) {
-            effectEngine.copyScreenPicture { picture ->
+            effectEngine.copyScreenPicture(recipe) { picture ->
                 captureExecutor.execute {
                     val error = runCatching {
                         checkNotNull(picture) { "Gambar layar belum siap" }
                         if (!plan.needsStill) stage(CaptureStage.SAVING)
-                        pictures[PhotoSource.SCREEN] = finish(picture, PhotoSource.SCREEN)
+                        pictures[PhotoSource.SCREEN] = finish(picture, PhotoSource.SCREEN, onScreen)
                     }.exceptionOrNull()
                     picture?.recycle()
                     partDone(error)
@@ -416,60 +435,92 @@ class CameraController(context: Context) {
         }
         if (!plan.needsStill) return
 
+        val long = manual?.longExposure
+        if (long != null) {
+            takeLong(long, still, onOpen = { stage(CaptureStage.EXPOSING) }, onPicture = ::develop, onError = ::lost)
+            return
+        }
         still.takePicture(
             captureExecutor,
             object : ImageCapture.OnImageCapturedCallback() {
                 override fun onCaptureSuccess(image: ImageProxy) {
-                    var rawBitmap: Bitmap? = null
-                    var processedBitmap: Bitmap? = null
-                    var error: Throwable? = null
-                    try {
-                        stage(CaptureStage.DEVELOPING)
+                    val jpeg = runCatching {
                         val buffer = image.planes[0].buffer
-                        val bytes = ByteArray(buffer.remaining())
-                        buffer.get(bytes)
-                        val rotation = FrameTransform.normalizeRotation(image.imageInfo.rotationDegrees)
-                        if (plan.keepOriginal) {
-                            runCatching { saveOriginal(bytes, rotation) }.onFailure {
-                                Log.e(TAG, "Saving the original failed", it)
-                                originalFailed = true
-                            }
-                        }
-                        if (PhotoSource.CAMERA in plan.sources) {
-                            rawBitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-                                ?: throw IllegalStateException("Gagal decode hasil JPEG kamera")
-                            processedBitmap = captureProcessor.process(
-                                sourceBitmap = rawBitmap,
-                                rotationDegrees = rotation,
-                                mirrorHorizontal = mirrorHorizontal,
-                                viewportWidth = viewport.width,
-                                viewportHeight = viewport.height,
-                                recipe = recipe,
-                            )
-                            stage(CaptureStage.SAVING)
-                            pictures[PhotoSource.CAMERA] = finish(processedBitmap, PhotoSource.CAMERA)
-                        }
-                    } catch (t: Throwable) {
-                        error = t
-                    } finally {
-                        processedBitmap?.recycle()
-                        rawBitmap?.recycle()
-                        image.close()
+                        ByteArray(buffer.remaining()).also { buffer.get(it) }
                     }
-                    partDone(error)
+                    val rotation = image.imageInfo.rotationDegrees
+                    image.close()
+                    jpeg.fold({ develop(it, rotation) }, ::lost)
                 }
 
-                override fun onError(exception: ImageCaptureException) {
-                    if (plan.keepOriginal) originalFailed = true
-                    partDone(exception)
-                }
+                override fun onError(exception: ImageCaptureException) = lost(exception)
             },
         )
     }
 
+    /**
+     * Takes the photo with the camera alone, see [LongShutter]. The moving picture stands still meanwhile
+     * and returns before the photo is worked on.
+     */
+    private fun takeLong(
+        exposure: ProExposure,
+        still: ImageCapture,
+        onOpen: () -> Unit,
+        onPicture: (ByteArray, Int) -> Unit,
+        onError: (Throwable) -> Unit,
+    ) {
+        val provider = cameraProvider
+        val camera = boundCamera
+        val order = still.resolutionInfo?.resolution?.let { manual?.longOrder(exposure, it) }
+        if (provider == null || camera == null || order == null) {
+            captureExecutor.execute { onError(IllegalStateException("Kamera belum siap")) }
+            return
+        }
+        val rotation = camera.cameraInfo.getSensorRotationDegrees(boundTargetRotation)
+        longShot = scope.launch {
+            val picture = runCatching {
+                provider.unbindAll()
+                awaitClosed(camera.cameraInfo)
+                longShutter.take(order, onOpen)
+            }
+            longShot = null
+            if (boundLifecycleOwner != null) bindUseCases(provider, errorListener)
+            captureExecutor.execute {
+                picture.fold({ onPicture(it, rotation) }, { onError(if (it is CancellationException) ExposureStopped() else it) })
+            }
+        }
+    }
+
+    /** Closes the shutter of a long exposure before its time; the photo is lost. */
+    fun stopExposure() {
+        longShot?.cancel()
+    }
+
+    /** CameraX closes a camera in its own time; nobody else can open it before. */
+    private suspend fun awaitClosed(info: CameraInfo) {
+        val state = info.cameraState
+        withTimeoutOrNull(CLOSING_LIMIT_MS) {
+            suspendCancellableCoroutine { waiting ->
+                val observer = object : Observer<CameraState> {
+                    override fun onChanged(value: CameraState) {
+                        if (value.type != CameraState.Type.CLOSED) return
+                        state.removeObserver(this)
+                        if (waiting.isActive) waiting.resume(Unit)
+                    }
+                }
+                waiting.invokeOnCancellation { mainExecutor.execute { state.removeObserver(observer) } }
+                state.observeForever(observer)
+            }
+        }
+    }
+
     fun unbind() {
+        // Without an owner a running exposure ends without opening the camera again.
+        boundLifecycleOwner = null
+        longShot?.cancel()
         cameraProvider?.unbindAll()
         boundCamera = null
+        manual = null
         boundPreview = null
         imageCapture = null
     }
@@ -479,8 +530,8 @@ class CameraController(context: Context) {
     }
 
     @OptIn(ExperimentalCamera2Interop::class)
-    private fun readExposureFrom(previewBuilder: Preview.Builder) {
-        Camera2Interop.Extender(previewBuilder).setSessionCaptureCallback(exposureReader)
+    private fun Preview.Builder.reportTo(reader: FrameReader) {
+        Camera2Interop.Extender(this).setSessionCaptureCallback(reader)
     }
 
     private fun bindUseCases(
@@ -508,7 +559,9 @@ class CameraController(context: Context) {
             val previewBuilder = Preview.Builder()
                 .setResolutionSelector(previewResolutionSelector)
                 .setTargetRotation(boundTargetRotation)
-            readExposureFrom(previewBuilder)
+            // Late frames of the camera before must not mix with those of this one.
+            val reader = FrameReader()
+            previewBuilder.reportTo(reader)
             val preview = previewBuilder
                 .build()
                 .apply {
@@ -556,7 +609,7 @@ class CameraController(context: Context) {
             )
             imageCapture = capture
             boundPreview = preview
-            restoreControls(camera)
+            restoreControls(camera, reader)
 
             val expState = camera.cameraInfo.exposureState
             val range = expState.exposureCompensationRange
@@ -579,6 +632,7 @@ class CameraController(context: Context) {
                 0f
             }
             requestedExposureEv = appliedEv
+            appliedExposureEv = appliedEv
             exposureStateListener?.let { listener ->
                 mainExecutor.execute { listener(bounds, appliedEv) }
             }
@@ -598,5 +652,6 @@ class CameraController(context: Context) {
         private val captureExecutor = Executors.newSingleThreadExecutor()
 
         private const val FOCUS_RESET_SECONDS = 4L
+        private const val CLOSING_LIMIT_MS = 2_000L
     }
 }

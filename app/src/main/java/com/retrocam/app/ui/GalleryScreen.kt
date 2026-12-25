@@ -453,7 +453,8 @@ private fun GalleryPhotoTile(
 private fun photoCaption(item: GalleryPhotoItem, catalog: RecipeCatalog): PhotoCaption {
     val date = SimpleDateFormat("d MMMM yyyy, HH.mm", Locale("id"))
         .format(Date(item.dateAddedSeconds * 1000L))
-    val metadata = item.metadata ?: return PhotoCaption(camera = item.recipeLabel, date = date)
+    val exposure = item.shot.describe()
+    val metadata = item.metadata ?: return PhotoCaption(camera = item.recipeLabel, exposure = exposure, date = date)
     val camera = catalog.cameras.firstOrNull { it.id == metadata.cameraId }
     val lens = catalog.lenses.firstOrNull { it.id == metadata.lensId }
     val film = catalog.films.firstOrNull { it.id == metadata.filmId }
@@ -462,6 +463,8 @@ private fun photoCaption(item: GalleryPhotoItem, catalog: RecipeCatalog): PhotoC
         lens = lens?.displayName ?: metadata.lensId,
         film = film?.displayName ?: metadata.filmId,
         strength = metadata.strength?.let(LookStrength::decode)?.describe(),
+        colours = metadata.grade?.let { "Racikan sendiri" },
+        exposure = exposure,
         date = date,
         reusable = camera != null && lens != null && film != null,
     )

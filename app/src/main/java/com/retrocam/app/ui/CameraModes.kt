@@ -1,6 +1,7 @@
 package com.retrocam.app.ui
 
 import androidx.compose.runtime.Immutable
+import com.retrocam.app.camera.ProDial
 import com.retrocam.app.recipe.CameraSpec
 import com.retrocam.app.recipe.ColorGrade
 import com.retrocam.app.recipe.ComboSpec
@@ -53,6 +54,16 @@ enum class Dial(val label: String) {
             LENS -> PickerTab.LENS
             FILM -> PickerTab.FILM
             COMBO -> PickerTab.COMBO
+            else -> null
+        }
+
+    /** Set for the values that the camera chooses by itself until somebody turns them. */
+    val pro: ProDial?
+        get() = when (this) {
+            ISO -> ProDial.ISO
+            SHUTTER -> ProDial.SHUTTER
+            WHITE_BALANCE -> ProDial.WHITE_BALANCE
+            FOCUS -> ProDial.FOCUS
             else -> null
         }
 

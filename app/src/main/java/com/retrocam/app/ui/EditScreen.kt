@@ -103,15 +103,15 @@ fun EditScreen(
 
     var opened by remember { mutableStateOf<PhotoSession?>(null) }
     var takenOn by remember { mutableStateOf<Int?>(null) }
-    var hasLook by remember { mutableStateOf(false) }
+    var notes by remember { mutableStateOf(PhotoImporter.Notes()) }
     var picture by remember { mutableStateOf(EditPicture(working = OPENING)) }
     var tones by remember { mutableStateOf<Histogram?>(null) }
     var saving by remember { mutableStateOf(false) }
 
     LaunchedEffect(photo) {
         val source = withContext(Dispatchers.IO) {
-            takenOn = importer.takenOn(photo) ?: galleryTimeMillis?.let(PhotoImportMath::dateYmd)
-            hasLook = importer.hasRetroCamLook(photo)
+            notes = importer.notes(photo)
+            takenOn = notes.takenOn ?: galleryTimeMillis?.let(PhotoImportMath::dateYmd)
             importer.load(photo, PhotoImporter.PREVIEW_PIXELS)
         }
         if (source == null) {
@@ -185,7 +185,7 @@ fun EditScreen(
                         session.render(recipe, dateYmd = takenOn)
                     }
                     try {
-                        saver.saveJpeg(edited, metadata = RecipeExifMetadata.fromSpecs(look.camera, look.lens, look.film, look.strength, look.grade)).getOrThrow()
+                        saver.saveJpeg(edited, metadata = RecipeExifMetadata.fromSpecs(look.camera, look.lens, look.film, look.strength, look.grade), shot = notes.shot).getOrThrow()
                     } finally {
                         edited.recycle()
                     }
@@ -216,7 +216,7 @@ fun EditScreen(
         EditLayout(
             landscape = landscape,
             picture = picture,
-            note = if (hasLook) "Foto ini sudah punya gaya RetroCam. Gaya baru ditambahkan di atasnya." else null,
+            note = if (notes.hasLook) "Foto ini sudah punya gaya RetroCam. Gaya baru ditambahkan di atasnya." else null,
             hint = hint,
             dateStampEnabled = dateStamp,
             onToggleDateStamp = { dateStamp = !dateStamp },
