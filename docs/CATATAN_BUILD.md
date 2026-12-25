@@ -11,6 +11,7 @@ Ada dua pemeriksaan yang berjalan pada setiap push ke `main`:
 
 | Tanggal | Build | Masalah | Sebab | Perbaikan |
 |---|---|---|---|---|
+| 26-12-2026 | Device check, `d5f55b7` (versi 0.10.0) | Pemeriksaan dibatalkan GitHub setelah 30 menit; APK dan rilisnya tetap terbit | Emulator macet di tengah jalan, dan beberapa perintah ke emulator tidak punya batas waktu sehingga menunggu terus | Setiap perintah kini punya batas waktu, emulator baru dinyalakan setelah build selesai, dan pemeriksaan yang macet diulang sekali di emulator baru |
 | 25-12-2026 | Device check, `1200da5` | Gambar uji tidak terunduh | Server gambar sedang sibuk dan menolak satu permintaan | Unduhan diulang sampai tiga kali; satu gambar yang gagal tidak lagi menghentikan pemeriksaan (`1e513eb`) |
 | 25-12-2026 | Device check, lima kali di cabang `check/ai-mode` | Pemeriksaan tidak menemukan tombol dan tulisan yang dicari | Kamera emulator terbuka sangat lambat, daftar hanya membuat baris yang terlihat, dan Android memberi salinan layar yang sudah lama | Menunggu sampai kamera siap, menggulir sebelum mencari, dan membaca ulang layar setiap kali (`476d6b3`) |
 | 25-12-2026 | Device check, `c4e18e4` di cabang `check/assistant` | Aplikasi tertutup saat pengenal gambar dipakai | Pustaka pengenal mencoba mengirim statistik, padahal aplikasi sengaja tidak punya izin internet | Bagian pengirim statistiknya dilepas dari aplikasi (`5fa21ea`) |

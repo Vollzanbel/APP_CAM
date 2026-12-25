@@ -11,13 +11,14 @@ on:
       - 'app/**'
       - 'gradle/**'
       - '.github/workflows/device-check.yml'
+      - '.github/scripts/device-check.sh'
   workflow_dispatch:
 
 jobs:
   assistant:
     name: Assistant on an emulator
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     permissions:
       contents: write
     env:
@@ -68,7 +69,7 @@ jobs:
           commons landscape_beach '155_Bali%2C_Feb_1978_%2852024409280%29.jpg'
           ls -l "$dir"
 
-      - name: Start the emulator
+      - name: Prepare the emulator
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
@@ -78,42 +79,13 @@ jobs:
           "$sdk/sdkmanager" 'platforms;android-35' 'build-tools;35.0.0' platform-tools emulator "$image" > /dev/null
           mkdir -p "$ANDROID_AVD_HOME"
           echo no | "$sdk/avdmanager" create avd -n check -k "$image" -d pixel_6
-          nohup "$ANDROID_HOME/emulator/emulator" -avd check -no-window -no-audio -no-boot-anim -no-snapshot -camera-back emulated \
-            -gpu swiftshader_indirect -memory 3072 > emulator.log 2>&1 &
-          sleep 15
-          if ! pgrep -f "avd check" > /dev/null; then
-            echo "::error title=Emulator::$(tail -30 emulator.log | sed -e 's/%/%25/g' | awk 'BEGIN { ORS = "%0A" } { print }')"
-            exit 1
-          fi
 
       - name: Build the app and the check
         run: gradle assembleRelease assembleReleaseAndroidTest -Pretrocam.abis=x86_64 --stacktrace
 
+      # Started after the build, so the emulator does not have to share the processor while it boots.
       - name: Run the check
-        run: |
-          adb="$ANDROID_HOME/platform-tools/adb"
-          note() { sed -e 's/%/%25/g' | tr -d '\r' | awk 'BEGIN { ORS = "%0A" } { print }'; }
-          if ! timeout 240 "$adb" wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'; then
-            echo "::error title=Emulator::$({ "$adb" devices; tail -40 emulator.log; } | note)"
-            exit 1
-          fi
-          # The proportions of a usual phone with few pixels, because the graphics are drawn by the processor.
-          "$adb" shell wm size 540x1200
-          "$adb" shell wm density 210
-          "$adb" install -r app/build/outputs/apk/release/app-release.apk
-          "$adb" install -r app/build/outputs/apk/androidTest/release/app-release-androidTest.apk
-          check() { timeout "$2" "$adb" shell am instrument -w -e part "$1" com.retrocam.app.test/com.retrocam.app.DeviceCheck | tee "$1.txt" || true; }
-          check screen 420
-          check pictures 600
-          "$adb" logcat -d > logcat.txt || true
-          "$adb" pull /sdcard/Android/data/com.retrocam.app/files/check screens || true
-          # Shown on the page of the run, readable without downloading anything.
-          # One note holds 4 KB, so every part gets its own.
-          echo "::notice title=Screen::$(note < screen.txt)"
-          echo "::notice title=Pictures::$(grep -v 'labels:' pictures.txt | note)"
-          grep -E 'AndroidRuntime|PhotoRecognizer|TransportRuntime|TRuntime|BackendRegistry|AssistantSession|PhoneTouch|LiveReader|CameraController|EffectEngine' logcat.txt | grep -vE "Transport backend|PreviewPerf" | tail -45 > notes.txt || true
-          echo "::notice title=Device log::$(note < notes.txt)"
-          grep -q 'RESULT OK' screen.txt && grep -q 'RESULT OK' pictures.txt
+        run: bash .github/scripts/device-check.sh
 
       # A branch of its own with a single commit, so the pictures never weigh on the source code.
       - name: Publish the pictures of the screens
