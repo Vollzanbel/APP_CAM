@@ -1,6 +1,7 @@
 package com.retrocam.app
 
 import android.graphics.Color
+import android.net.Uri
 import android.os.Bundle
 import android.util.Log
 import androidx.activity.ComponentActivity
@@ -29,6 +30,7 @@ import com.retrocam.app.template.TemplateCatalog
 import com.retrocam.app.template.TemplateSession
 import com.retrocam.app.ui.CalibrationDebugScreen
 import com.retrocam.app.ui.CameraScreen
+import com.retrocam.app.ui.EditScreen
 import com.retrocam.app.ui.GalleryScreen
 import com.retrocam.app.ui.SettingsScreen
 import com.retrocam.app.ui.UpdateLogScreen
@@ -38,6 +40,7 @@ import com.retrocam.app.ui.theme.RetroDarkBackground
 private enum class AppScreen {
     Camera,
     Gallery,
+    Edit,
     Settings,
     UpdateLog,
     CalibrationDebug,
@@ -124,10 +127,13 @@ class MainActivity : ComponentActivity() {
 
                 val versionName = remember { packageManager.getPackageInfo(packageName, 0).versionName.orEmpty() }
                 var currentScreen by rememberSaveable { mutableStateOf(AppScreen.Camera) }
+                var editPhoto by rememberSaveable { mutableStateOf<Uri?>(null) }
+                var editPhotoTime by rememberSaveable { mutableStateOf<Long?>(null) }
                 // Declared before the screens so their own handlers (photo viewer, picker) win.
                 BackHandler(enabled = currentScreen != AppScreen.Camera) {
                     currentScreen = when (currentScreen) {
                         AppScreen.CalibrationDebug, AppScreen.UpdateLog -> AppScreen.Settings
+                        AppScreen.Edit -> AppScreen.Gallery
                         else -> AppScreen.Camera
                     }
                 }
@@ -196,8 +202,27 @@ class MainActivity : ComponentActivity() {
                             selectionStore.save(recipe.cameraId, recipe.lensId, recipe.filmId)
                             currentScreen = AppScreen.Camera
                         },
+                        onEditPhoto = { uri, time ->
+                            editPhoto = uri
+                            editPhotoTime = time
+                            currentScreen = AppScreen.Edit
+                        },
                         onBack = { currentScreen = AppScreen.Camera },
                     )
+                    AppScreen.Edit -> editPhoto?.let { uri ->
+                        EditScreen(
+                            photo = uri,
+                            galleryTimeMillis = editPhotoTime,
+                            catalog = catalog,
+                            startCameraId = selectedCamera?.id,
+                            startLensId = selectedLens?.id,
+                            startFilmId = selectedFilm?.id,
+                            favoriteIds = favoriteIds,
+                            onToggleFavorite = { category, id -> favoriteIds = favoritesStore.toggle(category, id) },
+                            onSaved = { currentScreen = AppScreen.Gallery },
+                            onBack = { currentScreen = AppScreen.Gallery },
+                        )
+                    }
                     AppScreen.Settings -> SettingsScreen(
                         gridEnabled = gridEnabled,
                         onToggleGrid = toggleGrid,

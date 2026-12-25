@@ -117,6 +117,32 @@ fun GalleryEmpty(onTakePhoto: () -> Unit, modifier: Modifier = Modifier) {
     }
 }
 
+/** Entry to editing any photo of the phone, not only the ones taken here. */
+@Composable
+fun EditPhotoRow(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(RetroSurface)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        LineIcon(icon = AppIcon.EDIT, tint = RetroAmber, modifier = Modifier.size(22.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(text = "Edit foto dari HP", style = MaterialTheme.typography.titleSmall, color = RetroTextPrimary)
+            Text(
+                text = "Beri gaya kamera, lensa, dan film pada foto lama.",
+                style = MaterialTheme.typography.bodySmall,
+                color = RetroTextSecondary,
+            )
+        }
+        LineIcon(icon = AppIcon.CHEVRON, tint = RetroTextSecondary, modifier = Modifier.size(18.dp))
+    }
+}
+
 /** One-line hint with an action, e.g. asking for access to older photos. */
 @Composable
 fun NoticeCard(
@@ -159,6 +185,7 @@ fun PhotoViewer(
     onPageShown: (Int) -> Unit,
     onShare: (Int) -> Unit,
     onReuse: (Int) -> Unit,
+    onEdit: (Int) -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -182,6 +209,7 @@ fun PhotoViewer(
             title = "${current + 1} dari $count",
             onBack = onClose,
             actions = {
+                IconAction(icon = AppIcon.EDIT, label = "Edit foto", onClick = { onEdit(current) })
                 IconAction(icon = AppIcon.SHARE, label = "Bagikan foto", onClick = { onShare(current) })
             },
         )

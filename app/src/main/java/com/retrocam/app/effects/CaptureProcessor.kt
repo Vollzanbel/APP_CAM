@@ -35,6 +35,8 @@ class CaptureProcessor(context: Context) {
         viewportHeight: Int,
         recipe: FinalRecipe,
         grainSeed: Float = FrameRenderParams.DEFAULT_PHOTO_GRAIN_SEED,
+        /** Date for the date stamp as yymmdd; null stamps today. */
+        dateYmd: Int? = null,
     ): Bitmap {
         var argbSource: Bitmap? = null
         var safeSource: Bitmap = sourceBitmap
@@ -178,7 +180,7 @@ class CaptureProcessor(context: Context) {
             fboId = fboArr[0]
             fboTexId = fboTexArr[0]
 
-            val frameParams = FrameRenderParams.forPhoto(grainSeed)
+            val frameParams = FrameRenderParams.forPhoto(grainSeed, dateYmd)
             val imageAspect = outW.toFloat() / outH.toFloat()
             val maxTile = minOf(maxTextureSize, MAX_TILE_DIMENSION)
             if (outW <= maxTile && outH <= maxTile) {

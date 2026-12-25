@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -79,6 +80,7 @@ enum class PickerTab(val label: String) {
 /**
  * Bottom sheet for one part of the recipe at a time. It stays low enough to keep the live preview
  * visible, because every tap changes the picture immediately. In landscape it becomes a [sidePanel].
+ * [compact] shows one row of cards, which leaves more of a small screen for the picture.
  */
 @Composable
 fun PickerSheet(
@@ -97,6 +99,7 @@ fun PickerSheet(
     favoriteIds: FavoriteIds = FavoriteIds(),
     onToggleFavorite: (FavoriteCategory, String) -> Unit = { _, _ -> },
     sidePanel: Boolean = false,
+    compact: Boolean = false,
 ) {
     Surface(
         modifier = modifier
@@ -106,7 +109,7 @@ fun PickerSheet(
         shape = if (sidePanel) RectangleShape else RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
     ) {
         Column(modifier = Modifier.padding(top = 8.dp, bottom = 12.dp)) {
-            val gridSize = if (sidePanel) Modifier.weight(1f) else Modifier.height(GRID_HEIGHT)
+            val gridSize = if (sidePanel) Modifier.weight(1f) else Modifier.height(if (compact) CARD_ROW_HEIGHT else GRID_HEIGHT)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -126,7 +129,7 @@ fun PickerSheet(
                         it.matches(selectedCamera?.id, selectedLens?.id, selectedFilm?.id)
                     }
                     Text(
-                        text = "Kamera, lensa, dan film yang sudah dipasangkan. Tinggal ketuk, lalu potret.",
+                        text = "Kamera, lensa, dan film yang sudah dipasangkan. Tinggal ketuk untuk memakainya.",
                         style = MaterialTheme.typography.bodySmall,
                         color = RetroTextSecondary,
                         modifier = Modifier.padding(start = 18.dp, end = 18.dp, bottom = 12.dp),
@@ -302,15 +305,18 @@ private fun <T : Any> PickerGrid(
         val index = items.indexOfFirst { key(it) == selectedKey }
         if (index > 0) state.scrollToItem(index)
     }
-    LazyHorizontalGrid(
-        rows = GridCells.Fixed(2),
-        state = state,
-        contentPadding = PaddingValues(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = gridSize.fillMaxWidth(),
-    ) {
-        items(items, key = key) { item -> card(item) }
+    BoxWithConstraints(modifier = gridSize.fillMaxWidth()) {
+        LazyHorizontalGrid(
+            // Two squeezed rows would cut off the names, so a low panel gets one.
+            rows = GridCells.Fixed(if (maxHeight < CARD_ROW_HEIGHT * 2) 1 else 2),
+            state = state,
+            contentPadding = PaddingValues(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(max = GRID_HEIGHT),
+        ) {
+            items(items, key = key) { item -> card(item) }
+        }
     }
 }
 
@@ -515,6 +521,7 @@ private fun SearchField(
     }
 }
 
+private val CARD_ROW_HEIGHT = 108.dp
 private val GRID_HEIGHT = 224.dp
 private val SIDE_PANEL_WIDTH = 380.dp
 private val ART_SIZE = 44.dp

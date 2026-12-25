@@ -10,6 +10,7 @@ import android.provider.Settings
 import android.util.LruCache
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -63,6 +64,7 @@ import kotlinx.coroutines.withContext
 fun GalleryScreen(
     catalog: RecipeCatalog,
     onReuseRecipe: (RecipeExifMetadata) -> Unit,
+    onEditPhoto: (uri: Uri, galleryTimeMillis: Long?) -> Unit,
     onBack: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -119,6 +121,11 @@ fun GalleryScreen(
         access = readGalleryAccess(context)
         reloadGallery()
     }
+
+    // The system picker needs no storage permission and shows every photo of the phone.
+    val photoPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia(),
+    ) { uri -> if (uri != null) onEditPhoto(uri, null) }
 
     fun requestAccess() {
         if (permissionRefused) {
@@ -216,6 +223,13 @@ fun GalleryScreen(
                 },
             )
 
+            EditPhotoRow(
+                onClick = {
+                    photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                },
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+            )
+
             if (access != GalleryAccess.FULL) {
                 NoticeCard(
                     text = "Izinkan akses foto untuk melihat foto dari pemasangan lama.",
@@ -302,6 +316,7 @@ fun GalleryScreen(
                     }
                 },
                 onReuse = { index -> photos.getOrNull(index)?.metadata?.let(onReuseRecipe) },
+                onEdit = { index -> photos.getOrNull(index)?.let { onEditPhoto(it.uri, it.dateAddedSeconds * 1000L) } },
                 onClose = { selectedPhoto = null },
             )
         }
