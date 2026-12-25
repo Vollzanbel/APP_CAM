@@ -40,10 +40,12 @@ class DeviceCheck : Instrumentation() {
     private val report = StringBuilder()
     private val problems = ArrayList<String>()
     private var part: String? = null
+    private var quiet = false
 
     override fun onCreate(arguments: Bundle?) {
         super.onCreate(arguments)
         part = arguments?.getString("part")
+        quiet = arguments?.getString("quiet") == "yes"
         start()
     }
 
@@ -135,15 +137,21 @@ class DeviceCheck : Instrumentation() {
             .putBoolean("photo_result_known", true)
             .putStringSet("tips_seen", setOf("AI", "PRO", "TEMPLATE", "RINGS"))
             .commit()
-        val touch = PhoneTouch(targetContext)
-        for (feel in Feel.entries) {
-            touch.feel(feel, 1f)
-            SystemClock.sleep(60)
+        if (!quiet) {
+            say("touch")
+            val touch = PhoneTouch(targetContext)
+            for (feel in Feel.entries) {
+                say("touch $feel")
+                touch.feel(feel, 1f)
+                SystemClock.sleep(60)
+            }
+            SystemClock.sleep(600)
+            touch.release()
         }
-        SystemClock.sleep(600)
-        touch.release()
+        say("opening")
         val opening = MainThreadWatch().apply { start() }
         val activity = startActivitySync(Intent(targetContext, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        say("opened")
         SystemClock.sleep(4_000)
         if (activity.isFinishing || activity.isDestroyed) problems += "The app closed by itself"
         say("app starts: ${!activity.isFinishing}")
