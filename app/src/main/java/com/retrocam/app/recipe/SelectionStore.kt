@@ -20,6 +20,7 @@ class SelectionStore(context: Context) {
         val photoResult: PhotoResult = PhotoResult.CAMERA,
         val keepOriginal: Boolean = false,
         val volumeShutter: Boolean = true,
+        val soundsEnabled: Boolean = true,
         /** The guide was finished or skipped. */
         val welcomeSeen: Boolean = false,
         /** The user has compared both photo results once and knows the choice. */
@@ -43,6 +44,7 @@ class SelectionStore(context: Context) {
         photoResult = PhotoResult.decode(prefs.getString(KEY_PHOTO_RESULT, null)),
         keepOriginal = prefs.getBoolean(KEY_KEEP_ORIGINAL, false),
         volumeShutter = prefs.getBoolean(KEY_VOLUME_SHUTTER, true),
+        soundsEnabled = prefs.getBoolean(KEY_SOUNDS, true),
         welcomeSeen = prefs.getBoolean(KEY_WELCOME_SEEN, false),
         // Whoever already chose a result in the settings does not need the comparison.
         photoResultKnown = prefs.getBoolean(KEY_PHOTO_RESULT_KNOWN, prefs.contains(KEY_PHOTO_RESULT)),
@@ -98,6 +100,10 @@ class SelectionStore(context: Context) {
         prefs.edit().putBoolean(KEY_VOLUME_SHUTTER, enabled).apply()
     }
 
+    fun saveSoundsEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_SOUNDS, enabled).apply()
+    }
+
     /** Null means every camera uses its own ratio. */
     fun saveFrameRatio(ratio: FrameRatio?) {
         prefs.edit()
@@ -116,6 +122,7 @@ class SelectionStore(context: Context) {
         private const val KEY_PHOTO_RESULT = "photo_result"
         private const val KEY_KEEP_ORIGINAL = "keep_original"
         private const val KEY_VOLUME_SHUTTER = "volume_shutter"
+        private const val KEY_SOUNDS = "sounds"
         private const val KEY_WELCOME_SEEN = "welcome_seen"
         private const val KEY_PHOTO_RESULT_KNOWN = "photo_result_known"
         private const val KEY_TIPS_SEEN = "tips_seen"

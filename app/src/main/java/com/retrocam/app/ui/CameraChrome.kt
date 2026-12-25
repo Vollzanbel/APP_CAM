@@ -1,10 +1,16 @@
 package com.retrocam.app.ui
 
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,7 +29,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -129,12 +139,19 @@ fun CameraQuickActions(
     onToggleGrid: () -> Unit,
     onToggleDateStamp: () -> Unit,
     onOpenSettings: () -> Unit,
-    onOpenAssistant: () -> Unit,
+    onToggleAi: () -> Unit,
     modifier: Modifier = Modifier,
     vertical: Boolean = false,
+    aiActive: Boolean = false,
 ) {
     val items = listOf(
-        WheelItem(AppIcon.ASSISTANT, "AI", "Asisten AI, saran gaya untuk foto ini", onOpenAssistant),
+        WheelItem(
+            icon = AppIcon.ASSISTANT,
+            label = "AI",
+            description = if (aiActive) "Matikan mode AI" else "Nyalakan mode AI, saran gaya untuk gambar ini",
+            onClick = onToggleAi,
+            active = aiActive,
+        ),
         WheelItem(AppIcon.TEMPLATE, "Susunan", "Susunan foto", onOpenTemplates, active = templateActive),
         WheelItem(
             icon = AppIcon.PRO,
@@ -290,6 +307,13 @@ private fun RecipePart(
     }
 }
 
+/** What the button in the middle does; [label] is written on it. */
+enum class ShutterMode(val label: String?) {
+    PHOTO(null),
+    AI("AI"),
+    PRO("PRO"),
+}
+
 /** Last photo, shutter, and camera flip. [progress] is the photo number inside a template, like "2/4". */
 @Composable
 fun ShutterRow(
@@ -301,6 +325,7 @@ fun ShutterRow(
     onFlipCamera: () -> Unit,
     modifier: Modifier = Modifier,
     progress: String? = null,
+    mode: ShutterMode = ShutterMode.PHOTO,
 ) {
     Row(
         modifier = modifier.fillMaxWidth(),
@@ -328,16 +353,23 @@ fun ShutterRow(
             }
         }
 
+        val press = remember { MutableInteractionSource() }
+        val scanning = mode == ShutterMode.AI && !countingDown
+        val color by animateColorAsState(if (isCapturing || scanning) RetroAmber else RetroTextPrimary, tween(200), label = "shutter")
+        val inner by animateDpAsState(if (countingDown) 30.dp else if (isCapturing) 50.dp else 62.dp, tween(160), label = "size")
+        val corner by animateDpAsState(if (countingDown) 8.dp else 31.dp, tween(160), label = "corner")
         Box(
             modifier = Modifier
+                .springyPress(press)
                 .size(78.dp)
                 .clip(CircleShape)
-                .border(3.dp, if (isCapturing) RetroAmber else RetroTextPrimary, CircleShape)
-                .clickable(enabled = !isCapturing, role = Role.Button, onClick = onShutter)
+                .border(3.dp, color, CircleShape)
+                .clickable(interactionSource = press, indication = ripple(), enabled = !isCapturing, role = Role.Button, onClick = onShutter)
                 .semantics {
                     contentDescription = when {
                         isCapturing -> "Menyimpan foto"
                         countingDown -> "Batalkan timer"
+                        scanning -> "Minta saran AI untuk gambar ini"
                         progress != null -> "Ambil foto $progress"
                         else -> "Ambil foto"
                     }
@@ -346,13 +378,24 @@ fun ShutterRow(
         ) {
             Box(
                 modifier = Modifier
-                    .size(if (countingDown) 30.dp else if (isCapturing) 50.dp else 62.dp)
-                    .clip(if (countingDown) RoundedCornerShape(8.dp) else CircleShape)
-                    .background(if (isCapturing) RetroAmber else RetroTextPrimary),
+                    .size(inner)
+                    .clip(RoundedCornerShape(corner))
+                    .background(color),
                 contentAlignment = Alignment.Center,
             ) {
-                if (progress != null && !countingDown) {
-                    Text(text = progress, style = MaterialTheme.typography.titleSmall, color = RetroDarkBackground)
+                Crossfade(targetState = if (countingDown) null else mode.label, animationSpec = tween(200), label = "mode") { label ->
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        if (label != null) {
+                            Text(
+                                text = label,
+                                style = if (progress == null || scanning) MaterialTheme.typography.titleMedium else MaterialTheme.typography.labelMedium,
+                                color = RetroDarkBackground,
+                            )
+                        }
+                        if (progress != null && !countingDown && !scanning) {
+                            Text(text = progress, style = MaterialTheme.typography.titleSmall, color = RetroDarkBackground)
+                        }
+                    }
                 }
             }
         }
@@ -455,8 +498,11 @@ fun GridOverlay(modifier: Modifier = Modifier) {
 /** Focus frame at a normalized viewfinder position; drawn thicker while AE/AF is locked. */
 @Composable
 fun FocusFrame(u: Float, v: Float, locked: Boolean, modifier: Modifier = Modifier) {
+    // Closes in on the spot, like a lens finding its focus.
+    val closing = remember(u, v, locked) { Animatable(1.35f) }
+    LaunchedEffect(closing) { closing.animateTo(1f, tween(220)) }
     Canvas(modifier = modifier) {
-        val side = 68.dp.toPx()
+        val side = 68.dp.toPx() * closing.value
         val corner = 16.dp.toPx()
         val width = (if (locked) 2.5f else 1.5f).dp.toPx()
         val left = u * size.width - side / 2f

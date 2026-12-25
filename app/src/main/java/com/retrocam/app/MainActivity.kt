@@ -14,6 +14,8 @@ import androidx.activity.viewModels
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -30,6 +32,7 @@ import com.retrocam.app.recipe.FinalRecipe
 import com.retrocam.app.recipe.RecipeCompositor
 import com.retrocam.app.recipe.RecipeRepository
 import com.retrocam.app.recipe.SelectionStore
+import com.retrocam.app.sound.UiSoundPlayer
 import com.retrocam.app.template.PhotoTemplate
 import com.retrocam.app.template.TemplateCatalog
 import com.retrocam.app.template.TemplateSession
@@ -38,6 +41,8 @@ import com.retrocam.app.ui.CalibrationDebugScreen
 import com.retrocam.app.ui.CameraScreen
 import com.retrocam.app.ui.EditScreen
 import com.retrocam.app.ui.GalleryScreen
+import com.retrocam.app.ui.LocalUiSounds
+import com.retrocam.app.ui.ScreenMotion
 import com.retrocam.app.ui.SettingsScreen
 import com.retrocam.app.ui.UpdateLogScreen
 import com.retrocam.app.ui.WelcomeScreen
@@ -59,6 +64,7 @@ class MainActivity : ComponentActivity() {
 
     private val templateSession: TemplateSession by viewModels()
     private val assistantSession: AssistantSession by viewModels()
+    private val sounds = UiSoundPlayer(enabled = false)
     private val shutterKeys = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
     /** True while the volume keys take photos; otherwise they change the volume as usual. */
@@ -116,6 +122,8 @@ class MainActivity : ComponentActivity() {
                 var photoResult by rememberSaveable { mutableStateOf(initialSelection.photoResult) }
                 var keepOriginal by rememberSaveable { mutableStateOf(initialSelection.keepOriginal) }
                 var volumeShutter by rememberSaveable { mutableStateOf(initialSelection.volumeShutter) }
+                var soundsEnabled by rememberSaveable { mutableStateOf(initialSelection.soundsEnabled) }
+                SideEffect { sounds.enabled = soundsEnabled }
                 var photoResultKnown by rememberSaveable { mutableStateOf(initialSelection.photoResultKnown) }
                 var tipsSeen by remember { mutableStateOf(initialSelection.tipsSeen) }
                 var showWelcome by rememberSaveable { mutableStateOf(!initialSelection.welcomeSeen) }
@@ -157,6 +165,12 @@ class MainActivity : ComponentActivity() {
                 var editComboId by rememberSaveable { mutableStateOf<String?>(null) }
                 var editPhotoTime by rememberSaveable { mutableStateOf<Long?>(null) }
                 SideEffect { volumeKeysTakePhotos = volumeShutter && currentScreen == AppScreen.Camera && !showWelcome }
+                // The camera and the assistant would otherwise share the graphics chip for results nobody sees.
+                DisposableEffect(currentScreen) {
+                    if (currentScreen == AppScreen.Camera) assistantSession.stop()
+                    onDispose { }
+                }
+
                 // Declared before the screens so their own handlers (photo viewer, picker) win.
                 BackHandler(enabled = currentScreen != AppScreen.Camera) {
                     currentScreen = when (currentScreen) {
@@ -173,190 +187,204 @@ class MainActivity : ComponentActivity() {
                     debugOverrideRecipe = null
                     selectionStore.save(combo.cameraId, combo.lensId, combo.filmId)
                 }
-                if (showWelcome) {
-                    WelcomeScreen(
-                        catalog = catalog,
-                        templates = templates,
-                        onDone = {
-                            showWelcome = false
-                            selectionStore.saveWelcomeSeen()
-                        },
-                    )
-                } else when (currentScreen) {
-                    AppScreen.Camera -> CameraScreen(
-                        lifecycleOwner = this@MainActivity,
-                        catalog = catalog,
-                        selectedCamera = selectedCamera,
-                        selectedLens = selectedLens,
-                        selectedFilm = selectedFilm,
-                        activeRecipe = activeRecipe,
-                        gridEnabled = gridEnabled,
-                        onToggleGrid = toggleGrid,
-                        templates = templates,
-                        templateSession = templateSession,
-                        photoResult = photoResult,
-                        photoResultKnown = photoResultKnown,
-                        onChoosePhotoResult = choosePhotoResult,
-                        tipsSeen = tipsSeen,
-                        onTipSeen = { tip ->
-                            tipsSeen = tipsSeen + tip.name
-                            selectionStore.saveTipsSeen(tipsSeen)
-                        },
-                        keepOriginal = keepOriginal,
-                        shutterKeys = shutterKeys,
-                        frameRatio = frameRatio,
-                        onChooseRatio = { ratio ->
-                            frameRatio = ratio
-                            selectionStore.saveFrameRatio(ratio)
-                        },
-                        showPerformance = showPerformance,
-                        onToggleDateStamp = {
-                            val next = !activeRecipe.dateStampEnabled
-                            dateStampOverride = next
-                            debugOverrideRecipe = debugOverrideRecipe?.copy(dateStampEnabled = next)
-                        },
-                        onSelectCamera = { camera ->
-                            selectedCameraId = camera.id
-                            dateStampOverride = null
-                            debugOverrideRecipe = null
-                            selectionStore.save(camera.id, selectedLens?.id, selectedFilm?.id)
-                        },
-                        onSelectLens = { lens ->
-                            selectedLensId = lens.id
-                            debugOverrideRecipe = null
-                            selectionStore.save(selectedCamera?.id, lens.id, selectedFilm?.id)
-                        },
-                        onSelectFilm = { film ->
-                            selectedFilmId = film.id
-                            debugOverrideRecipe = null
-                            selectionStore.save(selectedCamera?.id, selectedLens?.id, film.id)
-                        },
-                        onSelectCombo = selectCombo,
-                        onOpenGallery = { currentScreen = AppScreen.Gallery },
-                        onOpenSettings = { currentScreen = AppScreen.Settings },
-                        onOpenAssistant = { picture ->
-                            assistantSession.startWithCamera(picture, catalog)
-                            currentScreen = AppScreen.Assistant
-                        },
-                        favoriteIds = favoriteIds,
-                        onToggleFavorite = { category, id ->
-                            favoriteIds = favoritesStore.toggle(category, id)
-                        },
-                    )
-                    AppScreen.Gallery -> GalleryScreen(
-                        catalog = catalog,
-                        onReuseRecipe = { recipe ->
-                            selectedCameraId = recipe.cameraId
-                            selectedLensId = recipe.lensId
-                            selectedFilmId = recipe.filmId
-                            dateStampOverride = null
-                            debugOverrideRecipe = null
-                            selectionStore.save(recipe.cameraId, recipe.lensId, recipe.filmId)
-                            currentScreen = AppScreen.Camera
-                        },
-                        onEditPhoto = { uri, time ->
-                            editPhoto = uri
-                            editPhotoTime = time
-                            editComboId = null
-                            currentScreen = AppScreen.Edit
-                        },
-                        onBack = { currentScreen = AppScreen.Camera },
-                    )
-                    AppScreen.Edit -> editPhoto?.let { uri ->
-                        val combo = catalog.combos.firstOrNull { it.id == editComboId }
-                        EditScreen(
-                            photo = uri,
-                            galleryTimeMillis = editPhotoTime,
-                            catalog = catalog,
-                            startCameraId = combo?.cameraId ?: selectedCamera?.id,
-                            startLensId = combo?.lensId ?: selectedLens?.id,
-                            startFilmId = combo?.filmId ?: selectedFilm?.id,
-                            favoriteIds = favoriteIds,
-                            onToggleFavorite = { category, id -> favoriteIds = favoritesStore.toggle(category, id) },
-                            onSaved = { currentScreen = AppScreen.Gallery },
-                            onBack = { currentScreen = if (combo == null) AppScreen.Gallery else AppScreen.Assistant },
-                        )
+                CompositionLocalProvider(LocalUiSounds provides sounds) {
+                    ScreenMotion(key = if (showWelcome) "welcome" else currentScreen, enabled = !showWelcome && currentScreen != AppScreen.Camera) {
+                        if (showWelcome) {
+                            WelcomeScreen(
+                                catalog = catalog,
+                                templates = templates,
+                                onDone = {
+                                    showWelcome = false
+                                    selectionStore.saveWelcomeSeen()
+                                },
+                            )
+                        } else when (currentScreen) {
+                            AppScreen.Camera -> CameraScreen(
+                                lifecycleOwner = this@MainActivity,
+                                catalog = catalog,
+                                selectedCamera = selectedCamera,
+                                selectedLens = selectedLens,
+                                selectedFilm = selectedFilm,
+                                activeRecipe = activeRecipe,
+                                gridEnabled = gridEnabled,
+                                onToggleGrid = toggleGrid,
+                                templates = templates,
+                                templateSession = templateSession,
+                                photoResult = photoResult,
+                                photoResultKnown = photoResultKnown,
+                                onChoosePhotoResult = choosePhotoResult,
+                                tipsSeen = tipsSeen,
+                                onTipSeen = { tip ->
+                                    tipsSeen = tipsSeen + tip.name
+                                    selectionStore.saveTipsSeen(tipsSeen)
+                                },
+                                keepOriginal = keepOriginal,
+                                shutterKeys = shutterKeys,
+                                frameRatio = frameRatio,
+                                onChooseRatio = { ratio ->
+                                    frameRatio = ratio
+                                    selectionStore.saveFrameRatio(ratio)
+                                },
+                                showPerformance = showPerformance,
+                                onToggleDateStamp = {
+                                    val next = !activeRecipe.dateStampEnabled
+                                    dateStampOverride = next
+                                    debugOverrideRecipe = debugOverrideRecipe?.copy(dateStampEnabled = next)
+                                },
+                                onSelectCamera = { camera ->
+                                    selectedCameraId = camera.id
+                                    dateStampOverride = null
+                                    debugOverrideRecipe = null
+                                    selectionStore.save(camera.id, selectedLens?.id, selectedFilm?.id)
+                                },
+                                onSelectLens = { lens ->
+                                    selectedLensId = lens.id
+                                    debugOverrideRecipe = null
+                                    selectionStore.save(selectedCamera?.id, lens.id, selectedFilm?.id)
+                                },
+                                onSelectFilm = { film ->
+                                    selectedFilmId = film.id
+                                    debugOverrideRecipe = null
+                                    selectionStore.save(selectedCamera?.id, selectedLens?.id, film.id)
+                                },
+                                onSelectCombo = selectCombo,
+                                onOpenGallery = { currentScreen = AppScreen.Gallery },
+                                onOpenSettings = { currentScreen = AppScreen.Settings },
+                                onOpenAssistant = { picture ->
+                                    assistantSession.startWithCamera(picture, catalog)
+                                    currentScreen = AppScreen.Assistant
+                                },
+                                favoriteIds = favoriteIds,
+                                onToggleFavorite = { category, id ->
+                                    favoriteIds = favoritesStore.toggle(category, id)
+                                },
+                            )
+                            AppScreen.Gallery -> GalleryScreen(
+                                catalog = catalog,
+                                onReuseRecipe = { recipe ->
+                                    selectedCameraId = recipe.cameraId
+                                    selectedLensId = recipe.lensId
+                                    selectedFilmId = recipe.filmId
+                                    dateStampOverride = null
+                                    debugOverrideRecipe = null
+                                    selectionStore.save(recipe.cameraId, recipe.lensId, recipe.filmId)
+                                    currentScreen = AppScreen.Camera
+                                },
+                                onEditPhoto = { uri, time ->
+                                    editPhoto = uri
+                                    editPhotoTime = time
+                                    editComboId = null
+                                    currentScreen = AppScreen.Edit
+                                },
+                                onBack = { currentScreen = AppScreen.Camera },
+                            )
+                            AppScreen.Edit -> editPhoto?.let { uri ->
+                                val combo = catalog.combos.firstOrNull { it.id == editComboId }
+                                EditScreen(
+                                    photo = uri,
+                                    galleryTimeMillis = editPhotoTime,
+                                    catalog = catalog,
+                                    startCameraId = combo?.cameraId ?: selectedCamera?.id,
+                                    startLensId = combo?.lensId ?: selectedLens?.id,
+                                    startFilmId = combo?.filmId ?: selectedFilm?.id,
+                                    favoriteIds = favoriteIds,
+                                    onToggleFavorite = { category, id -> favoriteIds = favoritesStore.toggle(category, id) },
+                                    onSaved = { currentScreen = AppScreen.Gallery },
+                                    onBack = { currentScreen = if (combo == null) AppScreen.Gallery else AppScreen.Assistant },
+                                )
+                            }
+                            AppScreen.Settings -> SettingsScreen(
+                                gridEnabled = gridEnabled,
+                                onToggleGrid = toggleGrid,
+                                volumeShutter = volumeShutter,
+                                onToggleVolumeShutter = {
+                                    volumeShutter = !volumeShutter
+                                    selectionStore.saveVolumeShutter(volumeShutter)
+                                },
+                                soundsEnabled = soundsEnabled,
+                                onToggleSounds = {
+                                    soundsEnabled = !soundsEnabled
+                                    selectionStore.saveSoundsEnabled(soundsEnabled)
+                                },
+                                photoResult = photoResult,
+                                onChoosePhotoResult = choosePhotoResult,
+                                keepOriginal = keepOriginal,
+                                onToggleKeepOriginal = {
+                                    keepOriginal = !keepOriginal
+                                    selectionStore.saveKeepOriginal(keepOriginal)
+                                },
+                                showPerformance = showPerformance,
+                                onTogglePerformance = {
+                                    showPerformance = !showPerformance
+                                    selectionStore.saveShowPerformance(showPerformance)
+                                },
+                                catalogSummary = "${catalog.cameras.size} kamera, ${catalog.lenses.size} lensa, " +
+                                    "${catalog.films.size} film",
+                                catalogErrorCount = catalog.loadErrors.size,
+                                versionName = versionName,
+                                onOpenUpdateLog = { currentScreen = AppScreen.UpdateLog },
+                                onOpenGuide = {
+                                    selectionStore.restartGuide()
+                                    photoResultKnown = false
+                                    tipsSeen = emptySet()
+                                    currentScreen = AppScreen.Camera
+                                    showWelcome = true
+                                },
+                                onOpenCalibrationDebug = { currentScreen = AppScreen.CalibrationDebug },
+                                onBack = { currentScreen = AppScreen.Camera },
+                                modifier = Modifier
+                                    .background(RetroDarkBackground)
+                                    .systemBarsPadding()
+                                    .displayCutoutPadding(),
+                            )
+                            AppScreen.Assistant -> AssistantScreen(
+                                session = assistantSession,
+                                catalog = catalog,
+                                onUseCombo = { combo ->
+                                    selectCombo(combo)
+                                    currentScreen = AppScreen.Camera
+                                },
+                                onEditPhoto = { uri, combo ->
+                                    editPhoto = uri
+                                    editPhotoTime = null
+                                    editComboId = combo.id
+                                    currentScreen = AppScreen.Edit
+                                },
+                                onBack = { currentScreen = AppScreen.Camera },
+                            )
+                            AppScreen.UpdateLog -> UpdateLogScreen(
+                                updates = AppUpdateLog.entries,
+                                installedVersion = versionName,
+                                onBack = { currentScreen = AppScreen.Settings },
+                                modifier = Modifier
+                                    .background(RetroDarkBackground)
+                                    .systemBarsPadding()
+                                    .displayCutoutPadding(),
+                            )
+                            AppScreen.CalibrationDebug -> CalibrationDebugScreen(
+                                catalog = catalog,
+                                selectedCamera = selectedCamera,
+                                selectedFilm = selectedFilm,
+                                baseRecipe = baseRecipe,
+                                currentRecipe = activeRecipe,
+                                onApplyPreviewOverride = { overrideRecipe ->
+                                    debugOverrideRecipe = overrideRecipe
+                                },
+                                onResetOverride = {
+                                    debugOverrideRecipe = null
+                                },
+                                onBack = { currentScreen = AppScreen.Settings },
+                            )
+                        }
                     }
-                    AppScreen.Settings -> SettingsScreen(
-                        gridEnabled = gridEnabled,
-                        onToggleGrid = toggleGrid,
-                        volumeShutter = volumeShutter,
-                        onToggleVolumeShutter = {
-                            volumeShutter = !volumeShutter
-                            selectionStore.saveVolumeShutter(volumeShutter)
-                        },
-                        photoResult = photoResult,
-                        onChoosePhotoResult = choosePhotoResult,
-                        keepOriginal = keepOriginal,
-                        onToggleKeepOriginal = {
-                            keepOriginal = !keepOriginal
-                            selectionStore.saveKeepOriginal(keepOriginal)
-                        },
-                        showPerformance = showPerformance,
-                        onTogglePerformance = {
-                            showPerformance = !showPerformance
-                            selectionStore.saveShowPerformance(showPerformance)
-                        },
-                        catalogSummary = "${catalog.cameras.size} kamera, ${catalog.lenses.size} lensa, " +
-                            "${catalog.films.size} film",
-                        catalogErrorCount = catalog.loadErrors.size,
-                        versionName = versionName,
-                        onOpenUpdateLog = { currentScreen = AppScreen.UpdateLog },
-                        onOpenGuide = {
-                            selectionStore.restartGuide()
-                            photoResultKnown = false
-                            tipsSeen = emptySet()
-                            currentScreen = AppScreen.Camera
-                            showWelcome = true
-                        },
-                        onOpenCalibrationDebug = { currentScreen = AppScreen.CalibrationDebug },
-                        onBack = { currentScreen = AppScreen.Camera },
-                        modifier = Modifier
-                            .background(RetroDarkBackground)
-                            .systemBarsPadding()
-                            .displayCutoutPadding(),
-                    )
-                    AppScreen.Assistant -> AssistantScreen(
-                        session = assistantSession,
-                        catalog = catalog,
-                        onUseCombo = { combo ->
-                            selectCombo(combo)
-                            currentScreen = AppScreen.Camera
-                        },
-                        onEditPhoto = { uri, combo ->
-                            editPhoto = uri
-                            editPhotoTime = null
-                            editComboId = combo.id
-                            currentScreen = AppScreen.Edit
-                        },
-                        onBack = { currentScreen = AppScreen.Camera },
-                    )
-                    AppScreen.UpdateLog -> UpdateLogScreen(
-                        updates = AppUpdateLog.entries,
-                        installedVersion = versionName,
-                        onBack = { currentScreen = AppScreen.Settings },
-                        modifier = Modifier
-                            .background(RetroDarkBackground)
-                            .systemBarsPadding()
-                            .displayCutoutPadding(),
-                    )
-                    AppScreen.CalibrationDebug -> CalibrationDebugScreen(
-                        catalog = catalog,
-                        selectedCamera = selectedCamera,
-                        selectedFilm = selectedFilm,
-                        baseRecipe = baseRecipe,
-                        currentRecipe = activeRecipe,
-                        onApplyPreviewOverride = { overrideRecipe ->
-                            debugOverrideRecipe = overrideRecipe
-                        },
-                        onResetOverride = {
-                            debugOverrideRecipe = null
-                        },
-                        onBack = { currentScreen = AppScreen.Settings },
-                    )
                 }
             }
         }
+    }
+
+    override fun onDestroy() {
+        sounds.release()
+        super.onDestroy()
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {

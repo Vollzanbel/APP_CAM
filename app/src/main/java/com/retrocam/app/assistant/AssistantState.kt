@@ -31,6 +31,11 @@ data class AssistantState(
     /** Number of all looks; the suggestions hold those that were tried so far. */
     val lookCount: Int = 0,
     val waiting: WaitingLooks? = null,
+    /** Says what choosing a purpose changed, also when the best look stayed the same. */
+    val goalNote: String? = null,
+    /** What the user said about this reading; null when they have not judged it. */
+    val judgedRight: Boolean? = null,
+    val tally: AccuracyTally = AccuracyTally(),
 ) {
     /** What the assistant takes the picture for. */
     val mainGoal: StyleGoal? get() = scene?.let { StyleAssistant.mainGoal(it, goal) }

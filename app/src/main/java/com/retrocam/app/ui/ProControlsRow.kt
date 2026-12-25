@@ -163,11 +163,18 @@ private fun RowScope.DialChip(label: String, value: String, manual: Boolean, ena
 
 @Composable
 private fun RowScope.StopSlider(label: String, count: Int, index: Int, onIndex: (Int) -> Unit) {
+    val sounds = LocalUiSounds.current
     ProSlider(
         label = label,
         value = index.toFloat(),
         range = 0f..(count - 1).coerceAtLeast(1).toFloat(),
-        onValue = { value -> value.roundToInt().let { if (it != index) onIndex(it) } },
+        onValue = { value ->
+            val next = value.roundToInt()
+            if (next != index) {
+                sounds.play(UiSound.TICK)
+                onIndex(next)
+            }
+        },
     )
 }
 

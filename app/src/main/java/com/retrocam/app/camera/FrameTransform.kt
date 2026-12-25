@@ -202,13 +202,13 @@ object FrameTransform {
         return Dimensions(outW, outH)
     }
 
-    /** Size of a photo copied from the viewfinder: same shape, with a short side of [SCREEN_COPY_SHORT_SIDE]. */
-    fun screenCopySize(viewport: Dimensions): Dimensions {
+    /** Size of a photo copied from the viewfinder: same shape, with the given short side. */
+    fun screenCopySize(viewport: Dimensions, shortSide: Int = SCREEN_COPY_SHORT_SIDE): Dimensions {
         val width = viewport.width.coerceAtLeast(1)
         val height = viewport.height.coerceAtLeast(1)
-        val scale = SCREEN_COPY_SHORT_SIDE.toFloat() / minOf(width, height)
+        val scale = shortSide.toFloat() / minOf(width, height)
         val longSide = (maxOf(width, height) * scale).roundToInt().coerceAtMost(SCREEN_COPY_MAX_LONG_SIDE)
-        return if (width <= height) Dimensions(SCREEN_COPY_SHORT_SIDE, longSide) else Dimensions(longSide, SCREEN_COPY_SHORT_SIDE)
+        return if (width <= height) Dimensions(shortSide, longSide) else Dimensions(longSide, shortSide)
     }
 
     /** The preview frames are about this large, so more pixels would add nothing. */

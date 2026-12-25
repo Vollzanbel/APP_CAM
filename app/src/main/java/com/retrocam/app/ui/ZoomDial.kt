@@ -38,6 +38,7 @@ import com.retrocam.app.ui.theme.RetroSurface
 import com.retrocam.app.ui.theme.RetroTextPrimary
 import com.retrocam.app.ui.theme.RetroTextSecondary
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 /**
  * Row under the picture: zoom ruler, or the brightness slider while [showExposure]. Its height never
@@ -64,6 +65,7 @@ fun LensControlsRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (showExposure && exposureBounds.supported) {
+            TickOnChange((exposureEv * 3f).roundToInt())
             ViewfinderChip(text = "Nol", active = false, onClick = { onExposureChange(0f) }, container = RetroSurface)
             Slider(
                 value = exposureEv.coerceIn(exposureBounds.minEv, exposureBounds.maxEv),
@@ -108,6 +110,8 @@ fun ZoomDial(ratio: Float, bounds: ZoomBounds, onZoomBy: (Float) -> Unit, modifi
     val measurer = rememberTextMeasurer()
     val labelStyle = MaterialTheme.typography.labelSmall
     val zoomBy by rememberUpdatedState(onZoomBy)
+    // Also while pinching the picture: every line passing the marker is one notch.
+    TickOnChange(ticks.count { it.ratio <= ratio + 0.001f }, resetKey = bounds)
     Canvas(
         modifier = modifier
             .fillMaxSize()

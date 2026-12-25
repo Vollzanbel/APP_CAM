@@ -51,7 +51,6 @@ class EffectEngine(context: Context) {
     private val powerManager = context.applicationContext.getSystemService(Context.POWER_SERVICE) as? PowerManager
     private val glThread = HandlerThread("EffectEngineGL").apply { start() }
     private val glHandler = Handler(glThread.looper)
-    private val glExecutor = Executor { command -> glHandler.post(command) }
 
     private val perfController = PreviewPerformanceController()
     private var cachedThermalLevel: ThermalLevel = ThermalLevel.NORMAL
@@ -61,6 +60,9 @@ class EffectEngine(context: Context) {
 
     @Volatile
     private var released = false
+
+    /** The camera may let go of its surface after [release]; the GL thread is gone then, so that runs directly. */
+    private val glExecutor = Executor { command -> if (released) command.run() else glHandler.post(command) }
 
     @Volatile
     private var currentRecipe: FinalRecipe = FinalRecipe()
@@ -131,11 +133,15 @@ class EffectEngine(context: Context) {
 
     /**
      * Copies the picture that is on screen right now, with the same look and the same sampling as the
-     * preview; [recipe] replaces the look for this copy only. [onResult] runs on the GL thread and gets
+     * preview; [recipe] replaces the look for this copy only and [shortSide] its size. [onResult] runs on the GL thread and gets
      * null when there is no picture yet.
      */
-    fun copyScreenPicture(recipe: FinalRecipe? = null, onResult: (Bitmap?) -> Unit) {
-        val size = FrameTransform.screenCopySize(getPreviewViewportSize())
+    fun copyScreenPicture(
+        recipe: FinalRecipe? = null,
+        shortSide: Int = FrameTransform.SCREEN_COPY_SHORT_SIDE,
+        onResult: (Bitmap?) -> Unit,
+    ) {
+        val size = FrameTransform.screenCopySize(getPreviewViewportSize(), shortSide)
         val posted = !released && glHandler.post {
             onResult(
                 runCatching { renderToBitmap(size.width, size.height, recipe ?: currentRecipe) }

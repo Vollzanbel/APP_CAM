@@ -81,10 +81,16 @@ fun IconWheel(items: List<WheelItem>, vertical: Boolean, modifier: Modifier = Mo
         val state = rememberLazyListState(WheelMath.startPosition(items.size))
         val scope = rememberCoroutineScope()
         val haptics = LocalHapticFeedback.current
+        val sounds = LocalUiSounds.current
         LaunchedEffect(state) {
             snapshotFlow { state.middlePosition() }
                 .drop(2)
-                .collect { if (state.isScrollInProgress) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
+                .collect {
+                    if (state.isScrollInProgress) {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        sounds.play(UiSound.TICK)
+                    }
+                }
         }
         val current by rememberUpdatedState(items)
         val content: LazyListScope.() -> Unit = {

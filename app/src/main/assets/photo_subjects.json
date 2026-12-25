@@ -1,91 +1,112 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "subjects": [
     {
       "id": "toy",
       "name": "Mainan & figur",
       "goals": {"object": 1},
-      "labels": {"Toy": 1, "Lego": 1, "Superhero": 1, "Superman": 1, "Supervillain": 1, "Joker": 1, "Miniature": 1, "Stuffed toy": 1, "Plush": 1, "Dinosaur": 0.9, "Dragon": 0.9, "Fiction": 0.8}
+      "labels": {"Toy": 1, "Lego": 1, "Superhero": 1, "Superman": 1, "Supervillain": 1, "Joker": 1, "Miniature": 1, "Stuffed toy": 1, "Plush": 1, "Dinosaur": 0.9, "Dragon": 0.9, "Fiction": 0.8},
+      "words": {"Toy": "Mainan", "Lego": "Lego", "Superhero": "Figur pahlawan", "Superman": "Figur Superman", "Supervillain": "Figur penjahat", "Joker": "Figur Joker", "Miniature": "Miniatur", "Stuffed toy": "Boneka", "Plush": "Boneka", "Dinosaur": "Dinosaurus", "Dragon": "Naga", "Fiction": "Tokoh fiksi"}
     },
     {
       "id": "statue",
       "name": "Patung",
       "goals": {"object": 0.9, "street": 0.5},
-      "labels": {"Statue": 1, "Monument": 0.8}
+      "labels": {"Statue": 1, "Monument": 0.8},
+      "words": {"Statue": "Patung", "Monument": "Monumen"}
     },
     {
       "id": "thing",
       "name": "Benda",
       "goals": {"object": 1},
-      "labels": {"Shoe": 1, "Sneakers": 1, "Handbag": 1, "Bag": 1, "Clock": 1, "Jewellery": 1, "Ring": 1, "Necklace": 1, "Bracelet": 1, "Bangle": 1, "Computer": 1, "Mobile phone": 1, "Musical instrument": 1, "Porcelain": 1, "Cookware and bakeware": 1, "Money": 1, "Crochet": 1, "Knitting": 1, "Glasses": 0.7, "Product": 0.7, "Television": 0.7, "Subwoofer": 0.7, "Leather": 0.7, "Rocket": 0.7, "Goggles": 0.7}
+      "labels": {"Shoe": 1, "Sneakers": 1, "Handbag": 1, "Bag": 1, "Clock": 1, "Jewellery": 1, "Ring": 1, "Necklace": 1, "Bracelet": 1, "Bangle": 1, "Computer": 1, "Mobile phone": 1, "Musical instrument": 1, "Porcelain": 1, "Cookware and bakeware": 1, "Money": 1, "Crochet": 1, "Knitting": 1, "Glasses": 0.7, "Product": 0.7, "Television": 0.7, "Subwoofer": 0.7, "Leather": 0.7, "Rocket": 0.7, "Goggles": 0.7, "Umbrella": 1, "Skateboard": 1, "Longboard": 1, "Watercolor paint": 0.8, "Cage": 0.7, "Chain": 0.7},
+      "words": {"Shoe": "Sepatu", "Sneakers": "Sepatu", "Handbag": "Tas", "Bag": "Tas", "Clock": "Jam", "Jewellery": "Perhiasan", "Ring": "Cincin", "Necklace": "Kalung", "Bracelet": "Gelang", "Bangle": "Gelang", "Computer": "Komputer", "Mobile phone": "Ponsel", "Musical instrument": "Alat musik", "Porcelain": "Keramik", "Cookware and bakeware": "Alat masak", "Money": "Uang", "Crochet": "Rajutan", "Knitting": "Rajutan", "Glasses": "Kacamata", "Product": "Produk", "Television": "Televisi", "Subwoofer": "Pengeras suara", "Leather": "Barang kulit", "Rocket": "Roket", "Goggles": "Kacamata pelindung", "Umbrella": "Payung", "Skateboard": "Papan luncur", "Longboard": "Papan luncur", "Watercolor paint": "Lukisan", "Cage": "Kandang", "Chain": "Rantai"}
     },
     {
       "id": "text",
       "name": "Buku & tulisan",
       "goals": {"object": 0.8, "indoor": 0.6},
-      "labels": {"Newspaper": 1, "Paper": 1, "Poster": 1, "Comics": 1, "News": 0.8, "Receipt": 0.8, "Menu": 0.8, "Whiteboard": 0.8, "Blackboard": 0.8}
+      "labels": {"Newspaper": 1, "Paper": 1, "Poster": 1, "Comics": 1, "News": 0.8, "Receipt": 0.8, "Menu": 0.8, "Whiteboard": 0.8, "Blackboard": 0.8},
+      "words": {"Newspaper": "Koran", "Paper": "Kertas", "Poster": "Poster", "Comics": "Komik", "News": "Berita", "Receipt": "Struk", "Menu": "Menu", "Whiteboard": "Papan tulis", "Blackboard": "Papan tulis"}
     },
     {
       "id": "food",
       "name": "Makanan & minuman",
       "goals": {"food": 1},
-      "labels": {"Food": 1, "Fast food": 1, "Cheeseburger": 1, "Hot dog": 1, "Pizza": 1, "Sushi": 1, "Bento": 1, "Couscous": 1, "Pho": 1, "Cuisine": 1, "Meal": 1, "Lunch": 1, "Supper": 1, "Eating": 1, "Fruit": 1, "Vegetable": 1, "Bread": 1, "Cake": 1, "Icing": 1, "Cookie": 1, "Pie": 1, "Pasteles": 1, "Gelato": 1, "Coffee": 1, "Cappuccino": 1, "Juice": 1, "Cola": 1, "Wine": 0.8, "Alcohol": 0.8, "Cup": 0.8, "Saucer": 0.8, "Tableware": 0.6, "Cutlery": 0.6, "Placemat": 0.6}
+      "labels": {"Food": 1, "Fast food": 1, "Cheeseburger": 1, "Hot dog": 1, "Pizza": 1, "Sushi": 1, "Bento": 1, "Couscous": 1, "Pho": 1, "Cuisine": 1, "Meal": 1, "Lunch": 1, "Supper": 1, "Eating": 1, "Fruit": 1, "Vegetable": 1, "Bread": 1, "Cake": 1, "Icing": 1, "Cookie": 1, "Pie": 1, "Pasteles": 1, "Gelato": 1, "Coffee": 1, "Cappuccino": 1, "Juice": 1, "Cola": 1, "Wine": 0.8, "Alcohol": 0.8, "Cup": 0.8, "Saucer": 0.8, "Tableware": 0.6, "Cutlery": 0.6, "Placemat": 0.6},
+      "words": {"Food": "Makanan", "Fast food": "Makanan cepat saji", "Cheeseburger": "Burger", "Hot dog": "Hot dog", "Pizza": "Pizza", "Sushi": "Sushi", "Bento": "Bento", "Couscous": "Kuskus", "Pho": "Mi kuah", "Cuisine": "Hidangan", "Meal": "Hidangan", "Lunch": "Hidangan", "Supper": "Hidangan", "Eating": "Orang makan", "Fruit": "Buah", "Vegetable": "Sayur", "Bread": "Roti", "Cake": "Kue", "Icing": "Kue", "Cookie": "Kue kering", "Pie": "Pai", "Pasteles": "Kue", "Gelato": "Es krim", "Coffee": "Kopi", "Cappuccino": "Kopi", "Juice": "Jus", "Cola": "Minuman soda", "Wine": "Minuman anggur", "Alcohol": "Minuman beralkohol", "Cup": "Cangkir", "Saucer": "Tatakan cangkir", "Tableware": "Alat makan", "Cutlery": "Sendok garpu", "Placemat": "Alas makan"}
     },
     {
       "id": "room",
       "name": "Ruangan",
       "goals": {"indoor": 1},
-      "labels": {"Room": 1, "Bedroom": 1, "Bathroom": 1, "Kitchen": 1, "Couch": 1, "Loveseat": 1, "Bunk bed": 1, "Bar": 1, "Museum": 1, "Ballroom": 1, "Casino": 1, "Desk": 0.8, "Shelf": 0.8, "Cabinetry": 0.8, "Countertop": 0.8, "Curtain": 0.8, "Lampshade": 0.8, "Cushion": 0.8, "Pillow": 0.8, "Drawer": 0.8, "Chair": 0.8, "Armrest": 0.8, "Piano": 0.8, "Tablecloth": 0.8, "School": 0.6, "Stairs": 0.6, "Handrail": 0.6}
+      "labels": {"Room": 1, "Bedroom": 1, "Bathroom": 1, "Kitchen": 1, "Couch": 1, "Loveseat": 1, "Bunk bed": 1, "Bar": 1, "Museum": 1, "Ballroom": 1, "Casino": 1, "Desk": 0.8, "Shelf": 0.8, "Cabinetry": 0.8, "Countertop": 0.8, "Curtain": 0.8, "Lampshade": 0.8, "Cushion": 0.8, "Pillow": 0.8, "Drawer": 0.8, "Chair": 0.8, "Armrest": 0.8, "Piano": 0.8, "Tablecloth": 0.8, "School": 0.6, "Stairs": 0.6, "Handrail": 0.6},
+      "words": {"Room": "Ruangan", "Bedroom": "Kamar tidur", "Bathroom": "Kamar mandi", "Kitchen": "Dapur", "Couch": "Sofa", "Loveseat": "Sofa", "Bunk bed": "Ranjang tingkat", "Bar": "Bar", "Museum": "Museum", "Ballroom": "Aula", "Casino": "Kasino", "Desk": "Meja", "Shelf": "Rak", "Cabinetry": "Lemari", "Countertop": "Meja dapur", "Curtain": "Tirai", "Lampshade": "Lampu", "Cushion": "Bantal", "Pillow": "Bantal", "Drawer": "Laci", "Chair": "Kursi", "Armrest": "Kursi", "Piano": "Piano", "Tablecloth": "Taplak meja", "School": "Sekolah", "Stairs": "Tangga", "Handrail": "Pegangan tangga"}
     },
     {
       "id": "sea",
       "name": "Laut & pantai",
       "goals": {"landscape": 1},
-      "labels": {"Beach": 1, "Surfing": 1, "Surfboard": 1, "Pier": 1, "Reef": 1, "Sailboat": 1, "Lighthouse": 1, "Windsurfing": 1, "Sand": 0.8, "Boat": 0.8, "Dune": 0.8, "Kayak": 0.8, "Canoe": 0.8, "Skiff": 0.8, "Vacation": 0.8, "Swimming": 0.6, "Shell": 0.6}
+      "labels": {"Beach": 1, "Surfing": 1, "Surfboard": 1, "Pier": 1, "Reef": 1, "Sailboat": 1, "Lighthouse": 1, "Windsurfing": 1, "Sand": 0.8, "Boat": 0.8, "Dune": 0.8, "Kayak": 0.8, "Canoe": 0.8, "Skiff": 0.8, "Vacation": 0.8, "Swimming": 0.6, "Shell": 0.6, "Scuba diving": 1, "Underwater": 1, "Speedboat": 0.8, "Shipwreck": 0.8, "Fishing": 0.6},
+      "words": {"Beach": "Pantai", "Surfing": "Selancar", "Surfboard": "Papan selancar", "Pier": "Dermaga", "Reef": "Terumbu karang", "Sailboat": "Perahu layar", "Lighthouse": "Mercusuar", "Windsurfing": "Selancar angin", "Sand": "Pasir", "Boat": "Perahu", "Dune": "Bukit pasir", "Kayak": "Kayak", "Canoe": "Kano", "Skiff": "Perahu kecil", "Vacation": "Liburan", "Swimming": "Berenang", "Shell": "Kerang", "Scuba diving": "Menyelam", "Underwater": "Bawah laut", "Speedboat": "Perahu cepat", "Shipwreck": "Bangkai kapal", "Fishing": "Memancing"}
     },
     {
       "id": "nature",
       "name": "Alam",
       "goals": {"landscape": 1},
-      "labels": {"Mountain": 1, "Forest": 1, "Jungle": 1, "Lake": 1, "River": 1, "Waterfall": 1, "Cliff": 1, "Field": 1, "Prairie": 1, "Volcano": 1, "Glacier": 1, "Canyon": 1, "Sunset": 1, "Rainbow": 1, "Fog": 1, "Aurora": 1, "Swamp": 1, "Farm": 1, "Desert": 1, "Iceberg": 1, "Ranch": 1, "Sky": 0.8, "Cave": 0.8, "Garden": 0.8, "Moon": 0.8, "Storm": 0.8, "Soil": 0.8, "Rock": 0.8}
+      "labels": {"Mountain": 1, "Forest": 1, "Jungle": 1, "Lake": 1, "River": 1, "Waterfall": 1, "Cliff": 1, "Field": 1, "Prairie": 1, "Volcano": 1, "Glacier": 1, "Canyon": 1, "Sunset": 1, "Rainbow": 1, "Fog": 1, "Aurora": 1, "Swamp": 1, "Farm": 1, "Desert": 1, "Iceberg": 1, "Ranch": 1, "Sky": 0.8, "Cave": 0.8, "Garden": 0.8, "Moon": 0.8, "Storm": 0.8, "Soil": 0.8, "Rock": 0.8, "Ice": 0.8, "Icicle": 0.8, "Lightning": 0.8, "Trunk": 0.7, "Camping": 0.7, "Backpacking": 0.7},
+      "words": {"Mountain": "Gunung", "Forest": "Hutan", "Jungle": "Hutan", "Lake": "Danau", "River": "Sungai", "Waterfall": "Air terjun", "Cliff": "Tebing", "Field": "Padang", "Prairie": "Padang rumput", "Volcano": "Gunung api", "Glacier": "Gletser", "Canyon": "Ngarai", "Sunset": "Matahari terbenam", "Rainbow": "Pelangi", "Fog": "Kabut", "Aurora": "Aurora", "Swamp": "Rawa", "Farm": "Ladang", "Desert": "Gurun", "Iceberg": "Gunung es", "Ranch": "Peternakan", "Sky": "Langit", "Cave": "Gua", "Garden": "Taman", "Moon": "Bulan", "Storm": "Badai", "Soil": "Tanah", "Rock": "Batu", "Ice": "Es", "Icicle": "Es", "Lightning": "Petir", "Trunk": "Batang pohon", "Camping": "Berkemah", "Backpacking": "Mendaki"}
     },
     {
       "id": "plant",
       "name": "Tanaman & bunga",
       "goals": {"object": 0.9, "landscape": 0.7},
-      "labels": {"Flower": 1, "Petal": 1, "Plant": 1, "Flora": 1, "Flowerpot": 1, "Twig": 0.8, "Branch": 0.8, "Wreath": 0.8}
+      "labels": {"Flower": 1, "Petal": 1, "Plant": 1, "Flora": 1, "Flowerpot": 1, "Twig": 0.8, "Branch": 0.8, "Wreath": 0.8},
+      "words": {"Flower": "Bunga", "Petal": "Bunga", "Plant": "Tanaman", "Flora": "Tanaman", "Flowerpot": "Pot bunga", "Twig": "Ranting", "Branch": "Dahan", "Wreath": "Rangkaian bunga"}
     },
     {
       "id": "animal",
       "name": "Hewan",
       "goals": {"object": 0.9, "portrait": 0.6},
-      "labels": {"Cat": 1, "Dog": 1, "Pet": 1, "Bird": 1, "Horse": 1, "Cattle": 1, "Bear": 1, "Duck": 1, "Penguin": 1, "Turtle": 1, "Butterfly": 1, "Insect": 1, "Seal": 1, "Crocodile": 1, "Waterfowl": 1, "Himalayan": 1, "Pixie-bob": 1, "Sphynx": 1, "Ragdoll": 1, "Dalmatian": 1, "Shetland sheepdog": 1, "Cairn terrier": 1, "Basset hound": 1, "Cavalier": 1, "Gerbil": 1, "Bull": 1, "Herd": 1, "Aquarium": 1, "Pomacentridae": 1}
+      "labels": {"Cat": 1, "Dog": 1, "Pet": 1, "Bird": 1, "Horse": 1, "Cattle": 1, "Bear": 1, "Duck": 1, "Penguin": 1, "Turtle": 1, "Butterfly": 1, "Insect": 1, "Seal": 1, "Crocodile": 1, "Waterfowl": 1, "Himalayan": 1, "Pixie-bob": 1, "Sphynx": 1, "Ragdoll": 1, "Dalmatian": 1, "Shetland sheepdog": 1, "Cairn terrier": 1, "Basset hound": 1, "Cavalier": 1, "Gerbil": 1, "Bull": 1, "Herd": 1, "Aquarium": 1, "Pomacentridae": 1},
+      "words": {"Cat": "Kucing", "Dog": "Anjing", "Pet": "Hewan peliharaan", "Bird": "Burung", "Horse": "Kuda", "Cattle": "Sapi", "Bear": "Beruang", "Duck": "Bebek", "Penguin": "Penguin", "Turtle": "Kura-kura", "Butterfly": "Kupu-kupu", "Insect": "Serangga", "Seal": "Anjing laut", "Crocodile": "Buaya", "Waterfowl": "Unggas air", "Himalayan": "Kucing", "Pixie-bob": "Kucing", "Sphynx": "Kucing", "Ragdoll": "Kucing", "Dalmatian": "Anjing", "Shetland sheepdog": "Anjing", "Cairn terrier": "Anjing", "Basset hound": "Anjing", "Cavalier": "Anjing", "Gerbil": "Tikus peliharaan", "Bull": "Banteng", "Herd": "Kawanan ternak", "Aquarium": "Akuarium", "Pomacentridae": "Ikan"}
     },
     {
       "id": "person",
       "name": "Orang",
       "goals": {"portrait": 1},
-      "labels": {"Person": 1, "Selfie": 1, "Smile": 1, "Beard": 1, "Baby": 1, "Bride": 1, "Groom": 1, "Grandparent": 1, "Laugh": 1, "Moustache": 1, "Eyelash": 1, "Bangs": 1, "Lipstick": 1, "Gown": 1, "Veil": 1, "Sari": 1, "Tuxedo": 1, "Hair": 0.8, "Skin": 0.8, "Dress": 0.8, "Dude": 0.8, "Mouth": 0.8, "Ear": 0.8, "Flesh": 0.8, "Standing": 0.8, "Blazer": 0.8, "Sitting": 0.6, "Jacket": 0.6, "Outerwear": 0.6, "Sunglasses": 0.6, "Hat": 0.6, "Tie": 0.6, "Scarf": 0.6, "Jeans": 0.6},
-      "unless": {"Eyelash": ["animal", "toy"], "Hair": ["animal", "toy"], "Skin": ["animal", "toy"], "Mouth": ["animal", "toy"], "Ear": ["animal", "toy"], "Flesh": ["animal", "toy"]}
+      "labels": {"Person": 1, "Selfie": 1, "Smile": 1, "Beard": 1, "Baby": 1, "Bride": 1, "Groom": 1, "Grandparent": 1, "Laugh": 1, "Moustache": 1, "Eyelash": 1, "Bangs": 1, "Lipstick": 1, "Gown": 1, "Veil": 1, "Sari": 1, "Tuxedo": 1, "Hair": 0.8, "Skin": 0.8, "Dress": 0.8, "Dude": 0.8, "Mouth": 0.8, "Ear": 0.8, "Flesh": 0.8, "Standing": 0.8, "Blazer": 0.8, "Sitting": 0.6, "Jacket": 0.6, "Outerwear": 0.6, "Sunglasses": 0.6, "Hat": 0.6, "Tie": 0.6, "Scarf": 0.6, "Jeans": 0.6, "Cap": 0.6, "Beanie": 0.6, "Hand": 0.6, "Tattoo": 0.6, "Clown": 0.8},
+      "words": {"Person": "Orang", "Selfie": "Swafoto", "Smile": "Senyum", "Beard": "Janggut", "Baby": "Bayi", "Bride": "Pengantin", "Groom": "Pengantin", "Grandparent": "Lansia", "Laugh": "Tawa", "Moustache": "Kumis", "Eyelash": "Bulu mata", "Bangs": "Poni", "Lipstick": "Lipstik", "Gown": "Gaun", "Veil": "Kerudung", "Sari": "Sari", "Tuxedo": "Jas", "Hair": "Rambut", "Skin": "Kulit", "Dress": "Gaun", "Dude": "Orang", "Mouth": "Mulut", "Ear": "Telinga", "Flesh": "Kulit", "Standing": "Orang berdiri", "Blazer": "Jas", "Sitting": "Orang duduk", "Jacket": "Jaket", "Outerwear": "Jaket", "Sunglasses": "Kacamata hitam", "Hat": "Topi", "Tie": "Dasi", "Scarf": "Syal", "Jeans": "Celana jin", "Cap": "Topi", "Beanie": "Kupluk", "Hand": "Tangan", "Tattoo": "Tato", "Clown": "Badut"},
+      "unless": {"Eyelash": ["animal", "toy"], "Hair": ["animal", "toy"], "Skin": ["animal", "toy"], "Mouth": ["animal", "toy"], "Ear": ["animal", "toy"], "Flesh": ["animal", "toy"], "Hand": ["animal", "toy"]}
     },
     {
       "id": "event",
       "name": "Acara & keramaian",
       "goals": {"party": 1, "night": 0.4},
-      "labels": {"Party": 1, "Crowd": 1, "Concert": 1, "Balloon": 1, "Christmas": 1, "Carnival": 1, "Marriage": 1, "Graduation": 1, "Dance": 1, "Prom": 1, "Nightclub": 1, "Circus": 1, "Deejay": 1, "Sparkler": 1, "Fireworks": 1, "Santa claus": 1, "Hanukkah": 1, "Thanksgiving": 1, "Musician": 0.8, "Singer": 0.8, "Picnic": 0.8, "Event": 0.8, "Stadium": 0.8, "Ferris wheel": 0.8, "Mortarboard": 0.8}
+      "labels": {"Party": 1, "Crowd": 1, "Concert": 1, "Balloon": 1, "Christmas": 1, "Carnival": 1, "Marriage": 1, "Graduation": 1, "Dance": 1, "Prom": 1, "Nightclub": 1, "Circus": 1, "Deejay": 1, "Sparkler": 1, "Fireworks": 1, "Santa claus": 1, "Hanukkah": 1, "Thanksgiving": 1, "Musician": 0.8, "Singer": 0.8, "Picnic": 0.8, "Event": 0.8, "Stadium": 0.8, "Ferris wheel": 0.8, "Mortarboard": 0.8, "Bonfire": 0.8},
+      "words": {"Party": "Pesta", "Crowd": "Keramaian", "Concert": "Konser", "Balloon": "Balon", "Christmas": "Natal", "Carnival": "Karnaval", "Marriage": "Pernikahan", "Graduation": "Wisuda", "Dance": "Tarian", "Prom": "Pesta dansa", "Nightclub": "Klub malam", "Circus": "Sirkus", "Deejay": "DJ", "Sparkler": "Kembang api", "Fireworks": "Kembang api", "Santa claus": "Santa", "Hanukkah": "Hanukkah", "Thanksgiving": "Perayaan", "Musician": "Musisi", "Singer": "Penyanyi", "Picnic": "Piknik", "Event": "Acara", "Stadium": "Stadion", "Ferris wheel": "Bianglala", "Mortarboard": "Topi wisuda", "Bonfire": "Api unggun"}
     },
     {
       "id": "city",
       "name": "Kota & bangunan",
       "goals": {"street": 1},
-      "labels": {"Road": 1, "Building": 1, "Skyscraper": 1, "Skyline": 1, "Tower": 1, "Bridge": 1, "Church": 1, "Cathedral": 1, "Mosque": 1, "Temple": 1, "Palace": 1, "Castle": 1, "Infrastructure": 1, "Asphalt": 1, "Construction": 1, "Factory": 1, "Ruins": 1, "Roof": 0.8, "Neon": 0.8, "Brick": 0.8, "Rickshaw": 0.8, "Park": 0.8, "Playground": 0.8, "Bench": 0.8, "Wall": 0.5},
+      "labels": {"Road": 1, "Building": 1, "Skyscraper": 1, "Skyline": 1, "Tower": 1, "Bridge": 1, "Church": 1, "Cathedral": 1, "Mosque": 1, "Temple": 1, "Palace": 1, "Castle": 1, "Infrastructure": 1, "Asphalt": 1, "Construction": 1, "Factory": 1, "Ruins": 1, "Roof": 0.8, "Neon": 0.8, "Brick": 0.8, "Rickshaw": 0.8, "Park": 0.8, "Playground": 0.8, "Bench": 0.8, "Wall": 0.5, "Barn": 0.8, "Dam": 0.8},
+      "words": {"Road": "Jalan", "Building": "Bangunan", "Skyscraper": "Gedung tinggi", "Skyline": "Pemandangan kota", "Tower": "Menara", "Bridge": "Jembatan", "Church": "Gereja", "Cathedral": "Katedral", "Mosque": "Masjid", "Temple": "Kuil", "Palace": "Istana", "Castle": "Kastel", "Infrastructure": "Infrastruktur", "Asphalt": "Aspal", "Construction": "Konstruksi", "Factory": "Pabrik", "Ruins": "Reruntuhan", "Roof": "Atap", "Neon": "Lampu neon", "Brick": "Bata", "Rickshaw": "Becak", "Park": "Taman", "Playground": "Taman bermain", "Bench": "Bangku", "Wall": "Dinding", "Barn": "Lumbung", "Dam": "Bendungan"},
       "unless": {"Building": ["room", "toy"], "Wall": ["room", "toy"]}
     },
     {
       "id": "vehicle",
       "name": "Kendaraan",
       "goals": {"street": 0.9, "object": 0.7},
-      "labels": {"Car": 1, "Vehicle": 1, "Motorcycle": 1, "Bicycle": 1, "Bus": 1, "Van": 1, "Train": 1, "Airplane": 1, "Aircraft": 1, "Airliner": 1, "Helicopter": 1, "Tractor": 1, "Cycling": 1, "Wheel": 0.8, "Tire": 0.8, "Bumper": 0.8, "Windshield": 0.8, "Racing": 0.8, "Helmet": 0.8, "Odometer": 0.8}
+      "labels": {"Car": 1, "Vehicle": 1, "Motorcycle": 1, "Bicycle": 1, "Bus": 1, "Van": 1, "Train": 1, "Airplane": 1, "Aircraft": 1, "Airliner": 1, "Helicopter": 1, "Tractor": 1, "Cycling": 1, "Wheel": 0.8, "Tire": 0.8, "Bumper": 0.8, "Windshield": 0.8, "Racing": 0.8, "Helmet": 0.8, "Odometer": 0.8},
+      "words": {"Car": "Mobil", "Vehicle": "Kendaraan", "Motorcycle": "Motor", "Bicycle": "Sepeda", "Bus": "Bus", "Van": "Mobil van", "Train": "Kereta", "Airplane": "Pesawat", "Aircraft": "Pesawat", "Airliner": "Pesawat", "Helicopter": "Helikopter", "Tractor": "Traktor", "Cycling": "Bersepeda", "Wheel": "Roda", "Tire": "Ban", "Bumper": "Bemper", "Windshield": "Kaca mobil", "Racing": "Balapan", "Helmet": "Helm", "Odometer": "Spidometer"}
+    },
+    {
+      "id": "sport",
+      "name": "Olahraga",
+      "goals": {"street": 0.7, "party": 0.6},
+      "labels": {"Soccer": 1, "Badminton": 1, "Rugby": 1, "Softball": 1, "Polo": 0.8, "Running": 1, "Marathon": 1, "Gymnastics": 1, "Skiing": 1, "Snowboarding": 1, "Skateboarder": 1, "Archery": 1, "Rowing": 1, "Rafting": 1, "Curling": 1, "Sports": 0.8, "Competition": 0.6},
+      "words": {"Soccer": "Sepak bola", "Badminton": "Bulu tangkis", "Rugby": "Rugbi", "Softball": "Sofbol", "Polo": "Polo", "Running": "Lari", "Marathon": "Maraton", "Gymnastics": "Senam", "Skiing": "Ski", "Snowboarding": "Seluncur salju", "Skateboarder": "Pemain papan luncur", "Archery": "Panahan", "Rowing": "Dayung", "Rafting": "Arung jeram", "Curling": "Curling", "Sports": "Olahraga", "Competition": "Lomba"}
     }
   ]
 }

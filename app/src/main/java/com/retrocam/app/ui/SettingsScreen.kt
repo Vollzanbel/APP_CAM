@@ -42,6 +42,8 @@ fun SettingsScreen(
     onToggleGrid: () -> Unit,
     volumeShutter: Boolean,
     onToggleVolumeShutter: () -> Unit,
+    soundsEnabled: Boolean,
+    onToggleSounds: () -> Unit,
     photoResult: PhotoResult,
     onChoosePhotoResult: (PhotoResult) -> Unit,
     keepOriginal: Boolean,
@@ -81,6 +83,12 @@ fun SettingsScreen(
                     detail = "Hanya di layar kamera.",
                     checked = volumeShutter,
                     onToggle = onToggleVolumeShutter,
+                )
+                SwitchRow(
+                    title = "Suara",
+                    detail = "Bunyi rana, zoom, dan pergantian mode. Mengikuti mode senyap HP.",
+                    checked = soundsEnabled,
+                    onToggle = onToggleSounds,
                 )
             }
             SettingsGroup(title = "Hasil foto") {

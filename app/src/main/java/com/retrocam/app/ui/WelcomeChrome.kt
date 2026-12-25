@@ -233,6 +233,15 @@ private fun Labelled(text: String, art: @Composable () -> Unit) {
 
 /** Features explained once, at the moment they are used for the first time. */
 enum class FeatureTip(val icon: AppIcon, val title: String, val points: List<String>) {
+    AI(
+        icon = AppIcon.ASSISTANT,
+        title = "Mode AI",
+        points = listOf(
+            "Arahkan kamera. Nama benda yang terbaca muncul di atas gambar.",
+            "Tekan tombol AI di tengah untuk mendapat saran gaya. Foto belum diambil.",
+            "Ketuk AI di menu atas lagi untuk kembali memotret biasa. AI bisa keliru.",
+        ),
+    ),
     TEMPLATE(
         icon = AppIcon.TEMPLATE,
         title = "Susunan foto",

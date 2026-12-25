@@ -46,6 +46,35 @@ class PhotoSubjectsTest {
     }
 
     @Test
+    fun thingsAreNamedInIndonesian() {
+        for (subject in catalog.subjects) assertEquals(subject.id, subject.labels.keys, subject.words.keys)
+        val things = catalog.things(listOf(PhotoLabel("Car", 0.9f), PhotoLabel("Sneakers", 0.8f), PhotoLabel("Shoe", 0.7f), PhotoLabel("Bag", 0.4f)))
+        assertEquals("the same word appears once, a guess not at all", listOf("Mobil", "Sepatu"), things.map { it.word })
+        assertEquals(80, things[1].percent)
+        val cat = catalog.things(listOf(PhotoLabel("Cat", 1f), PhotoLabel("Ear", 0.8f), PhotoLabel("Eyelash", 0.72f)))
+        assertEquals("the ears of the cat are not a person", listOf("Kucing"), cat.map { it.word })
+    }
+
+    @Test
+    fun steadyLabels_doNotFlicker() {
+        val steady = SteadyLabels()
+        assertEquals("the first picture counts in full", 0.9f, steady.add(listOf(PhotoLabel("Cat", 0.9f))).single().confidence, 1e-6f)
+        assertEquals("missing once is not gone", 0.36f, steady.add(emptyList()).single().confidence, 1e-4f)
+        assertTrue("gone after a while", steady.add(emptyList()).isEmpty())
+    }
+
+    @Test
+    fun tally_countsWhatTheUserSaid() {
+        var tally = AccuracyTally().add("Hewan", true).add("Hewan", false).add("Ruangan", true)
+        assertEquals(67, tally.percent)
+        assertNull("one mistake says nothing yet", tally.weakest)
+        tally = tally.add("Hewan", false)
+        assertEquals("Hewan", tally.weakest)
+        assertEquals("changing the mind leaves no trace", tally, tally.add("Kota", false).remove("Kota", false))
+        assertEquals(0, AccuracyTally().remove("Kota", true).total)
+    }
+
+    @Test
     fun contentPurposesAllHaveASubject() {
         val covered = catalog.subjects.flatMap { it.goals.keys }.toSet()
         val measured = setOf(StyleGoal.MONOCHROME, StyleGoal.RETRO)
@@ -54,12 +83,12 @@ class PhotoSubjectsTest {
 
     @Test
     fun brokenFilesAreRefused() {
-        val twice = """{"schemaVersion":1,"subjects":[
+        val twice = """{"schemaVersion":2,"subjects":[
             {"id":"a","name":"A","goals":{"food":1},"labels":{"Cup":1}},
             {"id":"b","name":"B","goals":{"food":1},"labels":{"Cup":1}}]}"""
         assertTrue(runCatching { SubjectCatalog.parse(twice) }.isFailure)
         assertTrue(runCatching { SubjectCatalog.parse(raw.replaceFirst("[\"room\", \"toy\"]", "[\"kamar\"]")) }.isFailure)
-        assertTrue(runCatching { SubjectCatalog.parse(raw.replaceFirst("\"schemaVersion\": 1", "\"schemaVersion\": 9")) }.isFailure)
+        assertTrue(runCatching { SubjectCatalog.parse(raw.replaceFirst("\"schemaVersion\": 2", "\"schemaVersion\": 9")) }.isFailure)
     }
 
     @Test

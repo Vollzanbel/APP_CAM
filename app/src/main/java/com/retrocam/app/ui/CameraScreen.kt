@@ -19,6 +19,7 @@ import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
@@ -39,6 +40,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -68,6 +70,8 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
+import com.retrocam.app.assistant.LiveReader
+import com.retrocam.app.assistant.LiveReading
 import com.retrocam.app.camera.CameraController
 import com.retrocam.app.camera.CaptureStage
 import com.retrocam.app.camera.ExposureCompensationMath
@@ -102,12 +106,14 @@ import com.retrocam.app.template.TemplateSession
 import com.retrocam.app.template.TemplateSlot
 import com.retrocam.app.ui.theme.RetroDarkBackground
 import com.retrocam.app.ui.theme.RetroSurface
+import kotlin.coroutines.resume
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 
 /** Viewfinder focus frame: normalized position plus whether AE/AF is held. */
@@ -151,6 +157,7 @@ fun CameraScreen(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val sounds = LocalUiSounds.current
     val configuration = LocalConfiguration.current
     var displayRotation by remember { mutableIntStateOf(readDisplayRotation(context)) }
 
@@ -191,6 +198,8 @@ fun CameraScreen(
     var pendingNavigation by remember { mutableStateOf<(() -> Unit)?>(null) }
     var viewportSize by remember { mutableStateOf(IntSize(3, 4)) }
     var pickerTab by rememberSaveable { mutableStateOf<PickerTab?>(null) }
+    // Keeps the sheet filled while it slides away.
+    var lastPickerTab by remember { mutableStateOf(PickerTab.CAMERA) }
     var showRatio by rememberSaveable { mutableStateOf(false) }
     var showTemplates by rememberSaveable { mutableStateOf(false) }
     var showExposure by rememberSaveable { mutableStateOf(false) }
@@ -213,6 +222,9 @@ fun CameraScreen(
     // Text shown until the camera delivers its first picture.
     var cameraOpening by remember { mutableStateOf<String?>("Membuka kamera") }
     var proMode by rememberSaveable { mutableStateOf(false) }
+    var aiMode by rememberSaveable { mutableStateOf(false) }
+    var liveReading by remember { mutableStateOf<LiveReading?>(null) }
+    var liveFailed by remember { mutableStateOf(false) }
     var proSettings by remember { mutableStateOf(ProSettings()) }
     var proDial by remember { mutableStateOf<ProDial?>(null) }
     var measuredExposure by remember { mutableStateOf<ProExposure?>(null) }
@@ -251,6 +263,7 @@ fun CameraScreen(
     }
 
     // The later handler wins, so an open sheet closes before anything else happens.
+    BackHandler(enabled = aiMode) { aiMode = false }
     BackHandler(enabled = templateDone) { discardTemplatePhotos { templateSession.clear() } }
     BackHandler(enabled = templateProgress.retake != null) { templateSession.cancelRetake() }
     BackHandler(enabled = pickerTab != null || showRatio || showTemplates) {
@@ -264,6 +277,7 @@ fun CameraScreen(
 
     val tip = when {
         showTemplates -> FeatureTip.TEMPLATE
+        aiMode -> FeatureTip.AI
         proMode -> FeatureTip.PRO
         else -> null
     }?.takeIf { it.name !in tipsSeen }
@@ -327,7 +341,10 @@ fun CameraScreen(
     }
 
     DisposableEffect(effectEngine) {
-        effectEngine.onCameraShown = { cameraOpening = null }
+        effectEngine.onCameraShown = {
+            cameraOpening = null
+            cameraError = null
+        }
         onDispose { effectEngine.onCameraShown = null }
     }
     // A camera that never delivers must not leave the screen covered for good.
@@ -352,6 +369,7 @@ fun CameraScreen(
 
     fun togglePro() {
         proDial = null
+        sounds.play(UiSound.SWITCH)
         if (proMode) {
             proMode = false
             changePro(ProSettings())
@@ -359,8 +377,54 @@ fun CameraScreen(
         } else if (ProDial.entries.none { controls.proLimits.supports(it) }) {
             statusMessage = "Kamera ini tidak mendukung mode Pro"
         } else {
+            aiMode = false
             proMode = true
             statusMessage = "Mode Pro nyala"
+        }
+    }
+
+    fun toggleAi() {
+        secondsLeft = 0
+        if (aiMode) {
+            aiMode = false
+            sounds.play(UiSound.SWITCH)
+            return
+        }
+        if (proMode) togglePro() else sounds.play(UiSound.SWITCH)
+        statusMessage = null
+        aiMode = true
+    }
+
+    /** Hands what the camera sees to the assistant, without the look that is on right now. */
+    fun askAssistant() = navigateWhenSaved {
+        effectEngine.copyScreenPicture(FinalRecipe.NEUTRAL) { picture ->
+            scope.launch(Dispatchers.Main) { onOpenAssistant(picture) }
+        }
+    }
+
+    // Reads the moving picture. The pause grows with the work, so a slow phone keeps a smooth preview.
+    LaunchedEffect(effectEngine, aiMode) {
+        liveReading = null
+        liveFailed = false
+        if (!aiMode) return@LaunchedEffect
+        val reader = withContext(Dispatchers.Default) { LiveReader(context) }
+        try {
+            while (true) {
+                val started = SystemClock.elapsedRealtime()
+                if (!currentlyCapturing && cameraOpening == null) {
+                    val picture = suspendCancellableCoroutine<Bitmap?> { waiting ->
+                        effectEngine.copyScreenPicture(FinalRecipe.NEUTRAL, LIVE_SHORT_SIDE) { if (waiting.isActive) waiting.resume(it) }
+                    }
+                    if (picture != null) {
+                        val reading = withContext(Dispatchers.Default) { reader.read(picture).also { picture.recycle() } }
+                        liveFailed = reading == null
+                        liveReading = reading
+                    }
+                }
+                delay(((SystemClock.elapsedRealtime() - started) * 2).coerceIn(LIVE_PAUSE_MS, LIVE_LONGEST_PAUSE_MS))
+            }
+        } finally {
+            reader.close()
         }
     }
 
@@ -419,6 +483,7 @@ fun CameraScreen(
 
     fun startCapture() {
         isCapturing = true
+        sounds.play(UiSound.SHUTTER)
         captureStartedAt = SystemClock.elapsedRealtime()
         captureStage = CaptureStage.TAKING
         cameraError = null
@@ -555,6 +620,7 @@ fun CameraScreen(
     val currentTakePhoto by rememberUpdatedState { takePhoto() }
     LaunchedEffect(secondsLeft) {
         if (secondsLeft > 0) {
+            sounds.play(UiSound.TICK)
             delay(1000)
             secondsLeft--
             if (secondsLeft == 0) currentTakePhoto()
@@ -565,6 +631,8 @@ fun CameraScreen(
         when {
             templateDone || photoChoice != null || confirmDiscard != null || tip != null -> Unit
             secondsLeft > 0 -> secondsLeft = 0
+            cameraOpening != null -> statusMessage = "Tunggu sebentar, kamera sedang dibuka"
+            aiMode -> askAssistant()
             timer.seconds > 0 -> if (!isCapturing) secondsLeft = timer.seconds
             else -> takePhoto()
         }
@@ -641,16 +709,9 @@ fun CameraScreen(
                             onToggleDateStamp()
                         },
                         onOpenSettings = { navigateWhenSaved(onOpenSettings) },
-                        onOpenAssistant = {
-                            secondsLeft = 0
-                            navigateWhenSaved {
-                                // The assistant judges the plain scene, not the look that is on right now.
-                                effectEngine.copyScreenPicture(FinalRecipe.NEUTRAL) { picture ->
-                                    scope.launch(Dispatchers.Main) { onOpenAssistant(picture) }
-                                }
-                            }
-                        },
+                        onToggleAi = { toggleAi() },
                         vertical = landscapeWindow,
+                        aiActive = aiMode,
                     )
                 },
                 viewfinder = {
@@ -737,6 +798,8 @@ fun CameraScreen(
                             )
                         }
 
+                        if (aiMode) AiFinder(reading = liveReading, failed = liveFailed, modifier = Modifier.fillMaxSize())
+
                         cameraOpening?.let { CameraOpening(text = it, modifier = liveArea) }
 
                         if (secondsLeft > 0) {
@@ -779,28 +842,28 @@ fun CameraScreen(
                     }
                 },
                 lensControls = {
-                    if (proMode) {
-                        ProControlsRow(
-                            limits = controls.proLimits,
-                            settings = proSettings,
-                            measured = measuredExposure,
-                            open = proDial,
-                            onOpen = { proDial = it },
-                            onChange = { changePro(it) },
+                    AnimatedContent(targetState = proMode, label = "controls") { pro ->
+                        if (pro) {
+                            ProControlsRow(
+                                limits = controls.proLimits,
+                                settings = proSettings,
+                                measured = measuredExposure,
+                                open = proDial,
+                                onOpen = { proDial = it },
+                                onChange = { changePro(it) },
+                            )
+                        } else LensControlsRow(
+                            zoomRatio = controls.zoomRatio,
+                            zoomBounds = controls.zoomBounds,
+                            onZoomBy = cameraController::zoomBy,
+                            onResetZoom = { cameraController.setZoomRatio(1f) },
+                            exposureBounds = exposureBounds,
+                            exposureEv = exposureEv,
+                            showExposure = showExposure,
+                            onExposureChange = { exposureEv = cameraController.setExposureCompensationEv(it) },
+                            onToggleExposure = { showExposure = !showExposure },
                         )
-                        return@CameraLayout
                     }
-                    LensControlsRow(
-                        zoomRatio = controls.zoomRatio,
-                        zoomBounds = controls.zoomBounds,
-                        onZoomBy = cameraController::zoomBy,
-                        onResetZoom = { cameraController.setZoomRatio(1f) },
-                        exposureBounds = exposureBounds,
-                        exposureEv = exposureEv,
-                        showExposure = showExposure,
-                        onExposureChange = { exposureEv = cameraController.setExposureCompensationEv(it) },
-                        onToggleExposure = { showExposure = !showExposure },
-                    )
                 },
                 recipe = {
                     RecipeSummary(
@@ -819,6 +882,7 @@ fun CameraScreen(
                         latestPhoto = latestPhoto,
                         isCapturing = isCapturing,
                         countingDown = secondsLeft > 0,
+                        mode = if (aiMode) ShutterMode.AI else if (proMode) ShutterMode.PRO else ShutterMode.PHOTO,
                         progress = if (template != null) "${liveSlot + 1}/${templateProgress.slotCount}" else null,
                         onOpenGallery = { navigateWhenSaved(onOpenGallery) },
                         onShutter = { pressShutter() },
@@ -848,13 +912,15 @@ fun CameraScreen(
                         .fillMaxSize()
                         .pointerInput(Unit) { detectTapGestures { showRatio = false } },
                 )
+            }
+            val sheetPlace = Modifier.align(if (landscapeWindow) Alignment.CenterEnd else Alignment.BottomCenter)
+            SheetMotion(visible = showRatio, sidePanel = landscapeWindow, modifier = sheetPlace) {
                 RatioSheet(
                     chosen = frameRatio,
                     cameraRatio = FrameRatio.ofRecipe(activeRecipe.aspectRatio),
                     onChoose = onChooseRatio,
                     onDismiss = { showRatio = false },
                     sidePanel = landscapeWindow,
-                    modifier = Modifier.align(if (landscapeWindow) Alignment.CenterEnd else Alignment.BottomCenter),
                 )
             }
 
@@ -864,6 +930,8 @@ fun CameraScreen(
                         .fillMaxSize()
                         .pointerInput(Unit) { detectTapGestures { showTemplates = false } },
                 )
+            }
+            SheetMotion(visible = showTemplates, sidePanel = landscapeWindow, modifier = sheetPlace) {
                 TemplateSheet(
                     templates = templates,
                     chosen = template,
@@ -877,7 +945,6 @@ fun CameraScreen(
                     },
                     onDismiss = { showTemplates = false },
                     sidePanel = landscapeWindow,
-                    modifier = Modifier.align(if (landscapeWindow) Alignment.CenterEnd else Alignment.BottomCenter),
                 )
             }
 
@@ -938,15 +1005,18 @@ fun CameraScreen(
             }
 
             pickerTab?.let { tab ->
+                SideEffect { lastPickerTab = tab }
                 // Tapping the picture closes the sheet.
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
                         .pointerInput(Unit) { detectTapGestures { pickerTab = null } },
                 )
+            }
+            SheetMotion(visible = pickerTab != null, sidePanel = landscapeWindow, modifier = sheetPlace) {
                 PickerSheet(
                     catalog = catalog,
-                    tab = tab,
+                    tab = pickerTab ?: lastPickerTab,
                     onTabChange = { pickerTab = it },
                     selectedCamera = selectedCamera,
                     selectedLens = selectedLens,
@@ -959,7 +1029,6 @@ fun CameraScreen(
                     onSelectCombo = onSelectCombo,
                     onDismiss = { pickerTab = null },
                     sidePanel = landscapeWindow,
-                    modifier = Modifier.align(if (landscapeWindow) Alignment.CenterEnd else Alignment.BottomCenter),
                 )
             }
         }
@@ -1047,3 +1116,8 @@ private const val STYLE_CHANGE_MS = 450
 private const val MIN_CAPTURE_STATUS_MS = 700L
 private const val OPENING_LIMIT_MS = 6000L
 private const val CHOICE_MAX_EDGE_PX = 4096
+
+/** Enough for the recognition, and quick to copy. */
+private const val LIVE_SHORT_SIDE = 480
+private const val LIVE_PAUSE_MS = 700L
+private const val LIVE_LONGEST_PAUSE_MS = 4000L

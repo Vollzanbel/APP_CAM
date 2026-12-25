@@ -27,6 +27,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -66,6 +67,8 @@ fun AssistantLayout(
     onUse: (ComboSpec) -> Unit,
     onEdit: (ComboSpec) -> Unit,
     onTryRemaining: () -> Unit,
+    onJudge: (Boolean) -> Unit,
+    onClearTally: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -75,6 +78,13 @@ fun AssistantLayout(
     val shownId = shown?.combo?.id
     val list = rememberLazyListState()
     val scope = rememberCoroutineScope()
+    val sounds = LocalUiSounds.current
+    val ready = state.suggestions.isNotEmpty()
+    val wasReady = remember { booleanArrayOf(ready) }
+    LaunchedEffect(ready) {
+        if (ready && !wasReady[0]) sounds.play(UiSound.DONE)
+        wasReady[0] = ready
+    }
 
     Column(
         modifier = modifier
@@ -110,9 +120,9 @@ fun AssistantLayout(
                 item(key = "start") { StartCard(state, onPickPhoto) }
             }
             if (state.scene != null) {
-                item(key = "reading") { ReadingCard(state, state.scene) }
+                item(key = "reading") { ReadingCard(state, state.scene, onJudge, onClearTally) }
             }
-            item(key = "goals") { GoalPills(state.goal, state.mainGoal, onChooseGoal) }
+            item(key = "goals") { GoalPills(state.goal, state.mainGoal, state.goalNote, onChooseGoal) }
             if (shown != null) {
                 item(key = "shown") {
                     SuggestionCard(
@@ -190,9 +200,12 @@ private fun JudgedPicture(state: AssistantState, styled: ImageBitmap?) {
 
 /** What the assistant recognised and concluded, so a wrong reading is easy to spot and to correct. */
 @Composable
-private fun ReadingCard(state: AssistantState, scene: SceneReading) {
+private fun ReadingCard(state: AssistantState, scene: SceneReading, onJudge: (Boolean) -> Unit, onClearTally: () -> Unit) {
     InfoCard(title = "Yang terbaca") {
-        IconLine(AppIcon.SEARCH, "Isi foto: ${scene.content}")
+        if (scene.things.isNotEmpty()) {
+            IconLine(AppIcon.SEARCH, "Benda: " + scene.things.joinToString(", ") { "${it.word} ${it.percent}%" })
+        }
+        IconLine(if (scene.things.isEmpty()) AppIcon.SEARCH else AppIcon.TEMPLATE, "Jenis foto: ${scene.content}")
         IconLine(AppIcon.EXPOSURE, "Kondisi: " + scene.findings.joinToString(" · "))
         val goal = state.mainGoal
         if (goal != null) {
@@ -205,7 +218,35 @@ private fun ReadingCard(state: AssistantState, scene: SceneReading) {
                 },
             )
         }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                text = "Apakah bacaan ini benar?",
+                style = MaterialTheme.typography.bodySmall,
+                color = RetroTextPrimary,
+                modifier = Modifier.weight(1f),
+            )
+            JudgePill("Benar", state.judgedRight == true) { onJudge(true) }
+            JudgePill("Salah", state.judgedRight == false) { onJudge(false) }
+        }
+        val tally = state.tally
+        if (tally.total > 0) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = "Menurut penilaian Anda, ${tally.rightCount} dari ${tally.total} foto benar (${tally.percent}%)." +
+                        (tally.weakest?.let { " Paling sering salah: $it." } ?: ""),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = RetroTextSecondary,
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(onClick = onClearTally) { Text(text = "Ulang dari 0", color = RetroTextSecondary) }
+            }
+        }
     }
+}
+
+@Composable
+private fun JudgePill(text: String, chosen: Boolean, onClick: () -> Unit) {
+    ViewfinderChip(text = text, active = chosen, onClick = onClick, container = RetroDarkBackground)
 }
 
 /** Says how many looks were tried, and offers the others when this phone needs long for them. */
@@ -255,7 +296,7 @@ private fun StartCard(state: AssistantState, onPickPhoto: () -> Unit) {
 }
 
 @Composable
-private fun GoalPills(goal: StyleGoal?, guess: StyleGoal?, onChooseGoal: (StyleGoal?) -> Unit) {
+private fun GoalPills(goal: StyleGoal?, guess: StyleGoal?, note: String?, onChooseGoal: (StyleGoal?) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         SectionTitle("Mau memotret apa?")
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -268,6 +309,7 @@ private fun GoalPills(goal: StyleGoal?, guess: StyleGoal?, onChooseGoal: (StyleG
                 )
             }
         }
+        if (note != null) Text(text = note, style = MaterialTheme.typography.bodySmall, color = RetroTextSecondary)
     }
 }
 
@@ -362,7 +404,7 @@ private fun HowItWorks(startOpen: Boolean) {
             )
         }
         if (open) {
-            IconLine(AppIcon.SEARCH, "Mengenali isi foto dengan model gambar ML Kit dari Google, misalnya mainan, makanan, ruangan, atau pantai.")
+            IconLine(AppIcon.SEARCH, "Mengenali benda di foto dengan model gambar ML Kit dari Google, misalnya kucing, motor, kopi, atau sepatu, lalu menentukan jenis fotonya.")
             IconLine(AppIcon.EXPOSURE, "Mengukur terang, warna, dan mencari wajah.")
             IconLine(AppIcon.COMBO, "Mencoba 3 paket yang paling menjanjikan, lalu paket lainnya. Setiap hasil dinilai apakah bayangan masih terbaca, cahaya tidak memutih, dan warnanya wajar.")
             IconLine(AppIcon.STAR, "Mengurutkan paket menurut isi foto, hasil itu, dan tujuan yang Anda pilih.")

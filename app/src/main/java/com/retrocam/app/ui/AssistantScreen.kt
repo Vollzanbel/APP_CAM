@@ -36,6 +36,8 @@ fun AssistantScreen(
         onUse = onUseCombo,
         onEdit = { combo -> session.photo?.let { onEditPhoto(it, combo) } },
         onTryRemaining = session::tryRemaining,
+        onJudge = session::judge,
+        onClearTally = session::clearTally,
         onBack = onBack,
         modifier = Modifier
             .background(RetroDarkBackground)

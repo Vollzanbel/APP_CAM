@@ -29,10 +29,12 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** Runs the assistant on one picture and keeps the outcome while the user looks around in the app. */
+/** Runs the assistant on one picture and keeps the outcome until the user is back at the camera. */
 class AssistantSession(application: Application) : AndroidViewModel(application) {
 
-    var state by mutableStateOf(AssistantState())
+    private val accuracy = AccuracyStore(application)
+
+    var state by mutableStateOf(AssistantState(tally = accuracy.load()))
         private set
 
     /** Photo from the phone that is being judged; null for a picture of the camera. */
@@ -42,6 +44,7 @@ class AssistantSession(application: Application) : AndroidViewModel(application)
     private var job: Job? = null
     private var results: List<Pair<ComboSpec, PhotoStats>> = emptyList()
     private var work: Work? = null
+    private var bestBeforeChoice: String? = null
 
     /** One picture with the looks that were not tried on it yet. Changed on the main thread only. */
     private class Work(val picture: Bitmap, val scene: SceneReading, val catalog: RecipeCatalog) {
@@ -49,11 +52,7 @@ class AssistantSession(application: Application) : AndroidViewModel(application)
         val untried = catalog.combos.toMutableList()
     }
 
-    private val subjects: SubjectCatalog? by lazy {
-        runCatching { SubjectCatalog.parse(application.assets.open(SubjectCatalog.PATH).bufferedReader().use { it.readText() }) }
-            .onFailure { Log.w(TAG, "Subjects cannot be read", it) }
-            .getOrNull()
-    }
+    private val subjects: SubjectCatalog? by lazy { LiveReader.loadSubjects(application) }
 
     /** Judges what the camera sees; null only shows the explanation. */
     fun startWithCamera(picture: Bitmap?, catalog: RecipeCatalog) {
@@ -62,7 +61,7 @@ class AssistantSession(application: Application) : AndroidViewModel(application)
             job?.cancel()
             results = emptyList()
             work = null
-            state = AssistantState(goal = state.goal)
+            state = AssistantState(goal = keptGoal(), tally = state.tally)
         } else {
             start(catalog, fromPhone = false) { picture }
         }
@@ -73,12 +72,45 @@ class AssistantSession(application: Application) : AndroidViewModel(application)
         start(catalog, fromPhone = true) { PhotoImporter(getApplication()).load(uri, SOURCE_PIXELS) }
     }
 
+    /**
+     * Lets go of the picture. The camera needs the graphics chip for itself, and opening the assistant
+     * from there always starts with a new picture.
+     */
+    fun stop() {
+        job?.cancel()
+        photo = null
+        results = emptyList()
+        work = null
+        state = AssistantState(goal = keptGoal(), tally = state.tally)
+    }
+
     /** Orders the finished looks anew; those that suit the new purpose best are tried next. */
     fun chooseGoal(goal: StyleGoal?) {
-        state = state.copy(goal = goal)
+        bestBeforeChoice = state.suggestions.firstOrNull()?.combo?.displayName
+        state = state.copy(goal = goal, goalNote = null)
         if (state.suggestions.isNotEmpty()) showRanking()
         if (job?.isActive != true) tryMore(all = false)
     }
+
+    /** The user says whether the reading is right; a second tap on the same answer takes it back. */
+    fun judge(correct: Boolean) {
+        val kind = state.scene?.kind ?: return
+        val before = state.judgedRight
+        var tally = state.tally
+        if (before != null) tally = tally.remove(kind, before)
+        val now = correct.takeIf { it != before }
+        if (now != null) tally = tally.add(kind, now)
+        accuracy.save(tally)
+        state = state.copy(judgedRight = now, tally = tally)
+    }
+
+    fun clearTally() {
+        accuracy.save(AccuracyTally())
+        state = state.copy(judgedRight = null, tally = AccuracyTally())
+    }
+
+    /** A purpose chosen for the last picture says nothing about the next one. */
+    private fun keptGoal(): StyleGoal? = state.goal.takeIf { state.picture == null }
 
     /** Tries the looks that were left out on a slow phone. */
     fun tryRemaining() {
@@ -100,7 +132,8 @@ class AssistantSession(application: Application) : AndroidViewModel(application)
         results = emptyList()
         work = null
         state = AssistantState(
-            goal = state.goal,
+            goal = keptGoal(),
+            tally = state.tally,
             fromPhone = fromPhone,
             step = AssistantStep("Membuka foto", 0f),
             lookCount = catalog.combos.size,
@@ -125,7 +158,12 @@ class AssistantSession(application: Application) : AndroidViewModel(application)
 
         publish { copy(step = AssistantStep("Mengukur cahaya, warna, dan wajah", 0.08f)) }
         val faces = findFaces(source)
-        val scene = SceneReading(source.measure(faces), faces, labels?.let { subjects?.find(it) })
+        val scene = SceneReading(
+            stats = source.measure(faces),
+            faces = faces,
+            subjects = labels?.let { subjects?.find(it) },
+            things = labels?.let { subjects?.things(it) }.orEmpty(),
+        )
         val started = Work(source, scene, catalog)
         withContext(Dispatchers.Main) {
             work = started
@@ -188,10 +226,17 @@ class AssistantSession(application: Application) : AndroidViewModel(application)
     private fun showRanking() {
         val scene = state.scene ?: return
         if (results.isEmpty()) return
+        val ranked = StyleAssistant.rank(scene, state.goal, results)
         state = state.copy(
-            suggestions = StyleAssistant.rank(scene, state.goal, results),
+            suggestions = ranked,
             advice = StyleAssistant.advise(scene, state.goal),
+            goalNote = state.goal?.let { noteOn(it, ranked.first().combo.displayName) },
         )
+    }
+
+    private fun noteOn(goal: StyleGoal, best: String): String {
+        val before = bestBeforeChoice
+        return if (before == null || before == best) "$best paling cocok untuk ${goal.label} pada foto ini." else "Untuk ${goal.label}, saran berubah dari $before ke $best."
     }
 
     private fun render(processor: CaptureProcessor, source: Bitmap, combo: ComboSpec, catalog: RecipeCatalog): Bitmap {

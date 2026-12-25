@@ -11,6 +11,7 @@ data class SceneReading(
     val faces: List<FaceBox>,
     /** What is in the picture, the clearest first; null when the recognition did not work. */
     val subjects: List<FoundSubject>? = null,
+    val things: List<FoundThing> = emptyList(),
 ) {
 
     val isDark: Boolean get() = stats.brightness < 0.27f
@@ -22,6 +23,9 @@ data class SceneReading(
         subjects.isEmpty() -> "Isi foto belum bisa dikenali."
         else -> subjects.joinToString(", ") { "${it.subject.name} (yakin ${it.percent}%)" }
     }
+
+    /** What the reading is counted under when the user judges it. */
+    val kind: String get() = subjects?.firstOrNull()?.subject?.name ?: "Tidak terbaca"
 
     fun strengthOf(subjectId: String): Float = subjects.orEmpty().firstOrNull { it.subject.id == subjectId }?.confidence ?: 0f
 
@@ -81,6 +85,12 @@ object StyleAssistant {
     private const val LIGHT_WEIGHT = 0.20f
     private const val PICTURE_WEIGHT = 0.38f
     private const val GOOD_SCORE = 0.78f
+
+    /** What a look loses for every place its purpose stands behind the first one. */
+    private const val SIDE_PURPOSE_LOSS = 0.18f
+
+    /** More for a purpose the user chose: then a look made for it goes before one that also suits it. */
+    private const val CHOSEN_SIDE_PURPOSE_LOSS = 0.30f
 
     /** How much each purpose fits the scene, from 0 to 1; the strongest one always has 1. */
     fun guessGoals(scene: SceneReading): Map<StyleGoal, Float> {
@@ -142,7 +152,7 @@ object StyleAssistant {
         val goals = goalWeights(scene, goal)
         return combos.sortedByDescending { combo ->
             val unsuited = if (combo.avoidFaces && scene.faces.isNotEmpty()) 0.35f else 0f
-            PURPOSE_WEIGHT * purposeFit(goals, combo).second + LIGHT_WEIGHT * lightFit(scene.stats.brightness, combo.light) -
+            PURPOSE_WEIGHT * purposeFit(goals, combo, goal != null).second + LIGHT_WEIGHT * lightFit(scene.stats.brightness, combo.light) -
                 PICTURE_WEIGHT * unsuited
         }
     }
@@ -150,7 +160,7 @@ object StyleAssistant {
     /** Best look first. [results] holds every look with the measurements of the picture it produced. */
     fun rank(scene: SceneReading, goal: StyleGoal?, results: List<Pair<ComboSpec, PhotoStats>>): List<StyleSuggestion> {
         val goals = goalWeights(scene, goal)
-        val judged = results.map { (combo, result) -> judge(scene, goals, combo, result) }.sortedByDescending { it.score }
+        val judged = results.map { (combo, result) -> judge(scene, goals, goal != null, combo, result) }.sortedByDescending { it.score }
         return judged.mapIndexed { index, suggestion ->
             val fit = when {
                 index == 0 -> StyleFit.BEST
@@ -163,11 +173,11 @@ object StyleAssistant {
 
     private class Remark(val text: String, val weight: Float)
 
-    private fun judge(scene: SceneReading, goals: Map<StyleGoal, Float>, combo: ComboSpec, result: PhotoStats): StyleSuggestion {
+    private fun judge(scene: SceneReading, goals: Map<StyleGoal, Float>, chosen: Boolean, combo: ComboSpec, result: PhotoStats): StyleSuggestion {
         val good = ArrayList<Remark>()
         val bad = ArrayList<Remark>()
 
-        val (goal, purpose) = purposeFit(goals, combo)
+        val (goal, purpose) = purposeFit(goals, combo, chosen)
         if (purpose > 0.45f) good += Remark("dibuat untuk ${purposeText(goal)}", purpose)
 
         val light = lightFit(scene.stats.brightness, combo.light)
@@ -190,9 +200,12 @@ object StyleAssistant {
         )
     }
 
-    private fun purposeFit(goals: Map<StyleGoal, Float>, combo: ComboSpec): Pair<StyleGoal, Float> = combo.goals
-        .mapIndexed { rank, goal -> goal to (goals[goal] ?: 0f) * (1f - 0.18f * rank) }
-        .maxBy { it.second }
+    private fun purposeFit(goals: Map<StyleGoal, Float>, combo: ComboSpec, chosen: Boolean): Pair<StyleGoal, Float> {
+        val loss = if (chosen) CHOSEN_SIDE_PURPOSE_LOSS else SIDE_PURPOSE_LOSS
+        return combo.goals
+            .mapIndexed { rank, goal -> goal to (goals[goal] ?: 0f) * (1f - loss * rank).coerceAtLeast(0f) }
+            .maxBy { it.second }
+    }
 
     /** Quality of the rendered picture from 0 to 1; compared with the scene, which may itself be dark or flat. */
     private fun judgePicture(
