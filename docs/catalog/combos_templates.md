@@ -67,3 +67,19 @@ Sumber:
 - https://creatrip.com/en/blog/13797
 - https://www.kapwing.com/templates/scrapbook/aesthetic
 - https://picsart.com/library/y2k/
+
+## Tambahan v0.7.0
+
+Sepuluh susunan baru: Atas Bawah, Kiri Kanan, Belah Miring, Polaroid Tumpuk, Foto dalam Foto, Kolase Sobek,
+Bentuk Abstrak, Lengkung, Empat Bunga, dan Tiga Miring. Pola yang diambil dari sumber: foto miring yang
+bertumpuk, bingkai instan, kertas sobek, bentuk bebas, dan strip foto. Tidak ditemukan sumber yang khusus
+membahas selera anak muda Indonesia.
+
+Sumber:
+
+- https://picsart.com/blog/design-trends-2026/
+- https://learn.g2.com/graphic-design-trends?hsLang=en
+- https://pixlr.com/blog/handmade-scrapbooked-and-dopamine-bright-the-design-trend-bringing-back-the-human-touch/
+- https://www.adobe.com/express/learn/blog/design-trends-2026
+- https://www.cyberlink.com/blog/trending-topics/5543/ai-photo-image-trend
+- https://picsart.com/blog/post/photo-collage-ideas

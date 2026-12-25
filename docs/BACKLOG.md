@@ -19,9 +19,8 @@ Dokumen ini mencatat ide fitur yang **belum dikerjakan** dan dijadwalkan di luar
 
 ## 2. Pengalaman Pengguna (UI/UX)
 
-- **Asisten Pemilih Gaya** *(menunggu persetujuan pemilik proyek)*
-  - Pengguna memilih satu foto dan tujuannya (mis. malam, potret, liburan). Aplikasi mengukur terang, warna, dan kontras foto, mencoba 16 paket dengan garis kemajuan, lalu menampilkan sekitar 10 hasil terbaik dengan satu rekomendasi dan alasannya.
-  - Berbasis aturan dan berjalan luring di HP, tanpa pustaka baru. Deteksi wajah memakai yang sudah ada di Android.
+- **Asisten yang Mengenal Selera Pengguna**
+  - Asisten v0.7.0 memakai aturan tetap. Lanjutannya: mencatat di HP paket mana yang dipilih atau ditolak, lalu menyesuaikan urutan saran. Perlu tombol untuk menghapus catatan itu.
 - **Foto Susunan Bertahan Saat Aplikasi Ditutup Sistem**
   - Foto yang belum lengkap hanya ada di memori; hilang bila Android menutup aplikasi.
 - **Mengisi Susunan dari Foto Lama**
@@ -43,8 +42,6 @@ Dokumen ini mencatat ide fitur yang **belum dikerjakan** dan dijadwalkan di luar
   - `Game Boy Camera` saat ini hanya hitam putih; belum ada efek resolusi rendah / 4 tingkat abu-abu.
 - **Ekspor Kalibrasi "Resep Aktif" yang Terpisah per Bagian**
   - Ekspor saat ini menulis hasil gabungan Camera + Lens + Film ke satu JSON kamera, sehingga efek lensa dan film terhitung dua kali bila file itu dipakai lagi sebagai kamera. Kalibrasi per arketipe tidak terpengaruh.
-- **Penyetelan 5 Paket Setelah Uji di HP** *(menunggu persetujuan pemilik proyek)*
-  - Bagian gelap terlalu pekat di dalam ruangan atau malam: `Plastik Artistik`, `Garis Kota`, `Majalah Mode`, `Pemandangan Pekat` (merahnya juga terlalu kuat). Butiran terlalu berat: `Panggung Redup`.
 - **Kalibrasi Camcorder & Film**
   - `camcorder_mini_dv_vhs` butuh cuplikan foto/video asli; 21 film butuh foto referensi tanpa kompresi agar bisa naik dari `draft`.
 - **Perluasan Katalog Lensa & Film**

@@ -218,20 +218,36 @@ Semua file punya `schemaVersion`. Mengubah skema = naikkan versi + migrasi + per
 ### 7.3a Paket (`assets/combos.json`, `schemaVersion: 1`)
 
 Daftar pasangan siap pakai: `id`, `displayName`, `suitedFor`, `cameraId`, `lensId`, `filmId`, `tip`.
+Untuk asisten: `goals` (tujuan, yang utama lebih dulu), `light` (rentang terang adegan 0..1), dan
+`avoidFaces` (opsional, tidak disarankan untuk wajah).
 Paket tidak menyimpan angka efek; ia hanya menunjuk ID yang sudah ada. `ComboCatalogTest` gagal bila
 salah satu ID tidak ditemukan.
 
-### 7.3b Susunan foto (`assets/templates.json`, `schemaVersion: 1`)
+### 7.3b Susunan foto (`assets/templates.json`, `schemaVersion: 2`)
 
 Setiap susunan punya `width`, `height`, dan `background`, lalu:
 
-- `slots`: kotak foto (`x`, `y`, `width`, `height`, `corner`), diisi sesuai urutan di file.
-- `shapes`: hiasan persegi, bisa diulang dengan `count`, `stepX`, `stepY`; `front` = di atas foto.
-- `texts`: tulisan. Satuan semua ukuran adalah unit kanvas, bukan piksel layar.
+- `slots`: kotak foto (`x`, `y`, `width`, `height`, `corner`), diisi sesuai urutan di file. Opsional:
+  kemiringan, bentuk selain persegi (`TemplateForm`), dan bingkai kertas (`SlotFrame`).
+- `shapes`: hiasan, bisa diulang dengan `count`, `stepX`, `stepY`; `front` = di atas foto.
+
+Satuan semua ukuran adalah unit kanvas, bukan piksel layar. Susunan tidak memuat tulisan.
 
 Layar kamera dan berkas hasil digambar oleh `TemplatePainter` yang sama, dan berkas hasil dua kali
 ukuran kanvas. Menambah susunan baru cukup dengan menambah entri JSON.
-Pengguna bisa mengganti isi `texts` sebelum menyimpan; tulisan yang tidak muat diperkecil saat digambar.
+Perubahan pengguna di `TemplateEditor` (posisi, ukuran, putaran, tukar foto, warna latar) disimpan
+terpisah dalam `TemplateEdits`, jadi data susunan tidak pernah berubah.
+
+### 7.3c Asisten gaya (`assistant/`)
+
+Berbasis aturan tetap, luring, dan tidak belajar dari pengguna. Urutannya:
+
+1. `PhotoStats` mengukur terang, kontras, warna, serta bagian hitam dan putih; `FaceDetector` Android mencari wajah.
+2. `CaptureProcessor` merender semua paket pada salinan kecil gambar itu, dengan shader yang sama seperti foto.
+3. `StyleAssistant` menilai kecocokan tujuan (42%), cahaya (20%), dan hasil render (38%), lalu menulis
+   alasan, kekurangan, dan saran memotret.
+
+Layar asisten WAJIB menjelaskan cara kerjanya, menampilkan hasil bacaan gambar, dan menyebut bahwa AI bisa keliru.
 
 ### 7.4 Aturan penggabungan (`RecipeCompositor`)
 
@@ -259,10 +275,10 @@ Desain WAJIB orisinal (ikon, warna, tata letak buatan sendiri). Boleh terinspira
 Gaya: gelap minimalis. Latar hitam, ikon garis, satu warna aksen (kuning), dan gambar kamera sebagai
 fokus. Bagian yang tidak memakai kelas Android (`UiKit`, `AppIcons`, `CameraChrome`, `GalleryChrome`,
 `PickerSheet`, `SettingsScreen`, `RecipeArt`, `RatioSheet`, `UpdateLogScreen`, `ZoomDial`,
-`TemplatePainter`, `TemplateSheet`, `EditChrome`, `CaptureStatus`, `ProControlsRow`) dipisah agar bisa dirender dan diperiksa tanpa HP.
+`TemplatePainter`, `TemplateSheet`, `TemplateEditor`, `IconWheel`, `AssistantChrome`, `WelcomeChrome`, `EditChrome`, `CaptureStatus`, `ProControlsRow`) dipisah agar bisa dirender dan diperiksa tanpa HP.
 
 1. **CameraScreen**
-   - Baris ikon: flash (mati/otomatis/nyala/senter), timer (mati/3/10 detik), rasio, susunan foto, mode Pro, garis bantu, cap tanggal, pengaturan.
+   - **Roda menu** (`IconWheel`), berputar tanpa ujung dengan nama di bawah ikon: Asisten AI, flash (mati/otomatis/nyala/senter), timer (mati/3/10 detik), rasio, susunan foto, mode Pro, garis bantu, cap tanggal, pengaturan.
    - Viewfinder live (efek aktif): ketuk = fokus + ukur cahaya, tahan = kunci AE/AF, cubit = zoom.
    - Baris tetap di bawah viewfinder (`LensControlsRow`): penggaris zoom yang digeser, chip zoom (ketuk =
      kembali 1x), dan chip EV yang menukar penggaris dengan penggeser exposure compensation -2..+2.
@@ -283,7 +299,8 @@ fokus. Bagian yang tidak memakai kelas Android (`UiKit`, `AppIcons`, `CameraChro
      viewfinder. Preview dan foto sama-sama mengikuti bentuk viewfinder, jadi resep tidak diubah.
    - **Susunan foto** (`TemplateSheet`, `TemplateSession`): viewfinder mengecil ke kotak aktif, sisanya
      digambar `TemplatePainter`. Rasio mengikuti susunan dan kamera tidak dibuka ulang antar kotak.
-     Hasil baru tampil setelah semua kotak terisi; ketuk kotak terisi untuk mengulang foto itu. Foto
+     Kotak miring ditampilkan tegak saat dipotret. Setelah semua kotak terisi, `TemplateEditor` terbuka
+     untuk mengatur letak; ketuk kotak terisi untuk mengulang foto itu. Foto
      sementara hanya ada di memori.
    - Landscape: ikon di kiri, viewfinder di tengah, resep dan rana di kanan.
 2. **PickerSheet** (bottom sheet)
@@ -291,7 +308,8 @@ fokus. Bagian yang tidak memakai kelas Android (`UiKit`, `AppIcons`, `CameraChro
    - Memilih langsung memperbarui preview (tanpa menutup sheet). Mengetuk area preview menutup sheet.
    - Kamera: pencarian + kelompok (`CameraGroup`, dari `iconType`). Film: kelompok (`FilmGroup`, dari
      `archetype`). Favorit selalu di awal daftar.
-   - Selalu tampil catatan bahwa hasil adalah simulasi. Teks tidak menyebut kamera "mainan" atau "lo-fi".
+   - Daftar digulir ke bawah; setiap baris berisi gambar, nama, rincian, dan keterangan (`CameraNotes`).
+     Teks tidak menyebut kamera "mainan" atau "lo-fi", dan tidak ada catatan simulasi.
    - Gambar kamera, lensa, dan film digambar di kode (`RecipeArt`). Warna gambar film dihitung dari
      grade film itu sendiri lewat `ColorGradeMath`.
 3. **GalleryScreen**: petak foto hasil aplikasi; penampil layar penuh dengan geser antar foto, zoom,
@@ -304,6 +322,10 @@ fokus. Bagian yang tidak memakai kelas Android (`UiKit`, `AppIcons`, `CameraChro
    isi koleksi, riwayat pembaruan, dan layar kalibrasi (lihat bagian 11, M6).
 5. **UpdateLogScreen**: isi `AppUpdateLog`. Setiap menaikkan `versionName`, tambahkan catatan singkat
    berbahasa sehari-hari di sana; `AppUpdateLogTest` gagal bila catatannya tidak ada.
+6. **WelcomeScreen**: perkenalan sekali tampil, sebelum izin kamera diminta. Selama `photoResultKnown`
+   belum benar, foto diperlakukan sebagai `PhotoResult.ASK` dan `PhotoChoice` menjelaskan kedua hasil.
+   `FeatureTip` menjelaskan Susunan dan mode Pro saat pertama dipakai. Semua tanda ada di `SelectionStore`.
+7. **AssistantScreen**: lihat bagian 7.3c. Bisa dimulai dari gambar kamera atau foto galeri.
 
 Item terakhir yang dipilih disimpan dan dipulihkan saat aplikasi dibuka.
 
@@ -316,7 +338,8 @@ app/src/main/
     camera/        (CameraController)
     effects/       (EffectEngine, shaders loader, CaptureProcessor)
     recipe/        (models, RecipeRepository, RecipeCompositor, validator)
-    template/      (PhotoTemplate, TemplateSession)
+    template/      (PhotoTemplate, TemplateSession, TemplateEdits)
+    assistant/     (PhotoStats, StyleAssistant, AssistantSession)
     storage/       (PhotoSaver, PhotoImporter)
   assets/
     archetypes/ cameras/ lenses/ films/ luts/

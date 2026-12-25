@@ -118,3 +118,11 @@ Format mengacu pada [Keep a Changelog](https://keepachangelog.com/id-ID/1.0.0/).
   - **Tombol volume untuk memotret** (bawaan nyala) dan **simpan foto asli** ke album `RetroCam Asli` (bawaan mati), keduanya di Pengaturan.
   - **Galeri**: hapus foto dari penampil, selalu dengan konfirmasi. Foto dari pemasangan lama meminta persetujuan Android.
   - **Susunan foto**: tulisan bisa diganti di layar hasil; tulisan panjang mengecil agar muat.
+- **v0.7.0 (Asisten AI, menu roda, susunan baru, pengenalan)**:
+  - **Asisten AI** berbasis aturan dan luring: mengukur terang, warna, dan kontras, mencari wajah dengan `FaceDetector` Android, merender 16 paket pada gambar yang sama, lalu mengurutkannya beserta alasan, kekurangan, dan saran memotret. Aplikasi menjelaskan cara kerjanya dan bahwa AI bisa keliru (`assistant/`, `AssistantChrome`, `StyleAssistantTest`). `combos.json` mendapat `goals`, `light`, dan `avoidFaces`.
+  - **Menu roda**: ikon layar kamera berputar tanpa ujung, berhenti pas di tengah, dan punya nama (`IconWheel`, `WheelMath`, `WheelMathTest`).
+  - **Pemilih**: baris panjang yang digulir ke bawah dengan gambar, nama, rincian, dan keterangan (`PickerSheet`, `CameraNotes`). Catatan simulasi dihapus.
+  - **20 susunan foto** (`templates.json` skema 2): bingkai miring, bentuk bebas, dan bingkai instan. Atas Bawah berada di urutan pertama. Tulisan dihapus.
+  - **Editor susunan**: geser isi foto, pindah bingkai, tukar, ambil ulang, warna latar, dan kembali semula (`TemplateEditor`, `TemplateEdits`, `TemplateGeometry`).
+  - **Pengenalan**: enam halaman saat pertama dibuka, perbandingan dua hasil pada foto pertama, serta penjelasan sekali tampil untuk Susunan dan mode Pro. `Pengaturan -> Lihat panduan lagi` mengulang semuanya (`WelcomeScreen`, `WelcomeChrome`, `PhotoChoice`).
+  - **Film**: Arang 400, Grafit 50, Kenanga 64, Zamrud 50, dan Kabut 3200 disetel ulang. Kombinasi buatan sendiri yang memakai film ini ikut berubah.

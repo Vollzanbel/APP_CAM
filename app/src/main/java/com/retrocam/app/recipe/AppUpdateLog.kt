@@ -17,6 +17,23 @@ object AppUpdateLog {
 
     val entries: List<AppUpdate> = listOf(
         AppUpdate(
+            version = "0.7.0",
+            date = "25 Desember 2026",
+            added = listOf(
+                "Asisten AI: membaca foto atau gambar kamera, mencoba 16 paket, lalu menyarankan yang cocok beserta alasannya. Berjalan tanpa internet dan bisa keliru.",
+                "Halaman perkenalan saat aplikasi pertama kali dibuka. Bisa dilihat lagi dari Pengaturan.",
+                "Pada foto pertama, dua hasil foto ditampilkan bersama penjelasannya supaya mudah memilih.",
+                "20 susunan foto, termasuk atas bawah, foto miring, kertas sobek, dan bentuk bebas.",
+                "Editor susunan: geser, perbesar, putar, tukar, atau ambil ulang foto, dan ganti warna latar.",
+            ),
+            changed = listOf(
+                "Menu di layar kamera menjadi roda yang bisa diputar, dengan nama di bawah setiap ikon.",
+                "Kamera, lensa, film, dan paket ditampilkan sebagai daftar ke bawah dengan keterangan masing-masing.",
+                "Lima film disetel ulang supaya bagian gelap lebih terlihat dan warnanya lebih tenang.",
+                "Tulisan pada susunan foto dihapus.",
+            ),
+        ),
+        AppUpdate(
             version = "0.6.0",
             date = "25 Desember 2026",
             added = listOf(

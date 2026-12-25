@@ -141,3 +141,17 @@ Checklist pengujian manual yang dijalankan setiap kali satu tahap (`M0`–`M6`) 
   - [ ] `Simpan juga foto asli`: album `RetroCam Asli` berisi foto tanpa gaya dengan arah yang benar
   - [ ] Galeri: hapus foto baru dan foto lama; foto berikutnya tampil dan jumlah foto berkurang
   - [ ] Susunan foto: `Ganti tulisan`, termasuk tulisan panjang; hasil tersimpan memakai tulisan baru
+- [ ] **v0.7.0 — Asisten AI, Roda, Susunan, Pengenalan** *(uji setelah memasang v0.7.0)*:
+  - [ ] Buka aplikasi: halaman perkenalan tampil; geser, `Lanjut`, dan `Lewati` berfungsi; tidak tampil lagi saat dibuka ulang
+  - [ ] Pemasangan baru: izin kamera diminta setelah perkenalan selesai
+  - [ ] Foto pertama tanpa lampu kilat: dua hasil tampil; `Pakai ini seterusnya` menyisakan satu foto dan foto berikutnya langsung tersimpan; `Tanya setiap kali` menyimpan dua
+  - [ ] `Pengaturan -> Lihat panduan lagi`: perkenalan dan perbandingan hasil muncul kembali
+  - [ ] Roda menu: putar pelan dan cepat, tegak dan mendatar; berhenti pas pada ikon, tidak tersendat, dan setiap ikon bisa ditekan
+  - [ ] Pemilih kamera (100 baris): gulir cepat tetap lancar dan keterangan tidak terpotong
+  - [ ] Asisten AI dari kamera: saran tampil, catat lama prosesnya; `Pakai gaya ini di kamera` mengganti gaya di layar kamera
+  - [ ] Asisten AI pada foto berwajah: jumlah wajah terbaca benar; coba juga wajah miring dan wajah kecil
+  - [ ] Asisten AI pada foto galeri tegak dan mendatar: arah gambar benar; membuka edit lalu kembali tetap ke asisten
+  - [ ] Susunan `Atas Bawah` dan satu yang miring: bingkai tegak saat memotret, miring setelah terisi, hasil sama dengan yang terlihat
+  - [ ] Editor susunan: geser, cubit, putar, tukar, ambil ulang, `Semula`, dan warna latar; hasil simpan sama dengan layar
+  - [ ] Paket Plastik Artistik, Garis Kota, Majalah Mode, Pemandangan Pekat, dan Panggung Redup di dalam ruangan: bagian gelap masih terlihat
+  - [ ] `Pengaturan -> Riwayat pembaruan`: versi `0.7.0` bertanda `Terpasang`

@@ -6,7 +6,7 @@
 
 **Kamera Android bergaya retro: pilih kamera, lensa, dan film, lalu lihat hasilnya langsung di layar.**
 
-![Versi](https://img.shields.io/badge/versi-0.6.0-E8A838)
+![Versi](https://img.shields.io/badge/versi-0.7.0-E8A838)
 ![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.0-7F52FF?logo=kotlin&logoColor=white)
 ![Tanpa internet](https://img.shields.io/badge/internet-tidak%20perlu-2F4858)
@@ -30,10 +30,11 @@ Hasilnya adalah simulasi dan bisa berbeda dari kamera atau film aslinya.
 |---|---|
 | **100 kamera, 12 lensa, 21 film** | Bebas dikombinasikan, dengan pencarian, kelompok, dan favorit |
 | **16 paket siap pakai** | Kombinasi yang sudah dipasangkan, lengkap dengan kegunaannya |
+| **Asisten AI** | Membaca kondisi foto, mencoba semua paket, lalu memberi saran beserta alasannya. Luring, berbasis aturan, dan bisa keliru |
 | **Efek langsung di layar** | Warna, butiran, pendaran, distorsi, dan cap tanggal terlihat sebelum memotret |
 | **Mode Pro** | ISO, kecepatan rana, warna cahaya, dan fokus, sesuai kemampuan HP |
 | **Pilihan hasil foto** | Detail kamera, persis seperti layar, atau bandingkan setelah memotret |
-| **10 susunan foto** | Isi kotaknya satu per satu dari kamera; tulisannya bisa diganti |
+| **20 susunan foto** | Isi kotaknya dari kamera, lalu geser, perbesar, putar, atau tukar fotonya |
 | **Edit foto lama** | Beri gaya RetroCam pada foto dari HP; foto asli tidak diubah |
 | **Kontrol kamera** | Penggaris zoom, fokus sentuh, kecerahan, lampu kilat, timer, garis bantu, dan tombol volume |
 | **Rasio bebas** | 1:1, 5:4, 4:3, 3:2, 16:9, 21:9, atau atur sendiri |
@@ -45,7 +46,7 @@ Hasilnya adalah simulasi dan bisa berbeda dari kamera atau film aslinya.
 |---|---|---|
 | Android 8.0 ke atas | `app-debug.apk` | [Buka daftar build](https://github.com/Vollzanbel/APP_CAM/actions/workflows/build.yml?query=branch%3Amain+is%3Asuccess), pilih yang teratas, lalu unduh **retrocam-debug-apk** di bagian *Artifacts* |
 
-> **Versi 0.6.0.** Mengunduh dari GitHub Actions memerlukan akun GitHub, dan berkasnya berupa `.zip` berisi APK. APK ini adalah versi uji (*debug*), jadi Android akan meminta izin untuk memasang aplikasi dari luar Play Store.
+> **Versi 0.7.0.** Mengunduh dari GitHub Actions memerlukan akun GitHub, dan berkasnya berupa `.zip` berisi APK. APK ini adalah versi uji (*debug*), jadi Android akan meminta izin untuk memasang aplikasi dari luar Play Store.
 
 1. Ekstrak berkas `.zip`, lalu pindahkan `app-debug.apk` ke HP.
 2. Ketuk APK dan izinkan pemasangan bila diminta.
@@ -69,6 +70,7 @@ Versi baru dapat dipasang di atas versi lama tanpa menghapus aplikasi.
 app/src/main/
 ├── assets/          Data kamera, lensa, film, paket, susunan, dan shader
 └── java/com/retrocam/app/
+    ├── assistant/   Asisten AI pemilih gaya
     ├── camera/      CameraX, zoom, mode Pro, rencana pengambilan foto
     ├── effects/     Mesin efek OpenGL untuk preview dan foto
     ├── recipe/      Pembacaan dan penggabungan kamera + lensa + film
