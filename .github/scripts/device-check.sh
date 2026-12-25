@@ -7,8 +7,8 @@
 set -u
 
 apk=app/build/outputs/apk
-# Who draws the picture inside the emulator. Its usual drawer, swiftshader_indirect, ended the whole emulator as
-# soon as the pictures of the cameras were drawn; see docs/CATATAN_BUILD.md.
+# Who draws the picture inside the emulator. Its usual drawer, swiftshader_indirect, crashes and takes the whole
+# emulator with it as soon as a gradient has more than two or three colours; see docs/CATATAN_BUILD.md.
 GPU=swangle_indirect
 emulator=
 listener=

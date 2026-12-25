@@ -169,6 +169,8 @@ class DeviceCheck : Instrumentation() {
         turn("Mode kamera", MODE_TEMPLATE)
         see("Susunan foto", 20)
         keep("susunan")
+        // The list lies over the ring that changes the mode.
+        press("Tutup susunan foto")
         turn("Mode kamera", MODE_PRO)
         see("ISO,", 10)
         keep("pro")
