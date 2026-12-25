@@ -2,6 +2,7 @@ package com.retrocam.app.ui
 
 import androidx.compose.runtime.Immutable
 import com.retrocam.app.recipe.CameraSpec
+import com.retrocam.app.recipe.ColorGrade
 import com.retrocam.app.recipe.ComboSpec
 import com.retrocam.app.recipe.FavoriteCategory
 import com.retrocam.app.recipe.FavoriteIds
@@ -72,6 +73,8 @@ class LookChoice(
     val lens: LensSpec?,
     val film: FilmSpec?,
     val strength: LookStrength = LookStrength.FULL,
+    /** Colours worked on by hand; part of the look in every mode. */
+    val grade: ColorGrade = ColorGrade.NEUTRAL,
     val favorites: FavoriteIds = FavoriteIds(),
     val onCamera: (CameraSpec) -> Unit = {},
     val onLens: (LensSpec) -> Unit = {},
@@ -80,10 +83,11 @@ class LookChoice(
     /** Brings back what was put together by hand before a package was chosen. */
     val onOwn: () -> Unit = {},
     val onStrength: (LookStrength) -> Unit = {},
+    val onGrade: (ColorGrade) -> Unit = {},
     val onFavorite: (FavoriteCategory, String) -> Unit = { _, _ -> },
 ) {
     val ids: LookIds? = LookIds.of(camera?.id, lens?.id, film?.id)
 
-    /** The package that consists of exactly this equipment. */
-    val combo: ComboSpec? = ids?.let(catalog::comboOf)
+    /** The package that consists of exactly this equipment, with nothing changed by hand. */
+    val combo: ComboSpec? = if (grade.isNeutral) ids?.let(catalog::comboOf) else null
 }

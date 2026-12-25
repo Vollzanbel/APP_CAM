@@ -1,0 +1,102 @@
+{
+  "schemaVersion": 1,
+  "presets": [
+    {
+      "id": "teal_jingga", "name": "Teal & Jingga", "about": "Bayangan toska dan kulit hangat, warna khas film aksi.",
+      "grade": { "contrast": 0.18, "highlights": -0.2, "shadows": 0.1, "vibrance": 0.15,
+        "wheels": { "SHADOWS": { "x": -0.42, "y": -0.3 }, "HIGHLIGHTS": { "x": 0.2, "y": 0.34 } },
+        "mixer": { "BLUE": { "hue": -0.35 }, "AQUA": { "hue": 0.1 }, "GREEN": { "saturation": -0.3 }, "ORANGE": { "saturation": 0.12 } } }
+    },
+    {
+      "id": "senja_emas", "name": "Senja Emas", "about": "Cahaya sore yang hangat, juga saat langit biasa saja.",
+      "grade": { "temperature": 0.42, "tint": 0.08, "highlights": -0.25, "shadows": 0.15, "fade": 0.12, "vibrance": 0.15,
+        "wheels": { "HIGHLIGHTS": { "x": 0.18, "y": 0.4 }, "SHADOWS": { "x": 0.14, "y": -0.1 } } }
+    },
+    {
+      "id": "pagi_kabut", "name": "Pagi Berkabut", "about": "Sejuk, pudar, dan tenang untuk gunung, danau, atau hujan.",
+      "grade": { "contrast": -0.3, "temperature": -0.18, "saturation": -0.22, "fade": 0.4, "clarity": -0.25, "blacks": 0.3, "highlights": -0.1 }
+    },
+    {
+      "id": "hutan_dalam", "name": "Hutan Dalam", "about": "Hijau tua yang teduh untuk daun, taman, dan perjalanan.",
+      "grade": { "exposure": -0.08, "contrast": 0.12, "temperature": -0.05, "shadows": -0.1, "clarity": 0.2,
+        "mixer": { "GREEN": { "hue": 0.25, "saturation": -0.3, "luminance": -0.35 }, "YELLOW": { "hue": 0.35, "saturation": -0.35, "luminance": -0.2 } } }
+    },
+    {
+      "id": "langit_toska", "name": "Langit Toska", "about": "Langit dan laut berubah ke toska, pasir tetap cerah.",
+      "grade": { "vibrance": 0.25, "highlights": -0.2, "whites": 0.12,
+        "mixer": { "BLUE": { "hue": -0.7, "luminance": 0.1 }, "AQUA": { "saturation": 0.15 }, "YELLOW": { "saturation": -0.15, "luminance": 0.15 } } }
+    },
+    {
+      "id": "laut_dalam", "name": "Laut Dalam", "about": "Biru pekat untuk pantai, kolam, dan langit cerah.",
+      "grade": { "contrast": 0.15, "highlights": -0.3, "clarity": 0.12, "vibrance": 0.1,
+        "mixer": { "BLUE": { "saturation": 0.25, "luminance": -0.3 }, "AQUA": { "hue": 0.35, "saturation": 0.2, "luminance": -0.15 } } }
+    },
+    {
+      "id": "malam_kota", "name": "Malam Kota", "about": "Bayangan biru dan lampu hangat untuk jalan pada malam hari.",
+      "grade": { "contrast": 0.2, "shadows": 0.18, "highlights": -0.35, "clarity": 0.25, "vibrance": 0.12, "bloom": 0.12,
+        "wheels": { "SHADOWS": { "x": -0.12, "y": -0.5 }, "HIGHLIGHTS": { "x": 0.16, "y": 0.3 } } }
+    },
+    {
+      "id": "neon", "name": "Neon", "about": "Ungu dan toska menyala untuk papan lampu, konser, dan arkade.",
+      "grade": { "contrast": 0.25, "saturation": 0.15, "clarity": 0.15, "bloom": 0.25,
+        "wheels": { "SHADOWS": { "x": 0.2, "y": -0.6 }, "MIDTONES": { "x": 0.18, "y": -0.2 }, "HIGHLIGHTS": { "x": -0.2, "y": -0.12 } },
+        "mixer": { "BLUE": { "hue": 0.25, "saturation": 0.2 }, "RED": { "hue": -0.4 }, "GREEN": { "hue": 0.6 } } }
+    },
+    {
+      "id": "cetakan_lama", "name": "Cetakan Lama", "about": "Hitam terangkat dan warna menguning seperti foto di album keluarga.",
+      "grade": { "contrast": -0.12, "fade": 0.55, "saturation": -0.18, "temperature": 0.18, "grain": 0.15,
+        "wheels": { "HIGHLIGHTS": { "x": 0.08, "y": 0.42 }, "SHADOWS": { "x": 0.2, "y": -0.08 } } }
+    },
+    {
+      "id": "silang_proses", "name": "Silang Proses", "about": "Film dicuci dengan cairan yang salah: hijau kuning dan bayangan biru.",
+      "grade": { "contrast": 0.1, "saturation": 0.1,
+        "curves": { "RED": [0.0, 0.2, 0.52, 0.84, 1.0], "GREEN": [0.0, 0.24, 0.56, 0.82, 1.0], "BLUE": [0.16, 0.32, 0.48, 0.66, 0.84] } }
+    },
+    {
+      "id": "perak_kasar", "name": "Perak Kasar", "about": "Kontras keras dan warna tipis, untuk potret dan jalanan yang tegas.",
+      "grade": { "contrast": 0.42, "saturation": -0.5, "clarity": 0.35, "highlights": -0.15, "sharpen": 0.15, "grain": 0.12 }
+    },
+    {
+      "id": "sinema_dingin", "name": "Sinema Dingin", "about": "Hijau kebiruan yang tegang, untuk lorong, hujan, dan cerita misteri.",
+      "grade": { "exposure": -0.06, "contrast": 0.12, "saturation": -0.25, "temperature": -0.22, "tint": -0.15, "fade": 0.12,
+        "wheels": { "SHADOWS": { "x": -0.32, "y": -0.16 }, "MIDTONES": { "x": -0.12, "y": -0.04 } } }
+    },
+    {
+      "id": "padang_kering", "name": "Padang Kering", "about": "Kuning tanah dan langit pucat, untuk savana dan perjalanan panas.",
+      "grade": { "contrast": 0.1, "temperature": 0.25, "clarity": 0.2,
+        "mixer": { "GREEN": { "hue": -0.8, "saturation": -0.3 }, "YELLOW": { "hue": -0.3, "saturation": 0.1 }, "BLUE": { "saturation": -0.45, "luminance": 0.1 } } }
+    },
+    {
+      "id": "musim_gugur", "name": "Musim Gugur", "about": "Daun hijau menjadi jingga dan emas.",
+      "grade": { "temperature": 0.15, "contrast": 0.08, "vibrance": 0.12,
+        "mixer": { "GREEN": { "hue": -1.0, "saturation": 0.1 }, "YELLOW": { "hue": -0.9, "saturation": 0.2 }, "ORANGE": { "saturation": 0.1 } } }
+    },
+    {
+      "id": "kulit_halus", "name": "Kulit Halus", "about": "Wajah lebih cerah dan lembut, warna lain sedikit mundur.",
+      "grade": { "exposure": 0.06, "highlights": -0.25, "shadows": 0.18, "clarity": -0.18, "sharpen": -0.25, "vibrance": -0.05,
+        "mixer": { "ORANGE": { "saturation": -0.12, "luminance": 0.3 }, "RED": { "saturation": -0.15, "luminance": 0.12 }, "GREEN": { "saturation": -0.25 } } }
+    },
+    {
+      "id": "bersih_terang", "name": "Bersih & Terang", "about": "Putih dan lapang untuk kamar, kafe, dan foto barang.",
+      "grade": { "exposure": 0.18, "contrast": -0.08, "highlights": -0.2, "shadows": 0.35, "whites": 0.2, "vibrance": 0.1, "temperature": -0.05 }
+    },
+    {
+      "id": "makanan_segar", "name": "Makanan Segar", "about": "Merah dan kuning lebih lezat, piring tetap putih.",
+      "grade": { "exposure": 0.08, "contrast": 0.08, "shadows": 0.15, "clarity": 0.1, "temperature": 0.08,
+        "mixer": { "RED": { "saturation": 0.2, "luminance": 0.05 }, "ORANGE": { "saturation": 0.2, "luminance": 0.1 }, "YELLOW": { "saturation": 0.15 }, "BLUE": { "saturation": -0.3 } } }
+    },
+    {
+      "id": "hitam_putih_tegas", "name": "Hitam Putih Tegas", "about": "Langit gelap dan bentuk kuat, seperti memakai filter merah.",
+      "grade": { "contrast": 0.3, "clarity": 0.3, "saturation": -1.0, "grain": 0.1,
+        "mixer": { "BLUE": { "luminance": -0.8 }, "AQUA": { "luminance": -0.5 }, "RED": { "luminance": 0.4 }, "ORANGE": { "luminance": 0.25 } } }
+    },
+    {
+      "id": "hitam_putih_lembut", "name": "Hitam Putih Lembut", "about": "Abu-abu halus dengan hitam yang tidak pekat, untuk potret.",
+      "grade": { "contrast": -0.1, "shadows": 0.2, "highlights": -0.15, "saturation": -1.0, "fade": 0.22, "clarity": -0.1, "mixer": { "ORANGE": { "luminance": 0.35 } } }
+    },
+    {
+      "id": "sepia", "name": "Sepia", "about": "Cokelat hangat seperti foto dari zaman kakek.",
+      "grade": { "contrast": 0.05, "saturation": -0.92, "fade": 0.3, "vignette": 0.2, "wheels": { "ALL": { "x": 0.18, "y": 0.44 } } }
+    }
+  ]
+}

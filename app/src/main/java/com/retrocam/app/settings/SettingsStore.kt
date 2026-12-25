@@ -3,6 +3,9 @@ package com.retrocam.app.settings
 import android.content.Context
 import com.retrocam.app.camera.FrameRatio
 import com.retrocam.app.camera.PhotoResult
+import com.retrocam.app.recipe.ColorGrade
+import com.retrocam.app.recipe.GradePreset
+import com.retrocam.app.recipe.GradePresets
 import com.retrocam.app.recipe.LookIds
 import com.retrocam.app.recipe.LookStrength
 import com.retrocam.app.ui.OWN_LOOK
@@ -31,6 +34,10 @@ class SettingsStore(context: Context) {
         /** The last combination put together by hand. */
         val ownLook: LookIds?,
         val strength: LookStrength,
+        /** Colours worked on by hand, part of the last look. */
+        val grade: ColorGrade,
+        /** Colour work the user saved under a name. */
+        val ownGrades: List<GradePreset>,
         val settings: AppSettings,
         /** Null means every camera uses its own ratio. */
         val frameRatio: FrameRatio?,
@@ -54,6 +61,8 @@ class SettingsStore(context: Context) {
             look = look,
             ownLook = LookIds.decode(prefs.getString(OWN_LOOK, null)) ?: look,
             strength = LookStrength.decode(prefs.getString(STRENGTH, null)),
+            grade = GradePresets.decodeGrade(prefs.getString(GRADE, null)),
+            ownGrades = GradePresets.decode(prefs.getString(OWN_GRADES, null)),
             settings = AppSettings(
                 finish = Finish.named(prefs.getString(FINISH, null)),
                 vibration = VibrationLevel.decode(prefs.getString(VIBRATION, null)),
@@ -83,6 +92,14 @@ class SettingsStore(context: Context) {
 
     fun saveStrength(strength: LookStrength) {
         prefs.edit().putString(STRENGTH, strength.encode()).apply()
+    }
+
+    fun saveGrade(grade: ColorGrade) {
+        prefs.edit().putString(GRADE, GradePresets.encodeGrade(grade)).apply()
+    }
+
+    fun saveOwnGrades(grades: List<GradePreset>) {
+        prefs.edit().putString(OWN_GRADES, GradePresets.encode(grades)).apply()
     }
 
     fun saveSettings(settings: AppSettings) {
@@ -130,6 +147,8 @@ class SettingsStore(context: Context) {
         const val FILM = "film_id"
         const val OWN_LOOK = "own_look"
         const val STRENGTH = "strength"
+        const val GRADE = "grade"
+        const val OWN_GRADES = "own_grades"
         const val FINISH = "finish"
         const val VIBRATION = "vibration"
         const val SOUNDS = "sounds"

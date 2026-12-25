@@ -39,7 +39,7 @@ class RecipeExifMetadataTest {
         )
 
         val encoded = RecipeExifMetadata.encode(original)
-        assertTrue(encoded.contains("\"schemaVersion\":2"))
+        assertTrue(encoded.contains("\"schemaVersion\":3"))
         assertTrue(encoded.contains("\"recipeVersion\":\"c3.l1.f2\""))
 
         val decoded = RecipeExifMetadata.decode(encoded)

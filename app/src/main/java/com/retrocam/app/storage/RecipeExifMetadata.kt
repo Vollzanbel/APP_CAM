@@ -1,6 +1,7 @@
 package com.retrocam.app.storage
 
 import com.retrocam.app.recipe.CameraSpec
+import com.retrocam.app.recipe.ColorGrade
 import com.retrocam.app.recipe.FilmSpec
 import com.retrocam.app.recipe.LensSpec
 import com.retrocam.app.recipe.LookStrength
@@ -24,14 +25,17 @@ data class RecipeExifMetadata(
     val filmSchemaVersion: Int = 0,
     /** See [LookStrength.encode]; null for a look at its normal strength. */
     val strength: String? = null,
+    /** Colours worked on by hand; null when there were none. */
+    val grade: ColorGrade? = null,
 ) {
     companion object {
-        const val CURRENT_SCHEMA_VERSION: Int = 2
+        const val CURRENT_SCHEMA_VERSION: Int = 3
         const val FALLBACK_NO_METADATA_LABEL: String = "Tanpa metadata resep"
 
         private val json = Json {
             ignoreUnknownKeys = true
             encodeDefaults = true
+            explicitNulls = false
         }
 
         fun fromSpecs(
@@ -39,6 +43,7 @@ data class RecipeExifMetadata(
             lens: LensSpec?,
             film: FilmSpec?,
             strength: LookStrength = LookStrength.FULL,
+            grade: ColorGrade = ColorGrade.NEUTRAL,
         ): RecipeExifMetadata? {
             if (camera == null || lens == null || film == null) return null
             val versionTag = "c${camera.schemaVersion}.l${lens.schemaVersion}.f${film.schemaVersion}"
@@ -52,6 +57,7 @@ data class RecipeExifMetadata(
                 lensSchemaVersion = lens.schemaVersion,
                 filmSchemaVersion = film.schemaVersion,
                 strength = strength.takeIf { it != LookStrength.FULL }?.encode(),
+                grade = grade.takeIf { !it.isNeutral },
             )
         }
 
@@ -78,7 +84,7 @@ data class RecipeExifMetadata(
             if (parsed.cameraId.isBlank() || parsed.lensId.isBlank() || parsed.filmId.isBlank()) {
                 return null
             }
-            return parsed
+            return parsed.copy(grade = parsed.grade?.safe()?.takeIf { !it.isNeutral })
         }
 
         /**
