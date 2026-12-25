@@ -10,6 +10,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -21,7 +22,10 @@ import com.retrocam.app.assistant.AssistantSession
 import com.retrocam.app.assistant.AssistantState
 import com.retrocam.app.assistant.LiveReader
 import com.retrocam.app.assistant.PhotoRecognizer
+import com.retrocam.app.camera.ProMath
 import com.retrocam.app.recipe.RecipeRepository
+import com.retrocam.app.storage.GalleryPhotoItem
+import com.retrocam.app.storage.GalleryRepository
 import com.retrocam.app.touch.PhoneTouch
 import com.retrocam.app.ui.FeatureTip
 import com.retrocam.app.ui.kit.Feel
@@ -41,6 +45,8 @@ class DeviceCheck : Instrumentation() {
     private val report = StringBuilder()
     private val problems = ArrayList<String>()
     private var part: String? = null
+    private val catalog by lazy { RecipeRepository.loadFromAssets(targetContext.assets) }
+    private val gallery by lazy { GalleryRepository(targetContext) }
 
     override fun onCreate(arguments: Bundle?) {
         super.onCreate(arguments)
@@ -73,7 +79,6 @@ class DeviceCheck : Instrumentation() {
     }
 
     private fun checkAssistant() {
-        val catalog = RecipeRepository.loadFromAssets(targetContext.assets)
         val files = context.assets.list("photos").orEmpty()
         if (files.isEmpty()) problems += "No pictures to check"
         var right = 0
@@ -151,13 +156,8 @@ class DeviceCheck : Instrumentation() {
         if (activity.isFinishing || activity.isDestroyed) problems += "The app closed by itself"
         say("app starts: ${!activity.isFinishing}")
 
-        // An emulator opens its camera slowly; the app then asks to wait.
-        var tries = 0
-        do {
-            press("Ambil foto")
-            val answer = see("Foto tersimpan", 40, "Tunggu sebentar", "Kamera belum siap")
-            SystemClock.sleep(3_000)
-        } while ("Foto tersimpan" !in answer && ++tries < 8)
+        gone("Membuka kamera", 30)
+        takePhoto("right after the start")
         say("opening the camera, " + opening.finish().trim())
         keep("kamera")
         press("Kamera,")
@@ -177,8 +177,8 @@ class DeviceCheck : Instrumentation() {
         // The list lies over the ring that changes the mode.
         press("Tutup susunan foto")
         turn("Mode kamera", MODE_PRO)
-        see("ISO,", 10)
-        keep("pro")
+        checkProCamera()
+        checkColours()
         turn("Mode kamera", MODE_AI)
         val live = see("Tekan tombol AI", 40, "Belum ada yang jelas")
         say("AI mode says: $live")
@@ -207,6 +207,80 @@ class DeviceCheck : Instrumentation() {
         see("Badan kamera", 20)
         keep("pengaturan")
         if (activity.isDestroyed) problems += "The app closed while it was used"
+    }
+
+    /** Values set by hand, one photo that needs a camera of its own, and back to automatic. */
+    private fun checkProCamera() {
+        see("ISO A,", 10)
+        keep("pro")
+        press("S A,")
+        turn("Kecepatan rana")
+        see("S,", 10)
+        // The other values and the light meter need a moment to follow.
+        SystemClock.sleep(2_500)
+        keep("pro-rana")
+        val slow = takePhoto("with the slowest time").shot.shutterNs ?: 0L
+        if (slow < 100_000_000L) problems += "The slowest photo took ${ProMath.formatShutter(slow)}"
+        press("Kembalikan Kecepatan ke otomatis")
+        val usual = takePhoto("with everything automatic again").shot.shutterNs ?: 0L
+        if (usual <= 0L || usual >= slow) problems += "After the slow photo the time is ${ProMath.formatShutter(usual)}"
+    }
+
+    /** Every page with colours, and a photo that has to know its own. */
+    private fun checkColours() {
+        for (page in listOf("Cahaya", "Warna", "Campuran", "Roda", "Kurva", "Detail", "LUT", "Simpanan")) {
+            press(page)
+            if (page in listOf("Campuran", "Roda", "Kurva")) keep("pro-" + page.lowercase())
+        }
+        turn("Racikan warna", 4)
+        SystemClock.sleep(1_500)
+        keep("pro-racikan")
+        val photo = takePhoto("with colours of its own")
+        if (photo.metadata?.grade?.isNeutral != false) problems += "The photo does not know its colours"
+        press("Alat")
+        turn("Histogram", 1)
+        press("Zona,")
+        turn("Zona", 1)
+        SystemClock.sleep(1_500)
+        keep("pro-zona")
+        turn("Zona", 0)
+        press("Histogram,")
+        turn("Histogram", 0)
+    }
+
+    /**
+     * Presses the shutter until a new photo lies in the gallery. The notes on the screen are gone after three
+     * seconds, which a slow emulator can miss, so only the photo itself counts.
+     */
+    private fun takePhoto(what: String): GalleryPhotoItem {
+        val before = newestPhoto()?.mediaId
+        val started = SystemClock.elapsedRealtime()
+        repeat(5) {
+            press("Ambil foto")
+            val end = SystemClock.elapsedRealtime() + 20_000L
+            while (SystemClock.elapsedRealtime() < end) {
+                val photo = newestPhoto()?.takeIf { it.mediaId != before }
+                if (photo != null) {
+                    val took = SystemClock.elapsedRealtime() - started
+                    val lights = gallery.loadPreviewBitmap(photo.uri, 320)?.lights()
+                    say("   photo $what after $took ms: ${photo.shot.describe()}, light $lights")
+                    // One even area means that the picture went lost on its way.
+                    if (lights == null || lights.last - lights.first < 20) problems += "The photo $what is empty"
+                    return photo
+                }
+                SystemClock.sleep(250)
+            }
+        }
+        stopHere("A new photo $what")
+    }
+
+    private fun newestPhoto(): GalleryPhotoItem? = gallery.loadPage(offset = 0, pageSize = 1, catalog = catalog).items.firstOrNull()
+
+    /** Darkest and lightest place of a picture. */
+    private fun Bitmap.lights(): IntRange {
+        val pixels = IntArray(width * height).also { getPixels(it, 0, width, 0, 0, width, height) }
+        val lights = pixels.map { (Color.red(it) * 3 + Color.green(it) * 6 + Color.blue(it)) / 10 }
+        return lights.min()..lights.max()
     }
 
     /** Finds out whether the app itself hangs, or whether the emulator is only slow to show it. */
@@ -262,11 +336,11 @@ class DeviceCheck : Instrumentation() {
         problems += "\"$text\" cannot be pressed"
     }
 
-    /** Turns the ring named [ring] to [place], as a screen reader would. */
-    private fun turn(ring: String, place: Int) {
-        Log.i(TAG, "turn \"$ring\" to $place")
-        val to = Bundle().apply { putFloat(AccessibilityNodeInfo.ACTION_ARGUMENT_PROGRESS_VALUE, place.toFloat()) }
+    /** Turns the ring named [ring] to [place], or to its last one, as a screen reader would. */
+    private fun turn(ring: String, place: Int? = null) {
+        Log.i(TAG, "turn \"$ring\" to ${place ?: "its end"}")
         val node = awaitNode("the ring \"$ring\"", 20) { it.rangeInfo != null && it.contentDescription?.toString() == ring }
+        val to = Bundle().apply { putFloat(AccessibilityNodeInfo.ACTION_ARGUMENT_PROGRESS_VALUE, place?.toFloat() ?: node.rangeInfo.max) }
         if (!node.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS.id, to)) problems += "\"$ring\" cannot be turned"
         SystemClock.sleep(900)
     }
@@ -310,14 +384,27 @@ class DeviceCheck : Instrumentation() {
         return awaitNode("\"$text\"", seconds) { node -> texts.any { it in (node.text ?: "") || it in (node.contentDescription ?: "") } }
     }
 
+    /** Waits until [text] has left the screen. */
+    private fun gone(text: String, seconds: Int) {
+        val end = SystemClock.elapsedRealtime() + seconds * 1_000L
+        while (roots().any { root -> root.find { text in (it.text ?: "") } != null }) {
+            if (SystemClock.elapsedRealtime() > end) stopHere("The end of \"$text\"")
+            SystemClock.sleep(300)
+        }
+    }
+
     private fun awaitNode(what: String, seconds: Int, wanted: (AccessibilityNodeInfo) -> Boolean): AccessibilityNodeInfo {
         val end = SystemClock.elapsedRealtime() + seconds * 1_000L
         while (SystemClock.elapsedRealtime() < end) {
             for (root in roots()) root.find(wanted)?.let { return it }
             SystemClock.sleep(150)
         }
+        stopHere(what)
+    }
+
+    /** Everything after a missing [what] would fail as well, so this ends the check and says what is on the screen. */
+    private fun stopHere(what: String): Nothing {
         keep("berhenti-di-sini")
-        // Everything after this would fail as well, so stop here and say what is on the screen.
         val seen = ArrayList<String>()
         for (root in roots()) {
             seen += "[${root.packageName}]"

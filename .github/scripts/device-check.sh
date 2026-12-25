@@ -82,17 +82,20 @@ stop() {
 
 # Succeeds when the part came to a result, good or bad.
 part() {
-  local from=$SECONDS
+  local from=$SECONDS before
+  before=$(wc -l < logcat.txt)
   phone "$2" shell am instrument -w -e part "$1" com.retrocam.app.test/com.retrocam.app.DeviceCheck | tee "$1.txt"
   echo "Part $1: $((SECONDS - from)) s"
+  app_log 24 "$before" > "$1.log"
   grep -q RESULT "$1.txt" && return 0
   broken="The part $1 gave no result within $((SECONDS - from)) s. $(tail -3 "$1.txt" | tr '\n' ' ')"
   return 1
 }
 
-# The lines of the device log that tell something about the app, the newest last.
+# The last $1 lines of the device log that tell something about the app, without the first $2 lines.
 app_log() {
-  grep -aE 'DeviceCheck|AndroidRuntime|DEBUG   |libc    |lowmemorykiller|PhotoRecognizer|TransportRuntime|TRuntime|BackendRegistry|AssistantSession|PhoneTouch|LiveReader|CameraController|EffectEngine|CameraDevice|SurfaceFlinger' logcat.txt \
+  tail -n "+$((${2:-0} + 1))" logcat.txt \
+    | grep -aE 'DeviceCheck|AndroidRuntime|DEBUG   |libc    |lowmemorykiller|PhotoRecognizer|TransportRuntime|TRuntime|BackendRegistry|AssistantSession|PhoneTouch|LiveReader|CameraController|EffectEngine|LongShutter|ManualCamera|CameraDevice|SurfaceFlinger' \
     | grep -avE 'Transport backend|PreviewPerf' | cut -c 7-180 | tail -"$1"
 }
 
@@ -107,10 +110,12 @@ echo "$version"
 for attempt in 1 2; do
   : > screen.txt
   : > pictures.txt
+  : > screen.log
+  : > pictures.log
   : > logcat.txt
   finished=no
   if start; then
-    part screen 330 && part pictures 480 && finished=yes
+    part screen 540 && part pictures 480 && finished=yes
     rm -rf screens
     phone 60 pull /sdcard/Android/data/com.retrocam.app/files/check screens
   fi
@@ -126,5 +131,6 @@ done
 # Shown on the page of the run, readable without downloading anything. One note holds 4 KB, so every part gets its own.
 echo "::notice title=Screen::$(note < screen.txt)"
 echo "::notice title=Pictures::$(grep -v 'labels:' pictures.txt | note)"
-echo "::notice title=Device log::$(app_log 32 | note)"
+echo "::notice title=Device log of the screen part::$(note < screen.log)"
+echo "::notice title=Device log of the pictures part::$(note < pictures.log)"
 grep -q 'RESULT OK' screen.txt && grep -q 'RESULT OK' pictures.txt
