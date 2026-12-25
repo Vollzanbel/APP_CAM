@@ -18,8 +18,8 @@
     "temp": 0.14,
     "tint": 0.06,
     "saturation": 1.1,
-    "contrast": 1.32,
-    "blackLift": 0,
+    "contrast": 1.18,
+    "blackLift": 0.03,
     "highlightTint": "#FFF0D4",
     "shadowTint": "#1C0F12",
     "tintStrength": 0.14
@@ -33,5 +33,5 @@
     "intensity": 0.1,
     "color": "#FFC890"
   },
-  "notes": "Majalah lama: merah dan cokelat dalam, bayangan padat, sorotan hangat."
+  "notes": "Majalah lama: merah dan cokelat dalam, bayangan lembut, sorotan hangat."
 }

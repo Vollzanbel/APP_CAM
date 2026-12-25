@@ -25,13 +25,13 @@
     "tintStrength": 0.06
   },
   "grain": {
-    "amount": 0.62,
-    "size": 0.003,
+    "amount": 0.44,
+    "size": 0.0024,
     "roughness": 0.85
   },
   "halation": {
     "intensity": 0.3,
     "color": "#FFFFFF"
   },
-  "notes": "Hitam putih malam: butiran besar, kontras lembut, hitam keabu-abuan."
+  "notes": "Hitam putih malam: butiran terlihat, kontras lembut, hitam keabu-abuan."
 }

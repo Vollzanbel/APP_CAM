@@ -16,8 +16,8 @@
     "temp": 0.0,
     "tint": 0.0,
     "saturation": 0.0,
-    "contrast": 1.62,
-    "blackLift": 0.0,
+    "contrast": 1.34,
+    "blackLift": 0.035,
     "highlightTint": "#FFFFFF",
     "shadowTint": "#000000",
     "tintStrength": 0.0
@@ -31,5 +31,5 @@
     "intensity": 0.26,
     "color": "#FFFFFF"
   },
-  "notes": "Hitam putih jurnalistik: hitam pekat, putih cepat habis, butiran kasar."
+  "notes": "Hitam putih jurnalistik: kontras tegas, bayangan masih terbaca, butiran kasar."
 }

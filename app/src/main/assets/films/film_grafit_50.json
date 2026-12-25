@@ -18,8 +18,8 @@
     "temp": 0,
     "tint": 0,
     "saturation": 0,
-    "contrast": 1.44,
-    "blackLift": 0,
+    "contrast": 1.24,
+    "blackLift": 0.032,
     "highlightTint": "#FFFFFF",
     "shadowTint": "#000000",
     "tintStrength": 0
@@ -33,5 +33,5 @@
     "intensity": 0.06,
     "color": "#FFFFFF"
   },
-  "notes": "Hitam putih halus dan tajam: hitam pekat, putih bersih, nyaris tanpa butiran."
+  "notes": "Hitam putih halus dan tajam: bayangan dalam, putih bersih, nyaris tanpa butiran."
 }
