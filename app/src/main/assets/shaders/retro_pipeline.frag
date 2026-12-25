@@ -5,11 +5,8 @@ precision highp int;
 in vec2 vImageUv;
 out vec4 fragColor;
 
-#ifdef USE_EXTERNAL_OES
-uniform samplerExternalOES uInputTexture;
-#else
+// For the live camera ShaderLoader puts the sampler of the camera here instead; see there why this is not an #ifdef.
 uniform sampler2D uInputTexture;
-#endif
 
 uniform mat4 uTexMatrix;
 uniform float uImageAspect;

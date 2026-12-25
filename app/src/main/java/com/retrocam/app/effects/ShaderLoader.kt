@@ -10,19 +10,23 @@ import java.io.BufferedReader
  */
 object ShaderLoader {
 
+    private const val PICTURE_INPUT = "uniform sampler2D uInputTexture;"
+    private const val CAMERA_INPUT = "uniform samplerExternalOES uInputTexture;"
+
     fun loadAssetText(assets: AssetManager, path: String): String {
         return assets.open(path).bufferedReader().use(BufferedReader::readText)
     }
 
+    /**
+     * The shaders read an ordinary picture; for the live camera the kind of input is replaced. This is done in
+     * the text and not with an #ifdef, because some graphics drivers (the one of Android's emulator) search the
+     * whole text for the sampler of the camera, also the parts that are switched off. They would then look for
+     * a saved photo in the place of the camera, find nothing there, and draw it black.
+     */
     fun buildFragmentSource(rawBody: String, useExternalOes: Boolean): String {
-        val header = buildString {
-            append("#version 300 es\n")
-            if (useExternalOes) {
-                append("#extension GL_OES_EGL_image_external_essl3 : require\n")
-                append("#define USE_EXTERNAL_OES 1\n")
-            }
-        }
-        return header + rawBody
+        if (!useExternalOes) return "#version 300 es\n$rawBody"
+        check(PICTURE_INPUT in rawBody) { "The shader has no input picture" }
+        return "#version 300 es\n#extension GL_OES_EGL_image_external_essl3 : require\n" + rawBody.replace(PICTURE_INPUT, CAMERA_INPUT)
     }
 
     fun compileProgram(vertexSource: String, fragmentSource: String): Int {
