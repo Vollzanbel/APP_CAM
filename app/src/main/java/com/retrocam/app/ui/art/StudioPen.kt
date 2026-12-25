@@ -34,6 +34,7 @@ internal class StudioPen(val scope: DrawScope) {
 
     /** Shadow on the table. */
     fun ground(cx: Float, y: Float, width: Float) {
+        if (com.retrocam.app.Off.has("ground")) return
         scope.drawOval(
             brush = Brush.radialGradient(
                 listOf(Color.Black.copy(alpha = 0.55f), Color.Transparent),
@@ -52,7 +53,9 @@ internal class StudioPen(val scope: DrawScope) {
         scope.drawRoundRect(color, at(x, y), Size(long(w), long(h)), CornerRadius(long(corner)))
 
     private fun down(y: Float, h: Float, vararg stops: Pair<Float, Color>) =
-        Brush.verticalGradient(*stops, startY = y(y), endY = y(y + h))
+        if (com.retrocam.app.Off.has("stops")) Brush.verticalGradient(stops.first(), stops.last(), startY = y(y), endY = y(y + h))
+        else if (com.retrocam.app.Off.has("down")) androidx.compose.ui.graphics.SolidColor(stops.last().second)
+        else Brush.verticalGradient(*stops, startY = y(y), endY = y(y + h))
 
     /** Rolled metal: a bright upper edge, a soft reflection, a dark foot. */
     fun metal(x: Float, y: Float, w: Float, h: Float, corner: Float, color: Color) {
@@ -72,7 +75,7 @@ internal class StudioPen(val scope: DrawScope) {
     /** Leather or rubber: matt, with a grain when there is room for it. */
     fun skin(x: Float, y: Float, w: Float, h: Float, corner: Float, color: Color) {
         box(x, y, w, h, corner, down(y, h, 0f to color.shaded(0.30f), 0.12f to color.lit(0.05f), 1f to color.shaded(0.30f)))
-        if (!fine) return
+        if (!fine || com.retrocam.app.Off.has("clip")) return
         val shape = Path().apply { addRoundRect(androidx.compose.ui.geometry.RoundRect(x(x), y(y), x(x + w), y(y + h), CornerRadius(long(corner)))) }
         scope.clipPath(shape) {
             var row = 0
@@ -90,7 +93,7 @@ internal class StudioPen(val scope: DrawScope) {
     }
 
     /** Thin light along the upper edge, which keeps black cameras visible in front of a black wall. */
-    fun rim(x: Float, y: Float, w: Float, h: Float, corner: Float, strength: Float) = scope.drawRoundRect(
+    fun rim(x: Float, y: Float, w: Float, h: Float, corner: Float, strength: Float) = if (com.retrocam.app.Off.has("rim")) Unit else scope.drawRoundRect(
         brush = down(y, h, 0f to Color.White.copy(alpha = strength), 0.25f to Color.White.copy(alpha = strength * 0.25f), 0.7f to Color.Transparent),
         topLeft = at(x + 0.08f, y + 0.08f),
         size = Size(long(w - 0.16f), long(h - 0.16f)),
@@ -106,6 +109,7 @@ internal class StudioPen(val scope: DrawScope) {
 
     /** A side of a body that is not a rectangle, lit like [plastic]. */
     fun side(color: Color, topY: Float, height: Float, path: Path, shine: Float = 0.30f) {
+        if (com.retrocam.app.Off.has("side")) return
         scope.drawPath(path, down(topY, height, 0f to color.lit(shine), 0.16f to color.lit(shine * 0.3f), 0.55f to color, 1f to color.shaded(0.40f)))
         scope.drawPath(path, down(topY, height, 0f to Color.White.copy(alpha = 0.32f), 0.3f to Color.White.copy(alpha = 0.08f), 0.7f to Color.Transparent), style = Stroke(long(0.16f)))
     }
@@ -153,6 +157,7 @@ internal class StudioPen(val scope: DrawScope) {
 
     /** A lens seen from the front. [barrel] is the mount, [coating] the color of its reflections. */
     fun lens(cx: Float, cy: Float, radius: Float, barrel: Color, coating: Color, glass: Float = 0.56f, front: Color = Color(0xFF131315)) {
+        if (com.retrocam.app.Off.has("lens")) return
         scope.drawCircle(
             Brush.radialGradient(0.80f to Color.Black.copy(alpha = 0.55f), 1f to Color.Transparent, center = at(cx + 0.25f, cy + 0.7f), radius = long(radius * 1.16f)),
             long(radius * 1.16f), at(cx + 0.25f, cy + 0.7f),
@@ -179,6 +184,7 @@ internal class StudioPen(val scope: DrawScope) {
     }
 
     fun glass(cx: Float, cy: Float, radius: Float, coating: Color) {
+        if (com.retrocam.app.Off.has("glass")) return
         dot(cx, cy, radius * 1.09f, Color(0xFF020203))
         val middle = at(cx, cy)
         scope.drawCircle(

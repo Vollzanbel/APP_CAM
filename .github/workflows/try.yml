@@ -40,16 +40,18 @@ jobs:
       matrix:
         include:
           - { name: usual }
-          - { name: no engine, 'off': engine }
-          - { name: no surface, 'off': surface }
-          - { name: no grain, 'off': grain }
-          - { name: no ring gradients, 'off': ring }
-          - { name: no shutter, 'off': shutter }
-          - { name: no fonts, 'off': fonts }
-          - { name: no wheel, 'off': wheel }
-          - { name: no art, 'off': art }
-          - { name: no grip lines, 'off': grip }
-          - { name: no async swap, extra: '-feature -GLAsyncSwap' }
+          - { name: no cameras, 'off': cameras }
+          - { name: no lenses, 'off': lenses }
+          - { name: no films, 'off': films }
+          - { name: no layer, 'off': layer }
+          - { name: no ground, 'off': ground }
+          - { name: two stops, 'off': stops }
+          - { name: no down, 'off': down }
+          - { name: no clip, 'off': clip }
+          - { name: no rim, 'off': rim }
+          - { name: no side, 'off': side }
+          - { name: no lens front, 'off': lens }
+          - { name: no glass, 'off': glass }
           - { name: swangle, gpu: swangle_indirect }
     name: ${{ matrix.name }}
     env:
