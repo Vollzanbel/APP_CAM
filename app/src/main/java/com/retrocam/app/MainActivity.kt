@@ -21,7 +21,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import com.retrocam.app.assistant.AssistantSession
 import com.retrocam.app.recipe.AppUpdateLog
+import com.retrocam.app.recipe.ComboSpec
 import com.retrocam.app.recipe.FavoritesStore
 import com.retrocam.app.recipe.FinalRecipe
 import com.retrocam.app.recipe.RecipeCompositor
@@ -30,6 +32,7 @@ import com.retrocam.app.recipe.SelectionStore
 import com.retrocam.app.template.PhotoTemplate
 import com.retrocam.app.template.TemplateCatalog
 import com.retrocam.app.template.TemplateSession
+import com.retrocam.app.ui.AssistantScreen
 import com.retrocam.app.ui.CalibrationDebugScreen
 import com.retrocam.app.ui.CameraScreen
 import com.retrocam.app.ui.EditScreen
@@ -47,11 +50,13 @@ private enum class AppScreen {
     Settings,
     UpdateLog,
     CalibrationDebug,
+    Assistant,
 }
 
 class MainActivity : ComponentActivity() {
 
     private val templateSession: TemplateSession by viewModels()
+    private val assistantSession: AssistantSession by viewModels()
     private val shutterKeys = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
     /** True while the volume keys take photos; otherwise they change the volume as usual. */
@@ -138,15 +143,25 @@ class MainActivity : ComponentActivity() {
                 val versionName = remember { packageManager.getPackageInfo(packageName, 0).versionName.orEmpty() }
                 var currentScreen by rememberSaveable { mutableStateOf(AppScreen.Camera) }
                 var editPhoto by rememberSaveable { mutableStateOf<Uri?>(null) }
+                // Look the assistant suggested for the photo being edited; null starts with the camera's look.
+                var editComboId by rememberSaveable { mutableStateOf<String?>(null) }
                 var editPhotoTime by rememberSaveable { mutableStateOf<Long?>(null) }
                 SideEffect { volumeKeysTakePhotos = volumeShutter && currentScreen == AppScreen.Camera }
                 // Declared before the screens so their own handlers (photo viewer, picker) win.
                 BackHandler(enabled = currentScreen != AppScreen.Camera) {
                     currentScreen = when (currentScreen) {
                         AppScreen.CalibrationDebug, AppScreen.UpdateLog -> AppScreen.Settings
-                        AppScreen.Edit -> AppScreen.Gallery
+                        AppScreen.Edit -> if (editComboId == null) AppScreen.Gallery else AppScreen.Assistant
                         else -> AppScreen.Camera
                     }
+                }
+                val selectCombo = { combo: ComboSpec ->
+                    selectedCameraId = combo.cameraId
+                    selectedLensId = combo.lensId
+                    selectedFilmId = combo.filmId
+                    dateStampOverride = null
+                    debugOverrideRecipe = null
+                    selectionStore.save(combo.cameraId, combo.lensId, combo.filmId)
                 }
                 when (currentScreen) {
                     AppScreen.Camera -> CameraScreen(
@@ -190,16 +205,13 @@ class MainActivity : ComponentActivity() {
                             debugOverrideRecipe = null
                             selectionStore.save(selectedCamera?.id, selectedLens?.id, film.id)
                         },
-                        onSelectCombo = { combo ->
-                            selectedCameraId = combo.cameraId
-                            selectedLensId = combo.lensId
-                            selectedFilmId = combo.filmId
-                            dateStampOverride = null
-                            debugOverrideRecipe = null
-                            selectionStore.save(combo.cameraId, combo.lensId, combo.filmId)
-                        },
+                        onSelectCombo = selectCombo,
                         onOpenGallery = { currentScreen = AppScreen.Gallery },
                         onOpenSettings = { currentScreen = AppScreen.Settings },
+                        onOpenAssistant = { picture ->
+                            assistantSession.startWithCamera(picture, catalog)
+                            currentScreen = AppScreen.Assistant
+                        },
                         favoriteIds = favoriteIds,
                         onToggleFavorite = { category, id ->
                             favoriteIds = favoritesStore.toggle(category, id)
@@ -219,22 +231,24 @@ class MainActivity : ComponentActivity() {
                         onEditPhoto = { uri, time ->
                             editPhoto = uri
                             editPhotoTime = time
+                            editComboId = null
                             currentScreen = AppScreen.Edit
                         },
                         onBack = { currentScreen = AppScreen.Camera },
                     )
                     AppScreen.Edit -> editPhoto?.let { uri ->
+                        val combo = catalog.combos.firstOrNull { it.id == editComboId }
                         EditScreen(
                             photo = uri,
                             galleryTimeMillis = editPhotoTime,
                             catalog = catalog,
-                            startCameraId = selectedCamera?.id,
-                            startLensId = selectedLens?.id,
-                            startFilmId = selectedFilm?.id,
+                            startCameraId = combo?.cameraId ?: selectedCamera?.id,
+                            startLensId = combo?.lensId ?: selectedLens?.id,
+                            startFilmId = combo?.filmId ?: selectedFilm?.id,
                             favoriteIds = favoriteIds,
                             onToggleFavorite = { category, id -> favoriteIds = favoritesStore.toggle(category, id) },
                             onSaved = { currentScreen = AppScreen.Gallery },
-                            onBack = { currentScreen = AppScreen.Gallery },
+                            onBack = { currentScreen = if (combo == null) AppScreen.Gallery else AppScreen.Assistant },
                         )
                     }
                     AppScreen.Settings -> SettingsScreen(
@@ -271,6 +285,21 @@ class MainActivity : ComponentActivity() {
                             .background(RetroDarkBackground)
                             .systemBarsPadding()
                             .displayCutoutPadding(),
+                    )
+                    AppScreen.Assistant -> AssistantScreen(
+                        session = assistantSession,
+                        catalog = catalog,
+                        onUseCombo = { combo ->
+                            selectCombo(combo)
+                            currentScreen = AppScreen.Camera
+                        },
+                        onEditPhoto = { uri, combo ->
+                            editPhoto = uri
+                            editPhotoTime = null
+                            editComboId = combo.id
+                            currentScreen = AppScreen.Edit
+                        },
+                        onBack = { currentScreen = AppScreen.Camera },
                     )
                     AppScreen.UpdateLog -> UpdateLogScreen(
                         updates = AppUpdateLog.entries,

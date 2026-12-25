@@ -1,7 +1,25 @@
 package com.retrocam.app.recipe
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+
+/** What somebody wants to photograph; the assistant looks for looks made for it. */
+@Serializable
+enum class StyleGoal(val label: String) {
+    @SerialName("portrait") PORTRAIT("Potret"),
+    @SerialName("landscape") LANDSCAPE("Pemandangan"),
+    @SerialName("night") NIGHT("Malam"),
+    @SerialName("food") FOOD("Makanan"),
+    @SerialName("street") STREET("Jalanan"),
+    @SerialName("party") PARTY("Acara"),
+    @SerialName("monochrome") MONOCHROME("Hitam putih"),
+    @SerialName("retro") RETRO("Kenangan lama"),
+}
+
+/** Average brightness of a scene, from 0 (black) to 1 (white), that a look was made for. */
+@Serializable
+data class LightRange(val from: Float, val to: Float)
 
 /** Ready-made camera + lens + film for people who do not want to choose the parts themselves. */
 @Serializable
@@ -14,6 +32,11 @@ data class ComboSpec(
     val lensId: String,
     val filmId: String,
     val tip: String,
+    /** What it is made for, the most important one first. */
+    val goals: List<StyleGoal>,
+    val light: LightRange,
+    /** Strong colours or contrast that do not flatter skin. */
+    val avoidFaces: Boolean = false,
 ) {
     fun matches(cameraId: String?, lensId: String?, filmId: String?): Boolean =
         this.cameraId == cameraId && this.lensId == lensId && this.filmId == filmId
@@ -52,6 +75,10 @@ object ComboCatalog {
             val problems = buildList {
                 if (combo.id.isBlank() || combo.id in valid) add("combo.id must be unique and not blank")
                 if (combo.displayName.isBlank() || combo.suitedFor.isBlank()) add("combo texts must not be blank")
+                if (combo.goals.isEmpty() || combo.goals.distinct() != combo.goals) add("combo.goals must be different and not empty")
+                if (combo.light.from !in 0f..1f || combo.light.to !in 0f..1f || combo.light.from >= combo.light.to) {
+                    add("combo.light must be a range within 0..1")
+                }
                 if (combo.cameraId !in cameraIds) add("unknown camera ${combo.cameraId}")
                 if (combo.lensId !in lensIds) add("unknown lens ${combo.lensId}")
                 if (combo.filmId !in filmIds) add("unknown film ${combo.filmId}")

@@ -131,13 +131,14 @@ class EffectEngine(context: Context) {
 
     /**
      * Copies the picture that is on screen right now, with the same look and the same sampling as the
-     * preview. [onResult] runs on the GL thread and gets null when there is no picture yet.
+     * preview; [recipe] replaces the look for this copy only. [onResult] runs on the GL thread and gets
+     * null when there is no picture yet.
      */
-    fun copyScreenPicture(onResult: (Bitmap?) -> Unit) {
+    fun copyScreenPicture(recipe: FinalRecipe? = null, onResult: (Bitmap?) -> Unit) {
         val size = FrameTransform.screenCopySize(getPreviewViewportSize())
         val posted = !released && glHandler.post {
             onResult(
-                runCatching { renderToBitmap(size.width, size.height) }
+                runCatching { renderToBitmap(size.width, size.height, recipe ?: currentRecipe) }
                     .onFailure { Log.e(TAG, "Copying the screen picture failed", it) }
                     .getOrNull(),
             )
@@ -556,7 +557,7 @@ class EffectEngine(context: Context) {
         GLES30.glBindVertexArray(0)
     }
 
-    private fun renderToBitmap(width: Int, height: Int): Bitmap? {
+    private fun renderToBitmap(width: Int, height: Int, recipe: FinalRecipe): Bitmap? {
         val stream = streams.shown ?: return null
         val camera = cameraTextures[stream.id] ?: return null
         if (programId == 0 || !makeCurrent(pbufferSurface)) return null
@@ -592,7 +593,7 @@ class EffectEngine(context: Context) {
                 viewH = height,
                 textureId = camera.textureId,
                 texMatrix = previewTexMatrix(stream, width, height),
-                recipe = currentRecipe,
+                recipe = recipe,
                 frameParams = frameParams,
             )
             GLES30.glPixelStorei(GLES30.GL_PACK_ALIGNMENT, 1)

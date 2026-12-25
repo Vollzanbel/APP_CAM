@@ -51,6 +51,7 @@ enum class AppIcon {
     EDIT,
     PRO,
     TRASH,
+    ASSISTANT,
 }
 
 @Composable
@@ -212,6 +213,17 @@ private class IconPen(private val scope: DrawScope, private val tint: Color) {
                 poly(6f, 6.5f, 7f, 20.5f, 17f, 20.5f, 18f, 6.5f)
                 line(10.2f, 10.5f, 10.5f, 16.5f)
                 line(13.8f, 10.5f, 13.5f, 16.5f)
+            }
+            // A wand with sparks.
+            AppIcon.ASSISTANT -> {
+                poly(3.6f, 18.6f, 13.6f, 8.6f, 15.4f, 10.4f, 5.4f, 20.4f, closed = true)
+                line(11.4f, 10.8f, 13.2f, 12.6f)
+                line(16.6f, 3f, 16.6f, 6.2f)
+                line(15f, 4.6f, 18.2f, 4.6f)
+                line(20f, 9.6f, 20f, 12.4f)
+                line(18.6f, 11f, 21.4f, 11f)
+                line(8.4f, 3.8f, 8.4f, 6.2f)
+                line(7.2f, 5f, 9.6f, 5f)
             }
         }
     }

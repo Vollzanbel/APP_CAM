@@ -129,10 +129,12 @@ fun CameraQuickActions(
     onToggleGrid: () -> Unit,
     onToggleDateStamp: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenAssistant: () -> Unit,
     modifier: Modifier = Modifier,
     vertical: Boolean = false,
 ) {
     val items = listOf(
+        WheelItem(AppIcon.ASSISTANT, "AI", "Asisten AI, saran gaya untuk foto ini", onOpenAssistant),
         WheelItem(AppIcon.TEMPLATE, "Susunan", "Susunan foto", onOpenTemplates, active = templateActive),
         WheelItem(
             icon = AppIcon.PRO,

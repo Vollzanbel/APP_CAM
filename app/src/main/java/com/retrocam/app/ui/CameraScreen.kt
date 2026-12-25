@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
 import android.content.res.Configuration
+import android.graphics.Bitmap
 import android.hardware.display.DisplayManager
 import android.net.Uri
 import android.os.Build
@@ -129,6 +130,8 @@ fun CameraScreen(
     onSelectCombo: (ComboSpec) -> Unit,
     onOpenGallery: () -> Unit,
     onOpenSettings: () -> Unit,
+    /** Gets what the camera sees without any look, or null when there is no picture yet. */
+    onOpenAssistant: (Bitmap?) -> Unit,
     favoriteIds: FavoriteIds = FavoriteIds(),
     onToggleFavorite: (FavoriteCategory, String) -> Unit = { _, _ -> },
     showPerformance: Boolean = false,
@@ -626,6 +629,15 @@ fun CameraScreen(
                             onToggleDateStamp()
                         },
                         onOpenSettings = { navigateWhenSaved(onOpenSettings) },
+                        onOpenAssistant = {
+                            secondsLeft = 0
+                            navigateWhenSaved {
+                                // The assistant judges the plain scene, not the look that is on right now.
+                                effectEngine.copyScreenPicture(FinalRecipe.NEUTRAL) { picture ->
+                                    scope.launch(Dispatchers.Main) { onOpenAssistant(picture) }
+                                }
+                            }
+                        },
                         vertical = landscapeWindow,
                     )
                 },

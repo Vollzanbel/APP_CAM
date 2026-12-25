@@ -8,7 +8,9 @@
       "cameraId": "pentax_67",
       "lensId": "lens_85_lembut",
       "filmId": "film_linen_400",
-      "tip": "Paling bagus dengan cahaya dari samping atau belakang."
+      "tip": "Paling bagus dengan cahaya dari samping atau belakang.",
+      "goals": ["portrait"],
+      "light": { "from": 0.28, "to": 0.68 }
     },
     {
       "id": "jalanan_hitam_putih",
@@ -17,7 +19,9 @@
       "cameraId": "leica_m6",
       "lensId": "lens_35_f2",
       "filmId": "film_monokrom_400",
-      "tip": "Cari bayangan tegas dan latar yang sederhana."
+      "tip": "Cari bayangan tegas dan latar yang sederhana.",
+      "goals": ["street", "monochrome"],
+      "light": { "from": 0.22, "to": 0.7 }
     },
     {
       "id": "emas_sore",
@@ -26,7 +30,9 @@
       "cameraId": "canon_ae_1",
       "lensId": "lens_50_f14",
       "filmId": "film_surya_200",
-      "tip": "Potret satu jam sebelum matahari terbenam."
+      "tip": "Potret satu jam sebelum matahari terbenam.",
+      "goals": ["street", "retro", "portrait"],
+      "light": { "from": 0.35, "to": 0.75 }
     },
     {
       "id": "liburan_pantai",
@@ -35,7 +41,9 @@
       "cameraId": "nikon_fm2",
       "lensId": "lens_28_f28",
       "filmId": "film_pesisir_200",
-      "tip": "Butuh cahaya siang yang terang."
+      "tip": "Butuh cahaya siang yang terang.",
+      "goals": ["landscape", "street"],
+      "light": { "from": 0.45, "to": 0.85 }
     },
     {
       "id": "neon_malam",
@@ -44,7 +52,9 @@
       "cameraId": "olympus_om_1",
       "lensId": "lens_50_f14",
       "filmId": "film_neon_500",
-      "tip": "Matikan flash dan tahan HP dengan stabil."
+      "tip": "Matikan flash dan tahan HP dengan stabil.",
+      "goals": ["night", "street"],
+      "light": { "from": 0.05, "to": 0.35 }
     },
     {
       "id": "pesta_flash",
@@ -53,7 +63,9 @@
       "cameraId": "contax_t2",
       "lensId": "lens_bawaan",
       "filmId": "film_linen_400",
-      "tip": "Nyalakan flash dan ambil dari jarak dekat."
+      "tip": "Nyalakan flash dan ambil dari jarak dekat.",
+      "goals": ["party", "portrait"],
+      "light": { "from": 0.05, "to": 0.55 }
     },
     {
       "id": "digicam_2000an",
@@ -62,7 +74,9 @@
       "cameraId": "canon_powershot_sd1000",
       "lensId": "lens_bawaan",
       "filmId": "film_netral",
-      "tip": "Nyalakan flash, terutama di malam hari."
+      "tip": "Nyalakan flash, terutama di malam hari.",
+      "goals": ["party", "retro", "night"],
+      "light": { "from": 0.1, "to": 0.6 }
     },
     {
       "id": "pemandangan_pekat",
@@ -71,7 +85,10 @@
       "cameraId": "mamiya_7",
       "lensId": "lens_35_f2",
       "filmId": "film_zamrud_50",
-      "tip": "Kurang cocok untuk wajah."
+      "tip": "Kurang cocok untuk wajah.",
+      "goals": ["landscape"],
+      "light": { "from": 0.35, "to": 0.8 },
+      "avoidFaces": true
     },
     {
       "id": "kafe_terang",
@@ -80,7 +97,9 @@
       "cameraId": "fujifilm_x100v",
       "lensId": "lens_50_f15",
       "filmId": "film_jernih_100",
-      "tip": "Duduk di dekat jendela agar cahayanya lembut."
+      "tip": "Duduk di dekat jendela agar cahayanya lembut.",
+      "goals": ["food", "portrait"],
+      "light": { "from": 0.4, "to": 0.8 }
     },
     {
       "id": "majalah_mode",
@@ -89,7 +108,9 @@
       "cameraId": "hasselblad_500c_m",
       "lensId": "lens_50_f15",
       "filmId": "film_kenanga_64",
-      "tip": "Gunakan latar polos agar pakaian menonjol."
+      "tip": "Gunakan latar polos agar pakaian menonjol.",
+      "goals": ["portrait", "retro"],
+      "light": { "from": 0.35, "to": 0.7 }
     },
     {
       "id": "sekali_pakai",
@@ -98,7 +119,9 @@
       "cameraId": "kodak_funsaver",
       "lensId": "lens_bawaan",
       "filmId": "film_surya_200",
-      "tip": "Nyalakan flash bila di dalam ruangan."
+      "tip": "Nyalakan flash bila di dalam ruangan.",
+      "goals": ["retro", "party"],
+      "light": { "from": 0.35, "to": 0.75 }
     },
     {
       "id": "instan_manis",
@@ -107,7 +130,9 @@
       "cameraId": "fujifilm_instax_mini_11",
       "lensId": "lens_bawaan",
       "filmId": "film_netral",
-      "tip": "Dekati orangnya agar wajah memenuhi foto."
+      "tip": "Dekati orangnya agar wajah memenuhi foto.",
+      "goals": ["party", "food", "portrait"],
+      "light": { "from": 0.3, "to": 0.68 }
     },
     {
       "id": "panggung_redup",
@@ -116,7 +141,9 @@
       "cameraId": "ricoh_gr1v",
       "lensId": "lens_28_f28",
       "filmId": "film_kabut_3200",
-      "tip": "Butiran kasar memang bagian dari gayanya."
+      "tip": "Butiran kasar memang bagian dari gayanya.",
+      "goals": ["night", "monochrome", "party"],
+      "light": { "from": 0.03, "to": 0.35 }
     },
     {
       "id": "garis_kota",
@@ -125,7 +152,10 @@
       "cameraId": "sigma_dp1_merrill",
       "lensId": "lens_28_f28",
       "filmId": "film_grafit_50",
-      "tip": "Nyalakan garis bantu agar bangunan lurus."
+      "tip": "Nyalakan garis bantu agar bangunan lurus.",
+      "goals": ["monochrome", "street"],
+      "light": { "from": 0.4, "to": 0.8 },
+      "avoidFaces": true
     },
     {
       "id": "plastik_artistik",
@@ -134,7 +164,10 @@
       "cameraId": "holga_120n",
       "lensId": "lens_bawaan",
       "filmId": "film_arang_400",
-      "tip": "Pakai di luar ruangan yang terang."
+      "tip": "Pakai di luar ruangan yang terang.",
+      "goals": ["monochrome", "retro"],
+      "light": { "from": 0.4, "to": 0.8 },
+      "avoidFaces": true
     },
     {
       "id": "kaset_keluarga",
@@ -143,7 +176,9 @@
       "cameraId": "sony_handycam_dcr_trv900",
       "lensId": "lens_bawaan",
       "filmId": "film_netral",
-      "tip": "Nyalakan cap tanggal untuk nuansa lawas."
+      "tip": "Nyalakan cap tanggal untuk nuansa lawas.",
+      "goals": ["retro", "party"],
+      "light": { "from": 0.2, "to": 0.62 }
     }
   ]
 }
