@@ -25,6 +25,7 @@ object RecipeRepository {
             filmsRaw = filmsRaw,
             archetypesRaw = archetypesRaw,
             lookTagMapRaw = readTextOrNull(assets, RecipeCatalogLoader.LOOK_TAG_MAP_PATH),
+            combosRaw = readTextOrNull(assets, ComboCatalog.PATH),
         )
         val totalMs = ((System.nanoTime() - totalStartNs).coerceAtLeast(0L)) / 1_000_000L
         val catalog = loaded.copy(loadTimeMs = totalMs)

@@ -1,0 +1,149 @@
+{
+  "schemaVersion": 1,
+  "combos": [
+    {
+      "id": "potret_lembut",
+      "displayName": "Potret Lembut",
+      "suitedFor": "Wajah, pasangan, dan foto keluarga di sore hari",
+      "cameraId": "pentax_67",
+      "lensId": "lens_85_lembut",
+      "filmId": "film_linen_400",
+      "tip": "Paling bagus dengan cahaya dari samping atau belakang."
+    },
+    {
+      "id": "jalanan_hitam_putih",
+      "displayName": "Jalanan Hitam Putih",
+      "suitedFor": "Suasana jalan, pasar, dan orang beraktivitas",
+      "cameraId": "leica_m6",
+      "lensId": "lens_35_f2",
+      "filmId": "film_monokrom_400",
+      "tip": "Cari bayangan tegas dan latar yang sederhana."
+    },
+    {
+      "id": "emas_sore",
+      "displayName": "Emas Sore",
+      "suitedFor": "Matahari sore, jalan-jalan, dan foto santai",
+      "cameraId": "canon_ae_1",
+      "lensId": "lens_50_f14",
+      "filmId": "film_surya_200",
+      "tip": "Potret satu jam sebelum matahari terbenam."
+    },
+    {
+      "id": "liburan_pantai",
+      "displayName": "Liburan Pantai",
+      "suitedFor": "Laut, langit cerah, dan foto liburan",
+      "cameraId": "nikon_fm2",
+      "lensId": "lens_28_f28",
+      "filmId": "film_pesisir_200",
+      "tip": "Butuh cahaya siang yang terang."
+    },
+    {
+      "id": "neon_malam",
+      "displayName": "Neon Malam",
+      "suitedFor": "Kota malam, papan lampu, dan jalan basah",
+      "cameraId": "olympus_om_1",
+      "lensId": "lens_50_f14",
+      "filmId": "film_neon_500",
+      "tip": "Matikan flash dan tahan HP dengan stabil."
+    },
+    {
+      "id": "pesta_flash",
+      "displayName": "Pesta Flash",
+      "suitedFor": "Pesta, ulang tahun, dan foto bareng teman",
+      "cameraId": "contax_t2",
+      "lensId": "lens_bawaan",
+      "filmId": "film_linen_400",
+      "tip": "Nyalakan flash dan ambil dari jarak dekat."
+    },
+    {
+      "id": "digicam_2000an",
+      "displayName": "Digicam 2000-an",
+      "suitedFor": "Nongkrong, konser kecil, dan gaya Y2K",
+      "cameraId": "canon_powershot_sd1000",
+      "lensId": "lens_bawaan",
+      "filmId": "film_netral",
+      "tip": "Nyalakan flash, terutama di malam hari."
+    },
+    {
+      "id": "pemandangan_pekat",
+      "displayName": "Pemandangan Pekat",
+      "suitedFor": "Gunung, hutan, dan langit senja",
+      "cameraId": "mamiya_7",
+      "lensId": "lens_35_f2",
+      "filmId": "film_zamrud_50",
+      "tip": "Kurang cocok untuk wajah."
+    },
+    {
+      "id": "kafe_terang",
+      "displayName": "Kafe Terang",
+      "suitedFor": "Makanan, minuman, dan sudut kafe",
+      "cameraId": "fujifilm_x100v",
+      "lensId": "lens_50_f15",
+      "filmId": "film_jernih_100",
+      "tip": "Duduk di dekat jendela agar cahayanya lembut."
+    },
+    {
+      "id": "majalah_mode",
+      "displayName": "Majalah Mode",
+      "suitedFor": "Pakaian, gaya, dan foto seluruh badan",
+      "cameraId": "hasselblad_500c_m",
+      "lensId": "lens_50_f15",
+      "filmId": "film_kenanga_64",
+      "tip": "Gunakan latar polos agar pakaian menonjol."
+    },
+    {
+      "id": "sekali_pakai",
+      "displayName": "Kenangan Acara",
+      "suitedFor": "Wisuda, piknik, dan acara sekolah",
+      "cameraId": "kodak_funsaver",
+      "lensId": "lens_bawaan",
+      "filmId": "film_surya_200",
+      "tip": "Nyalakan flash bila di dalam ruangan."
+    },
+    {
+      "id": "instan_manis",
+      "displayName": "Instan Manis",
+      "suitedFor": "Kenang-kenangan dan foto berdua",
+      "cameraId": "fujifilm_instax_mini_11",
+      "lensId": "lens_bawaan",
+      "filmId": "film_netral",
+      "tip": "Dekati orangnya agar wajah memenuhi foto."
+    },
+    {
+      "id": "panggung_redup",
+      "displayName": "Panggung Redup",
+      "suitedFor": "Konser, kafe malam, dan ruangan gelap",
+      "cameraId": "ricoh_gr1v",
+      "lensId": "lens_28_f28",
+      "filmId": "film_kabut_3200",
+      "tip": "Butiran kasar memang bagian dari gayanya."
+    },
+    {
+      "id": "garis_kota",
+      "displayName": "Garis Kota",
+      "suitedFor": "Gedung, tangga, dan bentuk tegas",
+      "cameraId": "sigma_dp1_merrill",
+      "lensId": "lens_28_f28",
+      "filmId": "film_grafit_50",
+      "tip": "Nyalakan garis bantu agar bangunan lurus."
+    },
+    {
+      "id": "plastik_artistik",
+      "displayName": "Plastik Artistik",
+      "suitedFor": "Benda tunggal, pohon, dan foto eksperimen",
+      "cameraId": "holga_120n",
+      "lensId": "lens_bawaan",
+      "filmId": "film_arang_400",
+      "tip": "Pakai di luar ruangan yang terang."
+    },
+    {
+      "id": "kaset_keluarga",
+      "displayName": "Kaset Keluarga",
+      "suitedFor": "Momen di rumah dan nuansa video 90-an",
+      "cameraId": "sony_handycam_dcr_trv900",
+      "lensId": "lens_bawaan",
+      "filmId": "film_netral",
+      "tip": "Nyalakan cap tanggal untuk nuansa lawas."
+    }
+  ]
+}

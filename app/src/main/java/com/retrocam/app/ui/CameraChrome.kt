@@ -174,29 +174,39 @@ fun RecipeSummary(
     onOpenPicker: (PickerTab) -> Unit,
     modifier: Modifier = Modifier,
     stacked: Boolean = false,
+    comboActive: Boolean = false,
 ) {
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 48.dp)
-                .clip(RoundedCornerShape(14.dp))
-                .clickable(role = Role.Button, onClickLabel = "Ganti kamera") { onOpenPicker(PickerTab.CAMERA) }
-                .padding(horizontal = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (camera != null) CameraArt(camera = camera, modifier = Modifier.size(34.dp))
-            Text(
-                text = camera?.let(CameraNames::short) ?: "Pilih kamera",
-                style = MaterialTheme.typography.titleMedium,
-                color = RetroTextPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
                 modifier = Modifier
                     .weight(1f)
-                    .padding(horizontal = 12.dp),
+                    .heightIn(min = 48.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .clickable(role = Role.Button, onClickLabel = "Ganti kamera") { onOpenPicker(PickerTab.CAMERA) }
+                    .padding(horizontal = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (camera != null) CameraArt(camera = camera, modifier = Modifier.size(34.dp))
+                Text(
+                    text = camera?.let(CameraNames::short) ?: "Pilih kamera",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = RetroTextPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(horizontal = 12.dp),
+                )
+                LineIcon(icon = AppIcon.CHEVRON, tint = RetroTextSecondary, modifier = Modifier.size(18.dp))
+            }
+            ViewfinderChip(
+                text = "Paket",
+                active = comboActive,
+                icon = AppIcon.COMBO,
+                onClick = { onOpenPicker(PickerTab.COMBO) },
+                container = RetroSurface,
             )
-            LineIcon(icon = AppIcon.CHEVRON, tint = RetroTextSecondary, modifier = Modifier.size(18.dp))
         }
         val lensPart = @Composable { partModifier: Modifier ->
             RecipePart(

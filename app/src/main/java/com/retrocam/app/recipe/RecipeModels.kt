@@ -192,4 +192,5 @@ data class RecipeCatalog(
     val loadErrors: List<RecipeLoadError>,
     val loadTimeMs: Long = 0L,
     val lookTagMap: LookTagMapSpec? = null,
+    val combos: List<ComboSpec> = emptyList(),
 )

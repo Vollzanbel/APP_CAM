@@ -159,6 +159,14 @@ class MainActivity : ComponentActivity() {
                             debugOverrideRecipe = null
                             selectionStore.save(selectedCamera?.id, selectedLens?.id, film.id)
                         },
+                        onSelectCombo = { combo ->
+                            selectedCameraId = combo.cameraId
+                            selectedLensId = combo.lensId
+                            selectedFilmId = combo.filmId
+                            dateStampOverride = null
+                            debugOverrideRecipe = null
+                            selectionStore.save(combo.cameraId, combo.lensId, combo.filmId)
+                        },
                         onOpenGallery = { currentScreen = AppScreen.Gallery },
                         onOpenSettings = { currentScreen = AppScreen.Settings },
                         favoriteIds = favoriteIds,

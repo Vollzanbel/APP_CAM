@@ -46,6 +46,9 @@ enum class AppIcon {
     STAR,
     STAR_FILLED,
     LENS,
+    COMBO,
+    TEMPLATE,
+    EDIT,
 }
 
 @Composable
@@ -179,6 +182,19 @@ private class IconPen(private val scope: DrawScope, private val tint: Color) {
                 circle(12f, 12f, 8.8f)
                 circle(12f, 12f, 5.4f)
                 arc(12f, 12f, 2.8f, 180f, 90f)
+            }
+            AppIcon.COMBO -> poly(
+                12f, 3f, 14.2f, 9.8f, 21f, 12f, 14.2f, 14.2f, 12f, 21f, 9.8f, 14.2f, 3f, 12f, 9.8f, 9.8f,
+                closed = true,
+            )
+            AppIcon.TEMPLATE -> {
+                box(3.5f, 3.5f, 17f, 9f, 1.5f)
+                box(3.5f, 15.5f, 7.2f, 5f, 1.2f)
+                box(13.3f, 15.5f, 7.2f, 5f, 1.2f)
+            }
+            AppIcon.EDIT -> {
+                poly(4f, 20f, 4.8f, 15.8f, 15.8f, 4.8f, 19.2f, 8.2f, 8.2f, 19.2f, closed = true)
+                line(13.4f, 7.2f, 16.8f, 10.6f)
             }
         }
     }

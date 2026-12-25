@@ -3,11 +3,11 @@ package com.retrocam.app.ui
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
@@ -147,7 +147,7 @@ fun ZoomDial(ratio: Float, bounds: ZoomBounds, onZoomBy: (Float) -> Unit, modifi
         }
         drawLine(
             color = RetroAmber,
-            start = Offset(center, size.height - 20.dp.toPx()),
+            start = Offset(center, size.height - 17.dp.toPx()),
             end = Offset(center, size.height),
             strokeWidth = 2.5.dp.toPx(),
             cap = StrokeCap.Round,

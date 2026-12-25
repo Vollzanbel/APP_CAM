@@ -55,6 +55,7 @@ import com.retrocam.app.recipe.CameraGroup
 import com.retrocam.app.recipe.CameraNames
 import com.retrocam.app.recipe.CameraSearchFilter
 import com.retrocam.app.recipe.CameraSpec
+import com.retrocam.app.recipe.ComboSpec
 import com.retrocam.app.recipe.FavoriteCategory
 import com.retrocam.app.recipe.FavoriteIds
 import com.retrocam.app.recipe.FavoritesSorter
@@ -69,6 +70,7 @@ import com.retrocam.app.ui.theme.RetroTextPrimary
 import com.retrocam.app.ui.theme.RetroTextSecondary
 
 enum class PickerTab(val label: String) {
+    COMBO("Paket"),
     CAMERA("Kamera"),
     LENS("Lensa"),
     FILM("Film"),
@@ -89,6 +91,7 @@ fun PickerSheet(
     onSelectCamera: (CameraSpec) -> Unit,
     onSelectLens: (LensSpec) -> Unit,
     onSelectFilm: (FilmSpec) -> Unit,
+    onSelectCombo: (ComboSpec) -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     favoriteIds: FavoriteIds = FavoriteIds(),
@@ -118,6 +121,27 @@ fun PickerSheet(
             }
 
             when (tab) {
+                PickerTab.COMBO -> {
+                    val active = catalog.combos.firstOrNull {
+                        it.matches(selectedCamera?.id, selectedLens?.id, selectedFilm?.id)
+                    }
+                    Text(
+                        text = "Kamera, lensa, dan film yang sudah dipasangkan. Tinggal ketuk, lalu potret.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = RetroTextSecondary,
+                        modifier = Modifier.padding(start = 18.dp, end = 18.dp, bottom = 12.dp),
+                    )
+                    PickerGrid(gridSize, items = catalog.combos, key = { it.id }, selectedKey = active?.id) { combo ->
+                        ComboCard(
+                            combo = combo,
+                            catalog = catalog,
+                            selected = combo == active,
+                            onClick = { onSelectCombo(combo) },
+                        )
+                    }
+                    PickerDescription(active?.let { comboDescription(it, catalog) })
+                }
+
                 PickerTab.CAMERA -> CameraPicker(
                     catalog = catalog,
                     gridSize = gridSize,
@@ -351,6 +375,53 @@ private fun PickerCard(
                 modifier = Modifier.size(17.dp),
             )
         }
+    }
+}
+
+/** Names of the three parts, then the tip. */
+private fun comboDescription(combo: ComboSpec, catalog: RecipeCatalog): String {
+    val names = listOfNotNull(
+        catalog.cameras.firstOrNull { it.id == combo.cameraId }?.let(CameraNames::short),
+        catalog.lenses.firstOrNull { it.id == combo.lensId }?.displayName,
+        catalog.films.firstOrNull { it.id == combo.filmId }?.displayName,
+    )
+    return "${names.joinToString(" · ")}\n${combo.tip}"
+}
+
+@Composable
+private fun ComboCard(combo: ComboSpec, catalog: RecipeCatalog, selected: Boolean, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(16.dp)
+    Column(
+        modifier = Modifier
+            .width(196.dp)
+            .clip(shape)
+            .background(RetroSurface)
+            .then(if (selected) Modifier.border(1.5.dp, RetroAmber, shape) else Modifier)
+            .clickable(role = Role.RadioButton, onClick = onClick)
+            .semantics { this.selected = selected }
+            .padding(12.dp),
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            val art = Modifier.size(24.dp)
+            catalog.cameras.firstOrNull { it.id == combo.cameraId }?.let { CameraArt(camera = it, modifier = art) }
+            catalog.lenses.firstOrNull { it.id == combo.lensId }?.let { LensArt(lens = it, modifier = art) }
+            catalog.films.firstOrNull { it.id == combo.filmId }?.let { FilmArt(film = it, modifier = art) }
+        }
+        Spacer(modifier = Modifier.weight(1f))
+        Text(
+            text = combo.displayName,
+            style = MaterialTheme.typography.labelLarge,
+            color = if (selected) RetroAmber else RetroTextPrimary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            text = combo.suitedFor,
+            style = MaterialTheme.typography.labelSmall,
+            color = RetroTextSecondary,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 

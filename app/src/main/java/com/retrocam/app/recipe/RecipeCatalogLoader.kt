@@ -31,6 +31,7 @@ object RecipeCatalogLoader {
         filmsRaw: Map<String, String>,
         archetypesRaw: Map<String, String>,
         lookTagMapRaw: String? = null,
+        combosRaw: String? = null,
     ): RecipeCatalog {
         val startNs = System.nanoTime()
         val errors = mutableListOf<RecipeLoadError>()
@@ -63,6 +64,16 @@ object RecipeCatalogLoader {
 
         val lookTagMap = lookTagMapRaw?.let { raw -> parseLookTagMap(raw, errors) }
 
+        val combos = combosRaw?.let { raw ->
+            ComboCatalog.parse(
+                raw = raw,
+                cameraIds = cameras.mapTo(HashSet()) { it.id },
+                lensIds = lenses.mapTo(HashSet()) { it.id },
+                filmIds = films.mapTo(HashSet()) { it.id },
+                errors = errors,
+            )
+        }.orEmpty()
+
         val elapsedMs = ((System.nanoTime() - startNs).coerceAtLeast(0L)) / 1_000_000L
         return RecipeCatalog(
             cameras = cameras,
@@ -72,6 +83,7 @@ object RecipeCatalogLoader {
             loadErrors = errors,
             loadTimeMs = elapsedMs,
             lookTagMap = lookTagMap,
+            combos = combos,
         )
     }
 

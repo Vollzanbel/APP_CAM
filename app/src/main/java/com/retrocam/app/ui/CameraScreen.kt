@@ -63,6 +63,7 @@ import com.retrocam.app.effects.EffectEngine
 import com.retrocam.app.effects.PreviewPerfSnapshot
 import com.retrocam.app.effects.PreviewPerformanceController
 import com.retrocam.app.recipe.CameraSpec
+import com.retrocam.app.recipe.ComboSpec
 import com.retrocam.app.recipe.FavoriteCategory
 import com.retrocam.app.recipe.FavoriteIds
 import com.retrocam.app.recipe.FilmSpec
@@ -94,6 +95,7 @@ fun CameraScreen(
     onSelectCamera: (CameraSpec) -> Unit,
     onSelectLens: (LensSpec) -> Unit,
     onSelectFilm: (FilmSpec) -> Unit,
+    onSelectCombo: (ComboSpec) -> Unit,
     onOpenGallery: () -> Unit,
     onOpenSettings: () -> Unit,
     favoriteIds: FavoriteIds = FavoriteIds(),
@@ -461,6 +463,9 @@ fun CameraScreen(
                         film = selectedFilm,
                         onOpenPicker = { pickerTab = it },
                         stacked = landscapeWindow,
+                        comboActive = catalog.combos.any {
+                            it.matches(selectedCamera?.id, selectedLens?.id, selectedFilm?.id)
+                        },
                     )
                 },
                 shutter = {
@@ -522,6 +527,7 @@ fun CameraScreen(
                     onSelectCamera = onSelectCamera,
                     onSelectLens = onSelectLens,
                     onSelectFilm = onSelectFilm,
+                    onSelectCombo = onSelectCombo,
                     onDismiss = { pickerTab = null },
                     sidePanel = landscapeWindow,
                     modifier = Modifier.align(if (landscapeWindow) Alignment.CenterEnd else Alignment.BottomCenter),
