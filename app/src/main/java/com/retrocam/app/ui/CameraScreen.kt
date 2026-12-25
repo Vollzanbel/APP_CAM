@@ -141,6 +141,11 @@ fun CameraScreen(
     templateSession: TemplateSession,
     photoResult: PhotoResult = PhotoResult.CAMERA,
     keepOriginal: Boolean = false,
+    /** False until the user has compared both photo results; the first photos then show both. */
+    photoResultKnown: Boolean = true,
+    onChoosePhotoResult: (PhotoResult) -> Unit = {},
+    tipsSeen: Set<String> = emptySet(),
+    onTipSeen: (FeatureTip) -> Unit = {},
     /** Emits once for every press of a volume key. */
     shutterKeys: Flow<Unit> = emptyFlow(),
 ) {
@@ -256,6 +261,13 @@ fun CameraScreen(
     BackHandler(enabled = proDial != null) { proDial = null }
     // Both photos are already in the gallery, so leaving the comparison keeps them.
     BackHandler(enabled = photoChoice != null) { photoChoice = null }
+
+    val tip = when {
+        showTemplates -> FeatureTip.TEMPLATE
+        proMode -> FeatureTip.PRO
+        else -> null
+    }?.takeIf { it.name !in tipsSeen }
+    BackHandler(enabled = tip != null) { tip?.let(onTipSeen) }
 
     fun navigateWhenSaved(navigate: () -> Unit) {
         if (isCapturing) {
@@ -426,7 +438,7 @@ fun CameraScreen(
 
     /** The flash stays off while ISO or time is set by hand. */
     fun photoPlan(inTemplate: Boolean) = PhotoPlan.of(
-        result = photoResult,
+        result = if (photoResultKnown) photoResult else PhotoResult.ASK,
         flash = if (proSettings.manualExposure) FlashSetting.OFF else controls.flash,
         keepOriginal = keepOriginal,
         inTemplate = inTemplate,
@@ -480,7 +492,7 @@ fun CameraScreen(
                         message = when {
                             captured.originalFailed -> "Foto tersimpan, tetapi foto asli gagal disimpan"
                             captured.pictures.size > 1 -> null
-                            photoResult != PhotoResult.CAMERA && PhotoSource.SCREEN !in plan.sources ->
+                            photoResultKnown && photoResult != PhotoResult.CAMERA && PhotoSource.SCREEN !in plan.sources ->
                                 "Foto tersimpan. Lampu kilat memakai hasil kamera."
                             else -> "Foto tersimpan"
                         },
@@ -551,7 +563,7 @@ fun CameraScreen(
 
     fun pressShutter() {
         when {
-            templateDone || photoChoice != null || confirmDiscard != null -> Unit
+            templateDone || photoChoice != null || confirmDiscard != null || tip != null -> Unit
             secondsLeft > 0 -> secondsLeft = 0
             timer.seconds > 0 -> if (!isCapturing) secondsLeft = timer.seconds
             else -> takePhoto()
@@ -890,13 +902,22 @@ fun CameraScreen(
             if (photoChoice != null && !isCapturing) {
                 PhotoChoice(
                     pictures = choicePictures,
-                    onKeep = { keepOnly(it) },
+                    firstTime = !photoResultKnown,
+                    onKeep = { source ->
+                        keepOnly(source)
+                        if (!photoResultKnown) {
+                            onChoosePhotoResult(if (source == PhotoSource.CAMERA) PhotoResult.CAMERA else PhotoResult.SCREEN)
+                        }
+                    },
                     onKeepBoth = {
                         photoChoice = null
                         statusMessage = "Kedua foto tersimpan"
+                        if (!photoResultKnown) onChoosePhotoResult(PhotoResult.ASK)
                     },
                 )
             }
+
+            if (tip != null) FeatureTipCard(tip = tip, onDone = { onTipSeen(tip) })
 
             confirmDiscard?.let { discard ->
                 AlertDialog(

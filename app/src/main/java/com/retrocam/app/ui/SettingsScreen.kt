@@ -52,6 +52,7 @@ fun SettingsScreen(
     catalogErrorCount: Int,
     versionName: String,
     onOpenUpdateLog: () -> Unit,
+    onOpenGuide: () -> Unit,
     onOpenCalibrationDebug: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
@@ -108,6 +109,11 @@ fun SettingsScreen(
                         isError = true,
                     )
                 }
+                LinkRow(
+                    title = "Lihat panduan lagi",
+                    detail = "Halaman perkenalan, perbandingan hasil foto, dan penjelasan fitur muncul kembali.",
+                    onClick = onOpenGuide,
+                )
                 LinkRow(title = "Riwayat pembaruan", detail = "Versi $versionName", onClick = onOpenUpdateLog)
             }
             SettingsGroup(title = "Untuk pengujian") {

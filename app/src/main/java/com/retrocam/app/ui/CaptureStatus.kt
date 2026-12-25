@@ -121,6 +121,8 @@ fun PhotoChoice(
     onKeep: (PhotoSource) -> Unit,
     onKeepBoth: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Explains both results and lets the user settle on one for all photos to come. */
+    firstTime: Boolean = false,
 ) {
     var shown by remember { mutableStateOf(PhotoSource.CAMERA) }
     var scale by remember { mutableFloatStateOf(1f) }
@@ -147,7 +149,19 @@ fun PhotoChoice(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Text(text = "Pilih hasil foto", style = MaterialTheme.typography.titleMedium, color = RetroTextPrimary)
+        Text(
+            text = if (firstTime) "Satu foto, dua hasil" else "Pilih hasil foto",
+            style = MaterialTheme.typography.titleMedium,
+            color = RetroTextPrimary,
+        )
+        if (firstTime) {
+            Text(
+                text = "Foto tadi tersimpan dengan dua cara. Bandingkan lewat dua tombol ini, cubit untuk melihat detailnya.",
+                style = MaterialTheme.typography.bodySmall,
+                color = RetroTextSecondary,
+                textAlign = TextAlign.Center,
+            )
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             for (source in PhotoSource.entries) {
                 FilterPill(text = source.label, selected = source == shown, onClick = { shown = source })
@@ -184,8 +198,8 @@ fun PhotoChoice(
         }
         Text(
             text = when (shown) {
-                PhotoSource.CAMERA -> PhotoResult.CAMERA.detail
-                PhotoSource.SCREEN -> PhotoResult.SCREEN.detail
+                PhotoSource.CAMERA -> if (firstTime) CAMERA_EXPLAINED else PhotoResult.CAMERA.detail
+                PhotoSource.SCREEN -> if (firstTime) SCREEN_EXPLAINED else PhotoResult.SCREEN.detail
             },
             style = MaterialTheme.typography.bodySmall,
             color = RetroTextSecondary,
@@ -193,8 +207,25 @@ fun PhotoChoice(
             minLines = 2,
         )
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = onKeepBoth) { Text(text = "Simpan keduanya", color = RetroTextPrimary) }
-            PrimaryButton(text = "Simpan yang ini", onClick = { onKeep(shown) })
+            TextButton(onClick = onKeepBoth) {
+                Text(text = if (firstTime) "Tanya setiap kali" else "Simpan keduanya", color = RetroTextPrimary)
+            }
+            PrimaryButton(text = if (firstTime) "Pakai ini seterusnya" else "Simpan yang ini", onClick = { onKeep(shown) })
+        }
+        if (firstTime) {
+            Text(
+                text = "Hasil yang tidak dipilih dihapus. Pilihan bisa diubah di Atur, bagian Hasil foto.",
+                style = MaterialTheme.typography.labelSmall,
+                color = RetroTextSecondary,
+                textAlign = TextAlign.Center,
+            )
         }
     }
 }
+
+private const val CAMERA_EXPLAINED =
+    "Kamera mengambil foto beresolusi penuh, lalu gaya diterapkan di atasnya. Paling tajam dan bagus untuk dicetak, " +
+        "tetapi HP ikut menghaluskan sehingga bisa sedikit berbeda dari layar."
+private const val SCREEN_EXPLAINED =
+    "Menyimpan persis gambar yang Anda lihat di layar sebelum memotret, termasuk warna dan bintiknya. " +
+        "Ukurannya lebih kecil, sekitar 3 MP, cukup untuk media sosial."

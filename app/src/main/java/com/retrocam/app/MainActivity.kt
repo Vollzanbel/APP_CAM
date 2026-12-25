@@ -22,6 +22,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.retrocam.app.assistant.AssistantSession
+import com.retrocam.app.camera.PhotoResult
 import com.retrocam.app.recipe.AppUpdateLog
 import com.retrocam.app.recipe.ComboSpec
 import com.retrocam.app.recipe.FavoritesStore
@@ -39,6 +40,7 @@ import com.retrocam.app.ui.EditScreen
 import com.retrocam.app.ui.GalleryScreen
 import com.retrocam.app.ui.SettingsScreen
 import com.retrocam.app.ui.UpdateLogScreen
+import com.retrocam.app.ui.WelcomeScreen
 import com.retrocam.app.ui.theme.RetroCamTheme
 import com.retrocam.app.ui.theme.RetroDarkBackground
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -114,6 +116,14 @@ class MainActivity : ComponentActivity() {
                 var photoResult by rememberSaveable { mutableStateOf(initialSelection.photoResult) }
                 var keepOriginal by rememberSaveable { mutableStateOf(initialSelection.keepOriginal) }
                 var volumeShutter by rememberSaveable { mutableStateOf(initialSelection.volumeShutter) }
+                var photoResultKnown by rememberSaveable { mutableStateOf(initialSelection.photoResultKnown) }
+                var tipsSeen by remember { mutableStateOf(initialSelection.tipsSeen) }
+                var showWelcome by rememberSaveable { mutableStateOf(!initialSelection.welcomeSeen) }
+                val choosePhotoResult = { choice: PhotoResult ->
+                    photoResult = choice
+                    photoResultKnown = true
+                    selectionStore.savePhotoResult(choice)
+                }
                 val toggleGrid = {
                     gridEnabled = !gridEnabled
                     selectionStore.saveGridEnabled(gridEnabled)
@@ -146,7 +156,7 @@ class MainActivity : ComponentActivity() {
                 // Look the assistant suggested for the photo being edited; null starts with the camera's look.
                 var editComboId by rememberSaveable { mutableStateOf<String?>(null) }
                 var editPhotoTime by rememberSaveable { mutableStateOf<Long?>(null) }
-                SideEffect { volumeKeysTakePhotos = volumeShutter && currentScreen == AppScreen.Camera }
+                SideEffect { volumeKeysTakePhotos = volumeShutter && currentScreen == AppScreen.Camera && !showWelcome }
                 // Declared before the screens so their own handlers (photo viewer, picker) win.
                 BackHandler(enabled = currentScreen != AppScreen.Camera) {
                     currentScreen = when (currentScreen) {
@@ -163,7 +173,16 @@ class MainActivity : ComponentActivity() {
                     debugOverrideRecipe = null
                     selectionStore.save(combo.cameraId, combo.lensId, combo.filmId)
                 }
-                when (currentScreen) {
+                if (showWelcome) {
+                    WelcomeScreen(
+                        catalog = catalog,
+                        templates = templates,
+                        onDone = {
+                            showWelcome = false
+                            selectionStore.saveWelcomeSeen()
+                        },
+                    )
+                } else when (currentScreen) {
                     AppScreen.Camera -> CameraScreen(
                         lifecycleOwner = this@MainActivity,
                         catalog = catalog,
@@ -176,6 +195,13 @@ class MainActivity : ComponentActivity() {
                         templates = templates,
                         templateSession = templateSession,
                         photoResult = photoResult,
+                        photoResultKnown = photoResultKnown,
+                        onChoosePhotoResult = choosePhotoResult,
+                        tipsSeen = tipsSeen,
+                        onTipSeen = { tip ->
+                            tipsSeen = tipsSeen + tip.name
+                            selectionStore.saveTipsSeen(tipsSeen)
+                        },
                         keepOriginal = keepOriginal,
                         shutterKeys = shutterKeys,
                         frameRatio = frameRatio,
@@ -260,10 +286,7 @@ class MainActivity : ComponentActivity() {
                             selectionStore.saveVolumeShutter(volumeShutter)
                         },
                         photoResult = photoResult,
-                        onChoosePhotoResult = { choice ->
-                            photoResult = choice
-                            selectionStore.savePhotoResult(choice)
-                        },
+                        onChoosePhotoResult = choosePhotoResult,
                         keepOriginal = keepOriginal,
                         onToggleKeepOriginal = {
                             keepOriginal = !keepOriginal
@@ -279,6 +302,13 @@ class MainActivity : ComponentActivity() {
                         catalogErrorCount = catalog.loadErrors.size,
                         versionName = versionName,
                         onOpenUpdateLog = { currentScreen = AppScreen.UpdateLog },
+                        onOpenGuide = {
+                            selectionStore.restartGuide()
+                            photoResultKnown = false
+                            tipsSeen = emptySet()
+                            currentScreen = AppScreen.Camera
+                            showWelcome = true
+                        },
                         onOpenCalibrationDebug = { currentScreen = AppScreen.CalibrationDebug },
                         onBack = { currentScreen = AppScreen.Camera },
                         modifier = Modifier
