@@ -5,9 +5,11 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.hardware.display.DisplayManager
+import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.view.Surface
 import android.view.SurfaceHolder
 import android.view.SurfaceView
@@ -16,6 +18,9 @@ import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -36,6 +41,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -63,9 +69,17 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
 import com.retrocam.app.camera.CameraController
+import com.retrocam.app.camera.CaptureStage
 import com.retrocam.app.camera.ExposureCompensationMath
+import com.retrocam.app.camera.FlashSetting
 import com.retrocam.app.camera.FrameRatio
 import com.retrocam.app.camera.FrameTransform
+import com.retrocam.app.camera.PhotoPlan
+import com.retrocam.app.camera.PhotoResult
+import com.retrocam.app.camera.PhotoSource
+import com.retrocam.app.camera.ProDial
+import com.retrocam.app.camera.ProExposure
+import com.retrocam.app.camera.ProSettings
 import com.retrocam.app.camera.SelfTimer
 import com.retrocam.app.effects.CaptureProcessor
 import com.retrocam.app.effects.EffectEngine
@@ -91,6 +105,8 @@ import com.retrocam.app.ui.theme.RetroSurface
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -121,6 +137,10 @@ fun CameraScreen(
     onChooseRatio: (FrameRatio?) -> Unit = {},
     templates: List<PhotoTemplate>,
     templateSession: TemplateSession,
+    photoResult: PhotoResult = PhotoResult.CAMERA,
+    keepOriginal: Boolean = false,
+    /** Emits once for every press of a volume key. */
+    shutterKeys: Flow<Unit> = emptyFlow(),
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -177,6 +197,19 @@ fun CameraScreen(
     var controls by remember { mutableStateOf(CameraController.ControlsState()) }
     var focusMark by remember { mutableStateOf<FocusMark?>(null) }
 
+    // What the running photo is waiting for; null when no photo is being made.
+    var captureStage by remember { mutableStateOf<CaptureStage?>(null) }
+    var captureStartedAt by remember { mutableLongStateOf(0L) }
+    // Both results of the last photo while the user decides which one stays.
+    var photoChoice by remember { mutableStateOf<Map<PhotoSource, Uri>?>(null) }
+    var choicePictures by remember { mutableStateOf<Map<PhotoSource, ImageBitmap?>>(emptyMap()) }
+    // Text shown until the camera delivers its first picture.
+    var cameraOpening by remember { mutableStateOf<String?>("Membuka kamera") }
+    var proMode by rememberSaveable { mutableStateOf(false) }
+    var proSettings by remember { mutableStateOf(ProSettings()) }
+    var proDial by remember { mutableStateOf<ProDial?>(null) }
+    var measuredExposure by remember { mutableStateOf<ProExposure?>(null) }
+
     val template = templateSession.template
     val templateProgress = templateSession.progress
     // Stays on the last slot while the result is shown, so the camera surface does not jump around.
@@ -220,6 +253,9 @@ fun CameraScreen(
         showRatio = false
         showTemplates = false
     }
+    BackHandler(enabled = proDial != null) { proDial = null }
+    // Both photos are already in the gallery, so leaving the comparison keeps them.
+    BackHandler(enabled = photoChoice != null) { photoChoice = null }
 
     fun navigateWhenSaved(navigate: () -> Unit) {
         if (isCapturing) {
@@ -262,8 +298,58 @@ fun CameraScreen(
         }
     }
 
+    // Quick steps through several styles are worked out once, for the style the user stops at.
+    var appliedRecipe by remember { mutableStateOf<FinalRecipe?>(null) }
+    var applyingStyle by remember { mutableStateOf(false) }
+    val styleProgress = remember { Animatable(0f) }
     LaunchedEffect(effectEngine, activeRecipe) {
+        val before = appliedRecipe
+        if (before != null && before.copy(dateStampEnabled = activeRecipe.dateStampEnabled) != activeRecipe) {
+            applyingStyle = true
+            styleProgress.snapTo(0f)
+            styleProgress.animateTo(1f, tween(STYLE_CHANGE_MS, easing = LinearEasing))
+        }
         effectEngine.setRecipe(activeRecipe)
+        appliedRecipe = activeRecipe
+        applyingStyle = false
+    }
+
+    DisposableEffect(effectEngine) {
+        effectEngine.onCameraShown = { cameraOpening = null }
+        onDispose { effectEngine.onCameraShown = null }
+    }
+    // A camera that never delivers must not leave the screen covered for good.
+    LaunchedEffect(cameraOpening, hasCameraPermission) {
+        if (cameraOpening != null && hasCameraPermission) {
+            delay(OPENING_LIMIT_MS)
+            cameraOpening = null
+        }
+    }
+
+    LaunchedEffect(cameraController, proMode) {
+        while (proMode) {
+            measuredExposure = cameraController.measuredExposure
+            delay(500)
+        }
+    }
+
+    fun changePro(settings: ProSettings) {
+        proSettings = settings
+        cameraController.setProSettings(settings)
+    }
+
+    fun togglePro() {
+        proDial = null
+        if (proMode) {
+            proMode = false
+            changePro(ProSettings())
+            statusMessage = "Mode Pro mati, semua kembali otomatis"
+        } else if (ProDial.entries.none { controls.proLimits.supports(it) }) {
+            statusMessage = "Kamera ini tidak mendukung mode Pro"
+        } else {
+            proMode = true
+            statusMessage = "Mode Pro nyala"
+        }
     }
 
     LaunchedEffect(effectEngine, hasCameraPermission, showPerformance) {
@@ -307,7 +393,10 @@ fun CameraScreen(
                     exposureEv = appliedEv
                 },
                 onControlsStateChanged = { state -> controls = state },
-                onError = { cameraError = it.localizedMessage ?: "Gagal membuka kamera" },
+                onError = {
+                    cameraOpening = null
+                    cameraError = it.localizedMessage ?: "Gagal membuka kamera"
+                },
             )
         }
     }
@@ -316,49 +405,112 @@ fun CameraScreen(
         RecipeExifMetadata.fromSpecs(camera = selectedCamera, lens = selectedLens, film = selectedFilm)
     }
 
+    fun startCapture() {
+        isCapturing = true
+        captureStartedAt = SystemClock.elapsedRealtime()
+        captureStage = CaptureStage.TAKING
+        cameraError = null
+        // The photo gets the style already chosen, even when the preview is still changing to it.
+        effectEngine.setRecipe(activeRecipe)
+    }
+
+    /** Ends a photo; the note about it stays long enough to be read on a fast phone. */
+    fun finishCapture(message: String?) {
+        scope.launch {
+            delay((MIN_CAPTURE_STATUS_MS - (SystemClock.elapsedRealtime() - captureStartedAt)).coerceAtLeast(0L))
+            captureStage = null
+            isCapturing = false
+            if (message != null) statusMessage = message
+        }
+    }
+
+    /** The flash stays off while ISO or time is set by hand. */
+    fun photoPlan(inTemplate: Boolean) = PhotoPlan.of(
+        result = photoResult,
+        flash = if (proSettings.manualExposure) FlashSetting.OFF else controls.flash,
+        keepOriginal = keepOriginal,
+        inTemplate = inTemplate,
+    )
+
     fun takeTemplatePhoto(slotIndex: Int, slot: TemplateSlot) {
         cameraController.capture(
             effectEngine = effectEngine,
             captureProcessor = captureProcessor,
-            finish = { photo ->
+            plan = photoPlan(inTemplate = true),
+            finish = { photo, _ ->
                 BitmapScaler.cropTo(
                     source = photo,
                     width = slot.width * TEMPLATE_OUTPUT_SCALE,
                     height = slot.height * TEMPLATE_OUTPUT_SCALE,
                 ).asImageBitmap()
             },
+            onStage = { captureStage = it },
         ) { result ->
-            isCapturing = false
             result.fold(
-                onSuccess = { templateSession.add(slotIndex, it) },
+                onSuccess = { templateSession.add(slotIndex, it.pictures.values.first()) },
                 onFailure = { t -> cameraError = t.localizedMessage ?: "Gagal mengambil foto" },
             )
+            finishCapture(message = null)
         }
     }
 
     fun takePhoto() {
-        if (isCapturing || templateDone) return
-        isCapturing = true
-        cameraError = null
+        if (isCapturing || templateDone || photoChoice != null) return
+        startCapture()
         val slot = template?.slots?.getOrNull(liveSlot)
         if (slot != null) {
             takeTemplatePhoto(liveSlot, slot)
             return
         }
-        cameraController.capturePhoto(
+        val plan = photoPlan(inTemplate = false)
+        val metadata = recipeMetadata()
+        cameraController.capture(
             effectEngine = effectEngine,
             captureProcessor = captureProcessor,
-            photoSaver = photoSaver,
-            metadata = recipeMetadata(),
+            plan = plan,
+            finish = { photo, _ -> photoSaver.saveJpeg(bitmap = photo, metadata = metadata).getOrThrow() },
+            saveOriginal = { jpeg, rotation -> photoSaver.saveOriginal(jpeg, rotation).getOrThrow() },
+            onStage = { captureStage = it },
         ) { result ->
-            isCapturing = false
             result.fold(
-                onSuccess = {
+                onSuccess = { captured ->
                     savedPhotoCount++
-                    statusMessage = "Foto tersimpan"
+                    if (captured.pictures.size > 1) photoChoice = captured.pictures
+                    finishCapture(
+                        message = when {
+                            captured.originalFailed -> "Foto tersimpan, tetapi foto asli gagal disimpan"
+                            captured.pictures.size > 1 -> null
+                            photoResult != PhotoResult.CAMERA && PhotoSource.SCREEN !in plan.sources ->
+                                "Foto tersimpan. Lampu kilat memakai hasil kamera."
+                            else -> "Foto tersimpan"
+                        },
+                    )
                 },
-                onFailure = { t -> cameraError = t.localizedMessage ?: "Gagal menyimpan foto" },
+                onFailure = { t ->
+                    cameraError = t.localizedMessage ?: "Gagal menyimpan foto"
+                    finishCapture(message = null)
+                },
             )
+        }
+    }
+
+    LaunchedEffect(photoChoice) {
+        choicePictures = emptyMap()
+        for ((source, uri) in photoChoice.orEmpty()) {
+            val picture = withContext(Dispatchers.IO) { galleryRepository.loadPreviewBitmap(uri, CHOICE_MAX_EDGE_PX) }
+            choicePictures = choicePictures + (source to picture?.asImageBitmap())
+        }
+    }
+
+    fun keepOnly(source: PhotoSource) {
+        val rejected = photoChoice.orEmpty().filterKeys { it != source }.values
+        photoChoice = null
+        scope.launch {
+            val deleted = withContext(Dispatchers.IO) {
+                rejected.map { galleryRepository.delete(it) }.all { it == GalleryRepository.Deletion.Done }
+            }
+            savedPhotoCount++
+            statusMessage = if (deleted) "Foto tersimpan" else "Kedua hasil masih ada di galeri"
         }
     }
 
@@ -403,6 +555,20 @@ fun CameraScreen(
         }
     }
 
+    fun pressShutter() {
+        when {
+            templateDone || photoChoice != null || confirmDiscard != null -> Unit
+            secondsLeft > 0 -> secondsLeft = 0
+            timer.seconds > 0 -> if (!isCapturing) secondsLeft = timer.seconds
+            else -> takePhoto()
+        }
+    }
+
+    val currentPressShutter by rememberUpdatedState { pressShutter() }
+    LaunchedEffect(shutterKeys) {
+        shutterKeys.collect { if (hasCameraPermission) currentPressShutter() }
+    }
+
     // The camera closes in the background, so a running timer must not fire there.
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -428,17 +594,22 @@ fun CameraScreen(
         Box(modifier = Modifier.fillMaxSize()) {
             CameraLayout(
                 landscape = landscapeWindow,
-                quickActions = {
+                quickActions = { itemModifier ->
                     CameraQuickActions(
                         hasFlash = controls.hasFlash,
                         flash = controls.flash,
                         timer = timer,
                         customRatio = frameRatio != null && template == null,
                         templateActive = template != null,
+                        proActive = proMode,
                         gridEnabled = gridEnabled,
                         dateStampEnabled = activeRecipe.dateStampEnabled,
                         onCycleFlash = {
-                            statusMessage = controls.flash.next().label
+                            statusMessage = if (proSettings.manualExposure && controls.flash.next().needsAutoExposure) {
+                                "Lampu kilat mati selama ISO atau kecepatan diatur sendiri"
+                            } else {
+                                controls.flash.next().label
+                            }
                             cameraController.cycleFlash()
                         },
                         onCycleTimer = {
@@ -457,12 +628,14 @@ fun CameraScreen(
                             secondsLeft = 0
                             showTemplates = true
                         },
+                        onTogglePro = { togglePro() },
                         onToggleGrid = onToggleGrid,
                         onToggleDateStamp = {
                             statusMessage = if (activeRecipe.dateStampEnabled) "Cap tanggal mati" else "Cap tanggal nyala"
                             onToggleDateStamp()
                         },
                         onOpenSettings = { navigateWhenSaved(onOpenSettings) },
+                        itemModifier = itemModifier,
                     )
                 },
                 viewfinder = {
@@ -519,6 +692,10 @@ fun CameraScreen(
                                 .pointerInput(cameraController) {
                                     fun focus(at: Offset, lock: Boolean) {
                                         if (size.width <= 0 || size.height <= 0) return
+                                        if (proSettings.focus != null) {
+                                            statusMessage = "Fokus sedang diatur sendiri di mode Pro"
+                                            return
+                                        }
                                         val u = at.x / size.width
                                         val v = at.y / size.height
                                         if (cameraController.focusAt(u, v, lock)) {
@@ -543,6 +720,8 @@ fun CameraScreen(
                                 modifier = liveArea,
                             )
                         }
+
+                        cameraOpening?.let { CameraOpening(text = it, modifier = liveArea) }
 
                         if (secondsLeft > 0) {
                             Box(
@@ -569,12 +748,32 @@ fun CameraScreen(
                                 }
                             }
                             cameraError?.let { ViewfinderMessage(text = it, isError = true) }
-                            statusMessage?.let { ViewfinderMessage(text = it, isError = false) }
+                            val stage = captureStage
+                            when {
+                                stage != null -> ViewfinderStatus(icon = AppIcon.LENS, text = stage.label)
+                                applyingStyle -> ViewfinderStatus(
+                                    icon = AppIcon.COMBO,
+                                    text = "Menerapkan gaya",
+                                    progress = styleProgress.value,
+                                )
+                                else -> statusMessage?.let { ViewfinderMessage(text = it, isError = false) }
+                            }
                         }
 
                     }
                 },
                 lensControls = {
+                    if (proMode) {
+                        ProControlsRow(
+                            limits = controls.proLimits,
+                            settings = proSettings,
+                            measured = measuredExposure,
+                            open = proDial,
+                            onOpen = { proDial = it },
+                            onChange = { changePro(it) },
+                        )
+                        return@CameraLayout
+                    }
                     LensControlsRow(
                         zoomRatio = controls.zoomRatio,
                         zoomBounds = controls.zoomBounds,
@@ -606,18 +805,21 @@ fun CameraScreen(
                         countingDown = secondsLeft > 0,
                         progress = if (template != null) "${liveSlot + 1}/${templateProgress.slotCount}" else null,
                         onOpenGallery = { navigateWhenSaved(onOpenGallery) },
-                        onShutter = {
-                            when {
-                                secondsLeft > 0 -> secondsLeft = 0
-                                timer.seconds > 0 -> secondsLeft = timer.seconds
-                                else -> takePhoto()
-                            }
-                        },
-                        onFlipCamera = {
+                        onShutter = { pressShutter() },
+                        onFlipCamera = flip@{
+                            if (isCapturing || cameraOpening != null) return@flip
                             cameraError = null
                             focusMark = null
+                            // Every camera has its own limits, so the manual values start over.
+                            proDial = null
+                            proSettings = ProSettings()
+                            measuredExposure = null
+                            cameraOpening = "Mengganti kamera"
                             cameraController.toggleLensFacing(
-                                onError = { cameraError = it.localizedMessage ?: "Gagal ganti kamera" },
+                                onError = {
+                                    cameraOpening = null
+                                    cameraError = it.localizedMessage ?: "Gagal ganti kamera"
+                                },
                             )
                         },
                     )
@@ -675,6 +877,18 @@ fun CameraScreen(
                     },
                     onDiscard = { discardTemplatePhotos { templateSession.clear() } },
                     onSave = { templatePicture?.let(::saveTemplate) },
+                    onChangeTexts = templateSession::changeTexts,
+                )
+            }
+
+            if (photoChoice != null && !isCapturing) {
+                PhotoChoice(
+                    pictures = choicePictures,
+                    onKeep = { keepOnly(it) },
+                    onKeepBoth = {
+                        photoChoice = null
+                        statusMessage = "Kedua foto tersimpan"
+                    },
                 )
             }
 
@@ -802,3 +1016,7 @@ private fun readDisplayRotation(context: Context): Int {
 
 private const val LATEST_PHOTO_PX = 200
 private const val REOPEN_DELAY_MS = 300L
+private const val STYLE_CHANGE_MS = 450
+private const val MIN_CAPTURE_STATUS_MS = 700L
+private const val OPENING_LIMIT_MS = 6000L
+private const val CHOICE_MAX_EDGE_PX = 4096

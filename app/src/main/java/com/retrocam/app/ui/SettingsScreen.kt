@@ -11,10 +11,13 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -24,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import com.retrocam.app.camera.PhotoResult
 import com.retrocam.app.ui.theme.RetroAmber
 import com.retrocam.app.ui.theme.RetroDarkBackground
 import com.retrocam.app.ui.theme.RetroError
@@ -36,6 +40,12 @@ import com.retrocam.app.ui.theme.RetroTextSecondary
 fun SettingsScreen(
     gridEnabled: Boolean,
     onToggleGrid: () -> Unit,
+    volumeShutter: Boolean,
+    onToggleVolumeShutter: () -> Unit,
+    photoResult: PhotoResult,
+    onChoosePhotoResult: (PhotoResult) -> Unit,
+    keepOriginal: Boolean,
+    onToggleKeepOriginal: () -> Unit,
     showPerformance: Boolean,
     onTogglePerformance: () -> Unit,
     catalogSummary: String,
@@ -64,6 +74,28 @@ fun SettingsScreen(
                     detail = "Garis sepertiga untuk meluruskan foto. Tidak ikut tersimpan.",
                     checked = gridEnabled,
                     onToggle = onToggleGrid,
+                )
+                SwitchRow(
+                    title = "Tombol volume untuk memotret",
+                    detail = "Hanya di layar kamera.",
+                    checked = volumeShutter,
+                    onToggle = onToggleVolumeShutter,
+                )
+            }
+            SettingsGroup(title = "Hasil foto") {
+                for (choice in PhotoResult.entries) {
+                    ChoiceRow(
+                        title = choice.label,
+                        detail = choice.detail,
+                        selected = choice == photoResult,
+                        onClick = { onChoosePhotoResult(choice) },
+                    )
+                }
+                SwitchRow(
+                    title = "Simpan juga foto asli",
+                    detail = "Foto tanpa gaya, di album RetroCam Asli. Memakai lebih banyak memori.",
+                    checked = keepOriginal,
+                    onToggle = onToggleKeepOriginal,
                 )
             }
             SettingsGroup(title = "Tentang") {
@@ -140,6 +172,31 @@ private fun SwitchRow(title: String, detail: String, checked: Boolean, onToggle:
                 uncheckedTrackColor = RetroSurfaceBorder,
                 uncheckedBorderColor = RetroSurfaceBorder,
             ),
+        )
+    }
+}
+
+@Composable
+private fun ChoiceRow(title: String, detail: String, selected: Boolean, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .heightIn(min = 64.dp)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RowText(
+            title = title,
+            detail = detail,
+            modifier = Modifier
+                .weight(1f)
+                .padding(end = 16.dp),
+        )
+        RadioButton(
+            selected = selected,
+            onClick = null,
+            colors = RadioButtonDefaults.colors(selectedColor = RetroAmber, unselectedColor = RetroTextSecondary),
         )
     }
 }

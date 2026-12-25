@@ -1,6 +1,8 @@
 package com.retrocam.app.effects
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Matrix
 import android.graphics.SurfaceTexture
 import android.opengl.EGL14
 import android.opengl.EGLConfig
@@ -13,12 +15,14 @@ import android.opengl.GLES30
 import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
+import android.os.Looper
 import android.os.PowerManager
 import android.util.Log
 import android.view.Surface
 import androidx.camera.core.SurfaceRequest
 import com.retrocam.app.camera.FrameTransform
 import com.retrocam.app.recipe.FinalRecipe
+import java.nio.Buffer
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.FloatBuffer
@@ -39,6 +43,9 @@ class EffectEngine(context: Context) {
         var height: Int,
         val quality: RenderQuality,
     )
+
+    /** GL side of one [PreviewStream]. [closed] once the camera has let go of its surface. */
+    private class CameraTexture(val textureId: Int, val texture: SurfaceTexture, var closed: Boolean = false)
 
     private val assets = context.applicationContext.assets
     private val powerManager = context.applicationContext.getSystemService(Context.POWER_SERVICE) as? PowerManager
@@ -78,19 +85,18 @@ class EffectEngine(context: Context) {
     private var uTexMatrixLocation: Int = -1
     private var uInputTextureLocation: Int = -1
     private var effectUniforms: EffectUniforms? = null
-    private var oesTextureId: Int = 0
     private var vaoId: Int = 0
     private var vboId: Int = 0
 
-    private var surfaceTexture: SurfaceTexture? = null
+    private val streams = PreviewStreams()
+    private val cameraTextures = mutableMapOf<Int, CameraTexture>()
     private val stMatrix = FrameTransform.identity()
-    private var hasReceivedFrame: Boolean = false
+    private val mainHandler = Handler(Looper.getMainLooper())
 
-    private var bufferWidth: Int = 0
-    private var bufferHeight: Int = 0
-    private var targetOrientation: FrameTransform.CameraOrientation =
-        FrameTransform.CameraOrientation(rotationDegrees = 0, mirrorHorizontal = false)
-    private var isFrontCameraProvider: () -> Boolean = { false }
+    /** Called on the main thread when the first frame of a newly opened camera is on screen. */
+    @Volatile
+    var onCameraShown: (() -> Unit)? = null
+
     private var frameCounter: Int = 0
     private val startTimeNanos: Long = System.nanoTime()
 
@@ -115,14 +121,28 @@ class EffectEngine(context: Context) {
         grainSeedOverride = seed
     }
 
-    fun setTargetOrientation(orientation: FrameTransform.CameraOrientation) {
+    fun setTargetOrientation(orientation: FrameTransform.CameraOrientation, isFrontCamera: Boolean) {
         glHandler.post {
             if (released) return@post
-            targetOrientation = orientation
-            if (hasReceivedFrame && outputTargets.isNotEmpty()) {
-                drawCurrentFrame()
-            }
+            streams.orient(isFrontCamera, orientation)
+            drawCurrentFrame()
         }
+    }
+
+    /**
+     * Copies the picture that is on screen right now, with the same look and the same sampling as the
+     * preview. [onResult] runs on the GL thread and gets null when there is no picture yet.
+     */
+    fun copyScreenPicture(onResult: (Bitmap?) -> Unit) {
+        val size = FrameTransform.screenCopySize(getPreviewViewportSize())
+        val posted = !released && glHandler.post {
+            onResult(
+                runCatching { renderToBitmap(size.width, size.height) }
+                    .onFailure { Log.e(TAG, "Copying the screen picture failed", it) }
+                    .getOrNull(),
+            )
+        }
+        if (!posted) onResult(null)
     }
 
     fun getPreviewViewportSize(): FrameTransform.Dimensions {
@@ -214,42 +234,39 @@ class EffectEngine(context: Context) {
         }
     }
 
-    fun onSurfaceRequest(
-        request: SurfaceRequest,
-        isFrontCamera: () -> Boolean,
-    ) {
+    fun onSurfaceRequest(request: SurfaceRequest, isFrontCamera: Boolean) {
         if (released) {
             request.willNotProvideSurface()
             return
         }
 
         glHandler.post {
-            if (released || surfaceTexture == null) {
+            if (released || programId == 0) {
                 request.willNotProvideSurface()
                 return@post
             }
 
-            hasReceivedFrame = false
-            isFrontCameraProvider = isFrontCamera
-            bufferWidth = request.resolution.width
-            bufferHeight = request.resolution.height
-
-            val st = surfaceTexture ?: run {
-                request.willNotProvideSurface()
-                return@post
-            }
-            st.setDefaultBufferSize(bufferWidth, bufferHeight)
-            val surface = Surface(st)
+            // Every opened camera gets its own texture: late frames of the old one can then never be
+            // mistaken for the new one.
+            val stream = streams.open(isFrontCamera, request.resolution.width, request.resolution.height)
+            val camera = createCameraTexture(stream.id)
+            camera.texture.setDefaultBufferSize(stream.width, stream.height)
+            val surface = Surface(camera.texture)
 
             request.setTransformationInfoListener(glExecutor) { info ->
-                targetOrientation = FrameTransform.CameraOrientation(
-                    rotationDegrees = FrameTransform.normalizeRotation(info.rotationDegrees),
-                    mirrorHorizontal = isFrontCameraProvider(),
+                streams.orient(
+                    isFrontCamera,
+                    FrameTransform.CameraOrientation(
+                        rotationDegrees = FrameTransform.normalizeRotation(info.rotationDegrees),
+                        mirrorHorizontal = isFrontCamera,
+                    ),
                 )
             }
 
             request.provideSurface(surface, glExecutor) {
                 surface.release()
+                camera.closed = true
+                releaseUnusedTextures()
             }
         }
     }
@@ -323,42 +340,6 @@ class EffectEngine(context: Context) {
             effectUniforms = EffectUniforms.lookup(programId)
 
             setupQuadGeometry()
-
-            val textures = IntArray(1)
-            GLES30.glGenTextures(1, textures, 0)
-            oesTextureId = textures[0]
-            GLES30.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, oesTextureId)
-            GLES30.glTexParameteri(
-                GLES11Ext.GL_TEXTURE_EXTERNAL_OES,
-                GLES30.GL_TEXTURE_MIN_FILTER,
-                GLES30.GL_LINEAR,
-            )
-            GLES30.glTexParameteri(
-                GLES11Ext.GL_TEXTURE_EXTERNAL_OES,
-                GLES30.GL_TEXTURE_MAG_FILTER,
-                GLES30.GL_LINEAR,
-            )
-            GLES30.glTexParameteri(
-                GLES11Ext.GL_TEXTURE_EXTERNAL_OES,
-                GLES30.GL_TEXTURE_WRAP_S,
-                GLES30.GL_CLAMP_TO_EDGE,
-            )
-            GLES30.glTexParameteri(
-                GLES11Ext.GL_TEXTURE_EXTERNAL_OES,
-                GLES30.GL_TEXTURE_WRAP_T,
-                GLES30.GL_CLAMP_TO_EDGE,
-            )
-
-            surfaceTexture = SurfaceTexture(oesTextureId).apply {
-                setOnFrameAvailableListener(
-                    {
-                        if (!released) {
-                            onFrameAvailable()
-                        }
-                    },
-                    glHandler,
-                )
-            }
         } catch (t: Throwable) {
             Log.e(TAG, "Failed to initialize EffectEngine GL", t)
         }
@@ -407,30 +388,75 @@ class EffectEngine(context: Context) {
         GLES30.glBindVertexArray(0)
     }
 
-    private fun onFrameAvailable() {
-        val st = surfaceTexture ?: return
+    private fun createCameraTexture(streamId: Int): CameraTexture {
+        makeCurrent(pbufferSurface)
+        val textures = IntArray(1)
+        GLES30.glGenTextures(1, textures, 0)
+        val target = GLES11Ext.GL_TEXTURE_EXTERNAL_OES
+        GLES30.glBindTexture(target, textures[0])
+        GLES30.glTexParameteri(target, GLES30.GL_TEXTURE_MIN_FILTER, GLES30.GL_LINEAR)
+        GLES30.glTexParameteri(target, GLES30.GL_TEXTURE_MAG_FILTER, GLES30.GL_LINEAR)
+        GLES30.glTexParameteri(target, GLES30.GL_TEXTURE_WRAP_S, GLES30.GL_CLAMP_TO_EDGE)
+        GLES30.glTexParameteri(target, GLES30.GL_TEXTURE_WRAP_T, GLES30.GL_CLAMP_TO_EDGE)
+        val texture = SurfaceTexture(textures[0]).apply {
+            setOnFrameAvailableListener({ if (!released) onFrameAvailable(streamId) }, glHandler)
+        }
+        return CameraTexture(textures[0], texture).also { cameraTextures[streamId] = it }
+    }
+
+    /** Frees closed cameras, except the one whose last frame is still on screen. */
+    private fun releaseUnusedTextures() {
+        if (released) return
+        val unused = cameraTextures.filter { (id, camera) -> camera.closed && id != streams.shown?.id }
+        if (unused.isEmpty()) return
+        makeCurrent(pbufferSurface)
+        for ((id, camera) in unused) {
+            camera.texture.release()
+            GLES30.glDeleteTextures(1, intArrayOf(camera.textureId), 0)
+            cameraTextures.remove(id)
+        }
+    }
+
+    private fun onFrameAvailable(streamId: Int) {
+        val camera = cameraTextures[streamId] ?: return
         if (pbufferSurface != EGL14.EGL_NO_SURFACE) {
             makeCurrent(pbufferSurface)
         }
         try {
-            st.updateTexImage()
-            st.getTransformMatrix(stMatrix)
+            camera.texture.updateTexImage()
         } catch (t: Throwable) {
             Log.w(TAG, "updateTexImage failed", t)
             return
         }
-        hasReceivedFrame = true
+        val isNew = streams.frameArrived(streamId)
+        // The old camera may still deliver a frame or two after the new one took over.
+        if (streams.shown?.id != streamId) return
+        camera.texture.getTransformMatrix(stMatrix)
         frameCounter += 1
         drawCurrentFrame()
+        if (isNew) {
+            releaseUnusedTextures()
+            mainHandler.post { if (!released) onCameraShown?.invoke() }
+        }
     }
 
+    private fun previewTexMatrix(stream: PreviewStream, viewW: Int, viewH: Int): FloatArray =
+        FrameTransform.buildUprightToPreviewTexMatrix(
+            surfaceTextureMatrix = stMatrix,
+            bufferWidth = stream.width.coerceAtLeast(1),
+            bufferHeight = stream.height.coerceAtLeast(1),
+            rotationDegrees = stream.orientation.rotationDegrees,
+            mirrorHorizontal = stream.orientation.mirrorHorizontal,
+            viewportWidth = viewW,
+            viewportHeight = viewH,
+        )
+
     private fun drawCurrentFrame() {
-        if (!hasReceivedFrame || outputTargets.isEmpty() || programId == 0) return
+        val stream = streams.shown ?: return
+        val camera = cameraTextures[stream.id] ?: return
+        if (outputTargets.isEmpty() || programId == 0) return
 
         val elapsedSec = ((System.nanoTime() - startTimeNanos).coerceAtLeast(0L)) / 1_000_000_000f
-        val bufW = bufferWidth.coerceAtLeast(1)
-        val bufH = bufferHeight.coerceAtLeast(1)
-        val orientation = targetOrientation
         val recipe = currentRecipe
         val seedOverride = grainSeedOverride
         val heavyActive = PreviewPerformanceController.hasHeavyEffects(recipe)
@@ -441,15 +467,7 @@ class EffectEngine(context: Context) {
         for (target in outputTargets.values) {
             val viewW = target.width.coerceAtLeast(1)
             val viewH = target.height.coerceAtLeast(1)
-            val texMatrix = FrameTransform.buildUprightToPreviewTexMatrix(
-                surfaceTextureMatrix = stMatrix,
-                bufferWidth = bufW,
-                bufferHeight = bufH,
-                rotationDegrees = orientation.rotationDegrees,
-                mirrorHorizontal = orientation.mirrorHorizontal,
-                viewportWidth = viewW,
-                viewportHeight = viewH,
-            )
+            val texMatrix = previewTexMatrix(stream, viewW, viewH)
             val effectiveQuality = perfController.effectiveQuality(target.quality)
             val frameParams = FrameRenderParams.forStreamFrame(
                 frameIndex = frameCounter,
@@ -460,8 +478,7 @@ class EffectEngine(context: Context) {
             val frameStartNs = if (target.id == PREVIEW_TARGET_ID) System.nanoTime() else 0L
             renderTextureToTarget(
                 target = target,
-                textureTarget = GLES11Ext.GL_TEXTURE_EXTERNAL_OES,
-                textureId = oesTextureId,
+                textureId = camera.textureId,
                 texMatrix = texMatrix,
                 recipe = recipe,
                 frameParams = frameParams,
@@ -495,7 +512,6 @@ class EffectEngine(context: Context) {
 
     private fun renderTextureToTarget(
         target: OutputSurfaceTarget,
-        textureTarget: Int,
         textureId: Int,
         texMatrix: FloatArray,
         recipe: FinalRecipe,
@@ -504,8 +520,19 @@ class EffectEngine(context: Context) {
         if (target.eglSurface == EGL14.EGL_NO_SURFACE) return
         if (!makeCurrent(target.eglSurface)) return
 
-        val viewW = target.width.coerceAtLeast(1)
-        val viewH = target.height.coerceAtLeast(1)
+        drawPicture(target.width.coerceAtLeast(1), target.height.coerceAtLeast(1), textureId, texMatrix, recipe, frameParams)
+        EGL14.eglSwapBuffers(eglDisplay, target.eglSurface)
+    }
+
+    /** Draws the frame with its look into whatever surface or framebuffer is bound. */
+    private fun drawPicture(
+        viewW: Int,
+        viewH: Int,
+        textureId: Int,
+        texMatrix: FloatArray,
+        recipe: FinalRecipe,
+        frameParams: FrameRenderParams,
+    ) {
         val imageAspect = viewW.toFloat() / viewH.toFloat()
 
         GLES30.glViewport(0, 0, viewW, viewH)
@@ -521,14 +548,66 @@ class EffectEngine(context: Context) {
         effectUniforms?.apply(recipe, frameParams, imageAspect)
 
         GLES30.glActiveTexture(GLES30.GL_TEXTURE0)
-        GLES30.glBindTexture(textureTarget, textureId)
+        GLES30.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, textureId)
         GLES30.glUniform1i(uInputTextureLocation, 0)
 
         GLES30.glBindVertexArray(vaoId)
         GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, 4)
         GLES30.glBindVertexArray(0)
+    }
 
-        EGL14.eglSwapBuffers(eglDisplay, target.eglSurface)
+    private fun renderToBitmap(width: Int, height: Int): Bitmap? {
+        val stream = streams.shown ?: return null
+        val camera = cameraTextures[stream.id] ?: return null
+        if (programId == 0 || !makeCurrent(pbufferSurface)) return null
+
+        val framebuffer = IntArray(1)
+        val texture = IntArray(1)
+        val pixels = ByteBuffer.allocateDirect(width * height * 4).order(ByteOrder.nativeOrder())
+        try {
+            GLES30.glGenTextures(1, texture, 0)
+            GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, texture[0])
+            GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MIN_FILTER, GLES30.GL_LINEAR)
+            GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MAG_FILTER, GLES30.GL_LINEAR)
+            GLES30.glTexImage2D(
+                GLES30.GL_TEXTURE_2D, 0, GLES30.GL_RGBA8, width, height, 0,
+                GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, null as Buffer?,
+            )
+            GLES30.glGenFramebuffers(1, framebuffer, 0)
+            GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, framebuffer[0])
+            GLES30.glFramebufferTexture2D(
+                GLES30.GL_FRAMEBUFFER, GLES30.GL_COLOR_ATTACHMENT0, GLES30.GL_TEXTURE_2D, texture[0], 0,
+            )
+            check(GLES30.glCheckFramebufferStatus(GLES30.GL_FRAMEBUFFER) == GLES30.GL_FRAMEBUFFER_COMPLETE) {
+                "Screen copy framebuffer incomplete"
+            }
+            val frameParams = FrameRenderParams.forStreamFrame(
+                frameIndex = frameCounter,
+                timeSec = (System.nanoTime() - startTimeNanos).coerceAtLeast(0L) / 1_000_000_000f,
+                quality = RenderQuality.PREVIEW,
+                fixedSeedOverride = grainSeedOverride,
+            )
+            drawPicture(
+                viewW = width,
+                viewH = height,
+                textureId = camera.textureId,
+                texMatrix = previewTexMatrix(stream, width, height),
+                recipe = currentRecipe,
+                frameParams = frameParams,
+            )
+            GLES30.glPixelStorei(GLES30.GL_PACK_ALIGNMENT, 1)
+            GLES30.glReadPixels(0, 0, width, height, GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, pixels)
+        } finally {
+            GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0)
+            GLES30.glDeleteFramebuffers(1, framebuffer, 0)
+            GLES30.glDeleteTextures(1, texture, 0)
+        }
+        pixels.rewind()
+        // OpenGL starts at the bottom row, bitmaps at the top one.
+        val upsideDown = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).apply { copyPixelsFromBuffer(pixels) }
+        val turned = Bitmap.createBitmap(upsideDown, 0, 0, width, height, Matrix().apply { setScale(1f, -1f) }, false)
+        if (turned !== upsideDown) upsideDown.recycle()
+        return turned
     }
 
     private fun makeCurrent(surface: EGLSurface): Boolean {
@@ -554,17 +633,14 @@ class EffectEngine(context: Context) {
     }
 
     private fun releaseGl() {
-        surfaceTexture?.release()
-        surfaceTexture = null
+        cameraTextures.values.forEach { it.texture.release() }
 
         if (eglDisplay != EGL14.EGL_NO_DISPLAY) {
             if (pbufferSurface != EGL14.EGL_NO_SURFACE) {
                 makeCurrent(pbufferSurface)
             }
-            if (oesTextureId != 0) {
-                GLES30.glDeleteTextures(1, intArrayOf(oesTextureId), 0)
-                oesTextureId = 0
-            }
+            for (camera in cameraTextures.values) GLES30.glDeleteTextures(1, intArrayOf(camera.textureId), 0)
+            cameraTextures.clear()
             if (vboId != 0) {
                 GLES30.glDeleteBuffers(1, intArrayOf(vboId), 0)
                 vboId = 0

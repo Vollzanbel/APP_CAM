@@ -56,7 +56,7 @@ import com.retrocam.app.ui.theme.RetroTextSecondary
 @Composable
 fun CameraLayout(
     landscape: Boolean,
-    quickActions: @Composable () -> Unit,
+    quickActions: @Composable (Modifier) -> Unit,
     viewfinder: @Composable () -> Unit,
     lensControls: @Composable () -> Unit,
     recipe: @Composable () -> Unit,
@@ -67,8 +67,7 @@ fun CameraLayout(
         Row(modifier = modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
             Column(
                 modifier = Modifier.fillMaxHeight(),
-                verticalArrangement = Arrangement.SpaceEvenly,
-            ) { quickActions() }
+            ) { quickActions(Modifier.weight(1f)) }
             Column(
                 modifier = Modifier
                     .weight(1f)
@@ -99,8 +98,7 @@ fun CameraLayout(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 8.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) { quickActions() }
+            ) { quickActions(Modifier.weight(1f)) }
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -114,7 +112,10 @@ fun CameraLayout(
     }
 }
 
-/** Flash, timer, ratio, layout of several photos, grid, date stamp, and settings. Emits plain buttons so the parent decides row or column. */
+/**
+ * Flash, timer, ratio, layout of several photos, Pro mode, grid, date stamp, and settings. Emits plain
+ * buttons so the parent decides row or column; [itemModifier] shares its length between them.
+ */
 @Composable
 fun CameraQuickActions(
     hasFlash: Boolean,
@@ -122,15 +123,18 @@ fun CameraQuickActions(
     timer: SelfTimer,
     customRatio: Boolean,
     templateActive: Boolean,
+    proActive: Boolean,
     gridEnabled: Boolean,
     dateStampEnabled: Boolean,
     onCycleFlash: () -> Unit,
     onCycleTimer: () -> Unit,
     onOpenRatio: () -> Unit,
     onOpenTemplates: () -> Unit,
+    onTogglePro: () -> Unit,
     onToggleGrid: () -> Unit,
     onToggleDateStamp: () -> Unit,
     onOpenSettings: () -> Unit,
+    itemModifier: Modifier = Modifier,
 ) {
     IconAction(
         icon = when (flash) {
@@ -143,6 +147,7 @@ fun CameraQuickActions(
         active = hasFlash && flash != FlashSetting.OFF,
         enabled = hasFlash,
         onClick = onCycleFlash,
+        modifier = itemModifier,
     )
     IconAction(
         icon = AppIcon.TIMER,
@@ -150,22 +155,38 @@ fun CameraQuickActions(
         active = timer != SelfTimer.OFF,
         badge = timer.seconds.takeIf { it > 0 }?.toString(),
         onClick = onCycleTimer,
+        modifier = itemModifier,
     )
-    IconAction(icon = AppIcon.RATIO, label = "Rasio foto", active = customRatio, onClick = onOpenRatio)
-    IconAction(icon = AppIcon.TEMPLATE, label = "Susunan foto", active = templateActive, onClick = onOpenTemplates)
+    IconAction(icon = AppIcon.RATIO, label = "Rasio foto", active = customRatio, onClick = onOpenRatio, modifier = itemModifier)
+    IconAction(
+        icon = AppIcon.TEMPLATE,
+        label = "Susunan foto",
+        active = templateActive,
+        onClick = onOpenTemplates,
+        modifier = itemModifier,
+    )
+    IconAction(
+        icon = AppIcon.PRO,
+        label = if (proActive) "Matikan mode Pro" else "Nyalakan mode Pro",
+        active = proActive,
+        onClick = onTogglePro,
+        modifier = itemModifier,
+    )
     IconAction(
         icon = AppIcon.GRID,
         label = if (gridEnabled) "Matikan garis bantu" else "Nyalakan garis bantu",
         active = gridEnabled,
         onClick = onToggleGrid,
+        modifier = itemModifier,
     )
     IconAction(
         icon = AppIcon.DATE,
         label = if (dateStampEnabled) "Matikan cap tanggal" else "Nyalakan cap tanggal",
         active = dateStampEnabled,
         onClick = onToggleDateStamp,
+        modifier = itemModifier,
     )
-    IconAction(icon = AppIcon.SETTINGS, label = "Pengaturan", onClick = onOpenSettings)
+    IconAction(icon = AppIcon.SETTINGS, label = "Pengaturan", onClick = onOpenSettings, modifier = itemModifier)
 }
 
 /** Active combination: the camera on its own line, lens and film below, [stacked] where the column is narrow. */

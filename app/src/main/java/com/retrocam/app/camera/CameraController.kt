@@ -3,10 +3,21 @@ package com.retrocam.app.camera
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import android.net.Uri
+import android.hardware.camera2.CameraCaptureSession
+import android.hardware.camera2.CameraCharacteristics
+import android.hardware.camera2.CameraMetadata
+import android.hardware.camera2.CaptureRequest
+import android.hardware.camera2.CaptureResult
+import android.hardware.camera2.TotalCaptureResult
 import android.util.Log
 import android.util.Rational
 import android.util.Size
+import androidx.annotation.OptIn
+import androidx.camera.camera2.interop.Camera2CameraControl
+import androidx.camera.camera2.interop.Camera2CameraInfo
+import androidx.camera.camera2.interop.Camera2Interop
+import androidx.camera.camera2.interop.CaptureRequestOptions
+import androidx.camera.camera2.interop.ExperimentalCamera2Interop
 import androidx.camera.core.Camera
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.FocusMeteringAction
@@ -25,14 +36,12 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleOwner
 import com.retrocam.app.effects.CaptureProcessor
 import com.retrocam.app.effects.EffectEngine
-import com.retrocam.app.storage.PhotoSaver
-import com.retrocam.app.storage.RecipeExifMetadata
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
 /**
  * Manages CameraX lifecycle binding, Preview SurfaceProvider wiring to EffectEngine,
- * and ImageCapture routing to CaptureProcessor + PhotoSaver.
+ * and ImageCapture routing to CaptureProcessor.
  * Never applies image effects directly.
  */
 class CameraController(context: Context) {
@@ -62,12 +71,23 @@ class CameraController(context: Context) {
         val flash: FlashSetting = FlashSetting.OFF,
         val zoomBounds: ZoomBounds = ZoomBounds.UNSUPPORTED,
         val zoomRatio: Float = 1f,
+        val proLimits: ProLimits = ProLimits(),
     )
+
+    /** Pictures made by one press of the shutter, keyed by where they came from. */
+    data class Captured<T>(val pictures: Map<PhotoSource, T>, val originalFailed: Boolean)
 
     private var controlsState = ControlsState()
     private var requestedFlash: FlashSetting = FlashSetting.OFF
     private var requestedZoom: Float = 1f
     private var controlsStateListener: ((ControlsState) -> Unit)? = null
+
+    private var proSettings = ProSettings()
+
+    /** Last ISO and time chosen by the camera itself; written by the camera thread. */
+    @Volatile
+    var measuredExposure: ProExposure? = null
+        private set
 
     var lensFacing: Int = CameraSelector.LENS_FACING_BACK
         private set
@@ -201,15 +221,85 @@ class CameraController(context: Context) {
     }
 
     private fun applyFlash(setting: FlashSetting) {
-        imageCapture?.flashMode = when (setting) {
-            FlashSetting.AUTO -> ImageCapture.FLASH_MODE_AUTO
-            FlashSetting.ON -> ImageCapture.FLASH_MODE_ON
-            FlashSetting.OFF, FlashSetting.TORCH -> ImageCapture.FLASH_MODE_OFF
+        imageCapture?.flashMode = when {
+            // The flash needs the camera's own light measurement.
+            proSettings.manualExposure -> ImageCapture.FLASH_MODE_OFF
+            setting == FlashSetting.AUTO -> ImageCapture.FLASH_MODE_AUTO
+            setting == FlashSetting.ON -> ImageCapture.FLASH_MODE_ON
+            else -> ImageCapture.FLASH_MODE_OFF
         }
         try {
             boundCamera?.cameraControl?.enableTorch(setting == FlashSetting.TORCH)
         } catch (t: Throwable) {
             Log.w(TAG, "Failed to switch torch", t)
+        }
+    }
+
+    /** Takes over the values set by hand; everything else stays automatic. */
+    fun setProSettings(settings: ProSettings) {
+        val flashChanges = settings.manualExposure != proSettings.manualExposure
+        proSettings = settings
+        applyProSettings()
+        if (flashChanges && controlsState.hasFlash) applyFlash(controlsState.flash)
+    }
+
+    @OptIn(ExperimentalCamera2Interop::class)
+    private fun applyProSettings() {
+        val camera = boundCamera ?: return
+        val limits = controlsState.proLimits
+        try {
+            val options = CaptureRequestOptions.Builder()
+            ProMath.exposure(proSettings, measuredExposure, limits)?.let { exposure ->
+                options.setCaptureRequestOption(CaptureRequest.CONTROL_AE_MODE, CameraMetadata.CONTROL_AE_MODE_OFF)
+                options.setCaptureRequestOption(CaptureRequest.SENSOR_SENSITIVITY, exposure.iso)
+                options.setCaptureRequestOption(CaptureRequest.SENSOR_EXPOSURE_TIME, exposure.shutterNs)
+            }
+            if (proSettings.whiteBalance != ProWhiteBalance.AUTO && proSettings.whiteBalance in limits.whiteBalances) {
+                options.setCaptureRequestOption(CaptureRequest.CONTROL_AWB_MODE, proSettings.whiteBalance.awbMode)
+            }
+            proSettings.focus?.takeIf { limits.supports(ProDial.FOCUS) }?.let { focus ->
+                options.setCaptureRequestOption(CaptureRequest.CONTROL_AF_MODE, CameraMetadata.CONTROL_AF_MODE_OFF)
+                options.setCaptureRequestOption(CaptureRequest.LENS_FOCUS_DISTANCE, ProMath.focusDioptres(focus, limits))
+            }
+            Camera2CameraControl.from(camera.cameraControl).setCaptureRequestOptions(options.build())
+        } catch (t: Throwable) {
+            Log.w(TAG, "Failed to apply manual settings", t)
+        }
+    }
+
+    @OptIn(ExperimentalCamera2Interop::class)
+    private fun readProLimits(camera: Camera): ProLimits = try {
+        val info = Camera2CameraInfo.from(camera.cameraInfo)
+        val manualSensor = info.getCameraCharacteristic(CameraCharacteristics.REQUEST_AVAILABLE_CAPABILITIES)
+            ?.contains(CameraMetadata.REQUEST_AVAILABLE_CAPABILITIES_MANUAL_SENSOR) == true
+        val iso = info.getCameraCharacteristic(CameraCharacteristics.SENSOR_INFO_SENSITIVITY_RANGE)
+        val shutter = info.getCameraCharacteristic(CameraCharacteristics.SENSOR_INFO_EXPOSURE_TIME_RANGE)
+        val awbModes = info.getCameraCharacteristic(CameraCharacteristics.CONTROL_AWB_AVAILABLE_MODES)
+        val focusOff = info.getCameraCharacteristic(CameraCharacteristics.CONTROL_AF_AVAILABLE_MODES)
+            ?.contains(CameraMetadata.CONTROL_AF_MODE_OFF) == true
+        val nearest = info.getCameraCharacteristic(CameraCharacteristics.LENS_INFO_MINIMUM_FOCUS_DISTANCE) ?: 0f
+        ProLimits(
+            iso = iso?.takeIf { manualSensor }?.let { it.lower..it.upper },
+            shutterNs = shutter?.takeIf { manualSensor }?.let { it.lower..it.upper },
+            nearestFocus = if (manualSensor && focusOff) nearest else 0f,
+            whiteBalances = ProWhiteBalance.entries.filter { awbModes?.contains(it.awbMode) == true },
+        )
+    } catch (t: Throwable) {
+        Log.w(TAG, "Failed to read manual limits", t)
+        ProLimits()
+    }
+
+    /** Remembers what the automatic exposure chose, as the starting point for setting one value by hand. */
+    private val exposureReader = object : CameraCaptureSession.CaptureCallback() {
+        override fun onCaptureCompleted(
+            session: CameraCaptureSession,
+            request: CaptureRequest,
+            result: TotalCaptureResult,
+        ) {
+            if (result.get(CaptureResult.CONTROL_AE_MODE) == CameraMetadata.CONTROL_AE_MODE_OFF) return
+            val iso = result.get(CaptureResult.SENSOR_SENSITIVITY) ?: return
+            val time = result.get(CaptureResult.SENSOR_EXPOSURE_TIME) ?: return
+            if (iso > 0 && time > 0L) measuredExposure = ProExposure(iso, time)
         }
     }
 
@@ -230,7 +320,14 @@ class CameraController(context: Context) {
         // A camera without flash shows no flash control but keeps the choice for switching back.
         val flash = if (hasFlash) requestedFlash else FlashSetting.OFF
         if (hasFlash) applyFlash(flash)
-        controlsState = ControlsState(hasFlash = hasFlash, flash = flash, zoomBounds = bounds, zoomRatio = 1f)
+        controlsState = ControlsState(
+            hasFlash = hasFlash,
+            flash = flash,
+            zoomBounds = bounds,
+            zoomRatio = 1f,
+            proLimits = readProLimits(camera),
+        )
+        applyProSettings()
         if (bounds.supported) {
             setZoomRatio(requestedZoom)
         } else {
@@ -245,37 +342,30 @@ class CameraController(context: Context) {
             CameraSelector.LENS_FACING_BACK
         }
         requestedZoom = 1f
+        // Another sensor has other limits, and its last measurement means nothing here.
+        proSettings = ProSettings()
+        measuredExposure = null
         val provider = cameraProvider ?: return false
         bindUseCases(provider, onError)
         return true
     }
 
-    /** Takes a photo and saves it to the gallery. */
-    fun capturePhoto(
-        effectEngine: EffectEngine,
-        captureProcessor: CaptureProcessor,
-        photoSaver: PhotoSaver,
-        metadata: RecipeExifMetadata? = null,
-        onComplete: (Result<Uri>) -> Unit,
-    ) = capture(
-        effectEngine = effectEngine,
-        captureProcessor = captureProcessor,
-        finish = { photo -> photoSaver.saveJpeg(bitmap = photo, metadata = metadata).getOrThrow() },
-        onComplete = onComplete,
-    )
-
     /**
-     * Takes a photo with the active look and hands it to [finish] on a background thread. The bitmap
-     * is recycled right after, so [finish] must not keep it.
+     * Makes the pictures of [plan] with the active look. Each one is handed to [finish] on a background
+     * thread and recycled right after, so [finish] must not keep it. [saveOriginal] gets the untouched
+     * camera JPEG and the clockwise rotation that turns it upright.
      */
     fun <T> capture(
         effectEngine: EffectEngine,
         captureProcessor: CaptureProcessor,
-        finish: (Bitmap) -> T,
-        onComplete: (Result<T>) -> Unit,
+        plan: PhotoPlan,
+        finish: (Bitmap, PhotoSource) -> T,
+        saveOriginal: (ByteArray, Int) -> Unit = { _, _ -> },
+        onStage: (CaptureStage) -> Unit = {},
+        onComplete: (Result<Captured<T>>) -> Unit,
     ) {
-        val capture = imageCapture
-        if (capture == null) {
+        val still = imageCapture
+        if (still == null) {
             mainExecutor.execute {
                 onComplete(Result.failure(IllegalStateException("Kamera belum siap")))
             }
@@ -286,47 +376,92 @@ class CameraController(context: Context) {
         val recipe = effectEngine.getRecipe()
         val viewport = effectEngine.getPreviewViewportSize()
 
-        capture.takePicture(
+        // Everything below runs on the single capture thread, so plain variables are enough.
+        val pictures = mutableMapOf<PhotoSource, T>()
+        var failure: Throwable? = null
+        var originalFailed = false
+        var waitingFor = (if (PhotoSource.SCREEN in plan.sources) 1 else 0) + (if (plan.needsStill) 1 else 0)
+
+        fun stage(stage: CaptureStage) = mainExecutor.execute { onStage(stage) }
+
+        fun partDone(error: Throwable? = null) {
+            if (error != null) {
+                Log.e(TAG, "Photo capture failed", error)
+                failure = failure ?: error
+            }
+            waitingFor--
+            if (waitingFor > 0) return
+            // One good picture is worth keeping even when the other one failed.
+            val result = if (pictures.isNotEmpty()) {
+                Result.success(Captured(pictures.toMap(), originalFailed))
+            } else {
+                Result.failure(failure ?: IllegalStateException("Foto kosong"))
+            }
+            mainExecutor.execute { onComplete(result) }
+        }
+
+        stage(CaptureStage.TAKING)
+        if (PhotoSource.SCREEN in plan.sources) {
+            effectEngine.copyScreenPicture { picture ->
+                captureExecutor.execute {
+                    val error = runCatching {
+                        checkNotNull(picture) { "Gambar layar belum siap" }
+                        if (!plan.needsStill) stage(CaptureStage.SAVING)
+                        pictures[PhotoSource.SCREEN] = finish(picture, PhotoSource.SCREEN)
+                    }.exceptionOrNull()
+                    picture?.recycle()
+                    partDone(error)
+                }
+            }
+        }
+        if (!plan.needsStill) return
+
+        still.takePicture(
             captureExecutor,
             object : ImageCapture.OnImageCapturedCallback() {
                 override fun onCaptureSuccess(image: ImageProxy) {
                     var rawBitmap: Bitmap? = null
                     var processedBitmap: Bitmap? = null
+                    var error: Throwable? = null
                     try {
+                        stage(CaptureStage.DEVELOPING)
                         val buffer = image.planes[0].buffer
                         val bytes = ByteArray(buffer.remaining())
                         buffer.get(bytes)
-                        val orientation = FrameTransform.CameraOrientation(
-                            rotationDegrees = FrameTransform.normalizeRotation(image.imageInfo.rotationDegrees),
-                            mirrorHorizontal = mirrorHorizontal,
-                        )
-
-                        rawBitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-                            ?: throw IllegalStateException("Gagal decode hasil JPEG kamera")
-
-                        processedBitmap = captureProcessor.process(
-                            sourceBitmap = rawBitmap,
-                            rotationDegrees = orientation.rotationDegrees,
-                            mirrorHorizontal = orientation.mirrorHorizontal,
-                            viewportWidth = viewport.width,
-                            viewportHeight = viewport.height,
-                            recipe = recipe,
-                        )
-                        val result = finish(processedBitmap)
-                        mainExecutor.execute { onComplete(Result.success(result)) }
+                        val rotation = FrameTransform.normalizeRotation(image.imageInfo.rotationDegrees)
+                        if (plan.keepOriginal) {
+                            runCatching { saveOriginal(bytes, rotation) }.onFailure {
+                                Log.e(TAG, "Saving the original failed", it)
+                                originalFailed = true
+                            }
+                        }
+                        if (PhotoSource.CAMERA in plan.sources) {
+                            rawBitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                                ?: throw IllegalStateException("Gagal decode hasil JPEG kamera")
+                            processedBitmap = captureProcessor.process(
+                                sourceBitmap = rawBitmap,
+                                rotationDegrees = rotation,
+                                mirrorHorizontal = mirrorHorizontal,
+                                viewportWidth = viewport.width,
+                                viewportHeight = viewport.height,
+                                recipe = recipe,
+                            )
+                            stage(CaptureStage.SAVING)
+                            pictures[PhotoSource.CAMERA] = finish(processedBitmap, PhotoSource.CAMERA)
+                        }
                     } catch (t: Throwable) {
-                        Log.e(TAG, "Photo capture processing failed", t)
-                        mainExecutor.execute { onComplete(Result.failure(t)) }
+                        error = t
                     } finally {
                         processedBitmap?.recycle()
                         rawBitmap?.recycle()
                         image.close()
                     }
+                    partDone(error)
                 }
 
                 override fun onError(exception: ImageCaptureException) {
-                    Log.e(TAG, "ImageCapture failed", exception)
-                    mainExecutor.execute { onComplete(Result.failure(exception)) }
+                    if (plan.keepOriginal) originalFailed = true
+                    partDone(exception)
                 }
             },
         )
@@ -341,6 +476,11 @@ class CameraController(context: Context) {
 
     fun release() {
         unbind()
+    }
+
+    @OptIn(ExperimentalCamera2Interop::class)
+    private fun readExposureFrom(previewBuilder: Preview.Builder) {
+        Camera2Interop.Extender(previewBuilder).setSessionCaptureCallback(exposureReader)
     }
 
     private fun bindUseCases(
@@ -359,19 +499,21 @@ class CameraController(context: Context) {
                 .setAspectRatioStrategy(AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY)
                 .setResolutionStrategy(
                     ResolutionStrategy(
-                        Size(1280, 960),
+                        Size(1440, 1080),
                         ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER,
                     ),
                 )
                 .build()
 
-            val preview = Preview.Builder()
+            val previewBuilder = Preview.Builder()
                 .setResolutionSelector(previewResolutionSelector)
                 .setTargetRotation(boundTargetRotation)
+            readExposureFrom(previewBuilder)
+            val preview = previewBuilder
                 .build()
                 .apply {
                     setSurfaceProvider { request ->
-                        effectEngine.onSurfaceRequest(request) { isFrontCamera() }
+                        effectEngine.onSurfaceRequest(request, isFrontCamera())
                     }
                 }
 
@@ -410,6 +552,7 @@ class CameraController(context: Context) {
                     displayRotationDegrees = displayDegrees,
                     isFrontCamera = isFrontCamera(),
                 ),
+                isFrontCamera = isFrontCamera(),
             )
             imageCapture = capture
             boundPreview = preview

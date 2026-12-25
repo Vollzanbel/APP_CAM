@@ -11,9 +11,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,7 +26,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.retrocam.app.ui.theme.RetroAmber
 import com.retrocam.app.ui.theme.RetroDarkBackground
 import com.retrocam.app.ui.theme.RetroTextSecondary
 
@@ -37,7 +34,8 @@ data class EditPicture(
     val original: ImageBitmap? = null,
     val edited: ImageBitmap? = null,
     val error: String? = null,
-    val working: Boolean = false,
+    /** What is being done right now, or null. */
+    val working: String? = null,
 )
 
 /** Edit screen frame: header, picture, and [controls] below it, or beside it in [landscape]. */
@@ -114,8 +112,12 @@ private fun ComparePicture(picture: EditPicture, note: String?, modifier: Modifi
                         },
                 )
             }
-            if (picture.working) {
-                CircularProgressIndicator(color = RetroAmber, modifier = Modifier.size(32.dp))
+            if (picture.working != null) {
+                ViewfinderStatus(
+                    icon = AppIcon.COMBO,
+                    text = picture.working,
+                    modifier = Modifier.align(Alignment.BottomCenter).padding(12.dp),
+                )
             }
             if (picture.error != null) {
                 ViewfinderMessage(text = picture.error, isError = true, modifier = Modifier.padding(24.dp))

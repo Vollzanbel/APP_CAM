@@ -15,6 +15,9 @@ enum class FlashSetting(val label: String) {
     TORCH("Senter"),
     ;
 
+    /** Fires during the photo, for which the camera has to measure the light itself. */
+    val needsAutoExposure: Boolean get() = this == AUTO || this == ON
+
     fun next(): FlashSetting = entries[(ordinal + 1) % entries.size]
 }
 

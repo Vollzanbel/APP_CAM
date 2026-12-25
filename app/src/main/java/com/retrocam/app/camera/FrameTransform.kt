@@ -202,6 +202,19 @@ object FrameTransform {
         return Dimensions(outW, outH)
     }
 
+    /** Size of a photo copied from the viewfinder: same shape, with a short side of [SCREEN_COPY_SHORT_SIDE]. */
+    fun screenCopySize(viewport: Dimensions): Dimensions {
+        val width = viewport.width.coerceAtLeast(1)
+        val height = viewport.height.coerceAtLeast(1)
+        val scale = SCREEN_COPY_SHORT_SIDE.toFloat() / minOf(width, height)
+        val longSide = (maxOf(width, height) * scale).roundToInt().coerceAtMost(SCREEN_COPY_MAX_LONG_SIDE)
+        return if (width <= height) Dimensions(SCREEN_COPY_SHORT_SIDE, longSide) else Dimensions(longSide, SCREEN_COPY_SHORT_SIDE)
+    }
+
+    /** The preview frames are about this large, so more pixels would add nothing. */
+    const val SCREEN_COPY_SHORT_SIDE = 1440
+    private const val SCREEN_COPY_MAX_LONG_SIDE = 4096
+
     /**
      * Builds a column-major 4x4 matrix mapping upright top-down UV coordinates
      * (origin at top-left: (0,0)=top-left, (1,1)=bottom-right) into raw source

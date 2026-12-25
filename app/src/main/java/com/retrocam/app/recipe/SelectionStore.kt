@@ -2,6 +2,7 @@ package com.retrocam.app.recipe
 
 import android.content.Context
 import com.retrocam.app.camera.FrameRatio
+import com.retrocam.app.camera.PhotoResult
 
 /**
  * Persists and restores the last chosen Camera, Lens, and Film IDs plus the picture ratio and
@@ -16,6 +17,9 @@ class SelectionStore(context: Context) {
         val gridEnabled: Boolean = false,
         val showPerformance: Boolean = false,
         val frameRatio: FrameRatio? = null,
+        val photoResult: PhotoResult = PhotoResult.CAMERA,
+        val keepOriginal: Boolean = false,
+        val volumeShutter: Boolean = true,
     )
 
     private val prefs = context.applicationContext.getSharedPreferences(
@@ -30,6 +34,9 @@ class SelectionStore(context: Context) {
         gridEnabled = prefs.getBoolean(KEY_GRID_ENABLED, false),
         showPerformance = prefs.getBoolean(KEY_SHOW_PERFORMANCE, false),
         frameRatio = FrameRatio.decode(prefs.getString(KEY_FRAME_RATIO, null)),
+        photoResult = PhotoResult.decode(prefs.getString(KEY_PHOTO_RESULT, null)),
+        keepOriginal = prefs.getBoolean(KEY_KEEP_ORIGINAL, false),
+        volumeShutter = prefs.getBoolean(KEY_VOLUME_SHUTTER, true),
     )
 
     fun save(cameraId: String?, lensId: String?, filmId: String?) {
@@ -52,6 +59,18 @@ class SelectionStore(context: Context) {
             .apply()
     }
 
+    fun savePhotoResult(result: PhotoResult) {
+        prefs.edit().putString(KEY_PHOTO_RESULT, result.name).apply()
+    }
+
+    fun saveKeepOriginal(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_KEEP_ORIGINAL, enabled).apply()
+    }
+
+    fun saveVolumeShutter(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_VOLUME_SHUTTER, enabled).apply()
+    }
+
     /** Null means every camera uses its own ratio. */
     fun saveFrameRatio(ratio: FrameRatio?) {
         prefs.edit()
@@ -67,5 +86,8 @@ class SelectionStore(context: Context) {
         private const val KEY_GRID_ENABLED = "grid_enabled"
         private const val KEY_SHOW_PERFORMANCE = "show_performance"
         private const val KEY_FRAME_RATIO = "frame_ratio"
+        private const val KEY_PHOTO_RESULT = "photo_result"
+        private const val KEY_KEEP_ORIGINAL = "keep_original"
+        private const val KEY_VOLUME_SHUTTER = "volume_shutter"
     }
 }

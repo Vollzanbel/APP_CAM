@@ -4,6 +4,7 @@ import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
 import android.util.Log
+import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
@@ -13,6 +14,7 @@ import androidx.activity.viewModels
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -36,6 +38,7 @@ import com.retrocam.app.ui.SettingsScreen
 import com.retrocam.app.ui.UpdateLogScreen
 import com.retrocam.app.ui.theme.RetroCamTheme
 import com.retrocam.app.ui.theme.RetroDarkBackground
+import kotlinx.coroutines.flow.MutableSharedFlow
 
 private enum class AppScreen {
     Camera,
@@ -49,6 +52,10 @@ private enum class AppScreen {
 class MainActivity : ComponentActivity() {
 
     private val templateSession: TemplateSession by viewModels()
+    private val shutterKeys = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    /** True while the volume keys take photos; otherwise they change the volume as usual. */
+    private var volumeKeysTakePhotos = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -99,6 +106,9 @@ class MainActivity : ComponentActivity() {
                 var gridEnabled by rememberSaveable { mutableStateOf(initialSelection.gridEnabled) }
                 var showPerformance by rememberSaveable { mutableStateOf(initialSelection.showPerformance) }
                 var frameRatio by remember { mutableStateOf(initialSelection.frameRatio) }
+                var photoResult by rememberSaveable { mutableStateOf(initialSelection.photoResult) }
+                var keepOriginal by rememberSaveable { mutableStateOf(initialSelection.keepOriginal) }
+                var volumeShutter by rememberSaveable { mutableStateOf(initialSelection.volumeShutter) }
                 val toggleGrid = {
                     gridEnabled = !gridEnabled
                     selectionStore.saveGridEnabled(gridEnabled)
@@ -129,6 +139,7 @@ class MainActivity : ComponentActivity() {
                 var currentScreen by rememberSaveable { mutableStateOf(AppScreen.Camera) }
                 var editPhoto by rememberSaveable { mutableStateOf<Uri?>(null) }
                 var editPhotoTime by rememberSaveable { mutableStateOf<Long?>(null) }
+                SideEffect { volumeKeysTakePhotos = volumeShutter && currentScreen == AppScreen.Camera }
                 // Declared before the screens so their own handlers (photo viewer, picker) win.
                 BackHandler(enabled = currentScreen != AppScreen.Camera) {
                     currentScreen = when (currentScreen) {
@@ -149,6 +160,9 @@ class MainActivity : ComponentActivity() {
                         onToggleGrid = toggleGrid,
                         templates = templates,
                         templateSession = templateSession,
+                        photoResult = photoResult,
+                        keepOriginal = keepOriginal,
+                        shutterKeys = shutterKeys,
                         frameRatio = frameRatio,
                         onChooseRatio = { ratio ->
                             frameRatio = ratio
@@ -226,6 +240,21 @@ class MainActivity : ComponentActivity() {
                     AppScreen.Settings -> SettingsScreen(
                         gridEnabled = gridEnabled,
                         onToggleGrid = toggleGrid,
+                        volumeShutter = volumeShutter,
+                        onToggleVolumeShutter = {
+                            volumeShutter = !volumeShutter
+                            selectionStore.saveVolumeShutter(volumeShutter)
+                        },
+                        photoResult = photoResult,
+                        onChoosePhotoResult = { choice ->
+                            photoResult = choice
+                            selectionStore.savePhotoResult(choice)
+                        },
+                        keepOriginal = keepOriginal,
+                        onToggleKeepOriginal = {
+                            keepOriginal = !keepOriginal
+                            selectionStore.saveKeepOriginal(keepOriginal)
+                        },
                         showPerformance = showPerformance,
                         onTogglePerformance = {
                             showPerformance = !showPerformance
@@ -270,6 +299,20 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+
+    override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
+        if (!isShutterKey(keyCode)) return super.onKeyDown(keyCode, event)
+        // Holding the key repeats the event; one press is one photo.
+        if (event.repeatCount == 0) shutterKeys.tryEmit(Unit)
+        return true
+    }
+
+    override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean =
+        isShutterKey(keyCode) || super.onKeyUp(keyCode, event)
+
+    private fun isShutterKey(keyCode: Int): Boolean =
+        volumeKeysTakePhotos && (keyCode == KeyEvent.KEYCODE_VOLUME_UP || keyCode == KeyEvent.KEYCODE_VOLUME_DOWN)
+
     private fun loadTemplates(): List<PhotoTemplate> = runCatching {
         assets.open(TemplateCatalog.PATH).bufferedReader().use { it.readText() }
     }.map { raw -> TemplateCatalog.parse(raw) { Log.w("MainActivity", "Skipped template: $it") } }

@@ -92,7 +92,7 @@ fun EditScreen(
     var source by remember { mutableStateOf<Bitmap?>(null) }
     var takenOn by remember { mutableStateOf<Int?>(null) }
     var hasLook by remember { mutableStateOf(false) }
-    var picture by remember { mutableStateOf(EditPicture(working = true)) }
+    var picture by remember { mutableStateOf(EditPicture(working = OPENING)) }
     var saving by remember { mutableStateOf(false) }
 
     // The whole photo is kept, so its own size is also the output shape.
@@ -116,24 +116,26 @@ fun EditScreen(
         picture = if (loaded == null) {
             EditPicture(error = "Foto ini tidak bisa dibuka. Pilih foto lain.")
         } else {
-            EditPicture(original = loaded.asImageBitmap(), working = true)
+            EditPicture(original = loaded.asImageBitmap(), working = APPLYING)
         }
     }
 
     LaunchedEffect(source, recipe) {
         val bitmap = source ?: return@LaunchedEffect
+        picture = picture.copy(working = APPLYING)
+        // Several quick choices are worked out once, for the last one.
         delay(RENDER_DELAY_MS)
         val result = withContext(renderDispatcher) { runCatching { render(bitmap) } }
         picture = result.fold(
-            onSuccess = { picture.copy(edited = it.asImageBitmap(), working = false, error = null) },
-            onFailure = { picture.copy(working = false, error = "Gaya ini gagal diterapkan. Coba pilihan lain.") },
+            onSuccess = { picture.copy(edited = it.asImageBitmap(), working = null, error = null) },
+            onFailure = { picture.copy(working = null, error = "Gaya ini gagal diterapkan. Coba pilihan lain.") },
         )
     }
 
     fun save() {
         if (saving || source == null) return
         saving = true
-        picture = picture.copy(working = true)
+        picture = picture.copy(working = "Menyimpan foto baru")
         scope.launch {
             val saved = withContext(renderDispatcher) {
                 runCatching {
@@ -151,7 +153,7 @@ fun EditScreen(
                 }
             }
             saving = false
-            picture = picture.copy(working = false)
+            picture = picture.copy(working = null)
             saved.fold(
                 onSuccess = {
                     Toast.makeText(context, "Foto baru tersimpan. Foto asli tetap ada.", Toast.LENGTH_LONG).show()
@@ -224,5 +226,7 @@ fun EditScreen(
     )
 }
 
-private const val RENDER_DELAY_MS = 60L
+private const val RENDER_DELAY_MS = 250L
+private const val OPENING = "Membuka foto"
+private const val APPLYING = "Menerapkan gaya"
 private const val SMALL_SCREEN_DP = 720
