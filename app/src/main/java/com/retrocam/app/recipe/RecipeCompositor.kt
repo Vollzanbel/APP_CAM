@@ -79,12 +79,14 @@ object RecipeCompositor {
         film: FilmSpec,
         archetypes: Collection<ArchetypeSpec>,
         lookTagMap: LookTagMapSpec? = null,
+        strength: LookStrength = LookStrength.FULL,
     ): FinalRecipe = compose(
         camera = camera,
         lens = lens,
         film = film,
         archetype = archetypes.firstOrNull { it.id == camera.archetype },
         lookTagMap = lookTagMap,
+        strength = strength,
     )
 
     fun compose(
@@ -93,8 +95,14 @@ object RecipeCompositor {
         film: FilmSpec,
         archetype: ArchetypeSpec? = null,
         lookTagMap: LookTagMapSpec? = null,
-    ): FinalRecipe {
-        val resolved = resolveCamera(camera = camera, archetype = archetype, lookTagMap = lookTagMap)
+        strength: LookStrength = LookStrength.FULL,
+    ): FinalRecipe = merge(
+        resolved = resolveCamera(camera = camera, archetype = archetype, lookTagMap = lookTagMap).scaled(strength.all * strength.camera),
+        lens = lens.scaled(strength.all * strength.lens),
+        film = film.scaled(strength.all * strength.film),
+    )
+
+    private fun merge(resolved: ResolvedCameraParameters, lens: LensSpec, film: FilmSpec): FinalRecipe {
 
         val temp = (resolved.whiteBalance.temp + film.grade.temp).coerceIn(-1f, 1f)
         val tint = (resolved.whiteBalance.tint + film.grade.tint).coerceIn(-1f, 1f)

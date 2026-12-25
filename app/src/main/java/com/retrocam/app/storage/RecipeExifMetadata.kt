@@ -3,6 +3,7 @@ package com.retrocam.app.storage
 import com.retrocam.app.recipe.CameraSpec
 import com.retrocam.app.recipe.FilmSpec
 import com.retrocam.app.recipe.LensSpec
+import com.retrocam.app.recipe.LookStrength
 import com.retrocam.app.recipe.RecipeCatalog
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -21,9 +22,11 @@ data class RecipeExifMetadata(
     val cameraSchemaVersion: Int = 0,
     val lensSchemaVersion: Int = 0,
     val filmSchemaVersion: Int = 0,
+    /** See [LookStrength.encode]; null for a look at its normal strength. */
+    val strength: String? = null,
 ) {
     companion object {
-        const val CURRENT_SCHEMA_VERSION: Int = 1
+        const val CURRENT_SCHEMA_VERSION: Int = 2
         const val FALLBACK_NO_METADATA_LABEL: String = "Tanpa metadata resep"
 
         private val json = Json {
@@ -35,6 +38,7 @@ data class RecipeExifMetadata(
             camera: CameraSpec?,
             lens: LensSpec?,
             film: FilmSpec?,
+            strength: LookStrength = LookStrength.FULL,
         ): RecipeExifMetadata? {
             if (camera == null || lens == null || film == null) return null
             val versionTag = "c${camera.schemaVersion}.l${lens.schemaVersion}.f${film.schemaVersion}"
@@ -47,6 +51,7 @@ data class RecipeExifMetadata(
                 cameraSchemaVersion = camera.schemaVersion,
                 lensSchemaVersion = lens.schemaVersion,
                 filmSchemaVersion = film.schemaVersion,
+                strength = strength.takeIf { it != LookStrength.FULL }?.encode(),
             )
         }
 

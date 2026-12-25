@@ -9,6 +9,8 @@ import com.retrocam.app.recipe.FilmSpec
 import com.retrocam.app.recipe.GrainSpec
 import com.retrocam.app.recipe.HalationSpec
 import com.retrocam.app.recipe.LensSpec
+import com.retrocam.app.recipe.LookPart
+import com.retrocam.app.recipe.LookStrength
 import com.retrocam.app.recipe.RecipeCatalog
 import com.retrocam.app.recipe.SensorNoiseSpec
 import com.retrocam.app.recipe.ToneSpec
@@ -33,10 +35,11 @@ class RecipeExifMetadataTest {
             cameraSchemaVersion = 3,
             lensSchemaVersion = 1,
             filmSchemaVersion = 2,
+            strength = "60,100,80,100",
         )
 
         val encoded = RecipeExifMetadata.encode(original)
-        assertTrue(encoded.contains("\"schemaVersion\":1"))
+        assertTrue(encoded.contains("\"schemaVersion\":2"))
         assertTrue(encoded.contains("\"recipeVersion\":\"c3.l1.f2\""))
 
         val decoded = RecipeExifMetadata.decode(encoded)
@@ -89,6 +92,27 @@ class RecipeExifMetadataTest {
         assertEquals(2, metadata.filmSchemaVersion)
 
         assertNull(RecipeExifMetadata.fromSpecs(null, catalog.lenses.first(), catalog.films.first()))
+    }
+
+    @Test
+    fun strengthTravelsWithThePhotoAndIsLeftOutWhenNormal() {
+        val catalog = sampleCatalog()
+        fun metadata(strength: LookStrength) =
+            RecipeExifMetadata.fromSpecs(catalog.cameras.first(), catalog.lenses.first(), catalog.films.first(), strength)!!
+
+        val weaker = LookStrength.FULL.with(LookPart.ALL, 0.6f).with(LookPart.FILM, 0.8f)
+        val read = RecipeExifMetadata.decode(RecipeExifMetadata.encode(metadata(weaker)))
+        assertEquals(weaker, LookStrength.decode(read?.strength))
+        assertNull(metadata(LookStrength.FULL).strength)
+    }
+
+    @Test
+    fun photosTakenBeforeTheStrengthExistedCountAsNormal() {
+        val old = RecipeExifMetadata.decode(
+            "{\"schemaVersion\":1,\"cameraId\":\"a\",\"lensId\":\"b\",\"filmId\":\"c\",\"recipeVersion\":\"c4.l1.f2\"}",
+        )
+        assertNotNull(old)
+        assertEquals(LookStrength.FULL, LookStrength.decode(old!!.strength))
     }
 
     @Test
