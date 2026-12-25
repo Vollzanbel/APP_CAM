@@ -85,7 +85,7 @@ jobs:
           fi
 
       - name: Build the app and the check
-        run: gradle assembleDebug assembleDebugAndroidTest -Pretrocam.abis=x86_64 --stacktrace
+        run: gradle assembleRelease assembleReleaseAndroidTest -Pretrocam.abis=x86_64 --stacktrace
 
       - name: Run the check
         run: |
@@ -95,8 +95,8 @@ jobs:
             echo "::error title=Emulator::$({ "$adb" devices; tail -40 emulator.log; } | note)"
             exit 1
           fi
-          "$adb" install -r app/build/outputs/apk/debug/app-debug.apk
-          "$adb" install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+          "$adb" install -r app/build/outputs/apk/release/app-release.apk
+          "$adb" install -r app/build/outputs/apk/androidTest/release/app-release-androidTest.apk
           check() { timeout "$2" "$adb" shell am instrument -w -e part "$1" com.retrocam.app.test/com.retrocam.app.DeviceCheck | tee "$1.txt" || true; }
           check screen 420
           check pictures 600

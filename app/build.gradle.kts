@@ -27,6 +27,8 @@ android {
 
     buildTypes {
         release {
+            // The key every version was signed with, so the phone accepts the new one as an update.
+            signingConfig = signingConfigs.getByName("debug")
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
@@ -34,6 +36,9 @@ android {
             )
         }
     }
+
+    // The check on the emulator runs the same build as the phones.
+    testBuildType = "release"
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

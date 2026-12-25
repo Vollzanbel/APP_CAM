@@ -44,12 +44,12 @@ Hasilnya adalah simulasi dan bisa berbeda dari kamera atau film aslinya.
 
 | Platform | Berkas | Cara mendapatkan |
 |---|---|---|
-| Android 8.0 ke atas | `app-debug.apk` | [Buka daftar build](https://github.com/Vollzanbel/APP_CAM/actions/workflows/build.yml?query=branch%3Amain+is%3Asuccess), pilih yang teratas, lalu unduh **retrocam-debug-apk** di bagian *Artifacts* |
+| Android 8.0 ke atas | `RetroCam.apk` | [Unduh versi terbaru](https://github.com/Vollzanbel/APP_CAM/releases/latest/download/RetroCam.apk), langsung dari HP dan tanpa akun GitHub |
 
-> **Versi 0.9.0.** Mengunduh dari GitHub Actions memerlukan akun GitHub, dan berkasnya berupa `.zip` berisi APK. APK ini adalah versi uji (*debug*), jadi Android akan meminta izin untuk memasang aplikasi dari luar Play Store.
+> Semua versi beserta catatan perubahannya ada di [halaman rilis](https://github.com/Vollzanbel/APP_CAM/releases). Aplikasi ini tidak ada di Play Store, jadi Android akan meminta izin saat memasangnya.
 
-1. Ekstrak berkas `.zip`, lalu pindahkan `app-debug.apk` ke HP.
-2. Ketuk APK dan izinkan pemasangan bila diminta.
+1. Buka tautan di atas dari HP, lalu ketuk `RetroCam.apk` yang sudah terunduh.
+2. Izinkan pemasangan dari browser bila diminta.
 3. Buka RetroCam dan izinkan akses kamera.
 
 Versi baru dapat dipasang di atas versi lama tanpa menghapus aplikasi.
@@ -92,8 +92,8 @@ Yang dibutuhkan: JDK 17, Android SDK 35, dan Gradle 8.9 (atau Android Studio ver
 ```bash
 git clone https://github.com/Vollzanbel/APP_CAM.git
 cd APP_CAM
-gradle testDebugUnitTest    # unit test
-gradle assembleDebug        # app/build/outputs/apk/debug/app-debug.apk
+gradle testReleaseUnitTest  # unit test
+gradle assembleRelease      # app/build/outputs/apk/release/app-release.apk
 ```
 
 Repo ini tidak menyertakan Gradle Wrapper, jadi Gradle harus sudah terpasang. Setiap push ke `main` juga diuji dan dibuatkan APK oleh [GitHub Actions](.github/workflows/build.yml). Uji manual di HP mengikuti [TEST_CHECKLIST.md](TEST_CHECKLIST.md).
