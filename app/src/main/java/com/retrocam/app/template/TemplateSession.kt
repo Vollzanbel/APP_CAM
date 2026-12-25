@@ -14,6 +14,7 @@ class TemplateSession : ViewModel() {
         private set
     var progress by mutableStateOf(TemplateProgress(0))
         private set
+    var edits by mutableStateOf(TemplateEdits())
     private val taken = mutableStateMapOf<Int, ImageBitmap>()
     val photos: Map<Int, ImageBitmap> get() = taken
 
@@ -25,17 +26,23 @@ class TemplateSession : ViewModel() {
 
     fun clear() {
         taken.clear()
+        edits = TemplateEdits()
         progress = TemplateProgress(template?.slots?.size ?: 0)
     }
 
-    /** Replaces the words on the picture; they stay for the next round of the same template. */
-    fun changeTexts(words: List<String>) {
-        template = template?.withTexts(words)
+    /** Photos of two slots change places. */
+    fun swap(first: Int, second: Int) {
+        val a = taken[first] ?: return
+        val b = taken[second] ?: return
+        taken[first] = b
+        taken[second] = a
+        edits = edits.withoutShift(first).withoutShift(second)
     }
 
     fun add(slot: Int, photo: ImageBitmap) {
         taken[slot] = photo
         progress = progress.taken(slot)
+        edits = edits.withoutShift(slot)
     }
 
     fun retake(slot: Int) {

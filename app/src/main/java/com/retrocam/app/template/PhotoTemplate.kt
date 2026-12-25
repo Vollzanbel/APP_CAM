@@ -1,22 +1,61 @@
 package com.retrocam.app.template
 
 import com.retrocam.app.recipe.HexColorParser
+import kotlin.math.abs
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
-/** Place for one photo, in template units. */
+/** Outline of a photo or of a decoration. */
 @Serializable
-data class TemplateSlot(val x: Int, val y: Int, val width: Int, val height: Int, val corner: Int = 0) {
-    val aspect: Float get() = width.toFloat() / height
+enum class TemplateForm {
+    @SerialName("rect") RECT,
+    @SerialName("oval") OVAL,
 
-    fun contains(px: Float, py: Float): Boolean = px >= x && px < x + width && py >= y && py < y + height
+    /** Straight sides with a half circle on top. */
+    @SerialName("arch") ARCH,
+    @SerialName("blob") BLOB,
+    @SerialName("flower") FLOWER,
 
-    fun overlaps(other: TemplateSlot): Boolean =
-        x < other.x + other.width && other.x < x + width && y < other.y + other.height && other.y < y + height
+    /** Rectangle with the uneven edge of torn paper. */
+    @SerialName("torn") TORN,
+
+    /** Free corners, given in `points`. */
+    @SerialName("polygon") POLYGON,
 }
 
-/** Plain rectangle, repeated [count] times; [front] ones lie on top of the photos (tape, for example). */
+/** Paper around a photo, like the border of an instant print. It lies outside the photo itself. */
+@Serializable
+data class SlotFrame(
+    val color: String,
+    val side: Int,
+    val top: Int = side,
+    val bottom: Int = side,
+    val shadow: Boolean = true,
+)
+
+/**
+ * Place for one photo, in template units. [rotation] turns it clockwise around its middle; later slots
+ * lie on top of earlier ones. [points] are the corners of a polygon as fractions of the slot: x, y, x, y...
+ */
+@Serializable
+data class TemplateSlot(
+    val x: Int,
+    val y: Int,
+    val width: Int,
+    val height: Int,
+    val corner: Int = 0,
+    val rotation: Float = 0f,
+    val form: TemplateForm = TemplateForm.RECT,
+    val points: List<Float> = emptyList(),
+    val frame: SlotFrame? = null,
+) {
+    val aspect: Float get() = width.toFloat() / height
+    val centerX: Float get() = x + width / 2f
+    val centerY: Float get() = y + height / 2f
+}
+
+/** Plain decoration, repeated [count] times; [front] ones lie on top of the photos (tape, for example). */
 @Serializable
 data class TemplateShape(
     val x: Int,
@@ -30,45 +69,9 @@ data class TemplateShape(
     val stepX: Int = 0,
     val stepY: Int = 0,
     val front: Boolean = false,
+    val rotation: Float = 0f,
+    val form: TemplateForm = TemplateForm.RECT,
 )
-
-@Serializable
-enum class TemplateFont {
-    @SerialName("sans") SANS,
-    @SerialName("serif") SERIF,
-    @SerialName("mono") MONO,
-    @SerialName("hand") HAND,
-}
-
-@Serializable
-enum class TemplateAlign {
-    @SerialName("start") START,
-    @SerialName("center") CENTER,
-}
-
-/** One line of text; [DATE] becomes the day the picture is put together. */
-@Serializable
-data class TemplateText(
-    val text: String,
-    val x: Int,
-    val y: Int,
-    val size: Int,
-    val color: String,
-    val font: TemplateFont = TemplateFont.SANS,
-    val bold: Boolean = false,
-    val align: TemplateAlign = TemplateAlign.START,
-) {
-    /** Room for this line in template units, up to the nearer edge of the picture. */
-    fun roomIn(templateWidth: Int): Int = when (align) {
-        TemplateAlign.START -> templateWidth - x - EDGE_MARGIN
-        TemplateAlign.CENTER -> 2 * (minOf(x, templateWidth - x) - EDGE_MARGIN)
-    }
-
-    companion object {
-        const val DATE = "{date}"
-        private const val EDGE_MARGIN = 40
-    }
-}
 
 /** Layout for several photos on one picture. Everything is measured in units of [width] x [height]. */
 @Serializable
@@ -81,17 +84,17 @@ data class PhotoTemplate(
     val background: String,
     val slots: List<TemplateSlot>,
     val shapes: List<TemplateShape> = emptyList(),
-    val texts: List<TemplateText> = emptyList(),
 ) {
     val aspect: Float get() = width.toFloat() / height
 
-    /** Same layout with other words, in the order of [texts]; missing ones stay as they are. */
-    fun withTexts(words: List<String>): PhotoTemplate =
-        copy(texts = texts.mapIndexed { index, line -> line.copy(text = words.getOrNull(index) ?: line.text) })
+    /** Photos lying loose on the page; moving them around suits these more than shifting their content. */
+    val loose: Boolean get() = slots.any { it.rotation != 0f || it.frame != null }
 
-    /** Slot at a position given as fractions of the picture, or null between the photos. */
-    fun slotAt(u: Float, v: Float): Int? =
-        slots.indexOfFirst { it.contains(u * width, v * height) }.takeIf { it >= 0 }
+    /** Topmost photo at a position given as fractions of the picture, or null beside the photos. */
+    fun slotAt(u: Float, v: Float, edits: TemplateEdits = TemplateEdits()): Int? =
+        edits.drawOrder(slots.size).lastOrNull { index ->
+            TemplateGeometry.contains(slots[index], edits.of(index), u * width, v * height)
+        }
 }
 
 @Serializable
@@ -100,8 +103,9 @@ data class TemplateBundle(val schemaVersion: Int, val templates: List<PhotoTempl
 object TemplateCatalog {
 
     const val PATH = "templates.json"
-    const val CURRENT_SCHEMA_VERSION = 1
+    const val CURRENT_SCHEMA_VERSION = 2
 
+    private const val MAX_ROTATION = 20f
     private val json = Json { ignoreUnknownKeys = false }
 
     /** Valid templates; broken ones are left out and described through [onError]. */
@@ -127,13 +131,19 @@ object TemplateCatalog {
         if (template.width <= 0 || template.height <= 0) add("size must be positive")
         if (template.slots.isEmpty()) add("needs at least one photo")
         for ((index, slot) in template.slots.withIndex()) {
+            // The live camera is shown upright in the slot, so the unturned slot has to fit.
             val inside = slot.x >= 0 && slot.y >= 0 &&
                 slot.x + slot.width <= template.width && slot.y + slot.height <= template.height
             if (!inside || slot.width <= 0 || slot.height <= 0) add("photo $index lies outside the picture")
-            if (template.slots.drop(index + 1).any(slot::overlaps)) add("photo $index overlaps another one")
+            if (abs(slot.rotation) > MAX_ROTATION) add("photo $index is turned too far")
+            val polygon = slot.points.size >= 6 && slot.points.size % 2 == 0 && slot.points.all { it in 0f..1f }
+            if ((slot.form == TemplateForm.POLYGON) != polygon) add("photo $index has bad points")
         }
-        val colors = listOf(template.background) + template.shapes.map { it.color } + template.texts.map { it.color }
+        val colors = listOf(template.background) + template.shapes.map { it.color } +
+            template.slots.mapNotNull { it.frame?.color }
         for (color in colors.filterNot(HexColorParser::isValidHex)) add("bad color $color")
-        if (template.shapes.any { it.count !in 1..100 || it.alpha !in 0f..1f }) add("bad shape")
+        if (template.shapes.any { it.count !in 1..100 || it.alpha !in 0f..1f || it.form == TemplateForm.POLYGON }) {
+            add("bad shape")
+        }
     }
 }

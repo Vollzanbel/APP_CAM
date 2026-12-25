@@ -59,7 +59,6 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -215,8 +214,6 @@ fun CameraScreen(
     // Stays on the last slot while the result is shown, so the camera surface does not jump around.
     val liveSlot = templateProgress.active ?: (templateProgress.slotCount - 1).coerceAtLeast(0)
     val templateDone = template != null && templateProgress.isComplete
-    var templatePicture by remember { mutableStateOf<ImageBitmap?>(null) }
-    var templateFailed by remember { mutableStateOf(false) }
     // Runs once the user agrees to lose the photos already taken for the template.
     var confirmDiscard by remember { mutableStateOf<(() -> Unit)?>(null) }
 
@@ -514,23 +511,17 @@ fun CameraScreen(
         }
     }
 
-    val textMeasurer = rememberTextMeasurer(cacheSize = 0)
-    LaunchedEffect(templateDone, template) {
-        templatePicture = null
-        templateFailed = false
-        if (!templateDone || template == null) return@LaunchedEffect
-        val photos = templateSession.photos.toMap()
-        withContext(Dispatchers.Default) { runCatching { composeTemplate(template, photos, textMeasurer) } }
-            .onSuccess { templatePicture = it }
-            .onFailure { templateFailed = true }
-    }
-
-    fun saveTemplate(picture: ImageBitmap) {
+    fun saveTemplate(template: PhotoTemplate) {
         if (isCapturing) return
         isCapturing = true
+        val photos = templateSession.photos.toMap()
+        val edits = templateSession.edits
         scope.launch {
-            val result = withContext(Dispatchers.IO) {
-                photoSaver.saveJpeg(bitmap = picture.asAndroidBitmap(), metadata = recipeMetadata())
+            val result = withContext(Dispatchers.Default) {
+                runCatching {
+                    val picture = composeTemplate(template, photos, edits).asAndroidBitmap()
+                    photoSaver.saveJpeg(bitmap = picture, metadata = recipeMetadata()).getOrThrow()
+                }
             }
             isCapturing = false
             result.fold(
@@ -665,12 +656,13 @@ fun CameraScreen(
                             TemplateView(
                                 template = template,
                                 photos = templateSession.photos,
+                                edits = templateSession.edits,
                                 liveSlot = liveSlot,
                                 modifier = Modifier
                                     .fillMaxSize()
                                     .pointerInput(template) {
                                         detectTapGestures { at ->
-                                            val slot = template.slotAt(at.x / size.width, at.y / size.height)
+                                            val slot = template.slotAt(at.x / size.width, at.y / size.height, templateSession.edits)
                                             if (slot != null && !currentlyCapturing && slot in templateSession.progress.filled) {
                                                 templateSession.retake(slot)
                                                 statusMessage = "Ambil ulang foto ${slot + 1}. Tombol kembali untuk batal."
@@ -866,18 +858,20 @@ fun CameraScreen(
             }
 
             if (template != null && templateDone) {
-                TemplateResult(
+                TemplateEditor(
                     template = template,
-                    picture = templatePicture,
-                    failed = templateFailed,
+                    photos = templateSession.photos,
+                    edits = templateSession.edits,
                     saving = isCapturing,
+                    onEdit = { templateSession.edits = it },
+                    onSwap = templateSession::swap,
                     onRetake = { slot ->
                         templateSession.retake(slot)
                         statusMessage = "Ambil ulang foto ${slot + 1}. Tombol kembali untuk batal."
                     },
                     onDiscard = { discardTemplatePhotos { templateSession.clear() } },
-                    onSave = { templatePicture?.let(::saveTemplate) },
-                    onChangeTexts = templateSession::changeTexts,
+                    onSave = { saveTemplate(template) },
+                    landscape = landscapeWindow,
                 )
             }
 

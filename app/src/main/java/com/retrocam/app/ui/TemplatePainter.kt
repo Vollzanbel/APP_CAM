@@ -18,11 +18,9 @@ import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
-import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
@@ -31,20 +29,21 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.retrocam.app.recipe.HexColorParser
 import com.retrocam.app.template.PhotoTemplate
-import com.retrocam.app.template.TemplateAlign
-import com.retrocam.app.template.TemplateFont
+import com.retrocam.app.template.SlotEdit
+import com.retrocam.app.template.SlotFrame
+import com.retrocam.app.template.TemplateEdits
+import com.retrocam.app.template.TemplateForm
+import com.retrocam.app.template.TemplateGeometry
 import com.retrocam.app.template.TemplateShape
 import com.retrocam.app.template.TemplateSlot
-import com.retrocam.app.template.TemplateText
 import com.retrocam.app.ui.theme.RetroAmber
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
-import kotlin.math.roundToInt
+import kotlin.math.ceil
+import kotlin.math.floor
+import kotlin.math.max
 
 /*
- * One drawing routine for the layout behind the live camera, the thumbnails in the sheet, and the saved
- * picture, so what is seen while shooting is what is saved.
+ * One drawing routine for the layout behind the live camera, the thumbnails in the sheet, the editor, and
+ * the saved picture, so what is seen is what is saved.
  */
 
 /** Pixels per template unit in the saved picture: a 1080 wide template becomes 2160 pixels wide. */
@@ -54,7 +53,8 @@ private val EmptySlot = Color(0xFF8E8E88)
 
 /**
  * The layout on screen. [liveSlot] is left open so the camera surface below shows through, with a frame
- * around it; slots without a photo show their number.
+ * around it; slots without a photo show their number. The camera surface cannot be turned, so a tilted
+ * slot stands upright while it is live and tilts once its photo is taken.
  */
 @Composable
 fun TemplateView(
@@ -62,28 +62,42 @@ fun TemplateView(
     photos: Map<Int, ImageBitmap>,
     modifier: Modifier = Modifier,
     liveSlot: Int? = null,
+    edits: TemplateEdits = TemplateEdits(),
+    selected: Int? = null,
 ) {
     val measurer = rememberTextMeasurer(cacheSize = 32)
     Canvas(modifier = modifier) {
-        drawTemplate(template, photos, measurer, templateDate(), liveSlot)
+        drawTemplate(template, photos, edits, liveSlot)
+        val unit = size.width / template.width
         for ((index, slot) in template.slots.withIndex()) {
             if (index == liveSlot) {
-                drawPath(slotPath(slot, template), RetroAmber, style = Stroke(width = 2.dp.toPx()))
+                atSlot(slot, SlotEdit(turn = -slot.rotation), unit) {
+                    drawPath(slotPath(slot, unit), RetroAmber, style = Stroke(width = 2.dp.toPx()))
+                }
             } else if (index !in photos) {
-                val area = slotRect(slot, template)
-                val style = TextStyle(color = Color.White, fontSize = (area.minDimension * 0.34f).toSp())
+                val style = TextStyle(color = Color.White, fontSize = (minOf(slot.width, slot.height) * unit * 0.34f).toSp())
                 val number = measurer.measure("${index + 1}", style, density = this)
                 drawText(
                     number,
-                    topLeft = area.center - Offset(number.size.width / 2f, number.size.height / 2f),
+                    topLeft = Offset(slot.centerX * unit - number.size.width / 2f, slot.centerY * unit - number.size.height / 2f),
                 )
+            }
+        }
+        selected?.let(template.slots::getOrNull)?.let { slot ->
+            val edit = edits.of(selected)
+            atSlot(slot, edit, unit) {
+                drawPath(slotPath(slot, unit), RetroAmber, style = Stroke(width = 2.5.dp.toPx() / edit.size))
             }
         }
     }
 }
 
 /** The finished picture in full quality. Slow; call it off the main thread. */
-fun composeTemplate(template: PhotoTemplate, photos: Map<Int, ImageBitmap>, measurer: TextMeasurer): ImageBitmap {
+fun composeTemplate(
+    template: PhotoTemplate,
+    photos: Map<Int, ImageBitmap>,
+    edits: TemplateEdits = TemplateEdits(),
+): ImageBitmap {
     val width = template.width * TEMPLATE_OUTPUT_SCALE
     val height = template.height * TEMPLATE_OUTPUT_SCALE
     val picture = ImageBitmap(width, height)
@@ -92,103 +106,145 @@ fun composeTemplate(template: PhotoTemplate, photos: Map<Int, ImageBitmap>, meas
         layoutDirection = LayoutDirection.Ltr,
         canvas = Canvas(picture),
         size = Size(width.toFloat(), height.toFloat()),
-    ) { drawTemplate(template, photos, measurer, templateDate(), liveSlot = null) }
+    ) { drawTemplate(template, photos, edits, liveSlot = null) }
     return picture
 }
-
-internal fun templateDate(): String = SimpleDateFormat("dd.MM.yyyy", Locale.US).format(Date())
 
 private fun DrawScope.drawTemplate(
     template: PhotoTemplate,
     photos: Map<Int, ImageBitmap>,
-    measurer: TextMeasurer,
-    date: String,
+    edits: TemplateEdits,
     liveSlot: Int?,
 ) {
+    val unit = size.width / template.width
+    val live = liveSlot?.let(template.slots::getOrNull)
     val hole = Path()
-    liveSlot?.let(template.slots::getOrNull)?.let { hole.addPath(slotPath(it, template)) }
+    if (live != null) hole.addPath(slotPath(live, unit), Offset(live.centerX * unit, live.centerY * unit))
     clipPath(hole, ClipOp.Difference) {
-        drawRect(color(template.background))
-        template.shapes.filterNot { it.front }.forEach { drawShape(it, template) }
-    }
-    for ((index, slot) in template.slots.withIndex()) {
-        if (index == liveSlot) continue
-        val path = slotPath(slot, template)
-        val photo = photos[index]
-        if (photo == null) {
-            drawPath(path, EmptySlot)
-        } else {
-            val area = slotRect(slot, template)
-            val left = area.left.roundToInt()
-            val top = area.top.roundToInt()
-            clipPath(path) {
-                drawImage(
-                    image = photo,
-                    dstOffset = IntOffset(left, top),
-                    dstSize = IntSize(area.right.roundToInt() - left, area.bottom.roundToInt() - top),
-                    filterQuality = FilterQuality.Medium,
-                )
+        drawRect(color(edits.background ?: template.background))
+        template.shapes.filterNot { it.front }.forEach { drawShape(it, unit) }
+        for (index in edits.drawOrder(template.slots.size)) {
+            if (index == liveSlot) continue
+            val slot = template.slots[index]
+            val edit = edits.of(index)
+            atSlot(slot, edit, unit) {
+                slot.frame?.let { drawFrame(slot, it, unit) }
+                drawPhoto(slot, edit, photos[index], unit)
             }
         }
+        template.shapes.filter { it.front }.forEach { drawShape(it, unit) }
+        if (live != null) atSlot(live, SlotEdit(turn = -live.rotation), unit) {
+            live.frame?.let { drawFrame(live, it, unit) }
+        }
     }
-    template.shapes.filter { it.front }.forEach { drawShape(it, template) }
-    template.texts.forEach { drawLabel(it, template, measurer, date) }
 }
 
-private fun DrawScope.drawShape(shape: TemplateShape, template: PhotoTemplate) {
-    val unit = size.width / template.width
-    val radius = CornerRadius(shape.corner * unit, shape.corner * unit)
-    for (i in 0 until shape.count) {
-        drawRoundRect(
-            color = color(shape.color).copy(alpha = shape.alpha),
-            topLeft = Offset((shape.x + i * shape.stepX) * unit, (shape.y + i * shape.stepY) * unit),
-            size = Size(shape.width * unit, shape.height * unit),
-            cornerRadius = radius,
+/** Draws with the middle of the [slot] as origin, turned and resized as designed and edited. */
+private inline fun DrawScope.atSlot(slot: TemplateSlot, edit: SlotEdit, unit: Float, draw: DrawScope.() -> Unit) {
+    withTransform({
+        translate((slot.centerX + edit.moveX) * unit, (slot.centerY + edit.moveY) * unit)
+        rotate(slot.rotation + edit.turn, Offset.Zero)
+        scale(edit.size, edit.size, Offset.Zero)
+    }) { draw() }
+}
+
+private fun DrawScope.drawPhoto(slot: TemplateSlot, edit: SlotEdit, photo: ImageBitmap?, unit: Float) {
+    val path = slotPath(slot, unit)
+    if (photo == null) {
+        drawPath(path, EmptySlot)
+        return
+    }
+    val width = slot.width * unit
+    val height = slot.height * unit
+    // Fills the frame whatever shape the photo has; swapped photos may come from another frame.
+    val scale = max(width / photo.width, height / photo.height) * edit.zoom
+    val left = edit.shiftX * width - photo.width * scale / 2f
+    val top = edit.shiftY * height - photo.height * scale / 2f
+    val x = floor(left).toInt()
+    val y = floor(top).toInt()
+    clipPath(path) {
+        drawImage(
+            image = photo,
+            dstOffset = IntOffset(x, y),
+            dstSize = IntSize(
+                ceil(left + photo.width * scale).toInt() - x,
+                ceil(top + photo.height * scale).toInt() - y,
+            ),
+            filterQuality = FilterQuality.Medium,
         )
     }
 }
 
-private fun DrawScope.drawLabel(label: TemplateText, template: PhotoTemplate, measurer: TextMeasurer, date: String) {
-    val unit = size.width / template.width
-    val style = TextStyle(
-        color = color(label.color),
-        // Through pixels, so the phone's font size setting cannot change the picture.
-        fontSize = (label.size * unit).toSp(),
-        fontWeight = if (label.bold) FontWeight.Bold else FontWeight.Normal,
-        fontFamily = when (label.font) {
-            TemplateFont.SANS -> FontFamily.SansSerif
-            TemplateFont.SERIF -> FontFamily.Serif
-            TemplateFont.MONO -> FontFamily.Monospace
-            TemplateFont.HAND -> FontFamily.Cursive
-        },
-    )
-    fun measure(style: TextStyle) = measurer.measure(
-        text = label.text.replace(TemplateText.DATE, date),
-        style = style,
-        softWrap = false,
-        maxLines = 1,
-        density = this,
-    )
-    val room = label.roomIn(template.width) * unit
-    val natural = measure(style)
-    // Words typed by the user may be longer than the designed ones; they get smaller instead of cut off.
-    val text = if (natural.size.width > room) {
-        measure(style.copy(fontSize = (label.size * unit * room / natural.size.width).toSp()))
+private fun DrawScope.drawFrame(slot: TemplateSlot, frame: SlotFrame, unit: Float) {
+    val paper = if (slot.form == TemplateForm.RECT) {
+        Path().apply {
+            addRect(
+                Rect(
+                    left = -(slot.width / 2f + frame.side) * unit,
+                    top = -(slot.height / 2f + frame.top) * unit,
+                    right = (slot.width / 2f + frame.side) * unit,
+                    bottom = (slot.height / 2f + frame.bottom) * unit,
+                ),
+            )
+        }
     } else {
-        natural
+        outlinePath(
+            TemplateGeometry.outline(slot.form, slot.width.toFloat(), slot.height.toFloat(), slot.points, frame.side.toFloat()),
+            unit,
+        )
     }
-    val x = label.x * unit - if (label.align == TemplateAlign.CENTER) text.size.width / 2f else 0f
-    drawText(text, topLeft = Offset(x, label.y * unit))
+    if (frame.shadow) {
+        // Three thin layers look like one soft edge.
+        for (step in 1..3) {
+            translate(left = 3f * step * unit, top = 5f * step * unit) {
+                drawPath(paper, Color.Black.copy(alpha = 0.07f))
+            }
+        }
+    }
+    drawPath(paper, color(frame.color))
 }
 
-private fun DrawScope.slotRect(slot: TemplateSlot, template: PhotoTemplate): Rect {
-    val unit = size.width / template.width
-    return Rect(slot.x * unit, slot.y * unit, (slot.x + slot.width) * unit, (slot.y + slot.height) * unit)
+private inline fun DrawScope.translate(left: Float, top: Float, draw: DrawScope.() -> Unit) =
+    withTransform({ translate(left, top) }) { draw() }
+
+private fun DrawScope.drawShape(shape: TemplateShape, unit: Float) {
+    val fill = color(shape.color).copy(alpha = shape.alpha)
+    val width = shape.width * unit
+    val height = shape.height * unit
+    val radius = CornerRadius(shape.corner * unit, shape.corner * unit)
+    for (i in 0 until shape.count) {
+        withTransform({
+            translate(
+                (shape.x + i * shape.stepX + shape.width / 2f) * unit,
+                (shape.y + i * shape.stepY + shape.height / 2f) * unit,
+            )
+            rotate(shape.rotation, Offset.Zero)
+        }) {
+            if (shape.form == TemplateForm.RECT) {
+                drawRoundRect(fill, topLeft = Offset(-width / 2f, -height / 2f), size = Size(width, height), cornerRadius = radius)
+            } else {
+                val outline = TemplateGeometry.outline(shape.form, shape.width.toFloat(), shape.height.toFloat())
+                drawPath(outlinePath(outline, unit), fill)
+            }
+        }
+    }
 }
 
-private fun DrawScope.slotPath(slot: TemplateSlot, template: PhotoTemplate): Path {
-    val radius = slot.corner * size.width / template.width
-    return Path().apply { addRoundRect(RoundRect(slotRect(slot, template), CornerRadius(radius, radius))) }
+/** Outline of the photo around the origin. */
+private fun slotPath(slot: TemplateSlot, unit: Float): Path {
+    if (slot.form != TemplateForm.RECT) {
+        return outlinePath(TemplateGeometry.outline(slot.form, slot.width.toFloat(), slot.height.toFloat(), slot.points), unit)
+    }
+    val w = slot.width * unit / 2f
+    val h = slot.height * unit / 2f
+    val radius = CornerRadius(slot.corner * unit, slot.corner * unit)
+    return Path().apply { addRoundRect(RoundRect(Rect(-w, -h, w, h), radius)) }
+}
+
+private fun outlinePath(outline: FloatArray, unit: Float): Path = Path().apply {
+    moveTo(outline[0] * unit, outline[1] * unit)
+    for (i in 2 until outline.size step 2) lineTo(outline[i] * unit, outline[i + 1] * unit)
+    close()
 }
 
 private fun color(hex: String): Color = HexColorParser.parseOrDefault(hex).let { Color(it.r, it.g, it.b) }
