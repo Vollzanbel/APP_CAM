@@ -134,6 +134,8 @@ class DeviceCheck : Instrumentation() {
         targetContext.getSharedPreferences("retrocam_selection", Context.MODE_PRIVATE).edit()
             .putBoolean("welcome_seen", true)
             .putBoolean("photo_result_known", true)
+            // By itself the strength ring stays for three seconds, which a slow emulator can miss.
+            .putBoolean("effect_dial", false)
             .putStringSet("tips_seen", FeatureTip.entries.map { it.name }.toSet())
             .commit()
         val touch = PhoneTouch(targetContext)
@@ -164,7 +166,10 @@ class DeviceCheck : Instrumentation() {
         keep("daftar-kamera")
         press("Tutup pilihan")
         turn("Kamera", 3)
-        see("Kekuatan efek", 10)
+        press("Efek,")
+        press("Efek,")
+        // The one on the picture says what it is for; the big ring below only has its name.
+        see("Kekuatan efek ", 20)
         keep("kekuatan-efek")
         turn("Mode kamera", MODE_TEMPLATE)
         see("Susunan foto", 20)
