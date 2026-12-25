@@ -53,6 +53,24 @@ class CameraPresentationTest {
     }
 
     @Test
+    fun everyCameraHasADescriptionThatSetsItApart() {
+        for (camera in catalog.cameras) {
+            assertTrue(camera.id, CameraNotes.kind(camera).orEmpty().isNotBlank())
+            assertTrue(camera.id, CameraNotes.traits(camera).isNotEmpty())
+        }
+        // The kinds alone would give only 15 different texts for 100 cameras.
+        assertTrue(catalog.cameras.map(CameraNotes::describe).distinct().size >= 50)
+    }
+
+    @Test
+    fun decade_readsTheCatalogTimes() {
+        val camera = catalog.cameras.first()
+        assertEquals("1990-an", CameraNotes.decade(camera.copy(era = "1990s")))
+        assertEquals("1980-an", CameraNotes.decade(camera.copy(era = "1980s-present")))
+        assertEquals(null, CameraNotes.decade(camera.copy(era = "unspecified")))
+    }
+
+    @Test
     fun everyGroupHasCameras() {
         for (group in CameraGroup.entries) {
             assertTrue(group.name, catalog.cameras.any(group::contains))
