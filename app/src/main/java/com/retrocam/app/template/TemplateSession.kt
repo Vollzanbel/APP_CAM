@@ -28,6 +28,11 @@ class TemplateSession : ViewModel() {
         progress = TemplateProgress(template?.slots?.size ?: 0)
     }
 
+    /** Replaces the words on the picture; they stay for the next round of the same template. */
+    fun changeTexts(words: List<String>) {
+        template = template?.withTexts(words)
+    }
+
     fun add(slot: Int, photo: ImageBitmap) {
         taken[slot] = photo
         progress = progress.taken(slot)

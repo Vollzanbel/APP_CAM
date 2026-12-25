@@ -96,7 +96,7 @@ fun composeTemplate(template: PhotoTemplate, photos: Map<Int, ImageBitmap>, meas
     return picture
 }
 
-private fun templateDate(): String = SimpleDateFormat("dd.MM.yyyy", Locale.US).format(Date())
+internal fun templateDate(): String = SimpleDateFormat("dd.MM.yyyy", Locale.US).format(Date())
 
 private fun DrawScope.drawTemplate(
     template: PhotoTemplate,
@@ -162,13 +162,21 @@ private fun DrawScope.drawLabel(label: TemplateText, template: PhotoTemplate, me
             TemplateFont.HAND -> FontFamily.Cursive
         },
     )
-    val text = measurer.measure(
-        text = label.text.replace("{date}", date),
+    fun measure(style: TextStyle) = measurer.measure(
+        text = label.text.replace(TemplateText.DATE, date),
         style = style,
         softWrap = false,
         maxLines = 1,
         density = this,
     )
+    val room = label.roomIn(template.width) * unit
+    val natural = measure(style)
+    // Words typed by the user may be longer than the designed ones; they get smaller instead of cut off.
+    val text = if (natural.size.width > room) {
+        measure(style.copy(fontSize = (label.size * unit * room / natural.size.width).toSp()))
+    } else {
+        natural
+    }
     val x = label.x * unit - if (label.align == TemplateAlign.CENTER) text.size.width / 2f else 0f
     drawText(text, topLeft = Offset(x, label.y * unit))
 }

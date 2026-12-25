@@ -46,7 +46,7 @@ enum class TemplateAlign {
     @SerialName("center") CENTER,
 }
 
-/** One line of text; "{date}" becomes the day the picture is put together. */
+/** One line of text; [DATE] becomes the day the picture is put together. */
 @Serializable
 data class TemplateText(
     val text: String,
@@ -57,7 +57,18 @@ data class TemplateText(
     val font: TemplateFont = TemplateFont.SANS,
     val bold: Boolean = false,
     val align: TemplateAlign = TemplateAlign.START,
-)
+) {
+    /** Room for this line in template units, up to the nearer edge of the picture. */
+    fun roomIn(templateWidth: Int): Int = when (align) {
+        TemplateAlign.START -> templateWidth - x - EDGE_MARGIN
+        TemplateAlign.CENTER -> 2 * (minOf(x, templateWidth - x) - EDGE_MARGIN)
+    }
+
+    companion object {
+        const val DATE = "{date}"
+        private const val EDGE_MARGIN = 40
+    }
+}
 
 /** Layout for several photos on one picture. Everything is measured in units of [width] x [height]. */
 @Serializable
@@ -73,6 +84,10 @@ data class PhotoTemplate(
     val texts: List<TemplateText> = emptyList(),
 ) {
     val aspect: Float get() = width.toFloat() / height
+
+    /** Same layout with other words, in the order of [texts]; missing ones stay as they are. */
+    fun withTexts(words: List<String>): PhotoTemplate =
+        copy(texts = texts.mapIndexed { index, line -> line.copy(text = words.getOrNull(index) ?: line.text) })
 
     /** Slot at a position given as fractions of the picture, or null between the photos. */
     fun slotAt(u: Float, v: Float): Int? =

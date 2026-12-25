@@ -42,6 +42,23 @@ class PhotoTemplateTest {
     }
 
     @Test
+    fun ownWordsReplaceTheTextsAndNothingElse() {
+        val template = templates.first { it.texts.size >= 2 }
+        val changed = template.withTexts(listOf("Liburan"))
+        assertEquals("Liburan", changed.texts[0].text)
+        assertEquals("a missing word stays", template.texts[1], changed.texts[1])
+        assertEquals(template, changed.withTexts(template.texts.map { it.text }))
+        assertEquals("too many words are ignored", template.texts.size, template.withTexts(List(9) { "x" }).texts.size)
+    }
+
+    @Test
+    fun everyTextHasRoomForWordsOfTheUser() {
+        for (template in templates) for (text in template.texts) {
+            assertTrue("${template.id} ${text.text}", text.roomIn(template.width) >= 200)
+        }
+    }
+
+    @Test
     fun slotAt_findsThePhotoUnderAFinger() {
         val template = templates.first { it.id == "sorotan" }
         assertEquals(0, template.slotAt(0.5f, 0.3f))
