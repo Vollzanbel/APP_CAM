@@ -11,22 +11,27 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
 
-/**
- * How far the picture leans, for as long as [active] and the app is in front. The value stays null on a
- * phone without the sensor and while the phone lies flat.
- */
+/** The line that shows whether the phone is held straight; nothing on a phone without the sensor. */
 @Composable
-fun rememberLean(active: Boolean, displayDegrees: Int, owner: LifecycleOwner): State<Float?> {
+fun LevelGauge(displayDegrees: Int, owner: LifecycleOwner, modifier: Modifier = Modifier) {
+    val lean by rememberLean(displayDegrees, owner)
+    LevelLine(lean, modifier)
+}
+
+/** How far the picture leans while the app is in front. The value stays null while the phone lies flat. */
+@Composable
+private fun rememberLean(displayDegrees: Int, owner: LifecycleOwner): State<Float?> {
     val context = LocalContext.current
     val lean = remember { mutableStateOf<Float?>(null) }
     val degrees by rememberUpdatedState(displayDegrees)
-    DisposableEffect(active, owner) {
-        val manager = if (active) context.getSystemService(SensorManager::class.java) else null
+    DisposableEffect(owner) {
+        val manager = context.getSystemService(SensorManager::class.java)
         val sensor = manager?.getDefaultSensor(Sensor.TYPE_GRAVITY) ?: manager?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
         val listener = object : SensorEventListener {
             override fun onSensorChanged(event: SensorEvent) {

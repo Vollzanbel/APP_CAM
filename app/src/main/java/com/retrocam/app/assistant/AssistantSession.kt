@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.retrocam.app.effects.CaptureProcessor
+import com.retrocam.app.effects.PhotoSession
 import com.retrocam.app.recipe.ComboSpec
 import com.retrocam.app.recipe.RecipeCatalog
 import com.retrocam.app.recipe.RecipeCompositor
@@ -177,8 +178,9 @@ class AssistantSession(application: Application) : AndroidViewModel(application)
      * Renders look after look, the most promising first. The first few are enough for a suggestion; the
      * others follow by themselves on a quick phone and wait for the user on a slow one, unless [all] is set.
      */
-    private suspend fun tryLooks(work: Work, all: Boolean) {
-        val processor = CaptureProcessor(getApplication())
+    private suspend fun tryLooks(work: Work, all: Boolean) = CaptureProcessor(getApplication()).open(work.picture).use { photo -> tryLooks(photo, work, all) }
+
+    private suspend fun tryLooks(photo: PhotoSession, work: Work, all: Boolean) {
         val total = work.catalog.combos.size
         while (true) {
             currentCoroutineContext().ensureActive()
@@ -203,7 +205,7 @@ class AssistantSession(application: Application) : AndroidViewModel(application)
             }
             val started = SystemClock.elapsedRealtime()
             // One look that fails on this phone must not spoil the other suggestions.
-            val picture = runCatching { render(processor, work.picture, combo, work.catalog) }.getOrNull()
+            val picture = runCatching { render(photo, combo, work.catalog) }.getOrNull()
             val stats = picture?.measure(work.scene.faces)
             work.pace.record(SystemClock.elapsedRealtime() - started)
             withContext(Dispatchers.Main) {
@@ -239,7 +241,7 @@ class AssistantSession(application: Application) : AndroidViewModel(application)
         return if (before == null || before == best) "$best paling cocok untuk ${goal.label} pada foto ini." else "Untuk ${goal.label}, saran berubah dari $before ke $best."
     }
 
-    private fun render(processor: CaptureProcessor, source: Bitmap, combo: ComboSpec, catalog: RecipeCatalog): Bitmap {
+    private fun render(photo: PhotoSession, combo: ComboSpec, catalog: RecipeCatalog): Bitmap {
         val recipe = RecipeCompositor.compose(
             camera = catalog.cameras.first { it.id == combo.cameraId },
             lens = catalog.lenses.first { it.id == combo.lensId },
@@ -247,14 +249,7 @@ class AssistantSession(application: Application) : AndroidViewModel(application)
             archetypes = catalog.archetypes,
             lookTagMap = catalog.lookTagMap,
         )
-        return processor.process(
-            sourceBitmap = source,
-            rotationDegrees = 0,
-            mirrorHorizontal = false,
-            viewportWidth = source.width,
-            viewportHeight = source.height,
-            recipe = recipe.copy(dateStampEnabled = false),
-        )
+        return photo.render(recipe.copy(dateStampEnabled = false))
     }
 
     private fun shrink(picture: Bitmap): Bitmap {

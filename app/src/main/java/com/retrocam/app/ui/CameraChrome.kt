@@ -233,10 +233,7 @@ private fun proReadouts(camera: CameraValues): List<Readout<Dial>> {
     )
 }
 
-/**
- * Everything between the picture and the shutter: two rows that show the values, the ring that turns the
- * chosen one, and the ring with the modes. Touching the chosen value again calls [onOpen].
- */
+/** Two rows that show the values and the ring that turns the chosen one. Touching the chosen value again calls [onOpen]. */
 @Composable
 fun ControlPanel(
     upper: List<Readout<Dial>>,
@@ -247,7 +244,6 @@ fun ControlPanel(
     ring: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     size: PanelSize = PanelSize.NORMAL,
-    modes: @Composable (() -> Unit)? = null,
 ) {
     val choose = { choice: Dial -> if (choice == dial) onOpen(choice) else onDial(choice) }
     Column(modifier = modifier.fillMaxWidth()) {
@@ -256,7 +252,6 @@ fun ControlPanel(
         Hairline()
         ReadoutRow(items = lower, selected = dial, onSelect = choose, height = size.lowerRow, dense = lower.size > 5)
         Box(Modifier.fillMaxWidth().height(size.ring)) { ring() }
-        modes?.invoke()
     }
 }
 

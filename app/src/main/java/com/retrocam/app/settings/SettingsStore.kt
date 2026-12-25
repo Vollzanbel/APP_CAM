@@ -3,12 +3,11 @@ package com.retrocam.app.settings
 import android.content.Context
 import com.retrocam.app.camera.FrameRatio
 import com.retrocam.app.camera.PhotoResult
-import com.retrocam.app.recipe.ColorGrade
 import com.retrocam.app.recipe.GradePreset
 import com.retrocam.app.recipe.GradePresets
 import com.retrocam.app.recipe.LookIds
 import com.retrocam.app.recipe.LookStrength
-import com.retrocam.app.ui.OWN_LOOK
+import com.retrocam.app.recipe.SavedLook
 import com.retrocam.app.ui.kit.VibrationLevel
 import com.retrocam.app.ui.pro.GridKind
 import com.retrocam.app.ui.pro.PeakingMode
@@ -40,14 +39,7 @@ data class AppSettings(
 class SettingsStore(context: Context) {
 
     data class Saved(
-        val look: LookIds?,
-        /** The last combination put together by hand. */
-        val ownLook: LookIds?,
-        val strength: LookStrength,
-        /** Colours worked on by hand, part of the last look. */
-        val grade: ColorGrade,
-        /** The same for [ownLook]. */
-        val ownLookGrade: ColorGrade,
+        val look: SavedLook,
         /** Colour work the user saved under a name. */
         val ownGrades: List<GradePreset>,
         val settings: AppSettings,
@@ -68,13 +60,15 @@ class SettingsStore(context: Context) {
         // Whoever already chose a result in the settings does not need the comparison.
         val resultKnown = prefs.getBoolean(PHOTO_RESULT_KNOWN, prefs.contains(PHOTO_RESULT))
         if (!prefs.contains(PHOTO_RESULT_KNOWN)) savePhotoResultKnown(resultKnown)
-        val look = LookIds.of(prefs.getString(CAMERA, null), prefs.getString(LENS, null), prefs.getString(FILM, null))
+        val ids = LookIds.of(prefs.getString(CAMERA, null), prefs.getString(LENS, null), prefs.getString(FILM, null))
         return Saved(
-            look = look,
-            ownLook = LookIds.decode(prefs.getString(OWN_LOOK, null)) ?: look,
-            strength = LookStrength.decode(prefs.getString(STRENGTH, null)),
-            grade = GradePresets.decodeGrade(prefs.getString(GRADE, null)),
-            ownLookGrade = GradePresets.decodeGrade(prefs.getString(OWN_LOOK_GRADE, null)),
+            look = SavedLook(
+                ids = ids,
+                strength = LookStrength.decode(prefs.getString(STRENGTH, null)),
+                grade = GradePresets.decodeGrade(prefs.getString(GRADE, null)),
+                ownIds = LookIds.decode(prefs.getString(OWN_LOOK, null)) ?: ids,
+                ownGrade = GradePresets.decodeGrade(prefs.getString(OWN_LOOK_GRADE, null)),
+            ),
             ownGrades = GradePresets.decode(prefs.getString(OWN_GRADES, null)),
             settings = AppSettings(
                 finish = Finish.named(prefs.getString(FINISH, null)),
@@ -99,23 +93,15 @@ class SettingsStore(context: Context) {
         )
     }
 
-    fun saveLook(look: LookIds, own: LookIds) {
+    fun saveLook(look: SavedLook) {
         prefs.edit()
-            .putString(CAMERA, look.camera)
-            .putString(LENS, look.lens)
-            .putString(FILM, look.film)
-            .putString(OWN_LOOK, own.encode())
-            .apply()
-    }
-
-    fun saveStrength(strength: LookStrength) {
-        prefs.edit().putString(STRENGTH, strength.encode()).apply()
-    }
-
-    fun saveGrade(grade: ColorGrade, ownLook: ColorGrade) {
-        prefs.edit()
-            .putString(GRADE, GradePresets.encodeGrade(grade))
-            .putString(OWN_LOOK_GRADE, GradePresets.encodeGrade(ownLook))
+            .putString(CAMERA, look.ids?.camera)
+            .putString(LENS, look.ids?.lens)
+            .putString(FILM, look.ids?.film)
+            .putString(STRENGTH, look.strength.encode())
+            .putString(GRADE, GradePresets.encodeGrade(look.grade))
+            .putString(OWN_LOOK, look.ownIds?.encode())
+            .putString(OWN_LOOK_GRADE, GradePresets.encodeGrade(look.ownGrade))
             .apply()
     }
 

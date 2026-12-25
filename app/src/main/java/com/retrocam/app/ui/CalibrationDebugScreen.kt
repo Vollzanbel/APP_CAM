@@ -47,6 +47,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.retrocam.app.camera.FrameTransform
 import com.retrocam.app.effects.CaptureProcessor
+import com.retrocam.app.effects.CubeLut
 import com.retrocam.app.recipe.ArchetypeSpec
 import com.retrocam.app.recipe.CameraSpec
 import com.retrocam.app.recipe.FilmSpec
@@ -79,13 +80,14 @@ fun CalibrationDebugScreen(
     selectedFilm: FilmSpec?,
     baseRecipe: FinalRecipe,
     currentRecipe: FinalRecipe,
+    colourTables: (String) -> CubeLut?,
     onApplyPreviewOverride: (FinalRecipe) -> Unit,
     onResetOverride: () -> Unit,
     onBack: () -> Unit,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val captureProcessor = remember(context) { CaptureProcessor(context) }
+    val captureProcessor = remember(context) { CaptureProcessor(context, colourTables) }
     val calibrationExporter = remember(context) { CalibrationExporter(context) }
 
     val cameraArchetypes = remember(catalog.archetypes) {

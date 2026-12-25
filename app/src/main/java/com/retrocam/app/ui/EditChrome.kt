@@ -6,6 +6,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -20,16 +21,22 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.retrocam.app.ui.theme.RetroTextFaint
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /** What the edit screen shows in the picture area. */
 data class EditPicture(
@@ -42,7 +49,8 @@ data class EditPicture(
 
 /**
  * Edit screen frame: header, picture, and [controls] below it, or beside it in [landscape]. The picture
- * makes room for a drawer of [drawerHeight]. [onPicture] lies on top of it.
+ * makes room for a drawer of [drawerHeight]. [onPicture] lies on top of it, and [onTouch] gets the place
+ * of a tap on it as parts of its width and height.
  */
 @Composable
 fun EditLayout(
@@ -55,7 +63,10 @@ fun EditLayout(
     controls: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     drawerHeight: Dp = 0.dp,
-    onPicture: @Composable () -> Unit = {},
+    /** A sentence that lies on the picture for a while. */
+    hint: String? = null,
+    onTouch: (Float, Float) -> Unit = { _, _ -> },
+    onPicture: @Composable BoxScope.() -> Unit = {},
 ) {
     val header = @Composable {
         ScreenHeader(
@@ -76,7 +87,7 @@ fun EditLayout(
         Row(modifier = modifier.fillMaxSize()) {
             Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
                 header()
-                ComparePicture(picture, note, onPicture, Modifier.weight(1f).fillMaxWidth())
+                ComparePicture(picture, note, hint, onTouch, onPicture, Modifier.weight(1f).fillMaxWidth())
             }
             Column(modifier = Modifier.width(336.dp).fillMaxHeight(), verticalArrangement = Arrangement.Center) { controls() }
         }
@@ -84,7 +95,7 @@ fun EditLayout(
         Column(modifier = modifier.fillMaxSize()) {
             header()
             // An open drawer lies over the line below the picture.
-            ComparePicture(picture, note.takeIf { drawerHeight == 0.dp }, onPicture, Modifier.weight(1f).fillMaxWidth(), hint = drawerHeight == 0.dp)
+            ComparePicture(picture, note, hint, onTouch, onPicture, Modifier.weight(1f).fillMaxWidth(), explained = drawerHeight == 0.dp)
             val room by animateDpAsState(drawerHeight, spring(dampingRatio = 1f, stiffness = 260f), label = "room")
             Column(modifier = Modifier.heightIn(min = room)) { controls() }
         }
@@ -93,8 +104,20 @@ fun EditLayout(
 
 /** Edited photo; the original shows while a finger rests on it. */
 @Composable
-private fun ComparePicture(picture: EditPicture, note: String?, onPicture: @Composable () -> Unit, modifier: Modifier, hint: Boolean = true) {
+private fun ComparePicture(
+    picture: EditPicture,
+    note: String?,
+    hint: String?,
+    onTouch: (Float, Float) -> Unit,
+    onPicture: @Composable BoxScope.() -> Unit,
+    modifier: Modifier,
+    /** Whether the line below the picture is visible. */
+    explained: Boolean = true,
+) {
+    val scope = rememberCoroutineScope()
     var comparing by remember { mutableStateOf(false) }
+    val currentPicture by rememberUpdatedState(picture.original)
+    val currentTouch by rememberUpdatedState(onTouch)
     val shown = if (comparing) picture.original else picture.edited ?: picture.original
     Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Box(modifier = Modifier.weight(1f).fillMaxWidth().padding(top = 10.dp), contentAlignment = Alignment.Center) {
@@ -106,11 +129,23 @@ private fun ComparePicture(picture: EditPicture, note: String?, onPicture: @Comp
                     modifier = Modifier
                         .fillMaxSize()
                         .pointerInput(Unit) {
+                            var compared = false
                             detectTapGestures(
                                 onPress = {
-                                    comparing = true
+                                    // A short tap is meant for the picture itself.
+                                    compared = false
+                                    val showing = scope.launch {
+                                        delay(COMPARE_AFTER_MS)
+                                        compared = true
+                                        comparing = true
+                                    }
                                     tryAwaitRelease()
+                                    showing.cancel()
                                     comparing = false
+                                },
+                                onTap = { at ->
+                                    val image = currentPicture
+                                    if (!compared && image != null) placeOn(image, size, at)?.let { currentTouch(it.x, it.y) }
                                 },
                             )
                         },
@@ -124,6 +159,7 @@ private fun ComparePicture(picture: EditPicture, note: String?, onPicture: @Comp
                     modifier = Modifier.align(Alignment.BottomCenter).padding(12.dp),
                 )
             }
+            if (hint != null) ViewfinderMessage(text = hint, isError = false, modifier = Modifier.align(Alignment.TopCenter).padding(12.dp))
             if (picture.error != null) {
                 ViewfinderMessage(text = picture.error, isError = true, modifier = Modifier.padding(24.dp))
             }
@@ -132,7 +168,7 @@ private fun ComparePicture(picture: EditPicture, note: String?, onPicture: @Comp
             }
         }
         Text(
-            text = if (shown == null || !hint) "" else note ?: "Tahan foto untuk melihat aslinya.",
+            text = if (shown == null || !explained) "" else note ?: "Tahan foto untuk melihat aslinya.",
             style = MaterialTheme.typography.bodySmall,
             color = RetroTextFaint,
             textAlign = TextAlign.Center,
@@ -140,3 +176,13 @@ private fun ComparePicture(picture: EditPicture, note: String?, onPicture: @Comp
         )
     }
 }
+
+/** Where [at] lies on an [image] that is shown as a whole in a space of [size]; null beside it. */
+private fun placeOn(image: ImageBitmap, size: IntSize, at: Offset): Offset? {
+    val scale = minOf(size.width / image.width.toFloat(), size.height / image.height.toFloat())
+    val u = (at.x - size.width / 2f) / (image.width * scale) + 0.5f
+    val v = (at.y - size.height / 2f) / (image.height * scale) + 0.5f
+    return if (u in 0f..1f && v in 0f..1f) Offset(u, v) else null
+}
+
+private const val COMPARE_AFTER_MS = 150L

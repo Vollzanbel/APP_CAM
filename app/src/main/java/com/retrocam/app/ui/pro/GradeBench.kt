@@ -4,7 +4,6 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.setValue
 import com.retrocam.app.recipe.ColorGrade
 import com.retrocam.app.recipe.GradePresets
@@ -51,6 +50,9 @@ class GradeBench(start: ColorGrade = ColorGrade.NEUTRAL, private val clock: () -
         lastControl = null
     }
 
+    /** All steps for [restore], the present one last. */
+    fun save(): List<String> = (past + now).flatMap { listOf(GradePresets.encodeGrade(it.base).orEmpty(), it.amount.toString()) }
+
     private fun step(control: String, next: Step) {
         if (next == now) return
         val time = clock()
@@ -66,9 +68,10 @@ class GradeBench(start: ColorGrade = ColorGrade.NEUTRAL, private val clock: () -
         private const val PAUSE_MS = 900L
         private const val DEPTH = 40
 
-        val saver: Saver<GradeBench, String> = Saver(
-            save = { GradePresets.encodeGrade(it.grade).orEmpty() },
-            restore = { GradeBench(GradePresets.decodeGrade(it)) },
-        )
+        fun restore(saved: List<String>): GradeBench = GradeBench().apply {
+            val steps = saved.chunked(2) { (grade, amount) -> Step(GradePresets.decodeGrade(grade), amount.toFloat()) }
+            now = steps.lastOrNull() ?: now
+            past = steps.dropLast(1)
+        }
     }
 }

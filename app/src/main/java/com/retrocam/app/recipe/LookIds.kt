@@ -29,3 +29,13 @@ fun RecipeCatalog.available(ids: LookIds?): LookIds = LookIds(
 
 /** The package that consists of exactly this equipment, if there is one. */
 fun RecipeCatalog.comboOf(ids: LookIds): ComboSpec? = combos.firstOrNull { it.look == ids }
+
+/** A look as it is kept: equipment, strength, and the colours worked on by hand. */
+data class SavedLook(
+    val ids: LookIds?,
+    val strength: LookStrength = LookStrength.FULL,
+    val grade: ColorGrade = ColorGrade.NEUTRAL,
+    /** The last look put together by hand; trying a package does not replace it. */
+    val ownIds: LookIds? = ids,
+    val ownGrade: ColorGrade = grade,
+)

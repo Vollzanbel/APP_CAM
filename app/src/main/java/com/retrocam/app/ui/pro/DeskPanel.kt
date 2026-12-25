@@ -98,7 +98,6 @@ fun DeskPanel(
     /** Null for a finished photo; the pages of the camera are then left out. */
     camera: DeskCamera? = null,
     size: PanelSize = PanelSize.NORMAL,
-    modes: @Composable (() -> Unit)? = null,
 ) {
     val finish = Finish.current
     var naming by remember { mutableStateOf(false) }
@@ -107,7 +106,8 @@ fun DeskPanel(
     val tab = if (desk.tab in tabs) desk.tab else tabs.first()
     val pages = DeskPages(desk, bench, shelf, look, camera, onOpen, onHint, onName = { naming = true }, onAsk = { asking = it })
     val items = pages.items(tab)
-    val chosen = items.firstOrNull { it.key == desk.field(tab) && it.act == null } ?: items.firstOrNull { it.act == null && it.enabled } ?: items.first()
+    val turnable = items.filter { it.act == null }
+    val chosen = turnable.firstOrNull { it.key == desk.field(tab) && it.enabled } ?: turnable.firstOrNull { it.enabled } ?: items.first()
 
     Column(modifier = modifier.fillMaxWidth()) {
         Hairline()
@@ -154,7 +154,8 @@ fun DeskPanel(
                     },
                     height = size.lowerRow,
                     dense = true,
-                    least = 66.dp,
+                    // Names need more room than numbers.
+                    least = if (tab == DeskTab.LOOK) 86.dp else 66.dp,
                     modifier = Modifier.weight(1f),
                 )
             }
@@ -176,7 +177,6 @@ fun DeskPanel(
                 (if (shownTab == tab) items else pages.items(shownTab)).firstOrNull { it.key == key }?.ring?.invoke(size.ring)
             }
         }
-        modes?.invoke()
     }
 
     if (naming) {
@@ -357,7 +357,7 @@ private class DeskPages(
                 ring = { height ->
                     WordRing("Tabel warna", names, place, { index ->
                         bench.change("table", bench.grade.copy(lut = shelf.tables.getOrNull(index - 1)?.id, lutAmount = 1f))
-                    }, height, step = 150.dp, endless = false, onOpen = if (shelf.tables.isEmpty()) shelf.onImport else null)
+                    }, height, step = 150.dp, endless = false, onOpen = if (shelf.tables.isEmpty()) ({ shelf.onImport(bench) }) else null)
                 },
             ),
             DeskItem(
@@ -368,7 +368,7 @@ private class DeskPages(
                 more = { onHint("Seberapa banyak tabel warna dipakai") },
                 ring = { height -> AmountRing("Kekuatan tabel", grade.lutAmount, { bench.change("table_amount", bench.grade.copy(lutAmount = it)) }, height) },
             ),
-            DeskItem(key = "import", label = "Impor", value = ".cube", act = shelf.onImport),
+            DeskItem(key = "import", label = "Impor", value = ".cube", act = { shelf.onImport(bench) }),
             DeskItem(
                 key = "table_delete",
                 label = "Hapus",

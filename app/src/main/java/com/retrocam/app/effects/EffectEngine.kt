@@ -22,6 +22,7 @@ import android.view.Surface
 import androidx.camera.core.SurfaceRequest
 import com.retrocam.app.camera.FrameTransform
 import com.retrocam.app.recipe.FinalRecipe
+import com.retrocam.app.ui.recipe
 import java.nio.Buffer
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -29,6 +30,8 @@ import java.nio.FloatBuffer
 import java.util.concurrent.Executor
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
+import kotlin.coroutines.resume
+import kotlinx.coroutines.suspendCancellableCoroutine
 
 /**
  * Single OpenGL ES 3.0 live effect engine (video-ready).
@@ -759,3 +762,7 @@ class EffectEngine(context: Context, private val colourTables: (String) -> CubeL
         private const val PERF_LOG_INTERVAL_FRAMES = 150
     }
 }
+
+/** [EffectEngine.copyScreenPicture] for coroutines. */
+suspend fun EffectEngine.screenPicture(recipe: FinalRecipe? = null, shortSide: Int = FrameTransform.SCREEN_COPY_SHORT_SIDE): Bitmap? =
+    suspendCancellableCoroutine { waiting -> copyScreenPicture(recipe, shortSide) { if (waiting.isActive) waiting.resume(it) } }

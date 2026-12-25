@@ -84,8 +84,8 @@ class GradeShelf(
     val tables: List<LutEntry> = emptyList(),
     val onSave: (name: String, grade: ColorGrade) -> Unit = { _, _ -> },
     val onDelete: (GradePreset) -> Unit = {},
-    /** Lets the user pick a file with a colour table. */
-    val onImport: () -> Unit = {},
+    /** Lets the user pick a file with a colour table, which then goes onto this bench. */
+    val onImport: (GradeBench) -> Unit = {},
     val onDeleteTable: (LutEntry) -> Unit = {},
 ) {
     val all: List<GradePreset> = presets + own

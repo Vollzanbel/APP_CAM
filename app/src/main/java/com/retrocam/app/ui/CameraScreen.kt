@@ -12,6 +12,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
@@ -71,9 +72,12 @@ import com.retrocam.app.camera.ProExposure
 import com.retrocam.app.camera.ProSettings
 import com.retrocam.app.camera.SelfTimer
 import com.retrocam.app.effects.CaptureProcessor
+import com.retrocam.app.effects.CubeLut
 import com.retrocam.app.effects.EffectEngine
+import com.retrocam.app.effects.PreviewAssist
 import com.retrocam.app.effects.PreviewPerfSnapshot
 import com.retrocam.app.effects.PreviewPerformanceController
+import com.retrocam.app.effects.screenPicture
 import com.retrocam.app.recipe.FinalRecipe
 import com.retrocam.app.recipe.LookIds
 import com.retrocam.app.settings.AppSettings
@@ -88,12 +92,22 @@ import com.retrocam.app.ui.kit.AskDialog
 import com.retrocam.app.ui.kit.Feel
 import com.retrocam.app.ui.kit.LocalTouch
 import com.retrocam.app.ui.kit.bodyPaint
-import kotlin.coroutines.resume
+import com.retrocam.app.ui.pro.DeskCamera
+import com.retrocam.app.ui.pro.DeskPanel
+import com.retrocam.app.ui.pro.DeskState
+import com.retrocam.app.ui.pro.DeskTab
+import com.retrocam.app.ui.pro.GradeBench
+import com.retrocam.app.ui.pro.GradeShelf
+import com.retrocam.app.ui.pro.HistogramRoom
+import com.retrocam.app.ui.pro.LevelGauge
+import com.retrocam.app.ui.pro.Magnifier
+import com.retrocam.app.ui.pro.ProFinder
+import com.retrocam.app.ui.pro.ViewAids
+import com.retrocam.app.ui.pro.bandAt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 
 /** Viewfinder focus frame: normalized position plus whether AE/AF is held. */
@@ -113,7 +127,12 @@ fun CameraScreen(
     pro: ProSettings,
     onPro: (ProSettings) -> Unit,
     settings: AppSettings,
-    onToggleGrid: () -> Unit,
+    onSettings: (AppSettings) -> Unit,
+    /** The desk of the Pro mode and what lies on it. */
+    desk: DeskState,
+    bench: GradeBench,
+    shelf: GradeShelf,
+    colourTables: (String) -> CubeLut?,
     onToggleDateStamp: () -> Unit,
     frameRatio: FrameRatio?,
     onFrameRatio: (FrameRatio?) -> Unit,
@@ -171,6 +190,8 @@ fun CameraScreen(
     var cameraOpening by remember { mutableStateOf<String?>("Membuka kamera") }
 
     var dial by rememberSaveable { mutableStateOf(mode.firstDial) }
+    // The mode the simple panel belongs to; it still shows while it makes room for the desk.
+    var simpleMode by rememberSaveable { mutableStateOf(if (mode == CameraMode.PRO) CameraMode.PHOTO else mode) }
     var pickerTab by rememberSaveable { mutableStateOf<PickerTab?>(null) }
     var showRatio by rememberSaveable { mutableStateOf(false) }
     var showTemplates by rememberSaveable { mutableStateOf(false) }
@@ -180,6 +201,26 @@ fun CameraScreen(
     var liveReading by remember { mutableStateOf<LiveReading?>(null) }
     var liveFailed by remember { mutableStateOf(false) }
     var measuredExposure by remember { mutableStateOf<ProExposure?>(null) }
+
+    // These two aids end with the Pro mode; the others are kept in the settings.
+    var falseColour by remember { mutableStateOf(false) }
+    var magnifier by remember { mutableStateOf(Magnifier.OFF) }
+    // The place touched last, in parts of the whole picture. The magnifier shows what lies around it.
+    var lastSpot by remember { mutableStateOf(PictureMiddle) }
+    var colourHintSeen by rememberSaveable { mutableStateOf(false) }
+    val aids = ViewAids(
+        histogram = settings.histogram,
+        level = settings.level,
+        zebra = settings.zebra,
+        peaking = settings.peaking,
+        grid = settings.gridKind.takeIf { settings.grid },
+        falseColour = falseColour,
+        magnifier = magnifier,
+    )
+    val assist = if (mode == CameraMode.PRO) aids.assist(manualFocus = pro.focus != null, centerX = lastSpot.x, centerY = lastSpot.y) else PreviewAssist.OFF
+    // What the colour work starts from.
+    val plainRecipe = remember(look.ids, look.strength, recipe.dateStampEnabled) { look.recipe(graded = false).copy(dateStampEnabled = recipe.dateStampEnabled) }
+    val shownRecipe = if (desk.comparing) plainRecipe else recipe
 
     // A layout only takes part in its own mode; in the others it waits with its photos.
     val template = templateSession.template.takeIf { mode == CameraMode.TEMPLATE }
@@ -200,8 +241,9 @@ fun CameraScreen(
     }
 
     LaunchedEffect(statusMessage) {
-        if (statusMessage != null) {
-            delay(2500)
+        statusMessage?.let { text ->
+            // Long enough to be read.
+            delay((1500L + 45L * text.length).coerceIn(2500L, 6000L))
             statusMessage = null
         }
     }
@@ -214,8 +256,8 @@ fun CameraScreen(
     }
 
     val currentlyCapturing by rememberUpdatedState(isCapturing)
-    val effectEngine = remember(context) { EffectEngine(context) }
-    val captureProcessor = remember(context) { CaptureProcessor(context) }
+    val effectEngine = remember(context) { EffectEngine(context, colourTables) }
+    val captureProcessor = remember(context) { CaptureProcessor(context, colourTables) }
     val photoSaver = remember(context) { PhotoSaver(context) }
     val cameraController = remember(context) { CameraController(context) }
     val galleryRepository = remember(context) { GalleryRepository(context) }
@@ -254,26 +296,34 @@ fun CameraScreen(
         cameraController.setProSettings(next)
     }
 
-    /** Refused changes leave the mode as it is; the ring then turns back by itself. */
+    fun changeAids(next: ViewAids) {
+        falseColour = next.falseColour
+        magnifier = next.magnifier
+        val kept = settings.copy(
+            histogram = next.histogram,
+            level = next.level,
+            zebra = next.zebra,
+            peaking = next.peaking,
+            grid = next.grid != null,
+            gridKind = next.grid ?: settings.gridKind,
+        )
+        if (kept != settings) onSettings(kept)
+    }
+
+    /** While a photo is being made the mode stays; the ring then turns back by itself. */
     fun changeMode(next: CameraMode) {
-        val refusal = when {
-            next == mode || isCapturing -> return
-            next != CameraMode.PRO -> null
-            cameraOpening != null -> STILL_OPENING
-            ProDial.entries.none { controls.proLimits.supports(it) } -> "Kamera ini tidak mendukung mode Pro"
-            else -> null
-        }
-        if (refusal != null) {
-            statusMessage = refusal
-            touch.feel(Feel.STOP)
-            return
-        }
+        if (next == mode || isCapturing) return
         secondsLeft = 0
         statusMessage = null
         effectDial = EffectDialPlace.AWAY
-        if (mode == CameraMode.PRO) changePro(ProSettings())
+        if (mode == CameraMode.PRO) {
+            changePro(ProSettings())
+            falseColour = false
+            magnifier = Magnifier.OFF
+        }
         touch.feel(Feel.SWITCH)
         dial = next.firstDial
+        if (next != CameraMode.PRO) simpleMode = next
         onMode(next)
         if (next == CameraMode.TEMPLATE && templateSession.template == null) showTemplates = true
     }
@@ -291,6 +341,7 @@ fun CameraScreen(
 
     // The later handler wins, so an open drawer closes before anything else happens.
     BackHandler(enabled = mode != CameraMode.PHOTO) { changeMode(CameraMode.PHOTO) }
+    BackHandler(enabled = magnifier != Magnifier.OFF) { magnifier = Magnifier.OFF }
     BackHandler(enabled = templateDone) { discardTemplatePhotos { templateSession.clear() } }
     BackHandler(enabled = template != null && templateProgress.retake != null) { templateSession.cancelRetake() }
     BackHandler(enabled = effectDial != EffectDialPlace.AWAY) { effectDial = EffectDialPlace.AWAY }
@@ -306,7 +357,7 @@ fun CameraScreen(
         !hasCameraPermission || cameraOpening != null -> null
         showTemplates -> FeatureTip.TEMPLATE
         mode == CameraMode.AI -> FeatureTip.AI
-        mode == CameraMode.PRO -> FeatureTip.PRO
+        mode == CameraMode.PRO -> FeatureTip.DESK
         else -> FeatureTip.RINGS
     }?.takeIf { it.name !in tipsSeen }
     BackHandler(enabled = tip != null) { tip?.let(onTipSeen) }
@@ -323,7 +374,7 @@ fun CameraScreen(
     var applyingStyle by remember { mutableStateOf(false) }
     var newLook by remember { mutableStateOf(false) }
     val styleProgress = remember { Animatable(0f) }
-    LaunchedEffect(effectEngine, recipe) {
+    LaunchedEffect(effectEngine, shownRecipe) {
         // Quick steps through several styles are worked out once, for the style the user stops at.
         // Everything else, like the strength of the effect, follows the finger at once.
         if (appliedLook != null && appliedLook != look.ids) {
@@ -332,7 +383,7 @@ fun CameraScreen(
             styleProgress.animateTo(1f, tween(STYLE_CHANGE_MS, easing = LinearEasing))
             newLook = true
         }
-        effectEngine.setRecipe(recipe)
+        effectEngine.setRecipe(shownRecipe)
         appliedLook = look.ids
         applyingStyle = false
     }
@@ -348,6 +399,21 @@ fun CameraScreen(
             delay(EFFECT_DIAL_MS)
             effectDial = EffectDialPlace.AWAY
         }
+    }
+
+    LaunchedEffect(effectEngine, assist) { effectEngine.setAssist(assist) }
+    LaunchedEffect(mode, desk.tab) {
+        if (mode != CameraMode.PRO) return@LaunchedEffect
+        // The strength ring belongs to the page with the equipment.
+        if (desk.tab != DeskTab.LOOK) effectDial = EffectDialPlace.AWAY
+        if (desk.tab == DeskTab.MIXER && !colourHintSeen) {
+            colourHintSeen = true
+            statusMessage = "Ketuk gambar untuk memilih warna"
+        }
+    }
+    val noControls = mode == CameraMode.PRO && cameraOpening == null && ProDial.entries.none { controls.proLimits.supports(it) }
+    LaunchedEffect(noControls) {
+        if (noControls) statusMessage = "Kamera ini tidak memberi kendali ISO dan kecepatan. Warna tetap bisa diatur."
     }
 
     DisposableEffect(effectEngine) {
@@ -374,9 +440,7 @@ fun CameraScreen(
 
     /** Hands what the camera sees to the assistant, without the look that is on right now. */
     fun askAssistant() = navigateWhenSaved {
-        effectEngine.copyScreenPicture(FinalRecipe.NEUTRAL) { picture ->
-            scope.launch(Dispatchers.Main) { onOpenAssistant(picture) }
-        }
+        scope.launch { onOpenAssistant(effectEngine.screenPicture(FinalRecipe.NEUTRAL)) }
     }
 
     // Reads the moving picture. The pause grows with the work, so a slow phone keeps a smooth preview.
@@ -389,9 +453,7 @@ fun CameraScreen(
             while (true) {
                 val started = SystemClock.elapsedRealtime()
                 if (!currentlyCapturing && cameraOpening == null) {
-                    val picture = suspendCancellableCoroutine<Bitmap?> { waiting ->
-                        effectEngine.copyScreenPicture(FinalRecipe.NEUTRAL, LIVE_SHORT_SIDE) { if (waiting.isActive) waiting.resume(it) }
-                    }
+                    val picture = effectEngine.screenPicture(FinalRecipe.NEUTRAL, LIVE_SHORT_SIDE)
                     if (picture != null) {
                         val reading = withContext(Dispatchers.Default) { reader.read(picture).also { picture.recycle() } }
                         liveFailed = reading == null
@@ -455,7 +517,7 @@ fun CameraScreen(
         }
     }
 
-    val recipeMetadata = { RecipeExifMetadata.fromSpecs(look.camera, look.lens, look.film, look.strength) }
+    val recipeMetadata = { RecipeExifMetadata.fromSpecs(look.camera, look.lens, look.film, look.strength, look.grade) }
 
     fun startCapture() {
         isCapturing = true
@@ -595,6 +657,44 @@ fun CameraScreen(
         }
     }
 
+    /** Chooses the family of colours that lies at [spot], seen without the colour work. */
+    fun pickColour(spot: Offset) {
+        scope.launch {
+            val picture = effectEngine.screenPicture(plainRecipe, PICK_SHORT_SIDE) ?: return@launch
+            val band = withContext(Dispatchers.Default) { picture.bandAt(spot.x, spot.y).also { picture.recycle() } }
+            touch.feel(if (band == null) Feel.STOP else Feel.LAND)
+            if (band != null) desk.band = band else statusMessage = "Bagian ini hampir tanpa warna"
+        }
+    }
+
+    /** A finger on the picture; [u] and [v] are parts of what is on screen right now. */
+    fun touchPicture(u: Float, v: Float, held: Boolean) {
+        // A tap beside the strength ring only puts it away.
+        if (effectDial != EffectDialPlace.AWAY) {
+            effectDial = EffectDialPlace.AWAY
+            return
+        }
+        val (left, top, width, height) = assist.part()
+        val spot = Offset(left + u * width, top + v * height)
+        if (mode == CameraMode.PRO && desk.tab == DeskTab.MIXER && !held) {
+            pickColour(spot)
+            return
+        }
+        lastSpot = spot
+        if (pro.focus != null) {
+            if (magnifier == Magnifier.OFF) statusMessage = "Fokus sedang diatur sendiri di mode Pro"
+            return
+        }
+        if (cameraController.focusAt(spot.x, spot.y, held)) {
+            touch.feel(if (held) Feel.LAND else Feel.PRESS)
+            focusMark = FocusMark(spot.x, spot.y, held, System.nanoTime())
+        } else {
+            focusMark = null
+            statusMessage = "Kamera ini tidak mendukung fokus sentuh"
+        }
+    }
+    val currentTouchPicture by rememberUpdatedState { u: Float, v: Float, held: Boolean -> touchPicture(u, v, held) }
+
     val currentTakePhoto by rememberUpdatedState { takePhoto() }
     LaunchedEffect(secondsLeft) {
         if (secondsLeft > 0) {
@@ -691,7 +791,7 @@ fun CameraScreen(
                         if (template == null) showRatio = true else statusMessage = "Rasio mengikuti susunan foto"
                     },
                     onOpenCombos = { open(Dial.COMBO) },
-                    onToggleGrid = onToggleGrid,
+                    onToggleGrid = { onSettings(settings.copy(grid = !settings.grid)) },
                     onToggleDateStamp = {
                         statusMessage = if (recipe.dateStampEnabled) "Cap tanggal mati" else "Cap tanggal nyala"
                         onToggleDateStamp()
@@ -733,43 +833,36 @@ fun CameraScreen(
                         )
                     }
 
-                    if (settings.grid) GridOverlay(modifier = liveArea)
+                    if (settings.grid) GridOverlay(modifier = liveArea, kind = settings.gridKind)
 
-                    val manualFocus by rememberUpdatedState(pro.focus != null)
                     Box(
                         modifier = liveArea
                             .pointerInput(cameraController) {
                                 detectTransformGestures { _, _, zoom, _ -> if (zoom != 1f) cameraController.zoomBy(zoom) }
                             }
                             .pointerInput(cameraController) {
-                                fun focus(at: Offset, lock: Boolean) {
-                                    if (this.size.width <= 0 || this.size.height <= 0) return
-                                    // A tap beside the strength ring only puts it away.
-                                    if (effectDial != EffectDialPlace.AWAY) {
-                                        effectDial = EffectDialPlace.AWAY
-                                        return
-                                    }
-                                    if (manualFocus) {
-                                        statusMessage = "Fokus sedang diatur sendiri di mode Pro"
-                                        return
-                                    }
-                                    val u = at.x / this.size.width
-                                    val v = at.y / this.size.height
-                                    if (cameraController.focusAt(u, v, lock)) {
-                                        touch.feel(if (lock) Feel.LAND else Feel.PRESS)
-                                        focusMark = FocusMark(u, v, lock, System.nanoTime())
-                                    } else {
-                                        focusMark = null
-                                        statusMessage = "Kamera ini tidak mendukung fokus sentuh"
-                                    }
-                                }
-                                detectTapGestures(onLongPress = { focus(it, lock = true) }, onTap = { focus(it, lock = false) })
+                                detectTapGestures(
+                                    onLongPress = { currentTouchPicture(it.x / this.size.width, it.y / this.size.height, true) },
+                                    onTap = { currentTouchPicture(it.x / this.size.width, it.y / this.size.height, false) },
+                                )
                             },
                     )
 
-                    focusMark?.let { mark -> FocusFrame(u = mark.u, v = mark.v, locked = mark.locked, modifier = liveArea) }
+                    focusMark?.let { mark ->
+                        val (left, top, width, height) = assist.part()
+                        val u = (mark.u - left) / width
+                        val v = (mark.v - top) / height
+                        if (u in 0f..1f && v in 0f..1f) FocusFrame(u = u, v = v, locked = mark.locked, modifier = liveArea)
+                    }
 
                     val effectShown = effectDial != EffectDialPlace.AWAY && secondsLeft == 0 && !isCapturing && cameraOpening == null
+                    val undisturbed = !effectShown && secondsLeft == 0 && cameraOpening == null
+                    if (settings.level && undisturbed) {
+                        LevelGauge(displayDegrees = displayRotation * 90, owner = lifecycleOwner, modifier = liveArea)
+                    }
+                    if (mode == CameraMode.PRO && cameraOpening == null) {
+                        ProFinder(effectEngine, desk, bench, plate = settings.histogram, pads = undisturbed, modifier = liveArea)
+                    }
                     if (mode == CameraMode.AI && !effectShown) AiFinder(reading = liveReading, failed = liveFailed, modifier = Modifier.fillMaxSize())
                     AnimatedVisibility(visible = effectShown, enter = fadeIn(tween(140)), exit = fadeOut(tween(300))) {
                         EffectDial(strength = look.strength, onStrength = look.onStrength, onHeld = { effectHeld = it })
@@ -788,7 +881,10 @@ fun CameraScreen(
                     }
 
                     Column(
-                        modifier = Modifier.align(Alignment.TopCenter).padding(12.dp),
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .padding(12.dp)
+                            .padding(top = if (mode == CameraMode.PRO && settings.histogram) HistogramRoom else 0.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
@@ -811,17 +907,34 @@ fun CameraScreen(
                 }
             },
             panel = {
-                val shownDial = if (dial.fits(mode)) dial else mode.firstDial
-                ControlPanel(
-                    upper = equipmentReadouts(look),
-                    lower = valueReadouts(mode, look, values),
-                    dial = shownDial,
-                    onDial = { dial = it },
-                    onOpen = { open(it) },
-                    ring = { DialRing(dial = shownDial, look = look, camera = values, onOpen = { open(it) }, height = size.ring) },
-                    size = size,
-                    modes = { ModeRing(mode = mode, onMode = { changeMode(it) }, height = size.modes) },
-                )
+                Column {
+                    Crossfade(targetState = mode == CameraMode.PRO, animationSpec = tween(180), label = "panel") { professional ->
+                        if (professional) {
+                            DeskPanel(
+                                desk = desk,
+                                bench = bench,
+                                shelf = shelf,
+                                look = look,
+                                onOpen = { open(it) },
+                                onHint = { statusMessage = it },
+                                camera = DeskCamera(values, aids, onAids = { changeAids(it) }),
+                                size = size,
+                            )
+                        } else {
+                            val shownDial = if (dial.fits(simpleMode)) dial else simpleMode.firstDial
+                            ControlPanel(
+                                upper = equipmentReadouts(look),
+                                lower = valueReadouts(simpleMode, look, values),
+                                dial = shownDial,
+                                onDial = { dial = it },
+                                onOpen = { open(it) },
+                                ring = { DialRing(dial = shownDial, look = look, camera = values, onOpen = { open(it) }, height = size.ring) },
+                                size = size,
+                            )
+                        }
+                    }
+                    ModeRing(mode = mode, onMode = { changeMode(it) }, height = size.modes)
+                }
             },
             shutter = {
                 ShutterRow(
@@ -844,6 +957,8 @@ fun CameraScreen(
                         // Every camera has its own limits, so the manual values start over.
                         onPro(ProSettings())
                         measuredExposure = null
+                        magnifier = Magnifier.OFF
+                        lastSpot = PictureMiddle
                         cameraOpening = "Mengganti kamera"
                         cameraController.toggleLensFacing(
                             onError = {
@@ -928,6 +1043,7 @@ fun CameraScreen(
     }
 }
 
+private val PictureMiddle = Offset(0.5f, 0.5f)
 private const val STILL_OPENING = "Tunggu sebentar, kamera sedang dibuka"
 private const val LATEST_PHOTO_PX = 200
 private const val REOPEN_DELAY_MS = 300L
@@ -939,5 +1055,6 @@ private const val CHOICE_MAX_EDGE_PX = 4096
 
 /** Enough for the recognition, and quick to copy. */
 private const val LIVE_SHORT_SIDE = 480
+private const val PICK_SHORT_SIDE = 240
 private const val LIVE_PAUSE_MS = 700L
 private const val LIVE_LONGEST_PAUSE_MS = 4000L
