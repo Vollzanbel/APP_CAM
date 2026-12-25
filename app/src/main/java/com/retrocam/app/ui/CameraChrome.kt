@@ -114,18 +114,20 @@ fun CameraLayout(
     }
 }
 
-/** Flash, timer, ratio, grid, date stamp, and settings. Emits plain buttons so the parent decides row or column. */
+/** Flash, timer, ratio, layout of several photos, grid, date stamp, and settings. Emits plain buttons so the parent decides row or column. */
 @Composable
 fun CameraQuickActions(
     hasFlash: Boolean,
     flash: FlashSetting,
     timer: SelfTimer,
     customRatio: Boolean,
+    templateActive: Boolean,
     gridEnabled: Boolean,
     dateStampEnabled: Boolean,
     onCycleFlash: () -> Unit,
     onCycleTimer: () -> Unit,
     onOpenRatio: () -> Unit,
+    onOpenTemplates: () -> Unit,
     onToggleGrid: () -> Unit,
     onToggleDateStamp: () -> Unit,
     onOpenSettings: () -> Unit,
@@ -150,6 +152,7 @@ fun CameraQuickActions(
         onClick = onCycleTimer,
     )
     IconAction(icon = AppIcon.RATIO, label = "Rasio foto", active = customRatio, onClick = onOpenRatio)
+    IconAction(icon = AppIcon.TEMPLATE, label = "Susunan foto", active = templateActive, onClick = onOpenTemplates)
     IconAction(
         icon = AppIcon.GRID,
         label = if (gridEnabled) "Matikan garis bantu" else "Nyalakan garis bantu",
@@ -198,7 +201,9 @@ fun RecipeSummary(
                         .weight(1f)
                         .padding(horizontal = 12.dp),
                 )
-                LineIcon(icon = AppIcon.CHEVRON, tint = RetroTextSecondary, modifier = Modifier.size(18.dp))
+                if (!stacked) {
+                    LineIcon(icon = AppIcon.CHEVRON, tint = RetroTextSecondary, modifier = Modifier.size(18.dp))
+                }
             }
             ViewfinderChip(
                 text = "Paket",
@@ -269,7 +274,7 @@ private fun RecipePart(
     }
 }
 
-/** Last photo, shutter, and camera flip. */
+/** Last photo, shutter, and camera flip. [progress] is the photo number inside a template, like "2/4". */
 @Composable
 fun ShutterRow(
     latestPhoto: ImageBitmap?,
@@ -279,6 +284,7 @@ fun ShutterRow(
     onShutter: () -> Unit,
     onFlipCamera: () -> Unit,
     modifier: Modifier = Modifier,
+    progress: String? = null,
 ) {
     Row(
         modifier = modifier.fillMaxWidth(),
@@ -316,6 +322,7 @@ fun ShutterRow(
                     contentDescription = when {
                         isCapturing -> "Menyimpan foto"
                         countingDown -> "Batalkan timer"
+                        progress != null -> "Ambil foto $progress"
                         else -> "Ambil foto"
                     }
                 },
@@ -326,7 +333,12 @@ fun ShutterRow(
                     .size(if (countingDown) 30.dp else if (isCapturing) 50.dp else 62.dp)
                     .clip(if (countingDown) RoundedCornerShape(8.dp) else CircleShape)
                     .background(if (isCapturing) RetroAmber else RetroTextPrimary),
-            )
+                contentAlignment = Alignment.Center,
+            ) {
+                if (progress != null && !countingDown) {
+                    Text(text = progress, style = MaterialTheme.typography.titleSmall, color = RetroDarkBackground)
+                }
+            }
         }
 
         Box(

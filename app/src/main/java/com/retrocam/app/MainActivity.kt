@@ -2,11 +2,13 @@ package com.retrocam.app
 
 import android.graphics.Color
 import android.os.Bundle
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.systemBarsPadding
@@ -22,6 +24,9 @@ import com.retrocam.app.recipe.FinalRecipe
 import com.retrocam.app.recipe.RecipeCompositor
 import com.retrocam.app.recipe.RecipeRepository
 import com.retrocam.app.recipe.SelectionStore
+import com.retrocam.app.template.PhotoTemplate
+import com.retrocam.app.template.TemplateCatalog
+import com.retrocam.app.template.TemplateSession
 import com.retrocam.app.ui.CalibrationDebugScreen
 import com.retrocam.app.ui.CameraScreen
 import com.retrocam.app.ui.GalleryScreen
@@ -39,6 +44,9 @@ private enum class AppScreen {
 }
 
 class MainActivity : ComponentActivity() {
+
+    private val templateSession: TemplateSession by viewModels()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // The app is always dark, so the system bar icons must stay light even on a phone in light mode.
@@ -49,6 +57,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             RetroCamTheme {
                 val catalog = remember { RecipeRepository.loadFromAssets(applicationContext.assets) }
+                val templates = remember { loadTemplates() }
                 val selectionStore = remember { SelectionStore(applicationContext) }
                 val favoritesStore = remember { FavoritesStore(applicationContext) }
                 val initialSelection = remember { selectionStore.load() }
@@ -132,6 +141,8 @@ class MainActivity : ComponentActivity() {
                         activeRecipe = activeRecipe,
                         gridEnabled = gridEnabled,
                         onToggleGrid = toggleGrid,
+                        templates = templates,
+                        templateSession = templateSession,
                         frameRatio = frameRatio,
                         onChooseRatio = { ratio ->
                             frameRatio = ratio
@@ -234,4 +245,8 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+    private fun loadTemplates(): List<PhotoTemplate> = runCatching {
+        assets.open(TemplateCatalog.PATH).bufferedReader().use { it.readText() }
+    }.map { raw -> TemplateCatalog.parse(raw) { Log.w("MainActivity", "Skipped template: $it") } }
+        .getOrDefault(emptyList())
 }

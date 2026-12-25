@@ -1,6 +1,7 @@
 package com.retrocam.app.camera
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.util.Log
@@ -249,12 +250,29 @@ class CameraController(context: Context) {
         return true
     }
 
+    /** Takes a photo and saves it to the gallery. */
     fun capturePhoto(
         effectEngine: EffectEngine,
         captureProcessor: CaptureProcessor,
         photoSaver: PhotoSaver,
         metadata: RecipeExifMetadata? = null,
         onComplete: (Result<Uri>) -> Unit,
+    ) = capture(
+        effectEngine = effectEngine,
+        captureProcessor = captureProcessor,
+        finish = { photo -> photoSaver.saveJpeg(bitmap = photo, metadata = metadata).getOrThrow() },
+        onComplete = onComplete,
+    )
+
+    /**
+     * Takes a photo with the active look and hands it to [finish] on a background thread. The bitmap
+     * is recycled right after, so [finish] must not keep it.
+     */
+    fun <T> capture(
+        effectEngine: EffectEngine,
+        captureProcessor: CaptureProcessor,
+        finish: (Bitmap) -> T,
+        onComplete: (Result<T>) -> Unit,
     ) {
         val capture = imageCapture
         if (capture == null) {
@@ -272,8 +290,8 @@ class CameraController(context: Context) {
             captureExecutor,
             object : ImageCapture.OnImageCapturedCallback() {
                 override fun onCaptureSuccess(image: ImageProxy) {
-                    var rawBitmap: android.graphics.Bitmap? = null
-                    var processedBitmap: android.graphics.Bitmap? = null
+                    var rawBitmap: Bitmap? = null
+                    var processedBitmap: Bitmap? = null
                     try {
                         val buffer = image.planes[0].buffer
                         val bytes = ByteArray(buffer.remaining())
@@ -294,11 +312,8 @@ class CameraController(context: Context) {
                             viewportHeight = viewport.height,
                             recipe = recipe,
                         )
-                        val result = photoSaver.saveJpeg(
-                            bitmap = processedBitmap,
-                            metadata = metadata,
-                        )
-                        mainExecutor.execute { onComplete(result) }
+                        val result = finish(processedBitmap)
+                        mainExecutor.execute { onComplete(Result.success(result)) }
                     } catch (t: Throwable) {
                         Log.e(TAG, "Photo capture processing failed", t)
                         mainExecutor.execute { onComplete(Result.failure(t)) }

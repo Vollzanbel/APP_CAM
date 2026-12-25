@@ -12,6 +12,7 @@ import android.view.Surface
 import android.view.SurfaceHolder
 import android.view.SurfaceView
 import android.view.WindowManager
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -25,7 +26,10 @@ import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Surface as ComposeSurface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -34,6 +38,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -41,11 +46,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -70,12 +79,19 @@ import com.retrocam.app.recipe.FilmSpec
 import com.retrocam.app.recipe.FinalRecipe
 import com.retrocam.app.recipe.LensSpec
 import com.retrocam.app.recipe.RecipeCatalog
+import com.retrocam.app.storage.BitmapScaler
 import com.retrocam.app.storage.GalleryRepository
 import com.retrocam.app.storage.PhotoSaver
 import com.retrocam.app.storage.RecipeExifMetadata
+import com.retrocam.app.template.PhotoTemplate
+import com.retrocam.app.template.TemplateSession
+import com.retrocam.app.template.TemplateSlot
 import com.retrocam.app.ui.theme.RetroDarkBackground
+import com.retrocam.app.ui.theme.RetroSurface
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** Viewfinder focus frame: normalized position plus whether AE/AF is held. */
@@ -103,8 +119,11 @@ fun CameraScreen(
     showPerformance: Boolean = false,
     frameRatio: FrameRatio? = null,
     onChooseRatio: (FrameRatio?) -> Unit = {},
+    templates: List<PhotoTemplate>,
+    templateSession: TemplateSession,
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val configuration = LocalConfiguration.current
     var displayRotation by remember { mutableIntStateOf(readDisplayRotation(context)) }
 
@@ -146,6 +165,7 @@ fun CameraScreen(
     var viewportSize by remember { mutableStateOf(IntSize(3, 4)) }
     var pickerTab by rememberSaveable { mutableStateOf<PickerTab?>(null) }
     var showRatio by rememberSaveable { mutableStateOf(false) }
+    var showTemplates by rememberSaveable { mutableStateOf(false) }
     var showExposure by rememberSaveable { mutableStateOf(false) }
     var latestPhoto by remember { mutableStateOf<ImageBitmap?>(null) }
     var savedPhotoCount by remember { mutableIntStateOf(0) }
@@ -156,6 +176,16 @@ fun CameraScreen(
     var previewPerf by remember { mutableStateOf(PreviewPerfSnapshot()) }
     var controls by remember { mutableStateOf(CameraController.ControlsState()) }
     var focusMark by remember { mutableStateOf<FocusMark?>(null) }
+
+    val template = templateSession.template
+    val templateProgress = templateSession.progress
+    // Stays on the last slot while the result is shown, so the camera surface does not jump around.
+    val liveSlot = templateProgress.active ?: (templateProgress.slotCount - 1).coerceAtLeast(0)
+    val templateDone = template != null && templateProgress.isComplete
+    var templatePicture by remember { mutableStateOf<ImageBitmap?>(null) }
+    var templateFailed by remember { mutableStateOf(false) }
+    // Runs once the user agrees to lose the photos already taken for the template.
+    var confirmDiscard by remember { mutableStateOf<(() -> Unit)?>(null) }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions(),
@@ -178,9 +208,17 @@ fun CameraScreen(
         }
     }
 
-    BackHandler(enabled = pickerTab != null || showRatio) {
+    fun discardTemplatePhotos(then: () -> Unit) {
+        if (templateSession.photos.isEmpty()) then() else confirmDiscard = then
+    }
+
+    // The later handler wins, so an open sheet closes before anything else happens.
+    BackHandler(enabled = templateDone) { discardTemplatePhotos { templateSession.clear() } }
+    BackHandler(enabled = templateProgress.retake != null) { templateSession.cancelRetake() }
+    BackHandler(enabled = pickerTab != null || showRatio || showTemplates) {
         pickerTab = null
         showRatio = false
+        showTemplates = false
     }
 
     fun navigateWhenSaved(navigate: () -> Unit) {
@@ -209,6 +247,7 @@ fun CameraScreen(
         }
     }
 
+    val currentlyCapturing by rememberUpdatedState(isCapturing)
     val effectEngine = remember(context) { EffectEngine(context) }
     val captureProcessor = remember(context) { CaptureProcessor(context) }
     val photoSaver = remember(context) { PhotoSaver(context) }
@@ -243,7 +282,14 @@ fun CameraScreen(
     }
 
     var cameraOpened by remember { mutableStateOf(false) }
-    LaunchedEffect(hasCameraPermission, displayRotation, viewportSize) {
+    // Inside a template the camera keeps one full frame: reopening it for every slot would cost a second each.
+    val sidewaysDisplay = displayRotation == Surface.ROTATION_90 || displayRotation == Surface.ROTATION_270
+    val cameraShape = when {
+        template == null -> viewportSize
+        sidewaysDisplay -> IntSize(4, 3)
+        else -> IntSize(3, 4)
+    }
+    LaunchedEffect(hasCameraPermission, displayRotation, cameraShape) {
         if (hasCameraPermission && viewportSize.width > 0 && viewportSize.height > 0) {
             // The engine already crops to the new shape; several quick ratio steps reopen the camera once.
             if (cameraOpened) delay(REOPEN_DELAY_MS)
@@ -254,8 +300,8 @@ fun CameraScreen(
                 lifecycleOwner = lifecycleOwner,
                 effectEngine = effectEngine,
                 targetRotation = displayRotation,
-                viewportWidth = viewportSize.width,
-                viewportHeight = viewportSize.height,
+                viewportWidth = cameraShape.width,
+                viewportHeight = cameraShape.height,
                 onExposureStateChanged = { bounds, appliedEv ->
                     exposureBounds = bounds
                     exposureEv = appliedEv
@@ -266,19 +312,44 @@ fun CameraScreen(
         }
     }
 
+    val recipeMetadata = {
+        RecipeExifMetadata.fromSpecs(camera = selectedCamera, lens = selectedLens, film = selectedFilm)
+    }
+
+    fun takeTemplatePhoto(slotIndex: Int, slot: TemplateSlot) {
+        cameraController.capture(
+            effectEngine = effectEngine,
+            captureProcessor = captureProcessor,
+            finish = { photo ->
+                BitmapScaler.cropTo(
+                    source = photo,
+                    width = slot.width * TEMPLATE_OUTPUT_SCALE,
+                    height = slot.height * TEMPLATE_OUTPUT_SCALE,
+                ).asImageBitmap()
+            },
+        ) { result ->
+            isCapturing = false
+            result.fold(
+                onSuccess = { templateSession.add(slotIndex, it) },
+                onFailure = { t -> cameraError = t.localizedMessage ?: "Gagal mengambil foto" },
+            )
+        }
+    }
+
     fun takePhoto() {
-        if (isCapturing) return
+        if (isCapturing || templateDone) return
         isCapturing = true
         cameraError = null
+        val slot = template?.slots?.getOrNull(liveSlot)
+        if (slot != null) {
+            takeTemplatePhoto(liveSlot, slot)
+            return
+        }
         cameraController.capturePhoto(
             effectEngine = effectEngine,
             captureProcessor = captureProcessor,
             photoSaver = photoSaver,
-            metadata = RecipeExifMetadata.fromSpecs(
-                camera = selectedCamera,
-                lens = selectedLens,
-                film = selectedFilm,
-            ),
+            metadata = recipeMetadata(),
         ) { result ->
             isCapturing = false
             result.fold(
@@ -287,6 +358,38 @@ fun CameraScreen(
                     statusMessage = "Foto tersimpan"
                 },
                 onFailure = { t -> cameraError = t.localizedMessage ?: "Gagal menyimpan foto" },
+            )
+        }
+    }
+
+    val textMeasurer = rememberTextMeasurer(cacheSize = 0)
+    LaunchedEffect(templateDone, template) {
+        templatePicture = null
+        templateFailed = false
+        if (!templateDone || template == null) return@LaunchedEffect
+        val photos = templateSession.photos.toMap()
+        withContext(Dispatchers.Default) { runCatching { composeTemplate(template, photos, textMeasurer) } }
+            .onSuccess { templatePicture = it }
+            .onFailure { templateFailed = true }
+    }
+
+    fun saveTemplate(picture: ImageBitmap) {
+        if (isCapturing) return
+        isCapturing = true
+        scope.launch {
+            val result = withContext(Dispatchers.IO) {
+                photoSaver.saveJpeg(bitmap = picture.asAndroidBitmap(), metadata = recipeMetadata())
+            }
+            isCapturing = false
+            result.fold(
+                onSuccess = {
+                    templateSession.clear()
+                    savedPhotoCount++
+                    statusMessage = "Susunan foto tersimpan"
+                },
+                onFailure = { t ->
+                    Toast.makeText(context, t.localizedMessage ?: "Gagal menyimpan susunan", Toast.LENGTH_LONG).show()
+                },
             )
         }
     }
@@ -330,7 +433,8 @@ fun CameraScreen(
                         hasFlash = controls.hasFlash,
                         flash = controls.flash,
                         timer = timer,
-                        customRatio = frameRatio != null,
+                        customRatio = frameRatio != null && template == null,
+                        templateActive = template != null,
                         gridEnabled = gridEnabled,
                         dateStampEnabled = activeRecipe.dateStampEnabled,
                         onCycleFlash = {
@@ -347,7 +451,11 @@ fun CameraScreen(
                         },
                         onOpenRatio = {
                             secondsLeft = 0
-                            showRatio = true
+                            if (template == null) showRatio = true else statusMessage = "Rasio mengikuti susunan foto"
+                        },
+                        onOpenTemplates = {
+                            secondsLeft = 0
+                            showTemplates = true
                         },
                         onToggleGrid = onToggleGrid,
                         onToggleDateStamp = {
@@ -358,28 +466,51 @@ fun CameraScreen(
                     )
                 },
                 viewfinder = {
-                    val landscapeDisplay = landscapeWindow ||
-                        displayRotation == Surface.ROTATION_90 ||
-                        displayRotation == Surface.ROTATION_270
-                    val viewfinderAspect = frameRatio?.displayAspect(landscapeDisplay)
+                    val landscapeDisplay = landscapeWindow || sidewaysDisplay
+                    val viewfinderAspect = template?.aspect
+                        ?: frameRatio?.displayAspect(landscapeDisplay)
                         ?: FrameTransform.resolveDisplayAspectRatio(
                             aspectRatio = activeRecipe.aspectRatio,
                             isLandscapeDisplay = landscapeDisplay,
                         )
                     Box(
                         modifier = Modifier
-                            .aspectRatio(viewfinderAspect, matchHeightConstraintsFirst = true)
-                            .onSizeChanged { size ->
+                            .aspectRatio(viewfinderAspect, matchHeightConstraintsFirst = true),
+                    ) {
+                        // The camera picture fills the frame, or only the slot of the next photo.
+                        val liveArea = Modifier
+                            .fillMaxSize()
+                            .slotBounds(template, liveSlot)
+                        PreviewSurface(
+                            effectEngine = effectEngine,
+                            modifier = liveArea.onSizeChanged { size ->
                                 if (size.width > 0 && size.height > 0) viewportSize = size
                             },
-                    ) {
-                        PreviewSurface(effectEngine = effectEngine, modifier = Modifier.fillMaxSize())
+                        )
 
-                        if (gridEnabled) GridOverlay(modifier = Modifier.fillMaxSize())
+                        if (template != null) {
+                            TemplateView(
+                                template = template,
+                                photos = templateSession.photos,
+                                liveSlot = liveSlot,
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .pointerInput(template) {
+                                        detectTapGestures { at ->
+                                            val slot = template.slotAt(at.x / size.width, at.y / size.height)
+                                            if (slot != null && !currentlyCapturing && slot in templateSession.progress.filled) {
+                                                templateSession.retake(slot)
+                                                statusMessage = "Ambil ulang foto ${slot + 1}. Tombol kembali untuk batal."
+                                            }
+                                        }
+                                    },
+                            )
+                        }
+
+                        if (gridEnabled) GridOverlay(modifier = liveArea)
 
                         Box(
-                            modifier = Modifier
-                                .fillMaxSize()
+                            modifier = liveArea
                                 .pointerInput(cameraController) {
                                     detectTransformGestures { _, _, zoom, _ ->
                                         if (zoom != 1f) cameraController.zoomBy(zoom)
@@ -409,7 +540,7 @@ fun CameraScreen(
                                 u = mark.u,
                                 v = mark.v,
                                 locked = mark.locked,
-                                modifier = Modifier.fillMaxSize(),
+                                modifier = liveArea,
                             )
                         }
 
@@ -473,6 +604,7 @@ fun CameraScreen(
                         latestPhoto = latestPhoto,
                         isCapturing = isCapturing,
                         countingDown = secondsLeft > 0,
+                        progress = if (template != null) "${liveSlot + 1}/${templateProgress.slotCount}" else null,
                         onOpenGallery = { navigateWhenSaved(onOpenGallery) },
                         onShutter = {
                             when {
@@ -508,6 +640,62 @@ fun CameraScreen(
                 )
             }
 
+            if (showTemplates) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .pointerInput(Unit) { detectTapGestures { showTemplates = false } },
+                )
+                TemplateSheet(
+                    templates = templates,
+                    chosen = template,
+                    onChoose = { choice ->
+                        if (choice?.id != template?.id && !isCapturing) {
+                            discardTemplatePhotos {
+                                templateSession.start(choice)
+                                focusMark = null
+                            }
+                        }
+                    },
+                    onDismiss = { showTemplates = false },
+                    sidePanel = landscapeWindow,
+                    modifier = Modifier.align(if (landscapeWindow) Alignment.CenterEnd else Alignment.BottomCenter),
+                )
+            }
+
+            if (template != null && templateDone) {
+                TemplateResult(
+                    template = template,
+                    picture = templatePicture,
+                    failed = templateFailed,
+                    saving = isCapturing,
+                    onRetake = { slot ->
+                        templateSession.retake(slot)
+                        statusMessage = "Ambil ulang foto ${slot + 1}. Tombol kembali untuk batal."
+                    },
+                    onDiscard = { discardTemplatePhotos { templateSession.clear() } },
+                    onSave = { templatePicture?.let(::saveTemplate) },
+                )
+            }
+
+            confirmDiscard?.let { discard ->
+                AlertDialog(
+                    onDismissRequest = { confirmDiscard = null },
+                    containerColor = RetroSurface,
+                    title = { Text(text = "Buang foto yang sudah diambil?") },
+                    text = { Text(text = "${templateSession.photos.size} foto di susunan ini belum disimpan dan akan hilang.") },
+                    confirmButton = {
+                        TextButton(
+                            onClick = {
+                                confirmDiscard = null
+                                discard()
+                            },
+                        ) { Text(text = "Buang") }
+                    },
+                    dismissButton = { TextButton(onClick = { confirmDiscard = null }) { Text(text = "Batal") } },
+                )
+            }
+
             pickerTab?.let { tab ->
                 // Tapping the picture closes the sheet.
                 Box(
@@ -535,6 +723,20 @@ fun CameraScreen(
             }
         }
     }
+}
+
+/** Limits the content to one photo slot of the [template] filling the parent; without a template it fills everything. */
+private fun Modifier.slotBounds(template: PhotoTemplate?, slotIndex: Int): Modifier = layout { measurable, constraints ->
+    val slot = template?.slots?.getOrNull(slotIndex)
+    val unit = if (template == null) 0f else constraints.maxWidth.toFloat() / template.width
+    val left = ((slot?.x ?: 0) * unit).roundToInt()
+    val top = ((slot?.y ?: 0) * unit).roundToInt()
+    val right = if (slot == null) constraints.maxWidth else ((slot.x + slot.width) * unit).roundToInt()
+    val bottom = if (slot == null) constraints.maxHeight else ((slot.y + slot.height) * unit).roundToInt()
+    val content = measurable.measure(
+        Constraints.fixed((right - left).coerceAtLeast(1), (bottom - top).coerceAtLeast(1)),
+    )
+    layout(constraints.maxWidth, constraints.maxHeight) { content.place(left, top) }
 }
 
 /** Hosts the surface the effect engine draws the live preview on. */

@@ -1,0 +1,769 @@
+{
+  "schemaVersion": 1,
+  "templates": [
+    {
+      "id": "sorotan",
+      "displayName": "Sorotan",
+      "description": "Satu foto utama di atas, dua foto pendamping di bawah.",
+      "width": 1080,
+      "height": 1350,
+      "background": "#F4EFE6",
+      "slots": [
+        {
+          "x": 40,
+          "y": 40,
+          "width": 1000,
+          "height": 770
+        },
+        {
+          "x": 40,
+          "y": 840,
+          "width": 485,
+          "height": 470
+        },
+        {
+          "x": 555,
+          "y": 840,
+          "width": 485,
+          "height": 470
+        }
+      ]
+    },
+    {
+      "id": "empat_kotak",
+      "displayName": "Empat Kotak",
+      "description": "Gaya bilik foto: empat pose dengan tanggal di bawahnya.",
+      "width": 1080,
+      "height": 1620,
+      "background": "#FFFFFF",
+      "slots": [
+        {
+          "x": 40,
+          "y": 40,
+          "width": 485,
+          "height": 640
+        },
+        {
+          "x": 555,
+          "y": 40,
+          "width": 485,
+          "height": 640
+        },
+        {
+          "x": 40,
+          "y": 710,
+          "width": 485,
+          "height": 640
+        },
+        {
+          "x": 555,
+          "y": 710,
+          "width": 485,
+          "height": 640
+        }
+      ],
+      "texts": [
+        {
+          "text": "momen kita",
+          "x": 540,
+          "y": 1390,
+          "size": 92,
+          "color": "#1E2024",
+          "font": "hand",
+          "align": "center"
+        },
+        {
+          "text": "{date}",
+          "x": 540,
+          "y": 1520,
+          "size": 34,
+          "color": "#8A8A86",
+          "font": "mono",
+          "align": "center"
+        }
+      ]
+    },
+    {
+      "id": "strip_foto",
+      "displayName": "Strip Foto",
+      "description": "Empat foto melebar bertumpuk seperti cetakan bilik foto.",
+      "width": 1080,
+      "height": 2520,
+      "background": "#17181A",
+      "slots": [
+        {
+          "x": 60,
+          "y": 60,
+          "width": 960,
+          "height": 540
+        },
+        {
+          "x": 60,
+          "y": 630,
+          "width": 960,
+          "height": 540
+        },
+        {
+          "x": 60,
+          "y": 1200,
+          "width": 960,
+          "height": 540
+        },
+        {
+          "x": 60,
+          "y": 1770,
+          "width": 960,
+          "height": 540
+        }
+      ],
+      "texts": [
+        {
+          "text": "hari baik",
+          "x": 540,
+          "y": 2325,
+          "size": 96,
+          "color": "#F4EFE6",
+          "font": "hand",
+          "align": "center"
+        },
+        {
+          "text": "{date}",
+          "x": 540,
+          "y": 2445,
+          "size": 34,
+          "color": "#A3A39D",
+          "font": "mono",
+          "align": "center"
+        }
+      ]
+    },
+    {
+      "id": "bingkai_instan",
+      "displayName": "Bingkai Instan",
+      "description": "Dua lembar foto instan yang saling menumpuk.",
+      "width": 1080,
+      "height": 1350,
+      "background": "#D9C7B2",
+      "slots": [
+        {
+          "x": 120,
+          "y": 100,
+          "width": 520,
+          "height": 520
+        },
+        {
+          "x": 470,
+          "y": 670,
+          "width": 520,
+          "height": 520
+        }
+      ],
+      "shapes": [
+        {
+          "x": 92,
+          "y": 74,
+          "width": 600,
+          "height": 720,
+          "color": "#000000",
+          "alpha": 0.14,
+          "corner": 8
+        },
+        {
+          "x": 80,
+          "y": 60,
+          "width": 600,
+          "height": 720,
+          "color": "#FBF8F2",
+          "corner": 8
+        },
+        {
+          "x": 442,
+          "y": 644,
+          "width": 600,
+          "height": 690,
+          "color": "#000000",
+          "alpha": 0.14,
+          "corner": 8
+        },
+        {
+          "x": 430,
+          "y": 630,
+          "width": 600,
+          "height": 690,
+          "color": "#FBF8F2",
+          "corner": 8
+        }
+      ],
+      "texts": [
+        {
+          "text": "berdua",
+          "x": 110,
+          "y": 655,
+          "size": 84,
+          "color": "#4A3F35",
+          "font": "hand"
+        },
+        {
+          "text": "{date}",
+          "x": 730,
+          "y": 1225,
+          "size": 40,
+          "color": "#4A3F35",
+          "font": "mono",
+          "align": "center"
+        }
+      ]
+    },
+    {
+      "id": "rol_film",
+      "displayName": "Rol Film",
+      "description": "Tiga bingkai pada potongan rol film dengan lubang di sisinya.",
+      "width": 1080,
+      "height": 1920,
+      "background": "#141312",
+      "slots": [
+        {
+          "x": 140,
+          "y": 70,
+          "width": 800,
+          "height": 540
+        },
+        {
+          "x": 140,
+          "y": 690,
+          "width": 800,
+          "height": 540
+        },
+        {
+          "x": 140,
+          "y": 1310,
+          "width": 800,
+          "height": 540
+        }
+      ],
+      "shapes": [
+        {
+          "x": 36,
+          "y": 40,
+          "width": 56,
+          "height": 76,
+          "color": "#F4EFE6",
+          "corner": 14,
+          "count": 16,
+          "stepY": 117
+        },
+        {
+          "x": 988,
+          "y": 40,
+          "width": 56,
+          "height": 76,
+          "color": "#F4EFE6",
+          "corner": 14,
+          "count": 16,
+          "stepY": 117
+        }
+      ],
+      "texts": [
+        {
+          "text": "RETROCAM 400     1A",
+          "x": 150,
+          "y": 620,
+          "size": 32,
+          "color": "#E8A838",
+          "font": "mono"
+        },
+        {
+          "text": "RETROCAM 400     2A",
+          "x": 150,
+          "y": 1240,
+          "size": 32,
+          "color": "#E8A838",
+          "font": "mono"
+        },
+        {
+          "text": "RETROCAM 400     3A",
+          "x": 150,
+          "y": 1860,
+          "size": 32,
+          "color": "#E8A838",
+          "font": "mono"
+        }
+      ]
+    },
+    {
+      "id": "majalah",
+      "displayName": "Majalah",
+      "description": "Foto sampul besar dengan judul dan tiga foto kecil.",
+      "width": 1080,
+      "height": 1620,
+      "background": "#F1ECE2",
+      "slots": [
+        {
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 980
+        },
+        {
+          "x": 40,
+          "y": 1210,
+          "width": 320,
+          "height": 370
+        },
+        {
+          "x": 380,
+          "y": 1210,
+          "width": 320,
+          "height": 370
+        },
+        {
+          "x": 720,
+          "y": 1210,
+          "width": 320,
+          "height": 370
+        }
+      ],
+      "texts": [
+        {
+          "text": "AKHIR PEKAN",
+          "x": 40,
+          "y": 990,
+          "size": 118,
+          "color": "#1E2024",
+          "font": "serif",
+          "bold": true
+        },
+        {
+          "text": "EDISI {date}",
+          "x": 46,
+          "y": 1138,
+          "size": 32,
+          "color": "#C2542E",
+          "bold": true
+        }
+      ]
+    },
+    {
+      "id": "trilogi",
+      "displayName": "Trilogi",
+      "description": "Tiga foto melebar memenuhi layar, pas untuk cerita.",
+      "width": 1080,
+      "height": 1920,
+      "background": "#FFFFFF",
+      "slots": [
+        {
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 632
+        },
+        {
+          "x": 0,
+          "y": 644,
+          "width": 1080,
+          "height": 632
+        },
+        {
+          "x": 0,
+          "y": 1288,
+          "width": 1080,
+          "height": 632
+        }
+      ]
+    },
+    {
+      "id": "jendela_2000",
+      "displayName": "Jendela 2000",
+      "description": "Tiga jendela komputer awal 2000-an.",
+      "width": 1080,
+      "height": 1440,
+      "background": "#BFD9EA",
+      "slots": [
+        {
+          "x": 62,
+          "y": 124,
+          "width": 776,
+          "height": 554
+        },
+        {
+          "x": 342,
+          "y": 814,
+          "width": 676,
+          "height": 554
+        },
+        {
+          "x": 62,
+          "y": 808,
+          "width": 236,
+          "height": 250
+        }
+      ],
+      "shapes": [
+        {
+          "x": 60,
+          "y": 60,
+          "width": 800,
+          "height": 640,
+          "color": "#24415E",
+          "alpha": 0.25
+        },
+        {
+          "x": 50,
+          "y": 50,
+          "width": 800,
+          "height": 640,
+          "color": "#E9E6DF"
+        },
+        {
+          "x": 58,
+          "y": 58,
+          "width": 784,
+          "height": 58,
+          "color": "#3E6FA8"
+        },
+        {
+          "x": 706,
+          "y": 70,
+          "width": 34,
+          "height": 34,
+          "color": "#E9E6DF",
+          "count": 3,
+          "stepX": 44
+        },
+        {
+          "x": 340,
+          "y": 750,
+          "width": 700,
+          "height": 640,
+          "color": "#24415E",
+          "alpha": 0.25
+        },
+        {
+          "x": 330,
+          "y": 740,
+          "width": 700,
+          "height": 640,
+          "color": "#E9E6DF"
+        },
+        {
+          "x": 338,
+          "y": 748,
+          "width": 684,
+          "height": 58,
+          "color": "#3E6FA8"
+        },
+        {
+          "x": 886,
+          "y": 760,
+          "width": 34,
+          "height": 34,
+          "color": "#E9E6DF",
+          "count": 3,
+          "stepX": 44
+        },
+        {
+          "x": 60,
+          "y": 750,
+          "width": 260,
+          "height": 330,
+          "color": "#24415E",
+          "alpha": 0.25
+        },
+        {
+          "x": 50,
+          "y": 740,
+          "width": 260,
+          "height": 330,
+          "color": "#E9E6DF"
+        },
+        {
+          "x": 58,
+          "y": 748,
+          "width": 244,
+          "height": 50,
+          "color": "#3E6FA8"
+        },
+        {
+          "x": 258,
+          "y": 756,
+          "width": 34,
+          "height": 34,
+          "color": "#E9E6DF"
+        }
+      ],
+      "texts": [
+        {
+          "text": "liburan.jpg",
+          "x": 76,
+          "y": 68,
+          "size": 30,
+          "color": "#FFFFFF"
+        },
+        {
+          "text": "teman.jpg",
+          "x": 356,
+          "y": 758,
+          "size": 30,
+          "color": "#FFFFFF"
+        },
+        {
+          "text": "aku.jpg",
+          "x": 72,
+          "y": 754,
+          "size": 28,
+          "color": "#FFFFFF"
+        },
+        {
+          "text": "{date}",
+          "x": 54,
+          "y": 1110,
+          "size": 40,
+          "color": "#24415E",
+          "font": "mono",
+          "bold": true
+        },
+        {
+          "text": "disimpan",
+          "x": 54,
+          "y": 1165,
+          "size": 30,
+          "color": "#24415E",
+          "font": "mono"
+        }
+      ]
+    },
+    {
+      "id": "lembar_kontak",
+      "displayName": "Lembar Kontak",
+      "description": "Enam foto bernomor seperti lembar pilihan fotografer.",
+      "width": 1080,
+      "height": 1600,
+      "background": "#111111",
+      "slots": [
+        {
+          "x": 40,
+          "y": 50,
+          "width": 490,
+          "height": 440
+        },
+        {
+          "x": 550,
+          "y": 50,
+          "width": 490,
+          "height": 440
+        },
+        {
+          "x": 40,
+          "y": 565,
+          "width": 490,
+          "height": 440
+        },
+        {
+          "x": 550,
+          "y": 565,
+          "width": 490,
+          "height": 440
+        },
+        {
+          "x": 40,
+          "y": 1080,
+          "width": 490,
+          "height": 440
+        },
+        {
+          "x": 550,
+          "y": 1080,
+          "width": 490,
+          "height": 440
+        }
+      ],
+      "texts": [
+        {
+          "text": "21",
+          "x": 44,
+          "y": 496,
+          "size": 32,
+          "color": "#E8A838",
+          "font": "mono"
+        },
+        {
+          "text": "22",
+          "x": 554,
+          "y": 496,
+          "size": 32,
+          "color": "#E8A838",
+          "font": "mono"
+        },
+        {
+          "text": "23",
+          "x": 44,
+          "y": 1011,
+          "size": 32,
+          "color": "#E8A838",
+          "font": "mono"
+        },
+        {
+          "text": "24",
+          "x": 554,
+          "y": 1011,
+          "size": 32,
+          "color": "#E8A838",
+          "font": "mono"
+        },
+        {
+          "text": "25",
+          "x": 44,
+          "y": 1526,
+          "size": 32,
+          "color": "#E8A838",
+          "font": "mono"
+        },
+        {
+          "text": "26",
+          "x": 554,
+          "y": 1526,
+          "size": 32,
+          "color": "#E8A838",
+          "font": "mono"
+        }
+      ]
+    },
+    {
+      "id": "buku_harian",
+      "displayName": "Buku Harian",
+      "description": "Halaman buku tempel dengan selotip dan catatan tangan.",
+      "width": 1080,
+      "height": 1350,
+      "background": "#FAF6EC",
+      "slots": [
+        {
+          "x": 60,
+          "y": 90,
+          "width": 600,
+          "height": 760
+        },
+        {
+          "x": 700,
+          "y": 90,
+          "width": 320,
+          "height": 365
+        },
+        {
+          "x": 700,
+          "y": 490,
+          "width": 320,
+          "height": 360
+        },
+        {
+          "x": 420,
+          "y": 910,
+          "width": 600,
+          "height": 370
+        }
+      ],
+      "shapes": [
+        {
+          "x": 60,
+          "y": 0,
+          "width": 2,
+          "height": 1350,
+          "color": "#D8CFBB",
+          "alpha": 0.6,
+          "count": 17,
+          "stepX": 60
+        },
+        {
+          "x": 0,
+          "y": 60,
+          "width": 1080,
+          "height": 2,
+          "color": "#D8CFBB",
+          "alpha": 0.6,
+          "count": 22,
+          "stepY": 60
+        },
+        {
+          "x": 46,
+          "y": 76,
+          "width": 628,
+          "height": 788,
+          "color": "#FFFFFF"
+        },
+        {
+          "x": 686,
+          "y": 76,
+          "width": 348,
+          "height": 393,
+          "color": "#FFFFFF"
+        },
+        {
+          "x": 686,
+          "y": 476,
+          "width": 348,
+          "height": 388,
+          "color": "#FFFFFF"
+        },
+        {
+          "x": 406,
+          "y": 896,
+          "width": 628,
+          "height": 398,
+          "color": "#FFFFFF"
+        },
+        {
+          "x": 280,
+          "y": 54,
+          "width": 160,
+          "height": 46,
+          "color": "#E3B7A0",
+          "alpha": 0.85,
+          "front": true
+        },
+        {
+          "x": 790,
+          "y": 54,
+          "width": 140,
+          "height": 42,
+          "color": "#A9C4B0",
+          "alpha": 0.85,
+          "front": true
+        },
+        {
+          "x": 650,
+          "y": 874,
+          "width": 150,
+          "height": 46,
+          "color": "#E9CF8E",
+          "alpha": 0.85,
+          "front": true
+        }
+      ],
+      "texts": [
+        {
+          "text": "cerita",
+          "x": 60,
+          "y": 930,
+          "size": 104,
+          "color": "#4A3F35",
+          "font": "hand"
+        },
+        {
+          "text": "hari ini",
+          "x": 60,
+          "y": 1040,
+          "size": 104,
+          "color": "#4A3F35",
+          "font": "hand"
+        },
+        {
+          "text": "{date}",
+          "x": 64,
+          "y": 1190,
+          "size": 36,
+          "color": "#8A7B69",
+          "font": "mono"
+        }
+      ]
+    }
+  ]
+}
