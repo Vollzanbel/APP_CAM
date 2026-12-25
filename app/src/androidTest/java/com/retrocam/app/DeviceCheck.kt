@@ -8,6 +8,7 @@ import android.app.Instrumentation
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.os.Build
 import android.os.Bundle
@@ -21,8 +22,9 @@ import com.retrocam.app.assistant.AssistantState
 import com.retrocam.app.assistant.LiveReader
 import com.retrocam.app.assistant.PhotoRecognizer
 import com.retrocam.app.recipe.RecipeRepository
-import com.retrocam.app.sound.UiSoundPlayer
-import com.retrocam.app.ui.UiSound
+import com.retrocam.app.touch.PhoneTouch
+import com.retrocam.app.ui.kit.Feel
+import java.io.File
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
@@ -30,8 +32,8 @@ import java.util.concurrent.TimeUnit
  * Runs the real assistant on an Android device or emulator, which unit tests cannot do: native image
  * recognition, face detection, and OpenGL. The pictures come from the `photos` folder of the test assets;
  * the part of a file name before the first underscore is the expected purpose. Afterwards it uses the
- * camera screen the way a person does. The argument `part` picks "pictures" or "screen". See
- * device-check.yml.
+ * camera screen the way a person does and keeps a picture of every screen. The argument `part` picks
+ * "pictures" or "screen". See device-check.yml.
  */
 class DeviceCheck : Instrumentation() {
 
@@ -109,7 +111,7 @@ class DeviceCheck : Instrumentation() {
     }
 
     /** The same picture several times, as the AI mode does with the camera. */
-    private fun checkLive(picture: android.graphics.Bitmap) = LiveReader(targetContext).use { reader ->
+    private fun checkLive(picture: Bitmap) = LiveReader(targetContext).use { reader ->
         val times = List(4) {
             val started = SystemClock.elapsedRealtime()
             if (reader.read(picture) == null) problems += "The live reading does not work"
@@ -125,12 +127,15 @@ class DeviceCheck : Instrumentation() {
         targetContext.getSharedPreferences("retrocam_selection", Context.MODE_PRIVATE).edit()
             .putBoolean("welcome_seen", true)
             .putBoolean("photo_result_known", true)
-            .putStringSet("tips_seen", setOf("AI", "PRO", "TEMPLATE"))
+            .putStringSet("tips_seen", setOf("AI", "PRO", "TEMPLATE", "RINGS"))
             .commit()
-        val sounds = UiSoundPlayer(enabled = true)
-        for (sound in UiSound.entries) sounds.play(sound)
-        SystemClock.sleep(1_000)
-        sounds.release()
+        val touch = PhoneTouch(targetContext)
+        for (feel in Feel.entries) {
+            touch.feel(feel, 1f)
+            SystemClock.sleep(60)
+        }
+        SystemClock.sleep(600)
+        touch.release()
         val opening = MainThreadWatch().apply { start() }
         val activity = startActivitySync(Intent(targetContext, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         SystemClock.sleep(4_000)
@@ -141,18 +146,33 @@ class DeviceCheck : Instrumentation() {
         var tries = 0
         do {
             press("Ambil foto")
-            val answer = see("Foto tersimpan", 40, "Tunggu sebentar", "Kamera belum siap").orEmpty()
+            val answer = see("Foto tersimpan", 40, "Tunggu sebentar", "Kamera belum siap")
             SystemClock.sleep(3_000)
         } while ("Foto tersimpan" !in answer && ++tries < 8)
         report.appendLine("opening the camera, " + opening.finish().trim())
-        press("Nyalakan mode Pro")
-        see("PRO", 10)
-        press("Nyalakan mode AI")
+        keep("kamera")
+        press("Kamera,")
+        press("Kamera,")
+        see("Tutup pilihan", 10)
+        keep("daftar-kamera")
+        press("Tutup pilihan")
+        turn("Kamera", 3)
+        see("Kekuatan efek", 10)
+        keep("kekuatan-efek")
+        turn("Mode kamera", MODE_TEMPLATE)
+        see("Susunan foto", 20)
+        keep("susunan")
+        turn("Mode kamera", MODE_PRO)
+        see("ISO,", 10)
+        keep("pro")
+        turn("Mode kamera", MODE_AI)
         val live = see("Tekan tombol AI", 40, "Belum ada yang jelas")
         report.appendLine("AI mode says: $live")
+        keep("ai")
         press("Minta saran AI")
         see("Yang terbaca", 60)
         see("Foto dengan gaya yang disarankan", 90)
+        keep("asisten")
         press("Benar")
         scrollTo("1 dari 1 foto benar")
         see("1 dari 1 foto benar", 10)
@@ -164,6 +184,14 @@ class DeviceCheck : Instrumentation() {
         } finally {
             report.appendLine(stalls.finish())
         }
+        press("Buka galeri")
+        see("Edit foto dari HP", 20)
+        SystemClock.sleep(1_500)
+        keep("galeri")
+        press("Kembali")
+        press("Pengaturan")
+        see("Badan kamera", 20)
+        keep("pengaturan")
         if (activity.isDestroyed) problems += "The app closed while it was used"
     }
 
@@ -206,17 +234,36 @@ class DeviceCheck : Instrumentation() {
     }
 
     private fun press(text: String) {
-        val node = await(text, 20) ?: return
+        val node = await(text, 20)
         var target: AccessibilityNodeInfo? = node
         while (target != null && !target.isClickable) target = target.parent
         if (target?.performAction(AccessibilityNodeInfo.ACTION_CLICK) != true) problems += "\"$text\" cannot be pressed"
         SystemClock.sleep(600)
     }
 
+    /** Turns the ring named [ring] to [place], as a screen reader would. */
+    private fun turn(ring: String, place: Int) {
+        val to = Bundle().apply { putFloat(AccessibilityNodeInfo.ACTION_ARGUMENT_PROGRESS_VALUE, place.toFloat()) }
+        val node = awaitNode("the ring \"$ring\"", 20) { it.rangeInfo != null && it.contentDescription?.toString() == ring }
+        if (!node.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS.id, to)) problems += "\"$ring\" cannot be turned"
+        SystemClock.sleep(900)
+    }
+
+    /** Keeps a picture of the whole screen; the check publishes them, so the real app can be looked at. */
+    private fun keep(name: String) {
+        val screen = uiAutomation.takeScreenshot()
+        if (screen == null) {
+            report.appendLine("   no picture of $name")
+            return
+        }
+        val folder = File(targetContext.getExternalFilesDir(null), "check").apply { mkdirs() }
+        File(folder, "$name.jpg").outputStream().use { screen.copy(Bitmap.Config.ARGB_8888, false).compress(Bitmap.CompressFormat.JPEG, 90, it) }
+    }
+
     /** A list only builds the rows that are on the screen, so move down until [text] exists. */
     private fun scrollTo(text: String) {
         repeat(12) {
-            if (roots().any { it.find(listOf(text)) != null }) return
+            if (roots().any { root -> root.find { text in (it.text ?: "") } != null }) return
             roots().firstNotNullOfOrNull { it.findScrollable() }?.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)
             SystemClock.sleep(700)
         }
@@ -228,27 +275,33 @@ class DeviceCheck : Instrumentation() {
         return null
     }
 
-    private fun see(text: String, seconds: Int, vararg orElse: String): String? {
+    private fun see(text: String, seconds: Int, vararg orElse: String): String {
         val started = SystemClock.elapsedRealtime()
-        val node = await(text, seconds, *orElse) ?: return null
+        val node = await(text, seconds, *orElse)
         val words = (node.text ?: node.contentDescription).toString()
         report.appendLine("   saw \"$words\" after ${SystemClock.elapsedRealtime() - started} ms")
         return words
     }
 
-    private fun await(text: String, seconds: Int, vararg orElse: String): AccessibilityNodeInfo? {
+    private fun await(text: String, seconds: Int, vararg orElse: String): AccessibilityNodeInfo {
+        val texts = listOf(text) + orElse
+        return awaitNode("\"$text\"", seconds) { node -> texts.any { it in (node.text ?: "") || it in (node.contentDescription ?: "") } }
+    }
+
+    private fun awaitNode(what: String, seconds: Int, wanted: (AccessibilityNodeInfo) -> Boolean): AccessibilityNodeInfo {
         val end = SystemClock.elapsedRealtime() + seconds * 1_000L
         while (SystemClock.elapsedRealtime() < end) {
-            for (root in roots()) root.find(listOf(text) + orElse)?.let { return it }
+            for (root in roots()) root.find(wanted)?.let { return it }
             SystemClock.sleep(150)
         }
+        keep("berhenti-di-sini")
         // Everything after this would fail as well, so stop here and say what is on the screen.
         val seen = ArrayList<String>()
         for (root in roots()) {
             seen += "[${root.packageName}]"
             root.collect(seen)
         }
-        error("\"$text\" did not appear. On screen: ${seen.take(60).joinToString(" | ")}")
+        error("$what did not appear. On screen: ${seen.take(60).joinToString(" | ")}")
     }
 
     private fun roots(): List<AccessibilityNodeInfo> {
@@ -262,9 +315,9 @@ class DeviceCheck : Instrumentation() {
         for (index in 0 until childCount) getChild(index)?.collect(into)
     }
 
-    private fun AccessibilityNodeInfo.find(texts: List<String>): AccessibilityNodeInfo? {
-        if (texts.any { it in (text ?: "") || it in (contentDescription ?: "") }) return this
-        for (index in 0 until childCount) getChild(index)?.find(texts)?.let { return it }
+    private fun AccessibilityNodeInfo.find(wanted: (AccessibilityNodeInfo) -> Boolean): AccessibilityNodeInfo? {
+        if (wanted(this)) return this
+        for (index in 0 until childCount) getChild(index)?.find(wanted)?.let { return it }
         return null
     }
 
@@ -276,5 +329,12 @@ class DeviceCheck : Instrumentation() {
             SystemClock.sleep(50)
         }
         error("The assistant did not finish: ${session.state.step} tried ${session.state.pictures.size}")
+    }
+
+    private companion object {
+        /** Places on the mode ring. */
+        const val MODE_AI = 0
+        const val MODE_TEMPLATE = 1
+        const val MODE_PRO = 3
     }
 }
