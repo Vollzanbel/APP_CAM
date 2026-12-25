@@ -6,7 +6,7 @@
 
 **Kamera Android bergaya retro: pilih kamera, lensa, dan film, lalu lihat hasilnya langsung di layar.**
 
-![Versi](https://img.shields.io/badge/versi-0.9.0-E8A838)
+![Versi](https://img.shields.io/badge/versi-0.10.0-FF5B2E)
 ![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.0-7F52FF?logo=kotlin&logoColor=white)
 ![Tanpa internet](https://img.shields.io/badge/internet-tidak%20perlu-2F4858)
@@ -31,12 +31,14 @@ Hasilnya adalah simulasi dan bisa berbeda dari kamera atau film aslinya.
 | **100 kamera, 12 lensa, 21 film** | Bebas dikombinasikan, dengan pencarian, kelompok, dan favorit |
 | **16 paket siap pakai** | Kombinasi yang sudah dipasangkan, lengkap dengan kegunaannya |
 | **Asisten AI** | Menyebut benda yang dilihat kamera, mencoba paket yang cocok, lalu memberi saran beserta alasannya. Berjalan luring dan bisa keliru |
+| **Kekuatan efek** | Atur seberapa kuat gaya dipakai, dari 0 sampai 150 persen, bersama-sama atau per kamera, lensa, dan film |
 | **Efek langsung di layar** | Warna, butiran, pendaran, distorsi, dan cap tanggal terlihat sebelum memotret |
 | **Mode Pro** | ISO, kecepatan rana, warna cahaya, dan fokus, sesuai kemampuan HP |
 | **Pilihan hasil foto** | Detail kamera, persis seperti layar, atau bandingkan setelah memotret |
 | **20 susunan foto** | Isi kotaknya dari kamera, lalu geser, perbesar, putar, atau tukar fotonya; dua foto bisa menyatu tanpa garis |
 | **Edit foto lama** | Beri gaya RetroCam pada foto dari HP; foto asli tidak diubah |
-| **Kontrol kamera** | Penggaris zoom, fokus sentuh, kecerahan, lampu kilat, timer, garis bantu, dan tombol volume |
+| **Kontrol kamera** | Satu cincin besar untuk zoom, kecerahan, dan semua pengaturan lain, dengan takik, getaran, dan suara; fokus sentuh, lampu kilat, timer, garis bantu, dan tombol volume |
+| **Lima warna badan** | Hitam, Perak, Titanium, Zaitun, dan Biru malam |
 | **Rasio bebas** | 1:1, 5:4, 4:3, 3:2, 16:9, 21:9, atau atur sendiri |
 | **Galeri** | Lihat, bagikan, edit, hapus, atau pakai lagi gaya sebuah foto |
 
@@ -57,7 +59,7 @@ Versi baru dapat dipasang di atas versi lama tanpa menghapus aplikasi.
 ## Tech Stack
 
 - **Bahasa:** Kotlin 2.0
-- **Tampilan:** Jetpack Compose, Material 3
+- **Tampilan:** Jetpack Compose dengan komponen buatan sendiri; huruf Barlow, Routed Gothic, dan DSEG7 (OFL)
 - **Kamera:** CameraX 1.4 dengan Camera2 interop
 - **Efek gambar:** OpenGL ES 3.0 (GLSL), satu shader untuk layar dan foto
 - **Pengenalan gambar:** Google ML Kit Image Labeling, model di dalam aplikasi
@@ -73,14 +75,16 @@ app/src/main/
 └── java/com/retrocam/app/
     ├── assistant/   Asisten AI pemilih gaya
     ├── camera/      CameraX, zoom, mode Pro, rencana pengambilan foto
-    ├── sound/       Suara rana dan tombol
     ├── effects/     Mesin efek OpenGL untuk preview dan foto
     ├── recipe/      Pembacaan dan penggabungan kamera + lensa + film
     ├── storage/     Penyimpanan, galeri, dan impor foto
+    ├── settings/    Pengaturan yang tersimpan
     ├── template/    Susunan foto
+    ├── touch/       Getaran dan suara
     └── ui/          Layar dan komponen Compose
 app/src/test/        Unit test
-docs/                Arsitektur, backlog, dan sumber katalog
+app/src/androidTest/ Pemeriksaan aplikasi di emulator
+docs/                Arsitektur, backlog, catatan build, dan sumber katalog
 ```
 
 Rancangan lengkap ada di [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), dan rencana berikutnya di [docs/BACKLOG.md](docs/BACKLOG.md).

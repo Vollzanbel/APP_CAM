@@ -1,0 +1,23 @@
+# Catatan Build
+
+Setiap build yang merah di GitHub Actions dicatat di sini: apa masalahnya, sebabnya, dan perbaikannya. Yang terbaru
+berada di atas.
+
+Ada dua pemeriksaan yang berjalan pada setiap push ke `main`:
+
+- **Build APK**: menguji kode, membuat APK, memeriksa kunci dan izin aplikasi, lalu menerbitkan versi baru.
+- **Device check**: menjalankan aplikasi di HP tiruan (emulator). Hasilnya tidak menahan APK, karena emulator kadang
+  lambat atau gambar ujinya gagal diunduh.
+
+| Tanggal | Build | Masalah | Sebab | Perbaikan |
+|---|---|---|---|---|
+| 25-12-2026 | Device check, `1200da5` | Gambar uji tidak terunduh | Server gambar sedang sibuk dan menolak satu permintaan | Unduhan diulang sampai tiga kali; satu gambar yang gagal tidak lagi menghentikan pemeriksaan (`1e513eb`) |
+| 25-12-2026 | Device check, lima kali di cabang `check/ai-mode` | Pemeriksaan tidak menemukan tombol dan tulisan yang dicari | Kamera emulator terbuka sangat lambat, daftar hanya membuat baris yang terlihat, dan Android memberi salinan layar yang sudah lama | Menunggu sampai kamera siap, menggulir sebelum mencari, dan membaca ulang layar setiap kali (`476d6b3`) |
+| 25-12-2026 | Device check, `c4e18e4` di cabang `check/assistant` | Aplikasi tertutup saat pengenal gambar dipakai | Pustaka pengenal mencoba mengirim statistik, padahal aplikasi sengaja tidak punya izin internet | Bagian pengirim statistiknya dilepas dari aplikasi (`5fa21ea`) |
+| 26-11-2026 | Build APK, `42852d6` | Kode tidak bisa dikompilasi dan dua uji gagal | Pemanggilan OpenGL yang bermakna ganda, pembaca JSON tanpa tipe yang jelas, dan angka acuan uji yang salah | Diperbaiki satu per satu (`e080467`, `a832f17`, `ad961ed`, `e15cdcc`) |
+
+## Bila build merah
+
+1. Buka tab **Actions** di GitHub, pilih build yang merah, lalu baca kotak **Annotations** di bagian bawah halaman.
+2. Merah pada **Device check** saja: APK tetap terbit dan aman dipasang. Biasanya cukup dijalankan ulang.
+3. Merah pada **Build APK**: versi baru belum terbit. Versi sebelumnya tetap bisa diunduh.

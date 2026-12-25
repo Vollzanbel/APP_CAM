@@ -7,17 +7,17 @@ dan tidak boleh menyimpang tanpa persetujuan pemilik proyek.
 
 ## 1. Tujuan
 
-Aplikasi kamera Android untuk pemakaian pribadi. Pengguna memilih kombinasi
-**Camera + Lens + Film**. Preview live langsung menampilkan efeknya, dan foto yang
-disimpan memiliki karakter yang sama (boleh lebih bagus/resolusi penuh).
+Aplikasi kamera Android untuk pemakaian pribadi pemilik proyek. Aplikasi ini tidak akan diterbitkan di toko
+aplikasi; pemilik mengunduh APK dari halaman rilis GitHub. Pengguna memilih kombinasi **Camera + Lens + Film**.
+Preview live langsung menampilkan efeknya, dan foto yang disimpan memiliki karakter yang sama (boleh lebih
+bagus/resolusi penuh).
 
 Prinsip utama:
 
 1. **Satu mesin efek** dipakai oleh preview DAN foto. Tidak boleh ada dua implementasi efek.
 2. **Data-driven**: kamera, lensa, dan film adalah file JSON, bukan kode. Menambah item baru
    tidak boleh mengubah kode mesin.
-3. **Kombinasi, bukan daftar preset**: 12 kamera x 15 lensa x 120 film dibangun dari
-   147 file, bukan 21.600 preset.
+3. **Kombinasi, bukan daftar preset**: ribuan gabungan dibangun dari ratusan file kecil.
 4. **Satu perubahan, satu uji, satu commit.**
 
 ## 2. Konsep inti
@@ -33,25 +33,27 @@ Hasil akhir = penggabungan ketiganya dengan aturan di bagian 7.
 ## 3. Stack
 
 - Bahasa: Kotlin
-- UI: Jetpack Compose
-- Kamera: CameraX (Preview + ImageCapture + exposure compensation)
+- UI: Jetpack Compose dengan komponen buatan sendiri (`ui/kit`)
+- Kamera: CameraX (Preview + ImageCapture) dengan Camera2 interop untuk mode Pro
 - Pemrosesan gambar: OpenGL ES 3.0 (GLSL), satu shader pipeline
 - Data: JSON di `assets/` (dibaca saat start, divalidasi)
-- Penyimpanan foto: MediaStore (galeri), tulis metadata nama resep di EXIF UserComment
-- Min SDK: tentukan saat M0 (usulan: 26)
-- Dependensi baru di luar CameraX/Compose/kotlinx.serialization: DILARANG tanpa izin.
+- Penyimpanan foto: MediaStore (galeri), tulis metadata resep di EXIF UserComment
+- Min SDK: 26
+- Dependensi baru boleh ditambah bila semua syarat ini terpenuhi: benar-benar dibutuhkan, berlisensi bebas
+  (Apache-2.0, MIT, BSD, atau OFL untuk huruf), tidak menambah izin internet, dan dicatat di CHANGELOG serta
+  layar Lisensi.
 
 ## 4. Arsitektur modul
 
 ```
-UI (Compose)
-  CameraScreen  PickerSheet  GalleryScreen  SettingsScreen
-        |              |
-        v              v
-  CameraViewModel   RecipeRepository  (memuat & memvalidasi JSON)
+MainActivity -> RetroCamApp (layar mana yang tampil, gaya pilihan, pengaturan)
+  CameraScreen  GalleryScreen  EditScreen  AssistantScreen  SettingsScreen
         |              |
         |              v
-        |        RecipeCompositor  (gabung Camera+Lens+Film -> FinalRecipe)   [Kotlin murni, bisa diuji unit]
+        |        RecipeRepository  (memuat & memvalidasi JSON)
+        |              |
+        |              v
+        |        RecipeCompositor  (gabung Camera+Lens+Film+kekuatan -> FinalRecipe)   [Kotlin murni, bisa diuji unit]
         |              |
         v              v
   CameraController --> EffectEngine (GL)  <-- FinalRecipe jadi uniform shader
@@ -69,6 +71,9 @@ Aturan batas modul:
 - `EffectEngine` tidak boleh tahu soal JSON, nama kamera, atau UI. Ia hanya menerima `FinalRecipe`.
 - UI tidak boleh memanggil GL langsung.
 - `CameraController` tidak boleh menerapkan efek apa pun.
+- `ui/kit` tidak boleh tahu soal kamera atau resep. Getaran dan suara dipanggil lewat `LocalTouch`, jadi
+  semua layar tetap bisa dirender tanpa HP; `touch/PhoneTouch` adalah satu-satunya yang menyentuh Android.
+- Semua pilihan pengguna disimpan oleh `settings/SettingsStore` dan dibaca sebagai satu `AppSettings`.
 
 ## 5. Pipeline efek (URUTAN TETAP)
 
@@ -291,6 +296,14 @@ Layar asisten WAJIB menjelaskan cara kerjanya, menampilkan hasil bacaan gambar, 
 
 Compositor harus punya unit test yang mengunci aturan ini (input tetap -> output tetap).
 
+### 7.4a Kekuatan efek (`LookStrength`)
+
+Pengguna mengatur seberapa kuat gaya dipakai: keseluruhan, lalu kamera, lensa, dan film masing-masing, dari 0 sampai
+150 persen. `RecipeCompositor` menggeser setiap nilai ke arah netralnya (0 untuk yang dijumlah, 1 untuk kontras
+dan saturasi) SEBELUM penggabungan, jadi 0 persen sama dengan foto tanpa gaya dan 100 persen sama dengan gaya
+aslinya. Rasio gambar, ukuran butiran, dan cap tanggal tidak ikut berubah. Kekuatan disimpan di pengaturan dan di
+EXIF foto (`RecipeExifMetadata`, `schemaVersion: 2`), sehingga "Pakai gaya ini" mengembalikan keduanya.
+
 ### 7.5 Validasi
 
 `RecipeRepository` memvalidasi setiap file (field wajib, rentang nilai). File rusak tidak boleh
@@ -301,88 +314,108 @@ membuat aplikasi crash: lewati, catat di log, tampilkan di layar debug.
 Desain WAJIB orisinal (ikon, warna, tata letak buatan sendiri). Boleh terinspirasi konsep
 "pilih kamera + lensa + film", tapi jangan menyalin aset, nama, atau tampilan aplikasi lain.
 
-Gaya: gelap minimalis. Latar hitam, ikon garis, satu warna aksen (kuning), dan gambar kamera sebagai
-fokus. Bagian yang tidak memakai kelas Android (`UiKit`, `AppIcons`, `CameraChrome`, `GalleryChrome`,
-`PickerSheet`, `SettingsScreen`, `RecipeArt`, `RatioSheet`, `UpdateLogScreen`, `ZoomDial`,
-`TemplatePainter`, `TemplateSheet`, `TemplateEditor`, `IconWheel`, `AssistantChrome`, `WelcomeChrome`, `EditChrome`, `CaptureStatus`, `ProControlsRow`) dipisah agar bisa dirender dan diperiksa tanpa HP.
+### 8.1 Bahasa bentuk: "badan kamera"
+
+Seluruh aplikasi mengikuti satu gagasan: **pilih di kolom baca, putar satu cincin.** Kolom (`ReadoutRow`)
+menampilkan nama dan nilainya, dan menentukan APA yang diatur. Satu cincin besar (`NameRing` untuk nama,
+`ScaleRing` untuk angka) mengatur nilainya. Cincin dan tempatnya sama di setiap mode.
+
+- **Bahan**: badan gelap hangat dengan butiran halus, garis rambut, pelat bersudut kecil. Tidak ada kapsul, bayangan
+  mengambang, kaca buram, atau gradasi warna-warni.
+- **Warna**: satu warna aksen (merah jingga) hanya untuk yang sedang aktif atau dipilih. Lima warna badan ada di
+  `Finish`; semua komponen membaca warna dari sana, jangan menulis warna langsung.
+- **Huruf**: Routed Gothic untuk ukiran di badan dan cincin, Barlow untuk teks, DSEG7 untuk angka hitungan mundur
+  dan penghitung. Ketiganya berlisensi OFL dan teks lisensinya ikut di `assets/licenses`.
+- **Daftar** ditulis seperti indeks bergaris, dengan penanda aksen di tepi baris terpilih. **Galeri** ditulis seperti
+  lembar kontak film: nomor bingkai, nama film, dan lingkaran pensil lemak.
+- **Teks** singkat dan profesional. Jangan menyebut kamera "mainan" atau "lo-fi", dan tidak ada catatan simulasi.
+
+### 8.2 Bobot
+
+Setiap kendali terasa punya massa. Angkanya ada di `RingWeight`, geraknya di `RingMath` (Kotlin murni, diuji):
+
+1. Cincin tertinggal sedikit di belakang jari, tertahan di setiap takik, lalu meluncur dan berhenti tepat di takik.
+2. Ujung skala memberi sedikit lalu menahan, disertai getaran yang lebih berat.
+3. Tombol turun saat ditekan dan kembali saat dilepas (`pushKey`); tuas dan panel bergerak dengan pegas.
+4. Setiap kejadian punya nama di `Feel` (takik, tekan, mentok, rana, dan lainnya). `PhoneTouch` menerjemahkannya
+   menjadi getaran dan suara. Suara dihitung oleh `SoundShapes`; jangan menambah rekaman tanpa memeriksa lisensinya.
+
+Gerakan tidak boleh mengubah ukuran viewfinder, karena itu membuka ulang kamera.
+
+### 8.3 Layar
 
 1. **CameraScreen**
-   - **Roda menu** (`IconWheel`), berputar tanpa ujung dengan nama di bawah ikon: Asisten AI, flash (mati/otomatis/nyala/senter), timer (mati/3/10 detik), rasio, susunan foto, mode Pro, garis bantu, cap tanggal, pengaturan.
+   - **Roda menu** (`IconWheel`), berputar tanpa ujung: flash, timer, rasio, garis bantu, cap tanggal, paket, pengaturan.
    - Viewfinder live (efek aktif): ketuk = fokus + ukur cahaya, tahan = kunci AE/AF, cubit = zoom.
-   - Baris tetap di bawah viewfinder (`LensControlsRow`): penggaris zoom yang digeser, chip zoom (ketuk =
-     kembali 1x), dan chip EV yang menukar penggaris dengan penggeser exposure compensation -2..+2.
-   - **Mode Pro** (`ProControlsRow`) menempati baris yang sama dengan tinggi yang sama: ISO, kecepatan,
-     warna, fokus. Kemampuan dibaca dari kamera aktif (`ProLimits`). Mengganti kamera atau mematikan mode
-     mengembalikan semuanya ke otomatis. Lampu kilat tidak menyala saat ISO atau kecepatan diatur sendiri.
+   - Baris kolom pertama: kamera, lensa, film. Baris kedua mengikuti mode. Sentuh sekali = cincin mengatur kolom itu;
+     sentuh lagi = daftar lengkap (`PickerDrawer`) dengan gambar, keterangan, pencarian, kelompok, dan favorit.
+   - **Cincin mode** di atas tombol rana: AI, Susunan, Foto, Pro (`CameraMode`).
+   - **Cincin efek** (`EffectDial`) muncul di tengah gambar sesaat setelah gaya dipilih, untuk mengatur kekuatan efek.
+     Tampilnya bisa dimatikan di Pengaturan; kolom Efek tetap ada.
+   - **Mode Pro**: ISO, kecepatan, warna cahaya, fokus. Kemampuan dibaca dari kamera aktif (`ProLimits`). Mengganti
+     kamera atau meninggalkan mode mengembalikan semuanya ke otomatis. Lampu kilat tidak menyala saat ISO atau
+     kecepatan diatur sendiri.
    - **Keterangan proses** (`CaptureStatus`): memotret, mengganti gaya, dan mengganti kamera. Gaya baru
      dipakai setelah garis 0,45 detik selesai, jadi pilihan yang berganti cepat hanya diproses sekali.
    - Pesan dan panel WAJIB melayang di atas viewfinder. Bila ikut memakan ruang tata letak, ukuran
      viewfinder berubah dan kamera dibuka ulang.
-   - Ringkasan resep: nama kamera, lalu tombol lensa dan film. Mengetuk salah satunya membuka
-     PickerSheet pada tab yang sesuai. Nama pendek dari `CameraNames`; nama lengkap tetap dipakai
-     untuk pencarian dan label galeri.
-   - Baris rana: foto terakhir (buka galeri), tombol rana, balik kamera depan/belakang.
-     Saat timer menghitung, mengetuk gambar, rana, atau ikon timer membatalkan. Timer juga batal bila
+   - Saat timer menghitung, mengetuk gambar, rana, atau ikon timer membatalkan. Timer juga batal bila
      aplikasi ke latar belakang.
-   - **RatioSheet**: rasio pilihan pengguna (`FrameRatio`) menggantikan rasio resep hanya pada bentuk
+   - **RatioDrawer**: rasio pilihan pengguna (`FrameRatio`) menggantikan rasio resep hanya pada bentuk
      viewfinder. Preview dan foto sama-sama mengikuti bentuk viewfinder, jadi resep tidak diubah.
-   - **Susunan foto** (`TemplateSheet`, `TemplateSession`): viewfinder mengecil ke kotak aktif, sisanya
+   - **Susunan foto** (`TemplateDrawer`, `TemplateSession`): viewfinder mengecil ke kotak aktif, sisanya
      digambar `TemplatePainter`. Rasio mengikuti susunan dan kamera tidak dibuka ulang antar kotak.
      Kotak miring ditampilkan tegak saat dipotret. Setelah semua kotak terisi, `TemplateEditor` terbuka
      untuk mengatur letak; ketuk kotak terisi untuk mengulang foto itu. Foto
      sementara hanya ada di memori.
-   - Landscape: ikon di kiri, viewfinder di tengah, resep dan rana di kanan.
-2. **PickerSheet** (bottom sheet)
-   - Empat tab (Paket, Kamera, Lensa, Film), satu tampil dalam satu waktu agar preview tetap terlihat.
-   - Memilih langsung memperbarui preview (tanpa menutup sheet). Mengetuk area preview menutup sheet.
-   - Kamera: pencarian + kelompok (`CameraGroup`, dari `iconType`). Film: kelompok (`FilmGroup`, dari
-     `archetype`). Favorit selalu di awal daftar.
-   - Daftar digulir ke bawah; setiap baris berisi gambar, nama, rincian, dan keterangan (`CameraNotes`).
-     Teks tidak menyebut kamera "mainan" atau "lo-fi", dan tidak ada catatan simulasi.
-   - Gambar kamera, lensa, dan film digambar di kode (`RecipeArt`). Warna gambar film dihitung dari
-     grade film itu sendiri lewat `ColorGradeMath`.
-3. **GalleryScreen**: petak foto hasil aplikasi; penampil layar penuh dengan geser antar foto, zoom,
-   bagikan, hapus (dengan konfirmasi), label resep (kamera, lensa, film), dan "Pakai gaya ini" untuk mengaktifkan resep itu lagi. Berkas ukuran penuh hanya dimuat saat diperbesar.
+   - Layar kecil memakai kolom yang lebih rendah. Mendatar: ikon di kiri, viewfinder di tengah, kolom, cincin, dan
+     rana di kanan.
+2. **GalleryScreen**: lembar kontak foto hasil aplikasi; penampil layar penuh dengan geser antar foto, zoom,
+   bagikan, hapus (dengan konfirmasi), data foto, dan "Pakai gaya ini" untuk mengaktifkan resep itu lagi. Berkas ukuran penuh hanya dimuat saat diperbesar.
    Dari sini juga dibuka **EditScreen**: foto dari pemilih foto sistem atau dari penampil diproses oleh
    `CaptureProcessor` yang sama, lalu disimpan sebagai berkas baru. Foto asli hanya dibaca, dan pilihan
    gaya di sini tidak mengubah layar kamera. Pratinjau memakai salinan kecil; hasil paling besar 16,5 MP.
    Galeri hanya menampilkan album `RetroCam`; foto asli tanpa gaya ada di album `RetroCam Asli`.
-4. **SettingsScreen**: garis bantu, tombol volume untuk memotret, hasil foto, simpan foto asli, info performa (waktu frame di viewfinder, bawaan mati), lokasi foto,
-   isi koleksi, riwayat pembaruan, dan layar kalibrasi (lihat bagian 11, M6).
-5. **UpdateLogScreen**: isi `AppUpdateLog`. Setiap menaikkan `versionName`, tambahkan catatan singkat
+3. **SettingsScreen**: warna badan kamera, getaran, suara, cincin efek, garis bantu, tombol volume, hasil foto, simpan
+   foto asli, info performa, isi koleksi, riwayat pembaruan, lisensi, dan layar kalibrasi (lihat bagian 11, M6).
+4. **UpdateLogScreen**: isi `AppUpdateLog`. Setiap menaikkan `versionName`, tambahkan catatan singkat
    berbahasa sehari-hari di sana; `AppUpdateLogTest` gagal bila catatannya tidak ada.
-6. **WelcomeScreen**: perkenalan sekali tampil, sebelum izin kamera diminta. Selama `photoResultKnown`
+5. **WelcomeScreen**: perkenalan sekali tampil, sebelum izin kamera diminta. Selama `photoResultKnown`
    belum benar, foto diperlakukan sebagai `PhotoResult.ASK` dan `PhotoChoice` menjelaskan kedua hasil.
-   `FeatureTip` menjelaskan Susunan dan mode Pro saat pertama dipakai. Semua tanda ada di `SelectionStore`.
-7. **AssistantScreen**: lihat bagian 7.3c. Bisa dimulai dari gambar kamera atau foto galeri.
+   `FeatureTip` menjelaskan cincin, AI, Susunan, dan mode Pro saat pertama dipakai.
+6. **AssistantScreen**: lihat bagian 7.3c. Bisa dimulai dari gambar kamera atau foto galeri.
 
-**Suara dan gerakan**: komponen memutar suara lewat `LocalUiSounds`, sehingga tetap bisa dirender tanpa Android. Suara
-dihitung di `SoundShapes`; jangan menambah rekaman tanpa memeriksa lisensinya. Gerakan memakai `Motion.kt`, singkat, dan
-tidak boleh mengubah ukuran viewfinder karena itu membuka ulang kamera.
+Pilihan terakhir (kamera, lensa, film, dan kekuatannya) disimpan dan dipulihkan saat aplikasi dibuka.
 
-Item terakhir yang dipilih disimpan dan dipulihkan saat aplikasi dibuka.
+Bagian yang tidak memakai kelas Android (`ui/kit`, `ui/art`, dan semua berkas `...Chrome`, `...Sheet`, serta
+`TemplatePainter`, `TemplateEditor`, `DialRings`, `EffectDial`, `IconWheel`, `CaptureStatus`) dipisah agar bisa dirender dan
+diperiksa tanpa HP.
 
 ## 9. Struktur folder
 
 ```
 app/src/main/
   java/.../
-    ui/            (compose screens, theme)
-    camera/        (CameraController)
+    ui/            (layar Compose)
+      kit/         (cincin, tombol, tuas, laci, kolom baca: tidak tahu soal kamera)
+      art/         (gambar kamera, lensa, dan film)
+      theme/       (huruf, warna badan)
+    touch/         (getaran dan suara)
+    settings/      (SettingsStore)
+    camera/        (CameraController, mode Pro, rasio)
     effects/       (EffectEngine, shaders loader, CaptureProcessor)
-    recipe/        (models, RecipeRepository, RecipeCompositor, validator)
+    recipe/        (models, RecipeRepository, RecipeCompositor, LookStrength, validator)
     template/      (PhotoTemplate, TemplateSession, TemplateEdits)
     assistant/     (PhotoStats, StyleAssistant, AssistantSession)
     storage/       (PhotoSaver, PhotoImporter)
   assets/
-    archetypes/ cameras/ lenses/ films/ luts/
+    archetypes/ cameras/ lenses/ films/ luts/ licenses/
     combos.json  templates.json  photo_subjects.json  look_tag_map.json
     shaders/       (*.glsl)
-    icons/
-  res/
-app/src/test/      (unit test compositor, validator)
-app/src/androidTest/ (DeviceCheck: asisten sungguhan di emulator)
-docs/ARCHITECTURE.md  CHANGELOG.md  TEST_CHECKLIST.md
+  res/font/        (Barlow, Routed Gothic, DSEG7)
+app/src/test/      (unit test)
+app/src/androidTest/ (DeviceCheck: aplikasi sungguhan di emulator)
+docs/ARCHITECTURE.md  docs/BACKLOG.md  docs/CATATAN_BUILD.md  CHANGELOG.md  TEST_CHECKLIST.md
 ```
 
 ## 10. Konten awal (MVP)
@@ -401,7 +434,9 @@ Mulai kecil, mesin harus stabil dulu.
 
 ## 11. Tahapan dan kriteria selesai
 
-Kerjakan berurutan. Jangan mulai tahap berikutnya sebelum pemilik proyek menyetujui.
+M0 sampai M6 sudah dilalui; daftarnya disimpan sebagai riwayat. Urutan setelahnya, satu versi untuk tiap tema:
+0.10 tampilan, bobot, dan kekuatan efek; 0.11 mode Pro foto; 0.12 susunan foto; 0.13 pengenalan benda; 0.14 video;
+0.15 katalog dan paket; 1.0 penyempurnaan.
 
 - **M0 – Kerangka**: proyek build, izin kamera, CameraX preview polos, navigasi layar kosong.
   Selesai bila: aplikasi jalan di perangkat, preview tampil, tidak crash saat rotasi/balik kamera.
@@ -421,39 +456,33 @@ Kerjakan berurutan. Jangan mulai tahap berikutnya sebelum pemilik proyek menyetu
 
 ## 12. Aturan kerja untuk agent (WAJIB)
 
-1. Baca dokumen ini sebelum mengerjakan apa pun. Kerjakan HANYA tahap yang diminta.
+1. Baca dokumen ini sebelum mengerjakan apa pun.
 2. Sebelum mengubah kode, sebutkan file yang akan diubah dan dampaknya. Jangan menulis ulang
    file yang tidak berkaitan.
 3. Satu perubahan = satu commit dengan pesan jelas. Jangan campur perbaikan bug dan fitur baru.
 4. Jangan menyimpan nilai resep di dalam kode. Semua nilai estetika ada di JSON.
-5. Jangan menambah dependensi tanpa izin. Jangan mengubah skema JSON tanpa menaikkan `schemaVersion`.
+5. Dependensi baru harus memenuhi syarat di bagian 3. Jangan mengubah skema JSON tanpa menaikkan `schemaVersion`.
 6. Jangan menduplikasi logika efek untuk preview dan foto.
 7. Setiap bug yang diperbaiki harus disertai uji (unit/golden/atau item baru di TEST_CHECKLIST.md)
    agar tidak muncul lagi.
-8. Setelah selesai satu tahap: jalankan build + uji, perbarui CHANGELOG.md, tampilkan
-   TEST_CHECKLIST untuk pemilik proyek, lalu BERHENTI dan tunggu konfirmasi.
-9. Jika ada hal yang ambigu atau berpotensi memutus aturan di atas, tanyakan, jangan menebak.
+8. Pemilik proyek sudah menyerahkan kendali pengerjaan. Setelah satu versi selesai: jalankan uji, perbarui CHANGELOG,
+   catatan pembaruan di aplikasi, dan TEST_CHECKLIST, terbitkan, pastikan build hijau, lalu lanjut ke versi berikutnya.
+9. Build yang merah diperbaiki sampai hijau, dan sebabnya dicatat di `docs/CATATAN_BUILD.md`.
+10. Jangan menghapus berkas yang bukan buatan proyek ini, jangan menulis di luar folder proyek dan folder sementara
+    milik sendiri, dan laporkan setiap berkas yang dibersihkan kepada pemilik.
 
-## 13. TEST_CHECKLIST (dijalankan manual tiap tahap selesai)
+## 13. Uji di HP
 
-- Preview tampil di kamera belakang dan depan
-- Kamera depan tidak terbalik pada preview maupun foto
-- Rotasi layar (portrait/landscape) aman, framing foto sama dengan preview
-- Foto tersimpan di galeri, dapat dibuka aplikasi lain
-- Efek pada preview dan foto cocok secara karakter (bandingkan berdampingan)
-- Ganti Camera/Lens/Film berkali-kali cepat: tidak crash, tidak berkedip aneh
-- Aplikasi ke background lalu kembali: preview pulih
-- 5 menit preview terus-menerus: tidak terlalu panas, fps wajar
-- Foto resolusi penuh tidak OOM
-- File JSON rusak sengaja: aplikasi tetap jalan, item dilewati
+Daftar uji manual ada di `TEST_CHECKLIST.md`, disusun menurut layar. Yang bisa diuji otomatis tidak ditulis di sana:
+unit test berjalan di setiap build, dan `device-check.yml` memakai aplikasi di emulator lalu menyimpan tangkapan
+layarnya di cabang `tangkapan-layar`.
 
 ## 14. Catatan hak dan merek
 
-- Aplikasi saat ini untuk pemakaian pribadi. Field `inspiredBy` boleh berisi nama kamera asli
-  sebagai catatan pribadi.
-- Jika suatu hari dipublikasikan: ganti nama tampilan menjadi generik, jangan pakai logo atau
-  foto produk resmi, buat ikon sendiri, dan jangan menyebut merek di judul/deskripsi toko.
-  Hanya `displayName` dan `icon` yang perlu diganti; mesin efek tidak tersentuh.
+- Aplikasi untuk pemakaian pribadi. Nama kamera dan film dipakai hanya untuk menjelaskan gaya yang ditiru; tidak ada
+  logo atau foto produk resmi, dan semua gambar kamera digambar sendiri.
+- Repositori ini publik. Foto pribadi, foto referensi, dan video pemilik tidak pernah masuk ke dalamnya.
+- Huruf, model, dan pustaka pihak ketiga harus berlisensi bebas, dan teks lisensinya ikut di dalam aplikasi.
 
 ## 15. Katalog dan Kalibrasi
 
@@ -482,11 +511,10 @@ Kerjakan berurutan. Jangan mulai tahap berikutnya sebelum pemilik proyek menyetu
   Foto referensi bersifat pribadi: tidak pernah masuk repo maupun aplikasi.
 - Arketipe `draft` wajib sama dengan turunan `look_tag_map.json`; arketipe `calibrated` bebas darinya.
 
-## 16. Rencana Masa Depan: Video (di luar M0–M6)
+## 16. Video (dijadwalkan untuk versi 0.14)
 
-Fitur perekaman video **BELUM dikerjakan** pada tahap M0–M6, tetapi `EffectEngine` dirancang
-**video-ready sejak sekarang** agar penambahan video di masa depan tidak memerlukan penulisan
-ulang mesin shader maupun pipeline render:
+Perekaman video belum ada, tetapi `EffectEngine` dirancang **video-ready** sejak awal agar penambahannya tidak
+memerlukan penulisan ulang mesin shader maupun pipeline render:
 
 1. **Antarmuka frame & waktu**: mesin efek menerima satu frame (texture input) beserta uniform
    waktu dan nomor frame (`uTimeSec`, `uFrameIndex`) melalui `FrameRenderParams`.

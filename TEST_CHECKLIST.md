@@ -1,181 +1,73 @@
-# TEST_CHECKLIST.md
+# Daftar Uji di HP
 
-Checklist pengujian manual yang dijalankan setiap kali satu tahap (`M0`–`M6`) selesai, sesuai `docs/ARCHITECTURE.md` bagian 12 dan 13.
+Uji setelah memasang versi baru. Yang diuji otomatis (perhitungan warna, data kamera, penyimpanan pilihan, dan
+sebagainya) tidak ditulis di sini. Tandai yang tidak sesuai, lalu sebutkan nomornya saat melapor.
 
-## Daftar Uji Manual
+## A. Lima menit pertama
 
-- [ ] Preview tampil di kamera belakang dan depan *(uji di M0–M3)*
-- [ ] Kamera depan tidak terbalik (mirror alami) pada preview maupun foto *(uji di M1–M3)*
-- [ ] Orientasi preview vs foto cocok (tidak miring, tidak melar, area crop sama) di semua posisi:
-  - [ ] Portrait (tegak, `ROTATION_0`) — kamera belakang & kamera depan
-  - [ ] Landscape kiri (`ROTATION_90`) — kamera belakang & kamera depan
-  - [ ] Landscape kanan (`ROTATION_270`) — kamera belakang & kamera depan
-  - [ ] Terbalik (`ROTATION_180`, bila didukung perangkat) — kamera belakang & kamera depan
-  - [ ] Transisi langsung landscape kiri ↔ landscape kanan tetap tegak dan tidak terbalik 180°
-- [ ] Foto tersimpan di galeri, dapat dibuka aplikasi lain *(uji di M1–M3)*
-- [ ] Efek pada preview dan foto cocok secara karakter (bandingkan berdampingan — mis. film *Monokrom 400* B&W, *Surya 200* hangat keemasan, dan *Linen 400* lembut pastel) *(uji di M2/M3)*
-- [ ] Ganti Camera/Lens/Film berkali-kali cepat lewat PickerSheet: tidak crash, tidak berkedip aneh *(uji di M3)*
-- [ ] Aplikasi ke background lalu kembali: preview pulih; pilihan terakhir Camera/Lens/Film tetap tersimpan *(uji di M3)*
-- [ ] 5 menit preview terus-menerus: tidak terlalu panas, fps wajar *(uji di M1–M3)*
-- [ ] Foto resolusi penuh tidak OOM *(uji di M1–M3)*
-- [ ] File JSON rusak sengaja: aplikasi tetap jalan, item dilewati, dan error tampil di Layar Debug & Kalibrasi *(uji di M3 — tercover juga oleh unit test `RecipeRepositoryTest`)*
-- [ ] Layar Debug & Kalibrasi: tampilkan metadata `archetype`, `confidenceLook`, `confidenceSpecs`, `calibrationStatus`, dan `sources` untuk kamera & film aktif; pilih foto referensi dari galeri, geser slider parameter (color grade, optik, grain, overlay), bandingkan berdampingan, lalu terapkan/reset ke preview *(uji di M3–M4)*
-- [ ] Efek M4 cocok antara preview dan foto (bandingkan berdampingan):
-  - [ ] **Vignette** & **Distorsi Lensa** (mis. lensa `28mm f2.8` dengan *barrel* & vignette lebih kuat dibanding `50mm f1.4`)
-  - [ ] **Softness**, **Bloom & Halation** pada sumber cahaya terang (mis. lensa `50mm f1.4` + film `Surya 200` — foto resolusi penuh tampak lebih halus dari preview namun berkarakter sama)
-  - [ ] **Chromatic Aberration** di tepi benda berkontras tinggi
-  - [ ] **Grain** (mis. `Monokrom 400` ukuran butiran seragam antara preview dan foto; tidak melar/menghilang saat resolusi penuh)
-  - [ ] **Crop Rasio Gambar**: ganti antara `Kompak CCD 2003` (`4:3`), `Saku Lembut 2008` (`3:4` vertikal), dan `Klasik 35mm` (`3:2`) — viewfinder & foto galeri memiliki rasio dan area crop yang sama
-  - [ ] **Date Stamp Orisinal (`'YY.MM.DD`)**: ikon kalender langsung menghidupkan/mematikan stempel oranye di kanan bawah pada preview maupun foto hasil
-  - [ ] **Light Leak Opsional**: uji slider *Light Leak Intensity* & *Seed* di Layar Debug & Kalibrasi lalu klik **Terapkan ke Preview**
-- [ ] Performa & panas dengan semua efek M4 aktif (terutama `50mm f1.4` + `Surya 200` yang memakai softness + bloom/halation + grain): 5 menit preview tetap lancar dan tidak terlalu panas *(uji di M4)*
-- [ ] **Exposure Compensation (`-2..+2 EV`)** *(uji di M5)*:
-  - [ ] Ketuk chip EV di sudut kanan bawah gambar: penggeser tampil sesuai rentang perangkat (dibatasi maksimal `-2..+2 EV`); geser ke negatif/positif langsung menggelapkan/menerangkan preview
-  - [ ] Ambil foto pada EV negatif (mis. `-1.5`) dan EV positif (mis. `+1.5`): kecerahan hasil foto cocok dengan preview
-  - [ ] Ketuk angka EV di ujung penggeser untuk reset ke `0.0 EV`; balik kamera belakang ↔ depan menjaga rentang EV sesuai kamera aktif
-- [ ] **Grid Viewfinder (Aturan Sepertiga)** *(uji di M5)*:
-  - [ ] Ikon garis bantu menghidupkan/mematikan garis aturan sepertiga di viewfinder, dan garis grid tidak ikut tercetak pada hasil foto
-  - [ ] Tutup lalu buka kembali aplikasi: pilihan garis bantu tetap tersimpan
-- [ ] **Metadata EXIF `UserComment` & `GalleryScreen`** *(uji di M5)*:
-  - [ ] Saat folder `Pictures/RetroCam` kosong: `GalleryScreen` menampilkan kondisi kosong dengan rapi tanpa crash
-  - [ ] Ambil beberapa foto dengan kombinasi Camera/Lens/Film berbeda lalu buka `Galeri`: label `"Kamera - Lensa - Film"` tampil sesuai resep saat memotret
-  - [ ] Ketuk foto untuk melihat ukuran penuh (kamera, lensa, film, dan tanggal tampil), uji ikon **Bagikan** ke aplikasi lain, lalu kembali ke daftar grid
-  - [ ] Foto tanpa metadata EXIF RetroCam (mis. foto lama M1–M4 di `Pictures/RetroCam`): tetap tampil tanpa crash dengan label cadangan
-  - [ ] Hapus satu foto dari luar aplikasi (galeri bawaan/file manager), lalu ketuk atau segarkan di `GalleryScreen`: aplikasi tidak crash, item yang hilang dibersihkan dari daftar, dan muncul pemberitahuan
-  - [ ] Pengujian jumlah foto besar (> 24 foto): foto dimuat berkala saat digulir ke bawah tanpa lag berat atau OOM
-- [ ] **Favorit (Lapisan Data & Pengurutan Picker)** *(uji di M5)*:
-  - [ ] Buka `PickerSheet`: daftar Camera, Lens, dan Film tampil normal tanpa crash saat favorit masih kosong; pengurutan favorit di bagian awal daftar dan penyimpanan ID-only tervalidasi oleh unit test `FavoritesTest`
-- [ ] **M6 Gerbang 1 — Skema v4, Pewarisan, & 15 Arketipe (`draft`)** *(uji di M6 Gerbang 1)*:
-  - [ ] Buka `Pengaturan -> Kalibrasi`: bagian **Status Validasi JSON** menunjukkan **0 error** (`3 camera, 3 lens, 3 film, 18 archetype` = 15 arketipe kamera + 3 arketipe film)
-  - [ ] Pilihan terakhir kamera starter (`Kompak CCD 2003`, `Saku Lembut 2008`, `Klasik 35mm`) tetap pulih tanpa reset/crash setelah migrasi skema `v3 -> v4` (ID lama tidak berubah)
-  - [ ] Pewarisan arketipe bekerja: `Saku Lembut 2008` tetap berasio `3:4`, `Kompak CCD 2003` tetap berasio `4:3` dengan `DATE` aktif bawaan, `Klasik 35mm` tetap berasio `3:2`
-- [ ] **M6 Gerbang 1 — Layar Kalibrasi & Ekspor `calibrated`** *(uji di M6 Gerbang 1)*:
-  - [ ] Pilih beberapa target di bar **Target Kalibrasi** (Resep Aktif dan beberapa dari **15 Arketipe Kamera**): ringkasan arketipe & `lookTags` tampil sesuai
-  - [ ] Pilih foto referensi dari galeri HP: perbandingan berdampingan (**Referensi** vs **Simulasi Resep**) tampil dan langsung berubah saat slider digeser (termasuk *Sharpen*, *Flare*, dan rasio `2:3`)
-  - [ ] Uji tombol **Reset**: seluruh slider kembali ke nilai awal arketipe / resep aktif
-  - [ ] Uji tombol **"Simpan sebagai calibrated"**: muncul path tujuan `Documents/RetroCam/export/<nama>.json` tanpa error; buka file tersebut lewat File Manager dan pastikan berformat JSON rapi dengan `"calibrationStatus": "calibrated"`
-- [ ] **M6 Gerbang 1 — Performa Preview & Penurunan Kualitas Otomatis** *(uji di M6 Gerbang 1)*:
-  - [ ] Nyalakan `Pengaturan -> Info performa`, lalu perhatikan angka waktu frame (`ms`) di atas gambar saat kombinasi efek berat aktif (mis. `50mm f1.4` + `Surya 200` dengan softness + bloom/halation + grain): catat kisaran `ms` pada kondisi normal dan setelah 3–5 menit preview
-  - [ ] Jika HP mulai panas atau frame melambat (`> 28 ms`), indikator berubah menjadi `...ms · ECO` (mode `PREVIEW_LOW`): pastikan preview tetap lancar, karakter warna/tampilan tetap konsisten, dan **foto hasil jepretan tetap beresolusi & berkualitas penuh (`PHOTO`)**
-- [ ] **M6 Gerbang 2 — Katalog 100 Kamera, Waktu Muat, & Pencarian Picker** *(uji di M6 Gerbang 2)*:
-  - [ ] Buka aplikasi dari kondisi tertutup (*cold start*): aplikasi terbuka cepat tanpa lag mencolok; cek `Pengaturan -> Kalibrasi -> Status Validasi JSON` menampilkan **0 error** (`100 camera, 12 lens, 21 film, 22 archetype`)
-  - [ ] Buka pemilih kamera: kolom pencarian menyebut `100 kamera`; gulir daftar 100 kamera dengan cepat — tidak lag berat dan tidak crash
-  - [ ] Uji pencarian berdasarkan **nama/model** (mis. `SD1000`, `Holga`, `X100V`), **brand** (mis. `Canon`, `Fujifilm`, `Olympus`), **alias wilayah** (mis. `IXUS 70`), **kata kunci `lookTags`** (mis. `heavy-vignette`, `soft-edges`, `film-like-grain`), serta ketuk chip kelompok (Digital, Film 35mm, Instan, dst.)
-  - [ ] Uji kata kunci tidak cocok (mis. `zzzzz`): muncul pesan tidak ditemukan dengan tombol **Tampilkan semua** tanpa crash; tombol itu mengembalikan seluruh 100 kamera
-  - [ ] Pilih kamera dari beberapa arketipe berbeda (mis. `Canon PowerShot SD1000` `4:3`, `Olympus Pen EE-3` `3:4`, `Holga 120N` `1:1`, `Canon AE-1` `3:2`): preview & rasio viewfinder langsung berubah tanpa menutup `PickerSheet`, lalu potret dan pastikan EXIF label di `GalleryScreen` menampilkan nama kamera yang dipilih
-- [ ] **M6 Lanjutan — Sharpen, Flare, & Karakter per Kamera** *(uji di M6 lanjutan)*:
-  - [ ] Preview tetap tampil normal (tidak hitam) dan angka `ms` (`Pengaturan -> Info performa`) masih wajar setelah *Sharpen* & *Flare* aktif
-  - [ ] Di Layar Debug & Kalibrasi, geser *Sharpen* dan *Flare*: gambar berubah; *Flare* hanya muncul bila ada sumber cahaya terang (mis. lampu)
-  - [ ] Pilih beberapa kamera dalam satu kelompok serupa: tampilannya berbeda tipis, dan preview cocok dengan foto
-  - [ ] `Game Boy Camera` tampil hitam putih; `Leica M9` `3:2`, `Pentax 67` `4:3`, `Instax Square SQ6` `1:1`
-- [ ] **M6 Lanjutan — Flash, Fokus, & Zoom** *(uji di M6 lanjutan)*:
-  - [ ] Ikon flash berputar mati -> otomatis -> nyala -> senter dan menyebut namanya di layar; "nyala" menyala saat memotret, "senter" menyala terus lalu padam saat kembali ke mati
-  - [ ] Kamera depan tanpa flash: ikon flash redup dan tidak bisa ditekan; kembali ke kamera belakang: pilihan flash semula pulih
-  - [ ] Ketuk benda dekat lalu benda jauh: bingkai kuning muncul tepat di titik ketuk dan fokus pindah ke benda itu — uji portrait, landscape, dan kamera depan
-  - [ ] Tahan jari: muncul `Fokus & cahaya terkunci` dan fokus/kecerahan tidak berubah saat HP digerakkan; ketuk sekali untuk melepas kunci
-  - [ ] Cubit untuk zoom: preview halus, foto punya zoom yang sama dengan preview; ketuk chip zoom untuk kembali ke `1.0x`
-- [ ] **M6 Lanjutan — Bintang Favorit** *(uji di M6 lanjutan)*:
-  - [ ] Ketuk bintang pada kartu Camera/Lens/Film: bintang terisi, item pindah ke awal daftar, dan pilihan aktif tidak ikut berganti
-  - [ ] Tutup lalu buka kembali aplikasi: favorit tetap tersimpan
-- [ ] **M6 Kalibrasi — Galeri & Navigasi** *(uji di M6 kalibrasi)*:
-  - [ ] Buka `Galeri` pertama kali: muncul permintaan izin foto; setelah diizinkan, foto RetroCam lama dan baru tampil
-  - [ ] Tolak izin: layar menjelaskan masalahnya dan tombol `Izinkan` / `Buka setelan` berfungsi
-  - [ ] Tekan tombol kembali HP dari `Galeri` dan `Pengaturan`: kembali ke kamera, aplikasi tidak tertutup
-  - [ ] Potret lalu langsung ketuk `Galeri`: foto tetap tersimpan dan tampil di daftar
-- [ ] **M6 Kalibrasi — Tampilan & Detail Foto** *(uji di M6 kalibrasi)*:
-  - [ ] Preview tidak hitam pada setiap film dan lensa baru
-  - [ ] `Tanpa Film` + `Bawaan Kamera`: hanya karakter kamera yang terlihat
-  - [ ] `Holga 120N` jelas bersudut gelap; kamera instan klasik tampak pudar hangat; `Instax` tampak sejuk
-  - [ ] Malam hari dengan `Lentera 800` atau `Neon 500`: lampu berpendar merah halus tanpa titik berganda
-  - [ ] Perbesar foto langit cerah: awan masih punya gradasi dan butiran film tidak berpola kotak
-  - [ ] Catat lama proses dari tombol rana sampai foto tersimpan (mode kualitas maksimal lebih lambat)
-- [ ] **M6 Kalibrasi — Pasang APK Berikutnya**:
-  - [ ] APK dari build setelah ini dapat dipasang menimpa yang lama tanpa menghapus aplikasi
-- [ ] **Perombakan Tampilan v0.2.0** *(uji setelah memasang v0.2.0)*:
-  - [ ] `Pengaturan -> Versi` menampilkan `0.2.0`
-  - [ ] Memotret beberapa kali: gambar kamera tidak berkedip atau berubah ukuran saat pesan "Foto tersimpan" muncul
-  - [ ] Tombol kiri bawah menampilkan foto yang baru diambil dan membuka galeri
-  - [ ] Ketuk nama kamera, lensa, dan film: pemilih terbuka pada tab yang benar; gambar kamera tetap terlihat dan langsung berubah saat memilih; ketuk gambar untuk menutup
-  - [ ] Galeri: geser antar foto, cubit dan ketuk dua kali untuk memperbesar, geser foto yang diperbesar; detail foto makin jelas sesaat setelah diperbesar
-  - [ ] Putar HP ke posisi mendatar: semua tombol terlihat dan bisa ditekan, preview tidak miring
-  - [ ] HP dalam mode terang: jam dan ikon baterai tetap terbaca
-- [ ] **v0.3.0 — Galeri, Film & Lensa Baru, Timer** *(uji setelah memasang v0.3.0)*:
-  - [ ] Galeri: ketuk foto — foto terbuka penuh, tidak muncul "Foto ini tidak bisa dibuka"; cubit untuk memperbesar tetap jelas
-  - [ ] `Pakai gaya ini` di foto: kembali ke kamera dengan kamera, lensa, dan film yang sama
-  - [ ] Pemilih: gambar kamera, lensa, dan film berwarna; kelompok film menyaring daftar
-  - [ ] Setiap film dan lensa baru: preview tidak hitam dan hasil foto cocok dengan preview
-  - [ ] Timer 3 dan 10 detik: hitungan mundur tampil lalu memotret sendiri; ketuk rana saat menghitung membatalkan; keluar dari aplikasi saat menghitung tidak memotret
-  - [ ] `Pengaturan -> Riwayat pembaruan`: versi `0.3.0` bertanda `Terpasang`
-- [ ] **v0.4.0 — Rasio, Ikon, Timer** *(uji setelah memasang v0.4.0)*:
-  - [ ] Ikon aplikasi piksel tampil di layar utama dan saat aplikasi dibuka
-  - [ ] Setiap pilihan rasio: bentuk gambar kamera langsung berubah, tidak gepeng, dan bentuk foto di galeri sama
-  - [ ] Rasio bebas (mis. 7:5) dan tombol putar: gambar tidak hitam setelah beberapa ketukan cepat
-  - [ ] Ganti kamera, lalu tutup dan buka aplikasi: rasio pilihan tetap; `Auto` kembali ke rasio kamera
-  - [ ] Fokus sentuh, zoom, dan cap tanggal tetap benar pada rasio 21:9 tegak dan mendatar
-  - [ ] Timer menghitung: ketuk gambar, tombol rana, atau ikon timer membatalkan dan tidak ada foto yang terambil
-  - [ ] Pemilih kamera menampilkan catatan simulasi, tanpa keterangan jenis kamera
-- [ ] **v0.5.0 — Edit Foto, Susunan, Paket, Zoom, Cap Tanggal** *(uji setelah memasang v0.5.0)*:
-  - [ ] Cap tanggal menyala: tanggal di layar kamera sama dengan tanggal hari ini dan sama dengan foto hasil
-  - [ ] Geser penggaris di bawah gambar perlahan: zoom berubah halus; ketuk `1.0x` kembali ke awal; cubit gambar tetap berfungsi
-  - [ ] Ketuk ikon matahari: penggeser kecerahan tampil di bawah gambar, tombol `Nol` mengembalikan
-  - [ ] `Paket`: ketuk beberapa paket; kamera, lensa, dan film berganti sekaligus dan nama paket tertandai
-  - [ ] Susunan `Sorotan`: gambar kamera tampil di kotak aktif, tidak gepeng; setelah foto ke-3 hasil akhir tampil dan bisa disimpan
-  - [ ] Ketuk kotak yang sudah terisi: hanya foto itu yang diulang
-  - [ ] Tombol kembali di tengah susunan: muncul pertanyaan sebelum foto dibuang
-  - [ ] Coba susunan 6 foto (`Lembar Kontak`), kamera depan, dan timer: urutan dan arah foto benar
-  - [ ] `Galeri -> Edit foto dari HP`: pilih foto tegak dan mendatar; arahnya benar, gaya langsung terlihat
-  - [ ] Tahan gambar di layar edit: foto asli tampil; lepas: kembali ke hasil
-  - [ ] Simpan hasil edit: foto baru muncul di galeri dan foto asli tidak berubah
-  - [ ] Edit foto beresolusi besar (50 MP ke atas): aplikasi tidak tertutup sendiri
-  - [ ] `Pengaturan -> Riwayat pembaruan`: versi `0.5.0` bertanda `Terpasang`
-- [ ] **v0.6.0 — Ikon, Hasil Foto, Mode Pro, Hapus** *(uji setelah memasang v0.6.0)*:
-  - [ ] Ikon aplikasi: kamera piksel bergaris, bukan robot Android
-  - [ ] Ganti kamera depan/belakang beberapa kali: gambar tidak pernah terbalik, keterangan "Mengganti kamera" tampil lalu hilang
-  - [ ] Memotret: keterangan proses tampil dengan garis bergerak, lalu "Foto tersimpan"
-  - [ ] Ganti gaya cepat beberapa kali: garis berjalan sekali dan gaya terakhir yang dipakai
-  - [ ] `Hasil foto -> Pilih setelah memotret`: kedua hasil bisa diperbesar di titik yang sama; `Simpan yang ini` menyisakan satu foto, `Simpan keduanya` dan tombol kembali menyimpan dua
-  - [ ] `Hasil foto -> Seperti layar` pada zoom 10x: foto sama dengan gambar di layar, arah benar di kamera depan dan posisi mendatar
-  - [ ] Mode Pro: ISO, kecepatan, warna, dan fokus mengubah gambar di layar dan foto; `Auto` mengembalikan; mematikan mode Pro mengembalikan semuanya
-  - [ ] Mode Pro dengan lampu kilat dan dengan fokus sentuh: muncul keterangan, aplikasi tidak macet
-  - [ ] Tombol volume memotret satu kali per tekan di layar kamera saja; mati bila dimatikan di Pengaturan
-  - [ ] `Simpan juga foto asli`: album `RetroCam Asli` berisi foto tanpa gaya dengan arah yang benar
-  - [ ] Galeri: hapus foto baru dan foto lama; foto berikutnya tampil dan jumlah foto berkurang
-  - [ ] Susunan foto: `Ganti tulisan`, termasuk tulisan panjang; hasil tersimpan memakai tulisan baru
-- [ ] **v0.7.0 — Asisten AI, Roda, Susunan, Pengenalan** *(uji setelah memasang v0.7.0)*:
-  - [ ] Buka aplikasi: halaman perkenalan tampil; geser, `Lanjut`, dan `Lewati` berfungsi; tidak tampil lagi saat dibuka ulang
-  - [ ] Pemasangan baru: izin kamera diminta setelah perkenalan selesai
-  - [ ] Foto pertama tanpa lampu kilat: dua hasil tampil; `Pakai ini seterusnya` menyisakan satu foto dan foto berikutnya langsung tersimpan; `Tanya setiap kali` menyimpan dua
-  - [ ] `Pengaturan -> Lihat panduan lagi`: perkenalan dan perbandingan hasil muncul kembali
-  - [ ] Roda menu: putar pelan dan cepat, tegak dan mendatar; berhenti pas pada ikon, tidak tersendat, dan setiap ikon bisa ditekan
-  - [ ] Pemilih kamera (100 baris): gulir cepat tetap lancar dan keterangan tidak terpotong
-  - [ ] Asisten AI dari kamera: saran tampil, catat lama prosesnya; `Pakai gaya ini di kamera` mengganti gaya di layar kamera
-  - [ ] Asisten AI pada foto berwajah: jumlah wajah terbaca benar; coba juga wajah miring dan wajah kecil
-  - [ ] Asisten AI pada foto galeri tegak dan mendatar: arah gambar benar; membuka edit lalu kembali tetap ke asisten
-  - [ ] Susunan `Atas Bawah` dan satu yang miring: bingkai tegak saat memotret, miring setelah terisi, hasil sama dengan yang terlihat
-  - [ ] Editor susunan: geser, cubit, putar, tukar, ambil ulang, `Semula`, dan warna latar; hasil simpan sama dengan layar
-  - [ ] Paket Plastik Artistik, Garis Kota, Majalah Mode, Pemandangan Pekat, dan Panggung Redup di dalam ruangan: bagian gelap masih terlihat
-  - [ ] `Pengaturan -> Riwayat pembaruan`: versi `0.7.0` bertanda `Terpasang`
-- [ ] **v0.7.1 — Foto Menyatu, Posisi Pas** *(uji setelah memasang v0.7.1)*:
-  - [ ] `Atas Bawah`: hasil tersimpan tidak memiliki garis di tengah; `Rapat` dan `Garis` juga sama dengan yang terlihat di layar
-  - [ ] `Geser batas`: batas bergerak mengikuti jari dan berhenti sebentar di setengah dan sepertiga
-  - [ ] `Polaroid Tumpuk -> Pindah bingkai`: foto menempel di tengah dan sejajar foto lain dengan garis bantu; terus digeser, foto lepas lagi
-  - [ ] `Pas` dimatikan: foto bergerak bebas tanpa menempel
-  - [ ] `Pengaturan -> Riwayat pembaruan`: versi `0.7.1` bertanda `Terpasang`
-- [ ] **v0.8.0 — Asisten Mengenali Isi Foto** *(uji setelah memasang v0.8.0)*:
-  - [ ] Info aplikasi di Android: tidak ada izin jaringan atau internet; asisten berfungsi dalam mode pesawat
-  - [ ] Asisten pada foto figur, kafe, ruangan, pantai, makanan, dan orang: catat isi yang terbaca dan tebakan yang salah
-  - [ ] `Mau memotret apa?`: memilih tujuan lain mengubah saran; `Otomatis` kembali ke tebakan AI
-  - [ ] Saran pertama tampil sebelum semua paket selesai; sisa waktu masuk akal; membuka paket lain tidak tertutup saat daftar bertambah
-  - [ ] HP lambat: muncul tombol `Coba ... paket lainnya`
-  - [ ] Kembali ke kamera saat asisten masih bekerja: kamera tetap lancar
-  - [ ] `Pengaturan -> Riwayat pembaruan`: versi `0.8.0` bertanda `Terpasang`
-- [ ] **v0.9.0 — Mode AI, Suara, dan Gerakan** *(uji setelah memasang v0.9.0)*:
-  - [ ] `AI` di menu atas: nama benda muncul di atas gambar dan berganti saat kamera diarahkan ke benda lain; preview tetap lancar
-  - [ ] Tombol tengah bertuliskan `AI`; menekannya membuka saran. Tombol kembali atau `AI` lagi: memotret seperti biasa
-  - [ ] Mode Pro: tombol tengah bertuliskan `PRO`; menyalakan AI mematikan Pro, dan sebaliknya
-  - [ ] Hasil asisten: `Benar` dan `Salah` mengubah hitungan; `Ulang dari 0` mengosongkannya
-  - [ ] Foto kedua di asisten kembali memakai tebakan AI, bukan tujuan dari foto pertama
-  - [ ] `Pakai gaya ini di kamera` saat paket lain masih dicoba: kamera muncul tanpa jeda yang terasa
-  - [ ] Suara rana, zoom, dan menu terdengar pas; mode senyap HP dan sakelar `Suara` mematikannya
-  - [ ] Panel dan layar bergerak halus tanpa tersendat
-  - [ ] `Pengaturan -> Riwayat pembaruan`: versi `0.9.0` bertanda `Terpasang`
+1. [ ] `RetroCam.apk` terpasang di atas versi lama tanpa menghapus aplikasi; pilihan dan foto lama tetap ada
+2. [ ] `Atur -> Riwayat pembaruan`: versi baru bertanda `Terpasang`
+3. [ ] Kamera belakang dan depan tampil, tidak terbalik dan tidak miring
+4. [ ] Memotret tegak dan mendatar: bentuk, arah, dan warna foto sama dengan yang terlihat di layar
+5. [ ] Foto tampil di galeri RetroCam dan di galeri HP
+
+## B. Layar kamera
+
+1. [ ] Sentuh kolom `Kamera`, `Lensa`, atau `Film`, lalu putar cincin: gaya berganti dan garis proses muncul sekali
+2. [ ] Sentuh kolom yang sama sekali lagi: daftar terbuka; gambar kamera tetap terlihat dan ikut berubah saat memilih
+3. [ ] Cincin terasa tertahan di tiap takik, meluncur bila didorong cepat, dan mentok di ujung skala
+4. [ ] Getaran terasa pas; `Atur -> Getaran` mengubah kekuatannya
+5. [ ] Suara tidak mengganggu, hilang saat HP senyap, dan bisa dimatikan
+6. [ ] Zoom dengan cincin dan dengan cubitan; `Cahaya` menerangkan dan menggelapkan gambar serta fotonya
+7. [ ] Ketuk gambar untuk fokus, tahan untuk mengunci
+8. [ ] Lampu kilat, timer 3 dan 10 detik, garis bantu, rasio, dan cap tanggal berfungsi dari menu atas
+9. [ ] Ganti kamera depan dan belakang beberapa kali: tidak terbalik sekejap dan tidak macet
+10. [ ] Pindah ke aplikasi lain lalu kembali: gambar kamera pulih
+
+## C. Kekuatan efek
+
+1. [ ] Setelah memilih gaya, cincin muncul di tengah gambar dan hilang sendiri beberapa saat kemudian
+2. [ ] Putar ke 0: gambar seperti tanpa gaya; putar ke 150: lebih kuat dari biasanya
+3. [ ] `Kamera`, `Lensa`, dan `Film` bisa diatur terpisah
+4. [ ] Foto yang disimpan sama kuatnya dengan yang terlihat di layar
+5. [ ] `Atur -> Cincin kekuatan efek` mematikan kemunculannya; kolom `Efek` tetap bisa dipakai
+
+## D. Mode Pro
+
+1. [ ] ISO, kecepatan, warna cahaya, dan fokus mengubah gambar di layar dan fotonya
+2. [ ] `Auto` mengembalikan tiap pengaturan; keluar dari mode Pro mengembalikan semuanya
+3. [ ] Lampu kilat dan fokus sentuh saat Pro: muncul keterangan, aplikasi tidak macet
+
+## E. Mode AI dan asisten
+
+1. [ ] Nama benda muncul di atas gambar dan berganti saat kamera diarahkan ke benda lain; gambar tetap lancar
+2. [ ] Tombol tengah meminta saran; `Benar` dan `Salah` mengubah hitungan
+3. [ ] `Pakai gaya ini di kamera` langsung kembali ke kamera dengan gaya itu
+4. [ ] Berfungsi dalam mode pesawat
+
+## F. Susunan foto
+
+1. [ ] Pilih susunan, isi semua kotaknya, atur di editor, lalu simpan: hasil sama dengan yang terlihat
+2. [ ] Ketuk kotak yang sudah terisi: hanya foto itu yang diulang
+3. [ ] Tombol kembali di tengah susunan: muncul pertanyaan sebelum foto dibuang
+4. [ ] `Atas Bawah` dengan pilihan `Menyatu`: tidak ada garis di sambungannya
+
+## G. Galeri dan edit
+
+1. [ ] Buka foto, geser ke foto lain, cubit untuk memperbesar, bagikan, dan hapus
+2. [ ] Data kamera, lensa, film, dan kekuatan efeknya benar
+3. [ ] `Edit foto dari HP`: foto asli tidak berubah, hasilnya menjadi foto baru
+4. [ ] Tahan gambar di layar edit: foto asli tampil
+
+## H. Ketahanan
+
+1. [ ] Lima menit di layar kamera: tetap lancar dan tidak terlalu panas (`Atur -> Info performa` menampilkan angkanya)
+2. [ ] Foto resolusi penuh dan edit foto besar: aplikasi tidak tertutup sendiri
+3. [ ] Lima warna badan: semua tulisan tetap terbaca
+4. [ ] Jam dan ikon baterai tetap terbaca di mode terang HP
+
+## Layar kalibrasi (hanya bila menyetel warna sendiri)
+
+1. [ ] `Atur -> Kalibrasi`: status data menunjukkan 0 kesalahan
+2. [ ] Foto referensi dari galeri tampil berdampingan dengan hasil resep dan berubah saat penggeser digerakkan
+3. [ ] `Simpan sebagai calibrated` menulis berkas di `Documents/RetroCam/export`

@@ -4,6 +4,21 @@ Semua perubahan penting pada proyek ini akan dicatat di file ini.
 
 Format mengacu pada [Keep a Changelog](https://keepachangelog.com/id-ID/1.0.0/).
 
+## [0.10.0] - 2026-12-26
+
+Tampilan baru, kendali yang berbobot, dan kekuatan efek.
+
+- **Tampilan baru di seluruh aplikasi**, dirancang seperti badan kamera: huruf ukiran, garis rambut, kolom baca, dan satu cincin besar yang mengatur apa pun yang sedang dipilih. Galeri tampil seperti lembar kontak film (`ui/kit`, `ui/theme`, `ui/art`).
+- **Lima warna badan**: Hitam, Perak, Titanium, Zaitun, dan Biru malam.
+- **Bobot**: cincin tertahan di tiap takik, meluncur lalu berhenti tepat, dan mentok di ujung skala. Tombol, tuas, dan panel bergerak seperti benda yang punya massa (`RingMath`, `RingState`).
+- **Getaran** halus untuk takik, tombol, rana, dan ujung skala, dalam empat tingkat (`PhoneTouch`). Suara memakai kejadian yang sama. Butuh izin `VIBRATE`, yang tidak pernah ditanyakan Android kepada pengguna.
+- **Kekuatan efek** dari 0 sampai 150 persen, untuk semuanya atau untuk kamera, lensa, dan film masing-masing. Cincinnya muncul di tengah gambar sesaat setelah gaya dipilih (`LookStrength`, `EffectDial`). Kekuatan ikut dicatat di EXIF foto (`schemaVersion: 2`).
+- **Pindah mode** lewat cincin di atas tombol rana: AI, Susunan, Foto, Pro.
+- **Panduan** diperbarui, dan muncul penjelasan singkat cara memilih yang baru.
+- **Layar Lisensi** untuk huruf dan pustaka yang dipakai. Huruf baru: Barlow, Routed Gothic, dan DSEG7, semuanya berlisensi OFL.
+- Pilihan pengguna kini disimpan oleh satu tempat (`SettingsStore`); pilihan dari versi lama tetap terbaca.
+- `DeviceCheck` menyentuh layar baru di emulator dan menyimpan tangkapan layarnya di cabang `tangkapan-layar`.
+
 ## [0.9.0] - 2026-12-25
 
 Mode AI di kamera, suara, dan gerakan.

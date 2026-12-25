@@ -17,6 +17,22 @@ object AppUpdateLog {
 
     val entries: List<AppUpdate> = listOf(
         AppUpdate(
+            version = "0.10.0",
+            date = "26 Desember 2026",
+            added = listOf(
+                "Tampilan baru di seluruh aplikasi, dirancang seperti badan kamera. Pilih yang ingin diatur di bawah gambar, lalu putar satu cincin besar.",
+                "Kekuatan efek: setelah memilih gaya, cincin di tengah gambar mengatur seberapa kuat efeknya, dari mati sampai kuat. Kamera, lensa, dan film juga bisa diatur sendiri-sendiri.",
+                "Bobot: cincin, tombol, dan panel terasa punya berat, tertahan di tiap takik, dan disertai getaran halus.",
+                "Lima warna badan kamera di Pengaturan.",
+                "Galeri tampil seperti lembar kontak film, dengan nomor dan nama filmnya.",
+            ),
+            changed = listOf(
+                "AI, Susunan, Foto, dan Pro kini dipilih lewat cincin kecil di atas tombol rana.",
+                "Data kekuatan efek ikut tersimpan di foto, jadi \"Pakai gaya ini\" mengembalikan hasil yang sama.",
+                "Panduan awal mengikuti tampilan baru.",
+            ),
+        ),
+        AppUpdate(
             version = "0.9.0",
             date = "25 Desember 2026",
             added = listOf(

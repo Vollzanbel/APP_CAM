@@ -1,61 +1,35 @@
-# BACKLOG.md — Ide Fitur Lanjutan RetroCam
+# BACKLOG
 
-Dokumen ini mencatat ide fitur yang **belum dikerjakan** dan dijadwalkan di luar cakupan tahap inti (M0–M5 / M6), agar ruang lingkup tiap tahap tetap terfokus dan tidak membengkak.
+Yang belum ada di aplikasi dan urutan pengerjaannya. Yang sudah selesai tercatat di [CHANGELOG](../CHANGELOG.md).
 
----
+## Dijadwalkan
 
-## 1. Pengambilan Gambar & Kontrol Kamera
+| Versi | Tema | Isi |
+|---|---|---|
+| 0.11 | Mode Pro foto | Penyesuaian warna seperti *grading* (cahaya, warna, campuran warna, roda, kurva, detail, LUT `.cube`), histogram, penanda bagian yang memutih, penanda fokus, waterpas |
+| 0.12 | Susunan foto | Tulisan sendiri, baris keterangan kamera, lensa, dan film di bawahnya, sekitar 100 bentuk |
+| 0.13 | Pengenalan benda | Kosakata benda sehari-hari yang jauh lebih luas, dengan jawaban "benda" bila tidak dikenal |
+| 0.14 | Video | Rekaman dengan kamera, lensa, dan film; 24 sampai 240 fps sesuai kemampuan HP; mode Pro dan Sinema; edit video |
+| 0.15 | Katalog | Merek kamera, lensa, dan film baru; sekitar 100 paket dengan panduan |
+| 1.0 | Penyempurnaan | Pembersihan, dokumentasi, dan perbaikan dari hasil uji di HP |
 
-- **Perekaman Video dengan Efek Live** *(dikerjakan paling akhir, keputusan pemilik proyek)*
-  - Memanfaatkan fondasi *video-ready* yang sudah disiapkan sejak M2 (`EffectEngine` multi-surface, `FrameRenderParams` dengan `uTimeSec` / `uFrameIndex` / `uGrainSeed` per frame, dan `RenderQuality.VIDEO`), dibungkus ke `CameraEffect` + `SurfaceProcessor` CameraX 1.4.0 (`PREVIEW or VIDEO_CAPTURE`) sesuai `docs/ARCHITECTURE.md` bagian 16.
-- **Foto Resolusi Penuh dengan Olahan HP Lebih Ringan**
-  - Meminta kamera mengurangi penajaman dan penghalusan (`EDGE_MODE`, `NOISE_REDUCTION_MODE`) agar foto resolusi penuh lebih mirip preview. Tidak semua HP mematuhinya, jadi perlu dicoba di perangkat.
-- **Ganti Lensa Fisik Perangkat**
-  - Opsi memilih sensor ultra-wide / wide / tele fisik perangkat bila tersedia (pinch-to-zoom sudah ada).
-- **Mode Pro yang Lebih Lengkap** *(diminta pemilik proyek, berikutnya)*
-  - Penyesuaian warna seperti *grading* (suhu, tint, kontras, bayangan, sorotan, kejenuhan), histogram, penanda bagian yang memutih, dan tampilan panel yang lebih profesional.
+## Ide lain
 
----
+- **Foto resolusi penuh dengan olahan HP lebih ringan**: meminta kamera mengurangi penajaman dan penghalusan (`EDGE_MODE`,
+  `NOISE_REDUCTION_MODE`) agar foto resolusi penuh lebih mirip layar. Tidak semua HP mematuhinya.
+- **Pilih lensa fisik HP**: ultra lebar, utama, atau tele, bila dibuka untuk aplikasi.
+- **RAW/DNG** bila HP mendukung.
+- **Asisten yang mengenal selera**: mencatat di HP paket mana yang dipilih atau ditolak, lalu menyesuaikan urutan saran,
+  dengan tombol untuk menghapus catatan itu.
+- **Foto susunan bertahan saat aplikasi ditutup sistem**: foto yang belum lengkap kini hanya ada di memori.
+- **Mengisi susunan dari foto lama** di galeri HP.
+- **Efek piksel untuk kamera digital awal**: `Game Boy Camera` kini hanya hitam putih, belum beresolusi rendah dengan
+  empat tingkat abu-abu.
+- **Ekspor kalibrasi per bagian**: ekspor "Resep Aktif" menulis gabungan kamera, lensa, dan film ke satu berkas kamera,
+  sehingga efek lensa dan film terhitung dua kali bila berkas itu dipakai lagi.
+- **Kalibrasi dengan foto referensi**: film dan camcorder masih `draft`; butuh foto asli tanpa kompresi.
 
-## 2. Pengalaman Pengguna (UI/UX)
+## Tidak dikerjakan
 
-- **Tulisan di Susunan Foto** *(diminta pemilik proyek)*
-  - Keterangan yang diisi sendiri, baris detail (kamera, lensa, film, tanggal) yang bisa diatur, dan tata letak baru mengikuti gaya yang sedang ramai.
-- **Pengenal Benda yang Lebih Rinci** *(menunggu keputusan pemilik proyek)*
-  - Model bawaan ML Kit mengenal sekitar 430 nama; lampu, figur aksi, dan merek atau jenis mobil tidak termasuk. Pilihannya model tambahan yang siap pakai, atau model buatan sendiri dengan sekitar 100 foto per jenis.
-- **Asisten yang Mengenal Selera Pengguna**
-  - Asisten memakai aturan tetap. Lanjutannya: mencatat di HP paket mana yang dipilih atau ditolak, lalu menyesuaikan urutan saran. Perlu tombol untuk menghapus catatan itu.
-- **Foto Susunan Bertahan Saat Aplikasi Ditutup Sistem**
-  - Foto yang belum lengkap hanya ada di memori; hilang bila Android menutup aplikasi.
-- **Mengisi Susunan dari Foto Lama**
-  - Kotak susunan diisi foto dari galeri HP, bukan hanya dari kamera.
-- **Pemberitahuan Versi Baru**
-  - Butuh izin internet; aplikasi saat ini sepenuhnya luring.
-- **Opsi Kualitas & Format Penyimpanan di `SettingsScreen`**
-  - Pengaturan kualitas kompresi JPEG atau dukungan RAW/DNG bila perangkat mendukung.
-
----
-
-## 3. Mesin Efek, Kalibrasi & Katalog
-
-- **Dukungan 3D LUT `.cube` Kustom**
-  - Memuat file LUT dari `assets/luts/` maupun impor LUT pribadi untuk profil emulsi film yang lebih kompleks, termasuk film inframerah dan film yang menukar warna.
-- **Efek *Lens Flare* Optik Lanjutan & Bingkai Film Orisinal**
-  - Menambahkan *veil flare* berbasis arah cahaya (ghosting dasar sudah ada) serta opsi bingkai foto instan/film orisinal di tahap Overlay.
-- **Efek Piksel & Dithering untuk Kamera Digital Awal**
-  - `Game Boy Camera` saat ini hanya hitam putih; belum ada efek resolusi rendah / 4 tingkat abu-abu.
-- **Ekspor Kalibrasi "Resep Aktif" yang Terpisah per Bagian**
-  - Ekspor saat ini menulis hasil gabungan Camera + Lens + Film ke satu JSON kamera, sehingga efek lensa dan film terhitung dua kali bila file itu dipakai lagi sebagai kamera. Kalibrasi per arketipe tidak terpengaruh.
-- **Kalibrasi Camcorder & Film**
-  - `camcorder_mini_dv_vhs` butuh cuplikan foto/video asli; 21 film butuh foto referensi tanpa kompresi agar bisa naik dari `draft`.
-- **Perluasan Katalog Lensa & Film**
-  - Menambah lagi di luar 12 lensa dan 21 film yang ada, termasuk film eksperimental dengan bocoran cahaya kuat.
-
----
-
-## 4. Pengujian & Persiapan Publikasi
-
-- **Automated Golden-Image Instrumented Tests (`androidTest`)**
-  - Menjalankan pengujian render OpenGL ES nyata pada emulator/perangkat fisik untuk mencegah regresi visual shader.
-- **Mode Nama Generik & Ikon Orisinal Penuh untuk Publikasi**
-  - Sesuai `docs/ARCHITECTURE.md` bagian 14, bila aplikasi suatu saat dipublikasikan: mengganti `displayName` menjadi nama generik dan menggunakan aset ikon buatan sendiri tanpa mengubah mesin efek.
+- **Pemberitahuan versi baru di dalam aplikasi**: butuh izin internet, sedangkan aplikasi sengaja sepenuhnya luring.
+- **Penerbitan di toko aplikasi**: proyek ini untuk pemakaian pribadi.
