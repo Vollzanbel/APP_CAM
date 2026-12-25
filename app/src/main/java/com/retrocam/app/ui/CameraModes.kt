@@ -83,7 +83,6 @@ class LookChoice(
     /** Brings back what was put together by hand before a package was chosen. */
     val onOwn: () -> Unit = {},
     val onStrength: (LookStrength) -> Unit = {},
-    val onGrade: (ColorGrade) -> Unit = {},
     val onFavorite: (FavoriteCategory, String) -> Unit = { _, _ -> },
 ) {
     val ids: LookIds? = LookIds.of(camera?.id, lens?.id, film?.id)

@@ -1,6 +1,5 @@
 package com.retrocam.app.recipe
 
-import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -8,15 +7,7 @@ import org.junit.Test
 
 class LookIdsTest {
 
-    private val catalog: RecipeCatalog by lazy {
-        fun raw(folder: String) = File("src/main/assets/$folder").listFiles().orEmpty()
-            .filter { it.extension == "json" }.associate { "$folder/${it.name}" to it.readText() }
-        RecipeCatalogLoader.loadFromRaw(
-            raw("cameras"), raw("lenses"), raw("films"), raw("archetypes"),
-            File("src/main/assets/look_tag_map.json").readText(),
-            File("src/main/assets/combos.json").readText(),
-        )
-    }
+    private val catalog = appCatalog
 
     @Test
     fun textFormGivesBackTheSameEquipment() {

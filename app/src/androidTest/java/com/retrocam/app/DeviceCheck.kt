@@ -23,6 +23,7 @@ import com.retrocam.app.assistant.LiveReader
 import com.retrocam.app.assistant.PhotoRecognizer
 import com.retrocam.app.recipe.RecipeRepository
 import com.retrocam.app.touch.PhoneTouch
+import com.retrocam.app.ui.FeatureTip
 import com.retrocam.app.ui.kit.Feel
 import java.io.File
 import java.util.concurrent.CountDownLatch
@@ -136,7 +137,7 @@ class DeviceCheck : Instrumentation() {
         targetContext.getSharedPreferences("retrocam_selection", Context.MODE_PRIVATE).edit()
             .putBoolean("welcome_seen", true)
             .putBoolean("photo_result_known", true)
-            .putStringSet("tips_seen", setOf("AI", "PRO", "TEMPLATE", "RINGS"))
+            .putStringSet("tips_seen", FeatureTip.entries.map { it.name }.toSet())
             .commit()
         if (!quiet) {
             say("touch")
@@ -250,11 +251,17 @@ class DeviceCheck : Instrumentation() {
 
     private fun press(text: String) {
         Log.i(TAG, "press \"$text\"")
-        val node = await(text, 20)
-        var target: AccessibilityNodeInfo? = node
-        while (target != null && !target.isClickable) target = target.parent
-        if (target?.performAction(AccessibilityNodeInfo.ACTION_CLICK) != true) problems += "\"$text\" cannot be pressed"
-        SystemClock.sleep(600)
+        // A slow emulator can redraw the screen between looking and pressing; then look again.
+        repeat(8) {
+            var target: AccessibilityNodeInfo? = await(text, 20)
+            while (target != null && !target.isClickable) target = target.parent
+            if (target?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true) {
+                SystemClock.sleep(600)
+                return
+            }
+            SystemClock.sleep(500)
+        }
+        problems += "\"$text\" cannot be pressed"
     }
 
     /** Turns the ring named [ring] to [place], as a screen reader would. */

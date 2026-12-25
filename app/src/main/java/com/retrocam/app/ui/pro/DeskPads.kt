@@ -86,7 +86,8 @@ fun DeskPads(desk: DeskState, bench: GradeBench, modifier: Modifier = Modifier, 
     }
 }
 
-private val padShade = Color.Black.copy(alpha = 0.52f)
+/** The dark ground of the controls. A finger that lands between them must not reach the picture below. */
+private fun Modifier.pad(): Modifier = clip(Corners.key).background(Color.Black.copy(alpha = 0.52f)).pointerInput(Unit) {}
 
 /** A colour of the OkLCh circle as the screen shows it. */
 internal fun hueColour(hue: Float, lightness: Float = 0.72f, chroma: Float = 0.13f): Color {
@@ -102,7 +103,7 @@ internal fun hueColour(hue: Float, lightness: Float = 0.72f, chroma: Float = 0.1
 @Composable
 private fun ColourDots(desk: DeskState, bench: GradeBench, room: DpSize) {
     val field = ((room.width - 28.dp) / MixerBand.entries.size).coerceAtMost(44.dp)
-    Row(Modifier.clip(Corners.key).background(padShade).padding(horizontal = 4.dp)) {
+    Row(Modifier.pad().padding(horizontal = 4.dp)) {
         for (band in MixerBand.entries) {
             val chosen = band == desk.band
             val shift = bench.grade.band(band)
@@ -141,7 +142,7 @@ private fun WheelRow(desk: DeskState, bench: GradeBench, room: DpSize) {
     val across = minOf((room.width - 58.dp) / ToneRegion.entries.size, room.height * 0.42f, 88.dp)
     if (across < 40.dp) return
     Row(
-        modifier = Modifier.clip(Corners.key).background(padShade).padding(horizontal = 6.dp, vertical = 7.dp),
+        modifier = Modifier.pad().padding(horizontal = 6.dp, vertical = 7.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         for (region in ToneRegion.entries) {
@@ -255,7 +256,7 @@ private fun CurvePad(desk: DeskState, bench: GradeBench, room: DpSize, histogram
     val tall = maxOf(room.height * 0.52f, minOf(room.height - 34.dp, 128.dp))
     val across = minOf(room.width - 64.dp, tall, 188.dp)
     if (across < 88.dp) return
-    Row(Modifier.clip(Corners.key).background(padShade), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.pad(), verticalAlignment = Alignment.CenterVertically) {
         Column {
             for (channel in CurveChannel.entries) {
                 val chosen = channel == desk.channel

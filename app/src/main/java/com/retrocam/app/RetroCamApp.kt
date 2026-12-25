@@ -18,6 +18,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.LifecycleOwner
@@ -25,17 +26,18 @@ import com.retrocam.app.assistant.AssistantSession
 import com.retrocam.app.camera.PhotoResult
 import com.retrocam.app.camera.ProSettings
 import com.retrocam.app.recipe.AppUpdateLog
+import com.retrocam.app.recipe.ColorGrade
 import com.retrocam.app.recipe.FavoriteCategory
 import com.retrocam.app.recipe.FavoritesStore
 import com.retrocam.app.recipe.FinalRecipe
 import com.retrocam.app.recipe.LookIds
 import com.retrocam.app.recipe.LookStrength
 import com.retrocam.app.recipe.RecipeRepository
-import com.retrocam.app.recipe.available
-import com.retrocam.app.recipe.comboOf
+import com.retrocam.app.recipe.SavedLook
 import com.retrocam.app.recipe.look
 import com.retrocam.app.settings.AppSettings
 import com.retrocam.app.settings.SettingsStore
+import com.retrocam.app.storage.LutStore
 import com.retrocam.app.template.PhotoTemplate
 import com.retrocam.app.template.TemplateCatalog
 import com.retrocam.app.template.TemplateSession
@@ -49,9 +51,7 @@ import com.retrocam.app.ui.EditScreen
 import com.retrocam.app.ui.FeatureTip
 import com.retrocam.app.ui.GalleryScreen
 import com.retrocam.app.ui.LicensesScreen
-import com.retrocam.app.ui.LookChoice
-import com.retrocam.app.ui.LookIdsSaver
-import com.retrocam.app.ui.LookStrengthSaver
+import com.retrocam.app.ui.LookState
 import com.retrocam.app.ui.ScreenMotion
 import com.retrocam.app.ui.SettingsLink
 import com.retrocam.app.ui.SettingsScreen
@@ -59,9 +59,14 @@ import com.retrocam.app.ui.UpdateLogScreen
 import com.retrocam.app.ui.WelcomeScreen
 import com.retrocam.app.ui.kit.LocalTouch
 import com.retrocam.app.ui.kit.bodyPaint
+import com.retrocam.app.ui.pro.DeskState
+import com.retrocam.app.ui.pro.rememberGradeShelf
 import com.retrocam.app.ui.recipe
 import com.retrocam.app.ui.theme.Finish
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.drop
 
 private enum class AppScreen { CAMERA, GALLERY, EDIT, SETTINGS, UPDATE_LOG, LICENSES, CALIBRATION, ASSISTANT }
 
@@ -88,41 +93,30 @@ fun RetroCamApp(host: AppHost) {
     val saved = remember { host.store.load() }
     val version = remember { context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty() }
 
-    var ids by rememberSaveable(stateSaver = LookIdsSaver) { mutableStateOf(catalog.available(saved.look)) }
-    var ownIds by rememberSaveable(stateSaver = LookIdsSaver) { mutableStateOf(catalog.available(saved.ownLook)) }
-    var strength by rememberSaveable(stateSaver = LookStrengthSaver) { mutableStateOf(saved.strength) }
+    val lutStore = remember { LutStore(context) }
+    val colourTables = remember(lutStore) { lutStore::load }
+
+    val looks = rememberSaveable(saver = LookState.saver(catalog)) { LookState(catalog, saved.look) }
+    val desk = rememberSaveable(saver = DeskState.saver) { DeskState() }
+    val shelf = rememberGradeShelf(saved.ownGrades, host.store::saveOwnGrades, lutStore)
     var favorites by remember { mutableStateOf(favoritesStore.load()) }
     var settings by remember { mutableStateOf(saved.settings) }
     var mode by rememberSaveable { mutableStateOf(CameraMode.PHOTO) }
     var pro by remember { mutableStateOf(ProSettings()) }
-    // Null leaves the date stamp to the camera model.
-    var dateStamp by rememberSaveable { mutableStateOf<Boolean?>(null) }
+    // The date stamp as the user set it for one camera model; every other model decides for itself.
+    var dateStamp by rememberSaveable { mutableStateOf<Pair<String, Boolean>?>(null) }
     var frameRatio by remember { mutableStateOf(saved.frameRatio) }
     var photoResultKnown by rememberSaveable { mutableStateOf(saved.photoResultKnown) }
     var tipsSeen by remember { mutableStateOf(saved.tipsSeen) }
     var showWelcome by rememberSaveable { mutableStateOf(!saved.welcomeSeen) }
-    var testRecipe by remember { mutableStateOf<FinalRecipe?>(null) }
+    // Values under test last until something about the look changes.
+    var testRecipe by remember(looks.ids, looks.strength, looks.bench.grade) { mutableStateOf<FinalRecipe?>(null) }
 
     var screen by rememberSaveable { mutableStateOf(AppScreen.CAMERA) }
     var editPhoto by rememberSaveable { mutableStateOf<Uri?>(null) }
     // Look the assistant suggested for the photo being edited; null starts with the camera's look.
     var editComboId by rememberSaveable { mutableStateOf<String?>(null) }
     var editPhotoTime by rememberSaveable { mutableStateOf<Long?>(null) }
-
-    fun choose(next: LookIds) {
-        if (next.camera != ids.camera) dateStamp = null
-        ids = next
-        // Leaving the packages brings back what was put together by hand before.
-        if (catalog.comboOf(next) == null) ownIds = next
-        testRecipe = null
-        host.store.saveLook(ids, ownIds)
-    }
-
-    fun changeStrength(next: LookStrength) {
-        strength = next
-        testRecipe = null
-        host.store.saveStrength(next)
-    }
 
     fun change(next: AppSettings) {
         settings = next
@@ -142,26 +136,21 @@ fun RetroCamApp(host: AppHost) {
     }
 
     val toggleFavorite = { category: FavoriteCategory, id: String -> favorites = favoritesStore.toggle(category, id) }
-    val look = LookChoice(
-        catalog = catalog,
-        camera = catalog.cameras.firstOrNull { it.id == ids.camera },
-        lens = catalog.lenses.firstOrNull { it.id == ids.lens },
-        film = catalog.films.firstOrNull { it.id == ids.film },
-        strength = strength,
-        favorites = favorites,
-        onCamera = { choose(ids.copy(camera = it.id)) },
-        onLens = { choose(ids.copy(lens = it.id)) },
-        onFilm = { choose(ids.copy(film = it.id)) },
-        onCombo = { choose(it.look) },
-        onOwn = { choose(ownIds) },
-        onStrength = { changeStrength(it) },
-        onFavorite = toggleFavorite,
-    )
-    val baseRecipe = remember(ids, strength, dateStamp, catalog) {
+    val look = looks.choice(favorites, toggleFavorite)
+    val ownStamp = dateStamp?.takeIf { it.first == looks.ids.camera }?.second
+    val baseRecipe = remember(looks.ids, looks.strength, looks.bench.grade, ownStamp) {
         val composed = look.recipe()
-        dateStamp?.let { composed.copy(dateStampEnabled = it) } ?: composed
+        ownStamp?.let { composed.copy(dateStampEnabled = it) } ?: composed
     }
     val recipe = testRecipe ?: baseRecipe
+
+    // A turning ring changes the look many times a second; what it ends at is kept.
+    LaunchedEffect(looks) {
+        snapshotFlow { looks.saved() }.drop(1).collectLatest {
+            delay(SAVE_PAUSE_MS)
+            host.store.saveLook(it)
+        }
+    }
 
     SideEffect {
         host.touch.sounds = settings.sounds
@@ -204,10 +193,14 @@ fun RetroCamApp(host: AppHost) {
                     pro = pro,
                     onPro = { pro = it },
                     settings = settings,
-                    onToggleGrid = { change(settings.copy(grid = !settings.grid)) },
+                    onSettings = { change(it) },
+                    desk = desk,
+                    bench = looks.bench,
+                    shelf = shelf,
+                    colourTables = colourTables,
                     onToggleDateStamp = {
                         val next = !recipe.dateStampEnabled
-                        dateStamp = next
+                        dateStamp = looks.ids.camera to next
                         testRecipe = testRecipe?.copy(dateStampEnabled = next)
                     },
                     frameRatio = frameRatio,
@@ -233,8 +226,8 @@ fun RetroCamApp(host: AppHost) {
                 AppScreen.GALLERY -> GalleryScreen(
                     catalog = catalog,
                     onReuseRecipe = { metadata ->
-                        choose(catalog.available(LookIds(metadata.cameraId, metadata.lensId, metadata.filmId)))
-                        changeStrength(LookStrength.decode(metadata.strength))
+                        looks.take(LookIds(metadata.cameraId, metadata.lensId, metadata.filmId), metadata.grade ?: ColorGrade.NEUTRAL)
+                        looks.strength = LookStrength.decode(metadata.strength)
                         screen = AppScreen.CAMERA
                     },
                     onEditPhoto = { uri, time ->
@@ -252,10 +245,11 @@ fun RetroCamApp(host: AppHost) {
                         photo = uri,
                         galleryTimeMillis = editPhotoTime,
                         catalog = catalog,
-                        start = combo?.look ?: ids,
-                        startStrength = if (combo == null) strength else LookStrength.FULL,
+                        start = combo?.let { SavedLook(it.look) } ?: looks.saved(),
                         favorites = favorites,
                         onToggleFavorite = toggleFavorite,
+                        shelf = shelf,
+                        colourTables = colourTables,
                         onSaved = { screen = AppScreen.GALLERY },
                         onBack = { screen = if (combo == null) AppScreen.GALLERY else AppScreen.ASSISTANT },
                     )
@@ -293,7 +287,7 @@ fun RetroCamApp(host: AppHost) {
                     session = host.assistant,
                     catalog = catalog,
                     onUseCombo = { combo ->
-                        choose(combo.look)
+                        looks.take(combo.look)
                         // The suggestion is there to be photographed with.
                         mode = CameraMode.PHOTO
                         screen = AppScreen.CAMERA
@@ -322,6 +316,7 @@ fun RetroCamApp(host: AppHost) {
                     selectedFilm = look.film,
                     baseRecipe = baseRecipe,
                     currentRecipe = recipe,
+                    colourTables = colourTables,
                     onApplyPreviewOverride = { testRecipe = it },
                     onResetOverride = { testRecipe = null },
                     onBack = { screen = AppScreen.SETTINGS },
@@ -342,4 +337,5 @@ private fun openInBrowser(context: Context, address: String) {
         .onFailure { Toast.makeText(context, "Tidak ada peramban di HP ini.", Toast.LENGTH_LONG).show() }
 }
 
+private const val SAVE_PAUSE_MS = 400L
 private const val DOWNLOAD_PAGE = "https://github.com/Vollzanbel/APP_CAM/releases/latest"

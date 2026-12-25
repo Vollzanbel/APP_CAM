@@ -98,7 +98,7 @@ enum class WelcomePage(val title: String, val text: String, val points: List<Pai
         text = "Cincin kecil di atas tombol rana mengganti mode.",
         points = listOf(
             AppIcon.TEMPLATE to "Susunan: potret beberapa foto ke dalam satu tata letak, lalu atur posisinya.",
-            AppIcon.PRO to "Pro: atur ISO, kecepatan, warna, dan fokus sendiri.",
+            AppIcon.PRO to "Pro: ISO, kecepatan, dan fokus diatur sendiri, ditambah meja warna lengkap dengan roda dan kurva.",
             AppIcon.EDIT to "Di galeri, Edit foto memberi gaya pada foto lama. Foto aslinya tidak berubah.",
         ),
     ),
@@ -286,14 +286,14 @@ enum class FeatureTip(val icon: AppIcon, val title: String, val points: List<Str
             "Setelah penuh, Anda bisa menggeser, memperbesar, menukar, atau mengambil ulang fotonya.",
         ),
     ),
-    PRO(
+    DESK(
         icon = AppIcon.PRO,
-        title = "Mode Pro",
+        title = "Meja Pro",
         points = listOf(
-            "ISO: makin tinggi makin terang, tetapi bintiknya bertambah.",
-            "S, kecepatan rana: angka besar seperti 1/500 membekukan gerakan, 1/30 menangkap lebih banyak cahaya.",
-            "WB: warna cahaya. AF: jarak fokus.",
-            "Biarkan Auto pada bagian yang tidak ingin Anda atur. Putar cincin mode ke Foto, semuanya kembali otomatis.",
+            "Baris nama adalah halaman. Kamera berisi ISO, kecepatan (S), cahaya (WB), dan fokus (AF). Cahaya sampai LUT berisi racikan warna. Geser barisnya untuk melihat semuanya.",
+            "Sentuh satu kolom, lalu putar cincin. Sentuh sekali lagi untuk membaca gunanya. Di Campuran, Roda, dan Kurva, gambarnya juga bisa disentuh.",
+            "Bingung mulai dari mana? Buka Simpanan dan coba racikan yang sudah jadi.",
+            "Tahan A/B untuk membandingkan, panah untuk mengurungkan. Warna yang Anda buat tetap dipakai di mode lain.",
         ),
     ),
 }

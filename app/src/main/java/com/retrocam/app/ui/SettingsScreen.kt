@@ -1,6 +1,7 @@
 package com.retrocam.app.ui
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -38,8 +39,10 @@ import com.retrocam.app.ui.kit.Hairline
 import com.retrocam.app.ui.kit.LeverSwitch
 import com.retrocam.app.ui.kit.LocalTouch
 import com.retrocam.app.ui.kit.VibrationLevel
+import com.retrocam.app.ui.kit.fadingSides
 import com.retrocam.app.ui.kit.pushKey
 import com.retrocam.app.ui.kit.rememberHeavyFling
+import com.retrocam.app.ui.pro.GridKind
 import com.retrocam.app.ui.theme.Finish
 import com.retrocam.app.ui.theme.RetroAccent
 import com.retrocam.app.ui.theme.RetroError
@@ -94,11 +97,19 @@ fun SettingsScreen(
                 on = settings.effectDial,
                 onChange = { onChange(settings.copy(effectDial = it)) },
             )
-            SwitchRow(
+            ChoiceBar(
                 title = "Garis bantu",
-                detail = "Garis sepertiga untuk meluruskan foto. Tidak ikut tersimpan.",
-                on = settings.grid,
-                onChange = { onChange(settings.copy(grid = it)) },
+                detail = "Membantu menata gambar. Tidak ikut tersimpan di foto.",
+                choices = listOf(null) + GridKind.entries,
+                selected = settings.gridKind.takeIf { settings.grid },
+                label = { it?.label ?: "Tanpa" },
+                onSelect = { onChange(settings.copy(grid = it != null, gridKind = it ?: settings.gridKind)) },
+            )
+            SwitchRow(
+                title = "Garis datar",
+                detail = "Garis di tengah gambar yang menyala saat HP sudah lurus.",
+                on = settings.level,
+                onChange = { onChange(settings.copy(level = it)) },
             )
             SwitchRow(
                 title = "Tombol volume untuk memotret",
@@ -218,7 +229,14 @@ private fun SwitchRow(title: String, detail: String, on: Boolean, onChange: (Boo
 private fun <T> ChoiceBar(title: String, detail: String, choices: List<T>, selected: T, label: (T) -> String, onSelect: (T) -> Unit) {
     Column {
         RowText(title = title, detail = detail, modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 12.dp))
-        Row(modifier = Modifier.padding(start = 9.dp, top = 2.dp, bottom = 5.dp)) {
+        val place = rememberScrollState()
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .fadingSides(before = { place.canScrollBackward }, after = { place.canScrollForward })
+                .horizontalScroll(place, flingBehavior = rememberHeavyFling())
+                .padding(start = 9.dp, end = 9.dp, top = 2.dp, bottom = 5.dp),
+        ) {
             for (choice in choices) WordTab(text = label(choice), selected = choice == selected, onClick = { onSelect(choice) })
         }
         Hairline()

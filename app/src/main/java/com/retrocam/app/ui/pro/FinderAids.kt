@@ -59,6 +59,9 @@ fun HistogramPlate(histogram: Histogram?, modifier: Modifier = Modifier) {
     )
 }
 
+/** Room the plate takes from the top of the picture. */
+val HistogramRoom = 66.dp
+
 /** A line through the middle that stays level while the phone leans. [lean] is null while the phone lies flat. */
 @Composable
 fun LevelLine(lean: Float?, modifier: Modifier = Modifier) {
