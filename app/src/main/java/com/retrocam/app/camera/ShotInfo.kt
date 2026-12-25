@@ -34,9 +34,11 @@ data class ShotInfo(
         fun on35(focalLength: Float, sensorWidth: Float, sensorHeight: Float): Int? {
             val diagonal = hypot(sensorWidth, sensorHeight)
             if (focalLength <= 0f || diagonal <= 0f) return null
-            return (focalLength * FILM_DIAGONAL / diagonal).roundToInt()
+            // Some phones report the size of their sensor in the wrong unit.
+            return (focalLength * FILM_DIAGONAL / diagonal).roundToInt().takeIf { it in REAL_LENSES }
         }
 
         private const val FILM_DIAGONAL = 43.27f
+        private val REAL_LENSES = 4..3000
     }
 }

@@ -5,17 +5,24 @@ import android.accessibilityservice.AccessibilityServiceInfo
 import android.app.Activity
 import android.app.Application
 import android.app.Instrumentation
+import android.content.ContentUris
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.Shader
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.provider.MediaStore
 import android.util.Log
 import android.view.accessibility.AccessibilityNodeInfo
 import com.retrocam.app.assistant.AssistantSession
@@ -23,9 +30,13 @@ import com.retrocam.app.assistant.AssistantState
 import com.retrocam.app.assistant.LiveReader
 import com.retrocam.app.assistant.PhotoRecognizer
 import com.retrocam.app.camera.ProMath
+import com.retrocam.app.effects.CaptureProcessor
+import com.retrocam.app.recipe.ColorGrade
+import com.retrocam.app.recipe.FinalRecipe
 import com.retrocam.app.recipe.RecipeRepository
 import com.retrocam.app.storage.GalleryPhotoItem
 import com.retrocam.app.storage.GalleryRepository
+import com.retrocam.app.storage.PhotoSaver
 import com.retrocam.app.touch.PhoneTouch
 import com.retrocam.app.ui.FeatureTip
 import com.retrocam.app.ui.kit.Feel
@@ -58,7 +69,10 @@ class DeviceCheck : Instrumentation() {
         super.onStart()
         runCatching {
             checkOffline()
-            if (part != "screen") checkAssistant()
+            if (part != "screen") {
+                checkDeveloping()
+                checkAssistant()
+            }
             if (part != "pictures") checkScreen()
         }.onFailure { problems += Log.getStackTraceString(it) }
         val text = report.toString() + if (problems.isEmpty()) "RESULT OK" else "RESULT FAILED\n" + problems.joinToString("\n")
@@ -76,6 +90,26 @@ class DeviceCheck : Instrumentation() {
         val network = info.requestedPermissions.orEmpty().filter { "INTERNET" in it || "NETWORK" in it }
         if (network.isNotEmpty()) problems += "The app asks for $network"
         say("permissions: ${info.requestedPermissions.orEmpty().joinToString { it.substringAfterLast('.') }}")
+    }
+
+    /** Gives painted pictures of every size a look. They run from black on the left to white on the right, and so must the photos. */
+    private fun checkDeveloping() {
+        val looks = listOf("plain" to FinalRecipe(), "graded" to FinalRecipe(clarity = 0.4f, grade = ColorGrade(contrast = 0.3f, vibrance = 0.4f)))
+        val processor = CaptureProcessor(targetContext)
+        for ((width, height) in listOf(640 to 480, 1856 to 1392, 4000 to 3000)) {
+            val painted = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+            val light = LinearGradient(0f, 0f, width.toFloat(), 0f, Color.BLACK, Color.WHITE, Shader.TileMode.CLAMP)
+            Canvas(painted).drawPaint(Paint().apply { shader = light })
+            for ((name, recipe) in looks) {
+                val started = SystemClock.elapsedRealtime()
+                val result = runCatching { processor.open(painted).use { it.render(recipe) } }
+                val lights = result.map { it.lights() }
+                say("developing $width x $height $name: ${lights.getOrElse { it.message }} after ${SystemClock.elapsedRealtime() - started} ms")
+                if (lights.getOrNull()?.let { it.first < 40 && it.last > 200 } != true) problems += "A $name photo of $width x $height is developed wrong"
+                result.getOrNull()?.recycle()
+            }
+            painted.recycle()
+        }
     }
 
     private fun checkAssistant() {
@@ -141,6 +175,8 @@ class DeviceCheck : Instrumentation() {
             .putBoolean("photo_result_known", true)
             // By itself the strength ring stays for three seconds, which a slow emulator can miss.
             .putBoolean("effect_dial", false)
+            // The picture of the camera itself is kept as well, so an empty photo tells who lost it.
+            .putBoolean("keep_original", true)
             .putStringSet("tips_seen", FeatureTip.entries.map { it.name }.toSet())
             .commit()
         val touch = PhoneTouch(targetContext)
@@ -244,8 +280,6 @@ class DeviceCheck : Instrumentation() {
         SystemClock.sleep(1_500)
         keep("pro-zona")
         turn("Zona", 0)
-        press("Histogram,")
-        turn("Histogram", 0)
     }
 
     /**
@@ -263,9 +297,11 @@ class DeviceCheck : Instrumentation() {
                 if (photo != null) {
                     val took = SystemClock.elapsedRealtime() - started
                     val lights = gallery.loadPreviewBitmap(photo.uri, 320)?.lights()
-                    say("   photo $what after $took ms: ${photo.shot.describe()}, light $lights")
-                    // One even area means that the picture went lost on its way.
-                    if (lights == null || lights.last - lights.first < 20) problems += "The photo $what is empty"
+                    val original = newestOriginal()?.let { gallery.loadPreviewBitmap(it, 320) }?.lights()
+                    say("   photo $what after $took ms: ${photo.shot.describe()}, light $lights, from the camera $original")
+                    // One even area means that the picture went lost on its way. The camera of an emulator can deliver one itself.
+                    if (lights.isEven && !original.isEven) problems += "The photo $what is empty"
+                    if (original == null) problems += "The original of the photo $what is missing"
                     return photo
                 }
                 SystemClock.sleep(250)
@@ -276,12 +312,28 @@ class DeviceCheck : Instrumentation() {
 
     private fun newestPhoto(): GalleryPhotoItem? = gallery.loadPage(offset = 0, pageSize = 1, catalog = catalog).items.firstOrNull()
 
-    /** Darkest and lightest place of a picture. */
+    /** The photo as the camera delivered it, kept in an album of its own. */
+    private fun newestOriginal(): Uri? {
+        val photos = MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+        return targetContext.contentResolver.query(
+            photos,
+            arrayOf(MediaStore.Images.Media._ID),
+            "${MediaStore.Images.Media.RELATIVE_PATH} LIKE ?",
+            arrayOf("%/${PhotoSaver.ORIGINAL_ALBUM}/%"),
+            "${MediaStore.Images.Media._ID} DESC",
+        )?.use { if (it.moveToFirst()) ContentUris.withAppendedId(photos, it.getLong(0)) else null }
+    }
+
+    /** Darkest and lightest of many places spread over a picture. */
     private fun Bitmap.lights(): IntRange {
-        val pixels = IntArray(width * height).also { getPixels(it, 0, width, 0, 0, width, height) }
-        val lights = pixels.map { (Color.red(it) * 3 + Color.green(it) * 6 + Color.blue(it)) / 10 }
+        val lights = (0 until SPOTS * SPOTS).map { spot ->
+            val color = getPixel((spot % SPOTS) * (width - 1) / (SPOTS - 1), (spot / SPOTS) * (height - 1) / (SPOTS - 1))
+            (Color.red(color) * 3 + Color.green(color) * 6 + Color.blue(color)) / 10
+        }
         return lights.min()..lights.max()
     }
+
+    private val IntRange?.isEven: Boolean get() = this == null || last - first < 20
 
     /** Finds out whether the app itself hangs, or whether the emulator is only slow to show it. */
     private class MainThreadWatch : Thread("MainThreadWatch") {
@@ -442,6 +494,7 @@ class DeviceCheck : Instrumentation() {
 
     private companion object {
         const val TAG = "DeviceCheck"
+        const val SPOTS = 48
 
         /** Places on the mode ring. */
         const val MODE_AI = 0

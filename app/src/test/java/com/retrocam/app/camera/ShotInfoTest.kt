@@ -30,5 +30,6 @@ class ShotInfoTest {
         assertEquals("a usual main camera", 24, ShotInfo.on35(6.81f, 9.8f, 7.3f))
         assertNull(ShotInfo.on35(0f, 9.8f, 7.3f))
         assertNull(ShotInfo.on35(6.81f, 0f, 0f))
+        assertNull("a sensor measured in metres instead of millimetres", ShotInfo.on35(5f, 0.0121f, 0.0091f))
     }
 }

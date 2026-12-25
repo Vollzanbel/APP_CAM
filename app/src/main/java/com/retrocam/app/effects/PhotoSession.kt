@@ -119,6 +119,7 @@ class PhotoSession internal constructor(
     }
 
     private fun tile(recipe: FinalRecipe, frame: FrameRenderParams, gradeSteps: Int, left: Int, top: Int, tileWidth: Int, tileHeight: Int): Bitmap {
+        forgetErrors()
         GLES30.glActiveTexture(GLES30.GL_TEXTURE0)
         GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, target[0])
         smooth()
@@ -152,6 +153,7 @@ class PhotoSession internal constructor(
         GLES30.glReadPixels(0, 0, tileWidth, tileHeight, GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, pixels)
         pixels.rewind()
         GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0)
+        expectNoError()
         return Bitmap.createBitmap(tileWidth, tileHeight, Bitmap.Config.ARGB_8888).apply { copyPixelsFromBuffer(pixels) }
     }
 
@@ -193,10 +195,21 @@ class PhotoSession internal constructor(
         GLES30.glGenTextures(1, photo, 0)
         GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, photo[0])
         smooth()
+        forgetErrors()
         GLUtils.texImage2D(GLES30.GL_TEXTURE_2D, 0, safe, 0)
         if (safe !== source) safe.recycle()
+        // Otherwise a photo that did not arrive on the chip would be saved as a black picture.
+        expectNoError()
         GLES30.glGenTextures(1, target, 0)
         GLES30.glGenFramebuffers(1, framebuffer, 0)
+    }
+
+    /** The chip keeps old complaints until somebody asks; a lost chip complains forever. */
+    private fun forgetErrors() = repeat(8) { if (GLES30.glGetError() == GLES30.GL_NO_ERROR) return }
+
+    private fun expectNoError() {
+        val problem = GLES30.glGetError()
+        check(problem == GLES30.GL_NO_ERROR) { "Chip grafis HP gagal mengolah foto (0x${problem.toString(16)})" }
     }
 
     private fun smooth() {
