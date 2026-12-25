@@ -6,10 +6,9 @@ on:
       - main
   workflow_dispatch:
 
-# Writing is needed for the signing key and the download page, reading runs for older APKs.
+# Writing is needed for the download page and to read the draft with the signing key.
 permissions:
   contents: write
-  actions: read
 
 jobs:
   build:
@@ -41,31 +40,14 @@ jobs:
 
       # A phone accepts an update only with the signature of the installed app, so this key must never get
       # lost. It is stored in a draft release: GitHub keeps that for good and shows it only to the owner.
-      - name: Look for the key in the old cache
-        uses: actions/cache/restore@v6
-        with:
-          path: /home/runner/.android/debug.keystore
-          key: debug-keystore-v1
-
+      # Without it the build stops here: a new key would force every phone to remove the app first.
       - name: Fetch the signing key
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          key="$ANDROID_USER_HOME/debug.keystore"
           mkdir -p "$ANDROID_USER_HOME"
-          # When GitHub does not answer, the build stops here instead of signing with a new key.
-          releases=$(gh release list --limit 500 --json tagName --jq '.[].tagName')
-          if grep -qx signing-key <<< "$releases"; then
-            gh release download signing-key --pattern debug.keystore --dir "$ANDROID_USER_HOME" --clobber
-          else
-            if [ ! -s "$key" ]; then
-              echo "::error title=Signing key::The key is gone. A new key means every phone has to remove the app before updating, so this needs a decision."
-              exit 1
-            fi
-            gh release create signing-key "$key" --draft --title 'Kunci aplikasi: jangan dihapus, jangan diterbitkan' \
-              --notes 'Berisi kunci tanda tangan APK. Tanpa kunci ini, versi baru tidak bisa dipasang di atas versi lama. Biarkan tetap berstatus draf.'
-          fi
-          test -s "$key"
+          gh release download signing-key --pattern debug.keystore --dir "$ANDROID_USER_HOME" --clobber
+          test -s "$ANDROID_USER_HOME/debug.keystore"
 
       - name: Run unit tests and build the APK
         run: gradle testReleaseUnitTest assembleRelease --stacktrace
@@ -76,16 +58,15 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/aapt2" dump permissions app/build/outputs/apk/release/app-release.apk | tee permissions.txt
           ! grep -E 'INTERNET|ACCESS_NETWORK_STATE' permissions.txt
 
-      - name: Compare the signature with version 0.9.0
+      - name: Check that phones accept it as an update
         env:
-          GH_TOKEN: ${{ github.token }}
+          # Certificate of every version so far.
+          SIGNER: 46053b4d7a5cc96b170d4cea2e363be76fafa1d103f18923e24e2f12d4c7c330
         run: |
-          signer() { "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$1" | sed -n 's/.*certificate SHA-256 digest: //p' | head -1; }
-          gh run download 51777068881 -n retrocam-debug-apk -D installed
-          old=$(signer installed/app-debug.apk)
-          new=$(signer app/build/outputs/apk/release/app-release.apk)
-          echo "::notice title=Signature::0.9.0 $old | now $new | $(du -h app/build/outputs/apk/release/app-release.apk | cut -f1)"
-          test -n "$old" && test "$old" = "$new"
+          apk=app/build/outputs/apk/release/app-release.apk
+          signer=$("$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$apk" | sed -n 's/.*certificate SHA-256 digest: //p' | head -1)
+          echo "::notice title=APK::$(du -h "$apk" | cut -f1), signed by $signer"
+          test "$signer" = "$SIGNER"
 
       - name: Upload the APK as an artifact
         uses: actions/upload-artifact@v7
