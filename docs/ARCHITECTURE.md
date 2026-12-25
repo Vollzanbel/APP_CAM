@@ -34,7 +34,8 @@ Hasil akhir = penggabungan ketiganya dengan aturan di bagian 7.
 
 - Bahasa: Kotlin
 - UI: Jetpack Compose dengan komponen buatan sendiri (`ui/kit`)
-- Kamera: CameraX (Preview + ImageCapture) dengan Camera2 interop untuk mode Pro
+- Kamera: CameraX (Preview + ImageCapture) dengan Camera2 interop untuk mode Pro; Camera2 langsung hanya untuk
+  bukaan rana yang panjang (bagian 8.4)
 - Pemrosesan gambar: OpenGL ES 3.0 (GLSL), satu shader pipeline
 - Data: JSON di `assets/` (dibaca saat start, divalidasi)
 - Penyimpanan foto: MediaStore (galeri), tulis metadata resep di EXIF UserComment
@@ -71,6 +72,8 @@ Aturan batas modul:
 - `EffectEngine` tidak boleh tahu soal JSON, nama kamera, atau UI. Ia hanya menerima `FinalRecipe`.
 - UI tidak boleh memanggil GL langsung.
 - `CameraController` tidak boleh menerapkan efek apa pun.
+- Hanya `ManualCamera` dan `LongShutter` yang memakai Camera2 langsung. Hitungannya ada di `ProMath`, `ProMeter`, dan
+  `WhitePoint` (Kotlin murni, diuji tanpa kamera).
 - `ui/kit` tidak boleh tahu soal kamera atau resep. Getaran dan suara dipanggil lewat `LocalTouch`, jadi
   semua layar tetap bisa dirender tanpa HP; `touch/PhoneTouch` adalah satu-satunya yang menyentuh Android.
 - Semua pilihan pengguna disimpan oleh `settings/SettingsStore` dan dibaca sebagai satu `AppSettings`.
@@ -91,6 +94,12 @@ bulat di shader boleh hanya 16-bit, jadi tanggal enam digit dalam satu angka bis
 Catatan implementasi: tahap 3 dan 4 dihitung dalam satu fungsi grade di `retro_pipeline.frag`, jadi
 penajaman berjalan tepat setelah grade gabungan dan SEBELUM grain, supaya butiran film tidak ikut
 ditajamkan.
+
+**Racikan warna** (`ColorGrade`, bagian 7.4b) mengganti hitungan tahap 3 dan 4 dengan satu tabel warna tiga dimensi
+yang berisi keduanya sekaligus: cahaya dan suhu dulu, lalu gaya persis seperti di shader, lalu kurva, campuran, dan
+roda, terakhir tabel `.cube`. Tabel dihitung `GradeColours` di Kotlin (33 langkah untuk layar, 49 untuk foto) dan hanya
+dipakai bila racikannya tidak netral. Tanpa racikan, shader berjalan persis seperti sebelumnya, jadi warna gaya yang
+sudah ada tidak pernah berubah.
 
 Kontras di atas 1.0 memakai bahu lembut (mulai 0.75) yang tetap berakhir di putih murni, sehingga
 gradasi area terang tidak terpotong. Rumusnya sama di shader dan `ColorGradeMath`.
@@ -302,7 +311,27 @@ Pengguna mengatur seberapa kuat gaya dipakai: keseluruhan, lalu kamera, lensa, d
 150 persen. `RecipeCompositor` menggeser setiap nilai ke arah netralnya (0 untuk yang dijumlah, 1 untuk kontras
 dan saturasi) SEBELUM penggabungan, jadi 0 persen sama dengan foto tanpa gaya dan 100 persen sama dengan gaya
 aslinya. Rasio gambar, ukuran butiran, dan cap tanggal tidak ikut berubah. Kekuatan disimpan di pengaturan dan di
-EXIF foto (`RecipeExifMetadata`, `schemaVersion: 2`), sehingga "Pakai gaya ini" mengembalikan keduanya.
+EXIF foto (`RecipeExifMetadata`, `schemaVersion: 3`), sehingga "Pakai gaya ini" mengembalikan keduanya.
+
+### 7.4b Racikan warna (`ColorGrade`)
+
+Pekerjaan warna yang dibuat sendiri di atas sebuah gaya. Semua nilai netral di 0 dan berjalan dari -1 sampai 1, jadi
+setiap racikan bisa dilemahkan atau dikuatkan (`scaled`). Aturannya:
+
+- Racikan milik gaya: tetap dipakai di semua mode, ikut ke foto, dan dicatat di EXIF. Memilih paket menggantinya
+  dengan netral. Kekuatan efek (7.4a) tidak mengubah racikan.
+- Pengatur detail (kejernihan, butiran, pendar, dan lainnya) menggeser nilai resep: -1 menghilangkannya, +1
+  mendekatkannya ke batas atas (`ColorGrade.applyTo`).
+- `assets/grade_presets.json` (`schemaVersion: 1`) berisi racikan siap pakai: `id`, `name`, `about`, dan `grade`.
+  Racikan pengguna memakai bentuk yang sama dan disimpan di pengaturan.
+- Tabel `.cube` disimpan di folder aplikasi oleh `LutStore`; racikan hanya menunjuk namanya. Tabel yang sudah dihapus
+  diabaikan, tidak membuat gagal.
+
+### 7.4c Catatan di dalam foto
+
+`ExifNotes` menulis semuanya bersama gambarnya: waktu, gaya dan racikannya (`UserComment`, JSON), serta kecepatan,
+bukaan, ISO, dan panjang lensa (`ShotInfo`). Kelas EXIF milik Android tidak dipakai untuk menulis, karena membulatkan
+waktu yang pendek (1/4000 menjadi 1/5000) dan menyalin seluruh berkas sekali lagi.
 
 ### 7.5 Validasi
 
@@ -352,9 +381,9 @@ Gerakan tidak boleh mengubah ukuran viewfinder, karena itu membuka ulang kamera.
    - **Cincin mode** di atas tombol rana: AI, Susunan, Foto, Pro (`CameraMode`).
    - **Cincin efek** (`EffectDial`) muncul di tengah gambar sesaat setelah gaya dipilih, untuk mengatur kekuatan efek.
      Tampilnya bisa dimatikan di Pengaturan; kolom Efek tetap ada.
-   - **Mode Pro**: ISO, kecepatan, warna cahaya, fokus. Kemampuan dibaca dari kamera aktif (`ProLimits`). Mengganti
-     kamera atau meninggalkan mode mengembalikan semuanya ke otomatis. Lampu kilat tidak menyala saat ISO atau
-     kecepatan diatur sendiri.
+   - **Mode Pro** (`DeskPanel`): panel yang sama tinggi, tetapi baris pertama berisi halaman: Kamera, Gaya, Cahaya, Warna,
+     Campuran, Roda, Kurva, Detail, LUT, Simpanan, Alat. Layar edit memakai meja yang sama tanpa Kamera dan Alat.
+     Lihat 8.4.
    - **Keterangan proses** (`CaptureStatus`): memotret, mengganti gaya, dan mengganti kamera. Gaya baru
      dipakai setelah garis 0,45 detik selesai, jadi pilihan yang berganti cepat hanya diproses sekali.
    - Pesan dan panel WAJIB melayang di atas viewfinder. Bila ikut memakan ruang tata letak, ukuran
@@ -385,11 +414,28 @@ Gerakan tidak boleh mengubah ukuran viewfinder, karena itu membuka ulang kamera.
    `FeatureTip` menjelaskan cincin, AI, Susunan, dan mode Pro saat pertama dipakai.
 6. **AssistantScreen**: lihat bagian 7.3c. Bisa dimulai dari gambar kamera atau foto galeri.
 
-Pilihan terakhir (kamera, lensa, film, dan kekuatannya) disimpan dan dipulihkan saat aplikasi dibuka.
+Pilihan terakhir (kamera, lensa, film, kekuatan, dan racikan warnanya) disimpan dan dipulihkan saat aplikasi dibuka.
 
 Bagian yang tidak memakai kelas Android (`ui/kit`, `ui/art`, dan semua berkas `...Chrome`, `...Sheet`, serta
 `TemplatePainter`, `TemplateEditor`, `DialRings`, `EffectDial`, `IconWheel`, `CaptureStatus`) dipisah agar bisa dirender dan
 diperiksa tanpa HP.
+
+### 8.4 Kamera di mode Pro
+
+1. **Ambil alih.** Cincin ISO, kecepatan, warna cahaya, dan fokus berdiri di nilai yang dipilih kamera (`ProReading`) dan
+   bertanda `A`. Memutarnya berarti mengatur sendiri; menyentuh kolomnya sekali lagi mengembalikannya.
+2. **Kemampuan** dibaca dari kamera yang aktif (`ProLimits`) dan menyusut bila kamera ternyata mengabaikan permintaan,
+   misalnya angka Kelvin. Mengganti kamera atau meninggalkan mode mengembalikan semuanya ke otomatis. Lampu kilat tidak
+   menyala saat ISO atau kecepatan diatur sendiri.
+3. **Kelvin** dihitung `WhitePoint` dari matriks kalibrasi sensor menjadi penguatan merah, hijau, dan biru.
+4. **Meter cahaya.** Kamera berhenti mengukur begitu ISO atau kecepatan diatur sendiri. Karena itu aplikasi mengukur
+   gambar layarnya sendiri beberapa kali per detik (`ProMeter`): bila satu nilai diatur, yang lain mengikuti cahaya; bila
+   keduanya diatur, selisihnya tampil di meter.
+5. **Bukaan panjang.** Sampai 1/10 detik, layar dan foto memakai nilai yang sama lewat CameraX. Lebih lama dari itu,
+   CameraX melepas kamera dan `LongShutter` membukanya sendiri untuk satu foto, lalu CameraX dipasang lagi. Selama itu
+   layar memakai cahaya yang setara dengan ISO lebih tinggi. Bukaan bisa dihentikan, dan berhenti sendiri bila aplikasi
+   ditinggalkan. Hasilnya selalu foto kamera, bukan salinan layar.
+6. **Alat bantu** (`ViewAids`) hanya digambar di layar (`PreviewAssist`), tidak pernah di foto.
 
 ## 9. Struktur folder
 
@@ -399,6 +445,7 @@ app/src/main/
     ui/            (layar Compose)
       kit/         (cincin, tombol, tuas, laci, kolom baca: tidak tahu soal kamera)
       art/         (gambar kamera, lensa, dan film)
+      pro/         (meja Pro: halaman, cincin angka, roda, kurva, alat bantu)
       theme/       (huruf, warna badan)
     touch/         (getaran dan suara)
     settings/      (SettingsStore)
@@ -407,10 +454,10 @@ app/src/main/
     recipe/        (models, RecipeRepository, RecipeCompositor, LookStrength, validator)
     template/      (PhotoTemplate, TemplateSession, TemplateEdits)
     assistant/     (PhotoStats, StyleAssistant, AssistantSession)
-    storage/       (PhotoSaver, PhotoImporter)
+    storage/       (PhotoSaver, ExifNotes, PhotoImporter, LutStore)
   assets/
     archetypes/ cameras/ lenses/ films/ luts/ licenses/
-    combos.json  templates.json  photo_subjects.json  look_tag_map.json
+    combos.json  templates.json  photo_subjects.json  look_tag_map.json  grade_presets.json
     shaders/       (*.glsl)
   res/font/        (Barlow, Routed Gothic, DSEG7)
 app/src/test/      (unit test)

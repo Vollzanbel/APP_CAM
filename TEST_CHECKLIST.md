@@ -34,9 +34,28 @@ sebagainya) tidak ditulis di sini. Tandai yang tidak sesuai, lalu sebutkan nomor
 
 ## D. Mode Pro
 
-1. [ ] ISO, kecepatan, warna cahaya, dan fokus mengubah gambar di layar dan fotonya
-2. [ ] `Auto` mengembalikan tiap pengaturan; keluar dari mode Pro mengembalikan semuanya
-3. [ ] Lampu kilat dan fokus sentuh saat Pro: muncul keterangan, aplikasi tidak macet
+Kamera:
+
+1. [ ] Halaman `Kamera`: angka mengikuti cahaya selama ada huruf `A`; memutar cincin mengambil alih, menyentuh kolomnya sekali lagi mengembalikannya ke otomatis
+2. [ ] ISO, kecepatan, warna cahaya (Kelvin), dan fokus mengubah gambar di layar dan fotonya dengan arah yang sama
+3. [ ] ISO dan kecepatan sama-sama diatur sendiri: meter cahaya muncul di gambar; menyentuh kolom `Meter` membuatnya pas
+4. [ ] Rana 1 detik atau lebih, HP diam: hitungan mundur berjalan, foto tersimpan, lalu gambar kamera kembali
+5. [ ] Rana panjang dihentikan dengan tombol tengah: muncul "Foto dibatalkan" dan kamera tetap bisa dipakai
+6. [ ] `Auto` dan keluar dari mode Pro mengembalikan kendali ke kamera
+7. [ ] Lampu kilat dan fokus sentuh saat Pro: muncul keterangan, aplikasi tidak macet
+
+Warna:
+
+8. [ ] Halaman `Cahaya` sampai `Detail`: gambar langsung berubah dan foto yang disimpan sama
+9. [ ] `Campuran`: mengetuk gambar memilih warna di tempat itu
+10. [ ] `Kurva`: titik di kotak kurva bisa ditarik; `Roda`: titik di roda bisa ditarik
+11. [ ] `Simpanan`: racikan siap pakai berganti saat cincin diputar; racikan sendiri tetap ada setelah aplikasi ditutup
+12. [ ] `LUT`: berkas `.cube` bisa diimpor dan dihapus
+13. [ ] `A/B` ditahan: gambar tanpa racikan; panah mengurungkan perubahan terakhir
+
+Alat:
+
+14. [ ] Histogram, zebra, kaca pembesar, zona, garis datar, dan garis bantu tampil di layar tetapi tidak ikut ke foto
 
 ## E. Mode AI dan asisten
 

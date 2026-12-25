@@ -6,7 +6,6 @@ Yang belum ada di aplikasi dan urutan pengerjaannya. Yang sudah selesai tercatat
 
 | Versi | Tema | Isi |
 |---|---|---|
-| 0.11 | Mode Pro foto | Penyesuaian warna seperti *grading* (cahaya, warna, campuran warna, roda, kurva, detail, LUT `.cube`), histogram, penanda bagian yang memutih, penanda fokus, waterpas |
 | 0.12 | Susunan foto | Tulisan sendiri, baris keterangan kamera, lensa, dan film di bawahnya, sekitar 100 bentuk |
 | 0.13 | Pengenalan benda | Kosakata benda sehari-hari yang jauh lebih luas, dengan jawaban "benda" bila tidak dikenal |
 | 0.14 | Video | Rekaman dengan kamera, lensa, dan film; 24 sampai 240 fps sesuai kemampuan HP; mode Pro dan Sinema; edit video |
@@ -19,6 +18,8 @@ Yang belum ada di aplikasi dan urutan pengerjaannya. Yang sudah selesai tercatat
   `NOISE_REDUCTION_MODE`) agar foto resolusi penuh lebih mirip layar. Tidak semua HP mematuhinya.
 - **Pilih lensa fisik HP**: ultra lebar, utama, atau tele, bila dibuka untuk aplikasi.
 - **RAW/DNG** bila HP mendukung.
+- **Foto berselang**: memotret sendiri setiap beberapa detik atau menit.
+- **Paparan ganda**: dua foto ditumpuk seperti di satu bingkai film.
 - **Asisten yang mengenal selera**: mencatat di HP paket mana yang dipilih atau ditolak, lalu menyesuaikan urutan saran,
   dengan tombol untuk menghapus catatan itu.
 - **Foto susunan bertahan saat aplikasi ditutup sistem**: foto yang belum lengkap kini hanya ada di memori.

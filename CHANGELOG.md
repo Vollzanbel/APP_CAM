@@ -4,6 +4,21 @@ Semua perubahan penting pada proyek ini akan dicatat di file ini.
 
 Format mengacu pada [Keep a Changelog](https://keepachangelog.com/id-ID/1.0.0/).
 
+## [0.11.0] - 2026-12-26
+
+Mode Pro untuk foto: penyesuaian warna, meter cahaya, dan rana sampai 30 detik.
+
+- **Meja Pro**: sebelas halaman yang semuanya diatur satu cincin: Kamera, Gaya, Cahaya, Warna, Campuran, Roda, Kurva, Detail, LUT, Simpanan, dan Alat (`ui/pro`).
+- **Penyesuaian warna** (*grading*): eksposur, kontras, sorotan, bayangan, putih, hitam, pudar, suhu, rona, getar, dan saturasi; delapan kelompok warna yang bisa diatur sendiri-sendiri; roda warna untuk bagian gelap, tengah, dan terang; kurva RGB, merah, hijau, dan biru; serta sebelas pengatur detail. Hasilnya sama di layar, foto, dan layar edit (`ColorGrade`, `GradeColours`). Gaya yang sudah ada tidak berubah warnanya.
+- **20 racikan siap pakai** (`grade_presets.json`), racikan sendiri yang disimpan dengan nama, dan **tabel warna `.cube`** dari berkas (`GradePresets`, `LutStore`). Tahan `A/B` untuk membandingkan, panah untuk mengurungkan.
+- **Kendali kamera**: cincin berdiri di nilai yang dipilih kamera, dan memutarnya mengambil alih. Warna cahaya diatur dalam Kelvin menurut kalibrasi sensor HP, fokus memakai jarak sebenarnya (`ManualCamera`, `WhitePoint`).
+- **Meter cahaya** saat ISO dan kecepatan sama-sama diatur sendiri; satu sentuhan membuat paparannya pas (`ProMeter`).
+- **Rana sampai 30 detik** bila HP mengizinkan, dengan hitungan mundur dan tombol berhenti. Kamera dibuka khusus untuk foto itu, jadi gambar di layar tetap lancar (`LongShutter`).
+- **Alat bantu**: histogram, zebra, penanda fokus, kaca pembesar, zona terang, garis datar, dan lima garis bantu. Tidak ada yang ikut masuk ke foto (`ViewAids`, `PreviewAssist`).
+- **Data foto**: kecepatan, bukaan, ISO, dan panjang lensa dicatat di setiap foto dan tampil di galeri. Racikan warna ikut dicatat (EXIF `schemaVersion: 3`), sehingga "Pakai gaya ini" mengembalikannya (`ExifNotes`, `ShotInfo`).
+- **Perbaikan**: pembaca layar kini bisa menekan lagi kolom yang sedang dipilih.
+- `DeviceCheck` memakai mode Pro di emulator, memotret dengan rana paling lambat, dan memeriksa foto yang tersimpan. Emulator memakai penggambar lain karena yang lama rusak pada gradasi berwarna banyak (lihat `docs/CATATAN_BUILD.md`).
+
 ## [0.10.0] - 2026-12-26
 
 Tampilan baru, kendali yang berbobot, dan kekuatan efek.

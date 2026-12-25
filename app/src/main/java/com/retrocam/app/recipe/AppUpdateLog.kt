@@ -17,6 +17,28 @@ object AppUpdateLog {
 
     val entries: List<AppUpdate> = listOf(
         AppUpdate(
+            version = "0.11.0",
+            date = "26 Desember 2026",
+            added = listOf(
+                "Penyesuaian warna di mode Pro: cahaya, warna, campuran per warna, roda warna, kurva, dan detail. Semuanya diatur dengan satu cincin dan langsung terlihat di layar.",
+                "20 racikan warna siap pakai di halaman Simpanan, misalnya Teal & Jingga, Senja Emas, dan Malam Kota. Racikan sendiri bisa disimpan dengan nama.",
+                "Tabel warna dari berkas .cube bisa dipasang di halaman LUT.",
+                "Rana sampai 30 detik bila HP mengizinkan, untuk lampu malam dan air yang halus. Letakkan HP di tempat yang diam.",
+                "Meter cahaya: saat ISO dan kecepatan diatur sendiri, terlihat apakah foto akan terlalu terang atau terlalu gelap. Sentuh kolom Meter untuk membuatnya pas.",
+                "Alat bantu di halaman Alat: histogram, zebra, penanda fokus, kaca pembesar, zona terang, dan garis datar.",
+                "Penyesuaian warna juga ada di layar edit, jadi foto lama bisa diatur dengan cara yang sama.",
+            ),
+            changed = listOf(
+                "Cincin ISO, kecepatan, warna cahaya, dan fokus berdiri di nilai yang dipilih kamera. Putar untuk mengatur sendiri, sentuh kolomnya sekali lagi untuk kembali otomatis.",
+                "Warna cahaya kini diatur dalam angka Kelvin.",
+                "Galeri menampilkan kecepatan, bukaan, ISO, dan panjang lensa setiap foto baru.",
+                "Racikan warna ikut tersimpan di foto, jadi \"Pakai gaya ini\" mengembalikannya juga.",
+            ),
+            fixed = listOf(
+                "Kolom yang sedang dipilih kini bisa ditekan lagi lewat pembaca layar.",
+            ),
+        ),
+        AppUpdate(
             version = "0.10.0",
             date = "26 Desember 2026",
             added = listOf(
