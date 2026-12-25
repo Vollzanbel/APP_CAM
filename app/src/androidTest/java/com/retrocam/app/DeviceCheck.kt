@@ -46,6 +46,7 @@ class DeviceCheck : Instrumentation() {
         super.onCreate(arguments)
         part = arguments?.getString("part")
         quiet = arguments?.getString("quiet") == "yes"
+        Off.what = arguments?.getString("off").orEmpty()
         start()
     }
 

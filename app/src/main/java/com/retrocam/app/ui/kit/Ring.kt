@@ -353,11 +353,13 @@ private fun RingBody(
                         drawRect(turningAway)
                         return@onDrawBehind
                     }
-                    drawRect(steel)
-                    drawGrip(state.shown * stepPx, radius, pitch, knurl, lights, darks, finish)
+                    if (com.retrocam.app.Off.has("ring")) drawRect(finish.ringMiddle) else drawRect(steel)
+                    if (!com.retrocam.app.Off.has("grip")) drawGrip(state.shown * stepPx, radius, pitch, knurl, lights, darks, finish)
                     engraving(face)
-                    drawRect(shine)
-                    drawRect(turningAway)
+                    if (!com.retrocam.app.Off.has("ring")) {
+                        drawRect(shine)
+                        drawRect(turningAway)
+                    }
                     drawMarker(finish)
                 }
             },

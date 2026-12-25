@@ -40,20 +40,25 @@ jobs:
       matrix:
         include:
           - { name: usual }
-          - { name: without touch, quiet: 'yes' }
-          - { name: guest, gpu: guest }
-          - { name: lavapipe, gpu: lavapipe }
-          - { name: no vulkan, extra: '-feature -Vulkan' }
-          - { name: emulator of October 2025, build: '14214601' }
-          - { name: emulator of July 2024, build: '12038310' }
-          - { name: android 35, image: 'system-images;android-35;google_apis;x86_64' }
+          - { name: no engine, 'off': engine }
+          - { name: no surface, 'off': surface }
+          - { name: no grain, 'off': grain }
+          - { name: no ring gradients, 'off': ring }
+          - { name: no shutter, 'off': shutter }
+          - { name: no fonts, 'off': fonts }
+          - { name: no wheel, 'off': wheel }
+          - { name: no art, 'off': art }
+          - { name: no grip lines, 'off': grip }
+          - { name: no async swap, extra: '-feature -GLAsyncSwap' }
+          - { name: swangle, gpu: swangle_indirect }
     name: ${{ matrix.name }}
     env:
       ANDROID_USER_HOME: /home/runner/.android
       ANDROID_AVD_HOME: /home/runner/.android/avd
       GPU: ${{ matrix.gpu || 'swiftshader_indirect' }}
       EXTRA: ${{ matrix.extra }}
-      QUIET: ${{ matrix.quiet || 'no' }}
+      QUIET: 'yes'
+      LEAVE: ${{ matrix.off || 'nothing' }}
       BUILD: ${{ matrix.build }}
       IMAGE: ${{ matrix.image || 'system-images;android-34;default;x86_64' }}
     steps:

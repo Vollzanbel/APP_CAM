@@ -345,7 +345,7 @@ class EffectEngine(context: Context, private val colourTables: (String) -> CubeL
     }
 
     private fun initGl() {
-        if (released) return
+        if (released || com.retrocam.app.Off.has("engine")) return
         try {
             eglDisplay = EGL14.eglGetDisplay(EGL14.EGL_DEFAULT_DISPLAY)
             check(eglDisplay != EGL14.EGL_NO_DISPLAY) { "eglGetDisplay failed" }

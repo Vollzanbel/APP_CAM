@@ -31,21 +31,21 @@ import com.retrocam.app.ui.art.StudioPen
 fun CameraArt(camera: CameraSpec, modifier: Modifier = Modifier.size(54.dp, 39.dp)) {
     val look = remember(camera.id, camera.iconType) { CameraLooks.of(camera) }
     // An own layer keeps the finished drawing while a list scrolls.
-    Canvas(modifier = modifier.graphicsLayer()) { CameraPainter(StudioPen(this), look).paint() }
+    Canvas(modifier = modifier.graphicsLayer()) { if (!com.retrocam.app.Off.has("art")) CameraPainter(StudioPen(this), look).paint() }
 }
 
 /** Front view of a lens. The color of the glass and its size follow the lens, so each one is recognizable. */
 @Composable
 fun LensArt(lens: LensSpec, modifier: Modifier = Modifier.size(54.dp, 39.dp)) {
     val look = remember(lens) { LensLook.of(lens) }
-    Canvas(modifier = modifier.graphicsLayer()) { LensPainter(StudioPen(this), look).paint() }
+    Canvas(modifier = modifier.graphicsLayer()) { if (!com.retrocam.app.Off.has("art")) LensPainter(StudioPen(this), look).paint() }
 }
 
 /** A film cartridge whose label shows everyday colors as this film renders them. */
 @Composable
 fun FilmArt(film: FilmSpec, modifier: Modifier = Modifier.size(54.dp, 39.dp)) {
     val look = remember(film) { FilmLook.of(film, filmSwatchColors(film)) }
-    Canvas(modifier = modifier.graphicsLayer()) { FilmPainter(StudioPen(this), look).paint() }
+    Canvas(modifier = modifier.graphicsLayer()) { if (!com.retrocam.app.Off.has("art")) FilmPainter(StudioPen(this), look).paint() }
 }
 
 private val swatchScene = listOf(

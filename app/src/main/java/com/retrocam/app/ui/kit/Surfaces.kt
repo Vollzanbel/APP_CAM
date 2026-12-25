@@ -41,7 +41,7 @@ object Corners {
 /** The painted metal all screens lie on: the finish with the fine grain of baked paint. */
 fun Modifier.bodyPaint(): Modifier = drawBehind {
     drawRect(Finish.current.body)
-    drawRect(grain)
+    if (!com.retrocam.app.Off.has("grain")) drawRect(grain)
 }
 
 /** A part screwed onto the body: lit along its upper edge, in shadow along its lower one. */

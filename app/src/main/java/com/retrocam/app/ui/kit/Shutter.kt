@@ -84,6 +84,7 @@ fun ShutterKey(
             .clickable(interactionSource = source, indication = null, enabled = enabled && !busy, role = Role.Button, onClick = onClick)
             .semantics { contentDescription = description }
             .drawBehind {
+                if (com.retrocam.app.Off.has("shutter")) return@drawBehind
                 drawCollar(finish)
                 drawKey(key, push.value.coerceAtLeast(sunk * 0.8f), square, busy)
             },
@@ -129,7 +130,7 @@ private fun DrawScope.drawCollar(finish: Finish) {
         ridges += center + Offset(cos(a), sin(a)) * (radius - 0.6.dp.toPx())
         ridges += center + Offset(cos(a), sin(a)) * (radius - 3.4.dp.toPx())
     }
-    drawPoints(ridges, PointMode.Lines, Color.Black.copy(alpha = 0.55f), strokeWidth = 1.2.dp.toPx())
+    if (!com.retrocam.app.Off.has("grip")) drawPoints(ridges, PointMode.Lines, Color.Black.copy(alpha = 0.55f), strokeWidth = 1.2.dp.toPx())
     drawCircle(Color.White.copy(alpha = 0.16f), radius - 4.2.dp.toPx(), style = Stroke(0.8.dp.toPx()))
     drawCircle(Color(0xFF050504), radius - 6.5.dp.toPx())
 }

@@ -66,7 +66,7 @@ data class WheelItem(
  */
 @Composable
 fun IconWheel(items: List<WheelItem>, vertical: Boolean, modifier: Modifier = Modifier) {
-    if (items.isEmpty()) return
+    if (items.isEmpty() || com.retrocam.app.Off.has("wheel")) return
     val frame = if (vertical) modifier.width(ITEM_WIDTH).fillMaxHeight() else modifier.fillMaxWidth().height(ITEM_HEIGHT)
     BoxWithConstraints(modifier = frame) {
         val step = if (vertical) ITEM_HEIGHT else ITEM_WIDTH

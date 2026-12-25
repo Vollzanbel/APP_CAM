@@ -9,22 +9,22 @@ import com.retrocam.app.R
 object AppFonts {
 
     /** Sentences. */
-    val text = FontFamily(
+    val text = if (com.retrocam.app.Off.has("fonts")) FontFamily.Default else FontFamily(
         Font(R.font.barlow_regular, FontWeight.Normal),
         Font(R.font.barlow_medium, FontWeight.Medium),
         Font(R.font.barlow_semibold, FontWeight.SemiBold),
     )
 
     /** Names and titles, which have to fit in little space. */
-    val narrow = FontFamily(
+    val narrow = if (com.retrocam.app.Off.has("fonts")) FontFamily.Default else FontFamily(
         Font(R.font.barlow_semi_condensed_medium, FontWeight.Medium),
         Font(R.font.barlow_semi_condensed_semibold, FontWeight.SemiBold),
     )
 
     /** Letters as they are cut into lenses and camera bodies. */
-    val engraved = FontFamily(Font(R.font.routed_gothic))
-    val engravedWide = FontFamily(Font(R.font.routed_gothic_wide))
+    val engraved = if (com.retrocam.app.Off.has("fonts")) FontFamily.Default else FontFamily(Font(R.font.routed_gothic))
+    val engravedWide = if (com.retrocam.app.Off.has("fonts")) FontFamily.Default else FontFamily(Font(R.font.routed_gothic_wide))
 
     /** Seven-segment digits of counters. */
-    val digits = FontFamily(Font(R.font.dseg7_classic_mini_bold))
+    val digits = if (com.retrocam.app.Off.has("fonts")) FontFamily.Default else FontFamily(Font(R.font.dseg7_classic_mini_bold))
 }

@@ -33,6 +33,7 @@ import kotlin.math.roundToInt
 /** Hosts the surface the effect engine draws the live preview on. */
 @Composable
 internal fun PreviewSurface(effectEngine: EffectEngine, modifier: Modifier = Modifier) {
+    if (com.retrocam.app.Off.has("surface")) return
     AndroidView(
         modifier = modifier,
         factory = { ctx ->
