@@ -17,6 +17,27 @@ object AppUpdateLog {
 
     val entries: List<AppUpdate> = listOf(
         AppUpdate(
+            version = "0.15.0",
+            date = "26 Desember 2026",
+            added = listOf(
+                "131 paket dalam 15 kelompok, misalnya Potret, Hewan, Makanan, Jalanan, Malam, dan Sinema. Setiap paket menjelaskan cocok untuk apa, seperti apa hasilnya, cara memotretnya, dan yang sebaiknya dihindari.",
+                "Tombol Pasang di dalam paket mengatur flash, zoom, cahaya, timer, dan cap tanggal sekaligus.",
+                "Paket milik Anda: simpan kamera, lensa, film, kekuatan efek, dan racikan warna dengan nama sendiri. Nama itu juga bisa tercetak di bawah foto pada susunan.",
+                "Cari paket dengan kata apa saja, misalnya kucing, kopi, atau malam. Paket yang diberi bintang naik ke atas.",
+                "73 kamera baru, jadi 173 kamera dari 51 merek: kamera film Super 8 dan 16 mm, perekam kaset, kamera bioskop, digicam 2000-an, kamera wartawan, kamera panorama, dan kamera HP pertama.",
+                "Gambar kaset kini bergaris dan warnanya meleber, kamera digital awal tersusun dari sedikit titik, dan film gulung bergoyang serta berkedip di layar dan video.",
+                "20 lensa dan filter baru, jadi 32: bintang di sekitar lampu, kabut halus, garis cahaya bioskop, mata ikan bundar, prisma, kaca beralur, kesan miniatur, dan tepi yang berputar.",
+                "27 film baru, jadi 48: film bioskop, film slide yang pekat, film malam, cetakan cokelat dan biru, dan film yang mengubah hijau daun menjadi ungu atau merah muda.",
+                "8 tema video baru, jadi 32: Malam Anamorfik, Bioskop 1950-an, Film 16 mm, Dunia Lain, Liputan, HP Lipat, Papan Luncur, dan Kota Mini.",
+            ),
+            changed = listOf(
+                "Asisten AI memperhatikan benda di gambar, misalnya memilih paket yang dibuat untuk kucing atau untuk pantai. Enam belas paket dicoba lebih dulu, lalu delapan lagi setiap kali Anda minta.",
+                "Pakai gaya ini di galeri juga mengembalikan kekuatan efek foto itu.",
+                "Tema video Film Keluarga kini memakai kamera Super 8, dan Film Bisu memakai kamera 16 mm, sehingga gambarnya ikut bergoyang.",
+                "Lima kamera lama kini tersusun dari sedikit titik seperti aslinya: Game Boy Camera, Mavica MVC-FD7, Handycam DCR-TRV900, Handycam DCR-VX1000, dan AG-DVX100. Warna kamera, lensa, dan film lama lainnya tetap sama.",
+            ),
+        ),
+        AppUpdate(
             version = "0.14.0",
             date = "26 Desember 2026",
             added = listOf(

@@ -4,6 +4,22 @@ Semua perubahan penting pada proyek ini akan dicatat di file ini.
 
 Format mengacu pada [Keep a Changelog](https://keepachangelog.com/id-ID/1.0.0/).
 
+## [0.15.0] - 2026-12-26
+
+Koleksi yang jauh lebih besar, dan paket yang menjelaskan cara memakainya.
+
+- **131 paket** (`combos.json`, `schemaVersion: 2`) dalam 15 kelompok, sebelumnya 16. Setiap paket berisi kegunaan, hasil, dua atau tiga langkah memotret, yang sebaiknya dihindari, dan setelan kamera. Semuanya memakai kamera yang berbeda, dan setiap lensa serta film terpakai. Daftar lengkap dan sumber petunjuknya ada di `docs/catalog/paket.md`. Enam belas paket lama tetap ada dengan pasangan yang sama.
+- **Daftar paket** (`ComboPicker`, `ComboSearch`): kelompok, favorit, dan pencarian menurut benda, suasana, merek, atau film. Petunjuk terbuka di bawah paket yang dipilih, dan `Pasang` menaruh setelannya di kamera (`ShootingSetup`, `CameraController.setUp`).
+- **Paket milik sendiri** (`OwnCombo`, `ComboShelf`): alat, kekuatan efek, dan racikan warna disimpan dengan nama, bisa diganti namanya dan dihapus, dan ikut tertulis di keterangan susunan. Kekuatan dari sebuah paket hanya dipinjam sampai gaya berikutnya dipilih.
+- **73 kamera baru**, jadi 173 dari 51 merek (`schemaVersion: 5`): Super 8 dan 16 mm, perekam kaset, kamera bioskop digital, digicam dan kamera HP awal, pencari jarak, format sedang dan besar, panorama, dan instan. Sumbernya ada di `docs/catalog/batch_06.md`.
+- **20 lensa dan filter baru**, jadi 32 (`schemaVersion: 2`): kelompok lensa, dan kaca khusus (`LensTrickSpec`) untuk bintang lampu, kabut, garis cahaya, latar berputar, miniatur, prisma, kaca alur, dan lingkaran gambar.
+- **27 film baru**, jadi 48 (`schemaVersion: 3`): setiap keluarga warna bisa digeser sendiri (`grade.dyes`), warna bisa dipadatkan (`grade.density`), dan butiran bisa berwarna (`grain.color`).
+- **Mesin efek** (`LookPainter`): sinyal kaset dan gambar dari sedikit titik (`signal.frag`), cahaya di sekitar lampu (`glow.frag`), pendaran yang lebar (`soft_map.frag`), gulungan film yang bergoyang (`ReelMotion`), dan cap tanggal gaya perekam (`RecorderStamp`). Layar, video, foto, dan asisten memakai kelas yang sama.
+- **8 tema video baru**, jadi 32, yang memakai koleksi baru: Malam Anamorfik, Bioskop 1950-an, Film 16 mm, Dunia Lain, Liputan, HP Lipat, Papan Luncur, dan Kota Mini. `Film Keluarga` kini memakai Super 8 dan `Film Bisu` memakai kamera 16 mm, jadi gambarnya bergoyang dan berkedip.
+- **Asisten** mencocokkan benda yang dikenali dengan `subjects` setiap paket. Enam belas paket paling menjanjikan dicoba dulu, paling banyak dua dengan film yang sama, lalu delapan lagi setiap kali diminta (`StyleAssistant.shortlist`, `Work`).
+- **Pakai gaya ini** di galeri juga mengembalikan kekuatan efek foto itu.
+- **Berubah**: `Game Boy Camera`, `Mavica MVC-FD7`, `Handycam DCR-TRV900`, `Handycam DCR-VX1000`, dan `AG-DVX100` kini memakai `signal`, jadi gambarnya tersusun dari sedikit titik. Gaya lama lainnya dibandingkan sebelum dan sesudah mesin baru: 58 dari 67 gambar uji sama persis, dan sisanya berbeda paling banyak 4 dari 255 tingkat.
+
 ## [0.14.0] - 2026-12-26
 
 Video: merekam dengan kamera, lensa, dan film, mode Video Pro, tema, dan edit video.

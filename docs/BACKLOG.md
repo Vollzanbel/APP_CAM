@@ -6,7 +6,6 @@ Yang belum ada di aplikasi dan urutan pengerjaannya. Yang sudah selesai tercatat
 
 | Versi | Tema | Isi |
 |---|---|---|
-| 0.15 | Katalog | Merek kamera, lensa, dan film baru; sekitar 100 paket dengan panduan |
 | 1.0 | Penyempurnaan | Pembersihan, dokumentasi, dan perbaikan dari hasil uji di HP |
 
 ## Ide lain
@@ -15,7 +14,6 @@ Yang belum ada di aplikasi dan urutan pengerjaannya. Yang sudah selesai tercatat
   `NOISE_REDUCTION_MODE`) agar foto resolusi penuh lebih mirip layar. Tidak semua HP mematuhinya.
 - **Pilih lensa fisik HP**: ultra lebar, utama, atau tele, bila dibuka untuk aplikasi.
 - **RAW/DNG** bila HP mendukung.
-- **Gerak film di video**: gambar yang sedikit bergoyang, kedip cahaya, dan debu untuk `Film Keluarga` dan `Film Bisu`.
 - **Fokus dan zoom yang berpindah sendiri** antara dua titik saat merekam (tarik fokus dari A ke B).
 - **Gaya video dipasang di latar belakang**, juga saat aplikasi ditinggalkan. Sekarang pekerjaannya menunggu sampai
   aplikasi dibuka lagi.
@@ -26,11 +24,12 @@ Yang belum ada di aplikasi dan urutan pengerjaannya. Yang sudah selesai tercatat
 - **Asisten yang mengenal selera**: mencatat di HP paket mana yang dipilih atau ditolak, lalu menyesuaikan urutan saran,
   dengan tombol untuk menghapus catatan itu.
 - **Susunan sendiri**: menyimpan susunan yang sudah diubah dengan nama, supaya bisa dipakai lagi untuk foto lain.
-- **Efek piksel untuk kamera digital awal**: `Game Boy Camera` kini hanya hitam putih, belum beresolusi rendah dengan
-  empat tingkat abu-abu.
+- **Latar belakang buram menurut jarak benda**: butuh data jarak dari kamera HP. `85mm Pusar` dan `Miniatur` kini hanya
+  mengubah tepi atau pita gambarnya.
 - **Ekspor kalibrasi per bagian**: ekspor "Resep Aktif" menulis gabungan kamera, lensa, dan film ke satu berkas kamera,
   sehingga efek lensa dan film terhitung dua kali bila berkas itu dipakai lagi.
-- **Kalibrasi dengan foto referensi**: film dan camcorder masih `draft`; butuh foto asli tanpa kompresi.
+- **Kalibrasi dengan foto referensi**: semua film dan 73 kamera dari versi 0.15 masih `draft`, disusun dari sumber
+  tertulis; butuh foto asli tanpa kompresi.
 
 ## Tidak dikerjakan
 

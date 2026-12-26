@@ -24,7 +24,19 @@ sebagainya) tidak ditulis di sini. Tandai yang tidak sesuai, lalu sebutkan nomor
 9. [ ] Ganti kamera depan dan belakang beberapa kali: tidak terbalik sekejap dan tidak macet
 10. [ ] Pindah ke aplikasi lain lalu kembali: gambar kamera pulih
 
-## C. Kekuatan efek
+## C. Paket dan koleksi baru
+
+1. [ ] Menu `Paket`: 131 paket dalam 15 kelompok; paket yang dipilih terbuka dan menampilkan hasil, setelan, cara, dan yang dihindari
+2. [ ] `Pasang`: flash, zoom, cahaya, timer, dan cap tanggal mengikuti paketnya, dan muncul keterangannya
+3. [ ] Cari `kucing`, `kopi`, lalu `nikon`: paket yang muncul masuk akal
+4. [ ] Sentuh bintang: paketnya naik ke `Favorit`
+5. [ ] Ubah kekuatan efek atau warnanya, lalu `Simpan`: paketnya ada di `Milik saya`, juga setelah aplikasi ditutup
+6. [ ] Paket milik sendiri dipilih lagi: kekuatan dan warnanya kembali. `Ganti nama` dan `Hapus` berfungsi
+7. [ ] Kamera `JVC GR-C1`, `Nintendo DSi`, dan `Bolex H16`: gambar kaset, titik besar, dan film yang bergoyang terlihat di layar; fotonya sama
+8. [ ] Lensa `Filter Bintang` di dekat lampu dan `Mata Ikan Bundar`: gambar tetap lancar
+9. [ ] Kamera `Hasselblad XPan`: bentuk gambarnya lebar, dan fotonya sama lebarnya
+
+## D. Kekuatan efek
 
 1. [ ] Setelah memilih gaya, cincin muncul di tengah gambar dan hilang sendiri beberapa saat kemudian
 2. [ ] Putar ke 0: gambar seperti tanpa gaya; putar ke 150: lebih kuat dari biasanya
@@ -32,7 +44,7 @@ sebagainya) tidak ditulis di sini. Tandai yang tidak sesuai, lalu sebutkan nomor
 4. [ ] Foto yang disimpan sama kuatnya dengan yang terlihat di layar
 5. [ ] `Atur -> Cincin kekuatan efek` mematikan kemunculannya; kolom `Efek` tetap bisa dipakai
 
-## D. Mode Pro
+## E. Mode Pro
 
 Kamera:
 
@@ -57,7 +69,7 @@ Alat:
 
 14. [ ] Histogram, zebra, kaca pembesar, zona, garis datar, dan garis bantu tampil di layar tetapi tidak ikut ke foto
 
-## E. Mode AI dan asisten
+## F. Mode AI dan asisten
 
 1. [ ] Arahkan ke gelas, sepatu, makanan, atau hewan, lalu ke tembok, langit, dan jalan: namanya muncul dan persentasenya masuk akal
 2. [ ] Bingkai berada di benda utamanya, dan gambar kamera tetap lancar
@@ -65,16 +77,17 @@ Alat:
 4. [ ] Benda yang tidak lazim: muncul `Benda` atau `Tidak dikenal` beserta tebakannya
 5. [ ] Tombol tengah meminta saran; `Benar` dan `Salah` mengubah hitungan
 6. [ ] `Beri nama sendiri`, misalnya nama kucing Anda: foto lain kucing itu dikenali dengan nama tersebut, dan namanya bisa dihapus
-7. [ ] `Pakai gaya ini di kamera` langsung kembali ke kamera dengan gaya itu
-8. [ ] Berfungsi dalam mode pesawat
+7. [ ] Saran untuk kucing, makanan, atau pantai: paketnya memang dibuat untuk itu, dan petunjuknya ikut tampil
+8. [ ] `Pakai gaya ini di kamera` langsung kembali ke kamera dengan gaya itu; `Coba 8 paket lainnya` menambah pilihan
+9. [ ] Berfungsi dalam mode pesawat
 
-## F. Video
+## G. Video
 
 1. [ ] Mode `Video`: tombol merah memulai dan mengakhiri; video di galeri sama gayanya dengan yang terlihat di layar
 2. [ ] Suara terekam jelas dan pas dengan gerak bibir, juga setelah video dijeda dan dilanjutkan
 3. [ ] Merekam tegak dan mendatar, kamera belakang dan depan: arahnya benar saat diputar di galeri HP
 4. [ ] Foto diambil selama merekam: tersimpan, dan videonya tidak patah
-5. [ ] `Tema`: pilih `Sinematik`, `Film Keluarga`, dan `Gerak Lambat`; gaya, FPS, dan bentuk layarnya ikut berganti
+5. [ ] `Tema`: pilih `Sinematik`, `Film Keluarga`, `Kota Mini`, dan `Gerak Lambat`; gaya, FPS, dan bentuk layarnya ikut berganti, dan gambar `Film Keluarga` sedikit bergoyang
 6. [ ] `Video Pro`, halaman `Format`: ukuran dan FPS yang tampil sesuai kemampuan HP. Catat apakah 4K, 60, 120, dan 240 muncul
 7. [ ] 120 atau 240 FPS: setelah berhenti muncul "Mengembangkan video", lalu hasilnya lambat, halus, dan bergaya
 8. [ ] Halaman `Kamera`: `Rana` 180°, ISO, kecepatan, WB, dan AF bisa diputar selama merekam tanpa kedip
@@ -83,7 +96,7 @@ Alat:
 11. [ ] Telepon masuk atau layar dimatikan saat merekam: videonya tetap tersimpan sampai saat itu
 12. [ ] `Edit dari HP` di galeri, pilih video lama: potong, ganti tema, simpan; hasilnya menjadi video baru
 
-## G. Susunan foto
+## H. Susunan foto
 
 1. [ ] Mode `Susunan`, pilih `Sedang Bersantai`, potret dua foto: meja susunan terbuka sendiri
 2. [ ] Ketuk tulisan pucatnya, tulis sesuatu, lalu `Simpan`: hasil di galeri sama dengan yang terlihat, dan nama kamera, lensa, serta filmnya benar
@@ -96,14 +109,14 @@ Alat:
 9. [ ] `Atas Bawah` dengan pilihan `Menyatu`: tidak ada garis di sambungannya
 10. [ ] Kamera terasa lancar selama susunan diisi, dan pindah ke tempat berikutnya tidak lama
 
-## H. Galeri dan edit
+## I. Galeri dan edit
 
 1. [ ] Buka foto, geser ke foto atau video lain, cubit untuk memperbesar, bagikan, dan hapus
 2. [ ] Data kamera, lensa, film, dan kekuatan efeknya benar, juga untuk video
 3. [ ] `Edit dari HP`, pilih foto: foto asli tidak berubah, hasilnya menjadi foto baru
 4. [ ] Tahan gambar di layar edit: foto asli tampil
 
-## I. Ketahanan
+## J. Ketahanan
 
 1. [ ] Lima menit di layar kamera: tetap lancar dan tidak terlalu panas (`Atur -> Info performa` menampilkan angkanya)
 2. [ ] Foto resolusi penuh dan edit foto besar: aplikasi tidak tertutup sendiri

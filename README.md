@@ -6,7 +6,7 @@
 
 **Kamera foto dan video bergaya retro untuk Android: pilih kamera, lensa, dan film, lalu lihat hasilnya langsung di layar.**
 
-![Versi](https://img.shields.io/badge/versi-0.14.0-FF5B2E)
+![Versi](https://img.shields.io/badge/versi-0.15.0-FF5B2E)
 ![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.0-7F52FF?logo=kotlin&logoColor=white)
 ![Tanpa internet](https://img.shields.io/badge/internet-tidak%20perlu-2F4858)
@@ -28,15 +28,16 @@ Hasilnya adalah simulasi dan bisa berbeda dari kamera atau film aslinya.
 
 | Fitur | Keterangan |
 |---|---|
-| **100 kamera, 12 lensa, 21 film** | Bebas dikombinasikan, dengan pencarian, kelompok, dan favorit |
-| **16 paket siap pakai** | Kombinasi yang sudah dipasangkan, lengkap dengan kegunaannya |
+| **173 kamera, 32 lensa, 48 film** | Dari kamera kotak tahun 1950-an, Super 8, dan perekam kaset sampai kamera HP pertama. Bebas dikombinasikan, dengan pencarian, kelompok, dan favorit |
+| **131 paket dengan petunjuk** | Kamera, lensa, dan film yang sudah dipasangkan: cocok untuk apa, seperti apa hasilnya, cara memotretnya, dan setelan yang bisa dipasang dengan satu sentuhan ([daftarnya](docs/catalog/paket.md)) |
+| **Paket milik sendiri** | Simpan alat, kekuatan efek, dan racikan warna dengan nama sendiri |
 | **Pengenalan gambar** | Menyebut 942 benda, tempat, dan suasana dalam bahasa Indonesia, lengkap dengan persentasenya. Bisa ditanya dengan sentuhan dan diajari nama baru. Berjalan luring dan bisa keliru |
 | **Asisten AI** | Mencoba paket yang cocok dengan isi dan cahaya foto, lalu memberi saran beserta alasannya |
 | **Kekuatan efek** | Atur seberapa kuat gaya dipakai, dari 0 sampai 150 persen, bersama-sama atau per kamera, lensa, dan film |
 | **Efek langsung di layar** | Warna, butiran, pendaran, distorsi, dan cap tanggal terlihat sebelum memotret |
 | **Mode Pro** | ISO, kecepatan rana sampai 30 detik, warna cahaya dalam Kelvin, fokus, dan meter cahaya, sesuai kemampuan HP |
 | **Video** | Merekam dengan kamera, lensa, dan film pilihan, sama dengan yang terlihat di layar; jeda dan foto selama merekam |
-| **24 tema video** | Sinematik, Momen, serta Gerak & waktu; satu tema memasang gaya, FPS, bentuk layar, dan warnanya, lengkap dengan cara merekamnya |
+| **32 tema video** | Sinematik, Momen, serta Gerak & waktu; satu tema memasang gaya, FPS, bentuk layar, dan warnanya, lengkap dengan cara merekamnya |
 | **Video Pro** | 720p sampai 4K dan 24 sampai 240 FPS sesuai kemampuan HP, tujuh bentuk layar, gerak lambat dan selang waktu, ISO, rana dalam derajat, fokus, dan suara |
 | **Edit video** | Potong dan beri gaya pada video dari HP; video asli tidak diubah |
 | **Penyesuaian warna** | Cahaya, warna, campuran per warna, roda warna, kurva, detail, dan tabel `.cube`; 20 racikan siap pakai dan racikan sendiri |
@@ -70,7 +71,7 @@ Versi baru dapat dipasang di atas versi lama tanpa menghapus aplikasi.
 - **Tampilan:** Jetpack Compose dengan komponen buatan sendiri; huruf Barlow, Routed Gothic, DSEG7, dan 13 huruf untuk tulisan (OFL dan Apache 2.0)
 - **Kamera:** CameraX 1.5 dengan Camera2 interop, dan Camera2 langsung untuk bukaan rana yang panjang
 - **Video:** MediaCodec dan MediaMuxer langsung dari mesin efek, AudioRecord untuk suara
-- **Efek gambar:** OpenGL ES 3.0 (GLSL), satu shader untuk layar, foto, dan video
+- **Efek gambar:** OpenGL ES 3.0 (GLSL), satu mesin efek untuk layar, foto, dan video
 - **Pengenalan gambar:** Perception Encoder B/16 dengan lapisan jawaban yang dilatih sendiri, dijalankan LiteRT di dalam aplikasi ([cara kerjanya](docs/AI.md))
 - **Data:** JSON di `assets/`, dibaca dengan kotlinx.serialization
 - **Penyimpanan:** MediaStore; gaya, racikan warna, dan paparan dicatat di dalam foto dan videonya
