@@ -15,26 +15,26 @@
   "icon": "icons/films/embun_1600.png",
   "lut": null,
   "grade": {
-    "temp": -0.05,
-    "tint": -0.06,
-    "saturation": 0.94,
-    "contrast": 0.95,
-    "blackLift": 0.075,
-    "highlightTint": "#F8FCF2",
-    "shadowTint": "#1C3A38",
-    "tintStrength": 0.16,
+    "temp": 0.0,
+    "tint": -0.05,
+    "saturation": 0.96,
+    "contrast": 1.02,
+    "blackLift": 0.05,
+    "highlightTint": "#FBFBF0",
+    "shadowTint": "#1C343A",
+    "tintStrength": 0.13,
     "dyes": {
       "GREEN": {
         "turn": 10,
         "strength": 0.9
       }
     },
-    "density": 0.2
+    "density": 0.1
   },
   "grain": {
-    "amount": 0.36,
-    "size": 0.0023,
-    "roughness": 0.7
+    "amount": 0.26,
+    "size": 0.0021,
+    "roughness": 0.65
   },
   "halation": {
     "intensity": 0.24,

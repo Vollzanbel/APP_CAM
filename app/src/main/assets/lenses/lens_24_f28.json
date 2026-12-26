@@ -12,8 +12,8 @@
     "radius": 0.008
   },
   "vignette": {
-    "strength": 0.42,
-    "radius": 0.78
+    "strength": 0.28,
+    "radius": 0.8
   },
   "distortion": {
     "k1": -0.05
