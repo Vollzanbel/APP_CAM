@@ -208,10 +208,7 @@ class DeviceCheck : Instrumentation() {
         see("Kekuatan efek ", 20)
         keep("kekuatan-efek")
         turn("Mode kamera", MODE_TEMPLATE)
-        see("Susunan foto", 20)
-        keep("susunan")
-        // The list lies over the ring that changes the mode.
-        press("Tutup susunan foto")
+        checkLayout()
         turn("Mode kamera", MODE_PRO)
         checkProCamera()
         checkColours()
@@ -235,14 +232,78 @@ class DeviceCheck : Instrumentation() {
             say(stalls.finish())
         }
         press("Buka galeri")
-        see("Edit foto dari HP", 20)
+        see("Susun foto dari HP", 20)
         SystemClock.sleep(1_500)
         keep("galeri")
+        newestPhoto()?.let { press(it.recipeLabel) }
+        press("Susun foto ini")
+        see("Atur susunan", 20)
+        // The photo is opened first.
+        see("Simpan", 20)
+        SystemClock.sleep(1_500)
+        keep("susunan-galeri")
+        press("Kembali")
+        see("Susun foto dari HP", 20)
         press("Kembali")
         press("Pengaturan")
         see("Badan kamera", 20)
         keep("pengaturan")
         if (activity.isDestroyed) problems += "The app closed while it was used"
+    }
+
+    /** Two photos on white paper, with words of its own and the names of the equipment, from the list to the gallery. */
+    private fun checkLayout() {
+        see("Susunan foto", 20)
+        // The small pictures of the list come a moment later.
+        SystemClock.sleep(2_500)
+        keep("susunan")
+        press("Sedang Bersantai")
+        // The list lies over the ring that changes the mode.
+        press("Tutup susunan foto")
+        shoot("Ambil foto 1/2", next = "Ambil foto 2/2")
+        keep("susunan-kamera")
+        shoot("Ambil foto 2/2", next = "Atur susunan")
+        press("Tulisan")
+        press("Isi, Tulis")
+        val words = Bundle().apply { putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, "dibuat di emulator") }
+        if (!awaitNode("The place for words", 20) { it.isEditable }.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, words)) problems += "Nothing can be written on the layout"
+        SystemClock.sleep(600)
+        keep("susunan-tulisan")
+        press("Selesai")
+        press("Keterangan")
+        SystemClock.sleep(600)
+        keep("susunan-meja")
+        val before = newestPhoto()?.mediaId
+        val started = SystemClock.elapsedRealtime()
+        press("Simpan")
+        val saved = awaitPhoto(before, 60) ?: stopHere("The finished layout")
+        say("   layout after ${SystemClock.elapsedRealtime() - started} ms")
+        checkPage(gallery.loadPreviewBitmap(saved.uri, 1600) ?: stopHere("The picture of the layout"))
+        see("Ambil foto 1/2", 20)
+    }
+
+    /** White paper around the photos, and letters printed below them. */
+    private fun checkPage(page: Bitmap) {
+        picture("susunan-hasil").outputStream().use { page.compress(Bitmap.CompressFormat.JPEG, 90, it) }
+        val paper = page.getPixel(page.width / 50, page.height * 49 / 50).light
+        val rows = page.height * 86 / 100 until page.height * 97 / 100
+        val print = rows.minOf { y -> (0 until page.width).minOf { x -> page.getPixel(x, y).light } }
+        val photos = Bitmap.createBitmap(page, 0, 0, page.width, page.height * 3 / 4).lights()
+        say("   layout ${page.width} x ${page.height}: paper $paper, print $print, photos $photos")
+        if (paper < 235 || print > 140 || photos.isEven) problems += "The finished layout is wrong"
+    }
+
+    /** Presses the shutter in a layout until the [next] thing is there. */
+    private fun shoot(place: String, next: String) {
+        repeat(5) {
+            press(place)
+            val end = SystemClock.elapsedRealtime() + 20_000L
+            while (SystemClock.elapsedRealtime() < end) {
+                if (roots().any { root -> root.find { next in (it.text ?: "") || next in (it.contentDescription ?: "") } != null }) return
+                SystemClock.sleep(250)
+            }
+        }
+        stopHere("\"$next\" after a photo")
     }
 
     /** Values set by hand, one photo that needs a camera of its own, and back to automatic. */
@@ -291,23 +352,29 @@ class DeviceCheck : Instrumentation() {
         val started = SystemClock.elapsedRealtime()
         repeat(5) {
             press("Ambil foto")
-            val end = SystemClock.elapsedRealtime() + 20_000L
-            while (SystemClock.elapsedRealtime() < end) {
-                val photo = newestPhoto()?.takeIf { it.mediaId != before }
-                if (photo != null) {
-                    val took = SystemClock.elapsedRealtime() - started
-                    val lights = gallery.loadPreviewBitmap(photo.uri, 320)?.lights()
-                    val original = newestOriginal()?.let { gallery.loadPreviewBitmap(it, 320) }?.lights()
-                    say("   photo $what after $took ms: ${photo.shot.describe()}, light $lights, from the camera $original")
-                    // One even area means that the picture went lost on its way. The camera of an emulator can deliver one itself.
-                    if (lights.isEven && !original.isEven) problems += "The photo $what is empty"
-                    if (original == null) problems += "The original of the photo $what is missing"
-                    return photo
-                }
-                SystemClock.sleep(250)
+            val photo = awaitPhoto(before, 20)
+            if (photo != null) {
+                val took = SystemClock.elapsedRealtime() - started
+                val lights = gallery.loadPreviewBitmap(photo.uri, 320)?.lights()
+                val original = newestOriginal()?.let { gallery.loadPreviewBitmap(it, 320) }?.lights()
+                say("   photo $what after $took ms: ${photo.shot.describe()}, light $lights, from the camera $original")
+                // One even area means that the picture went lost on its way. The camera of an emulator can deliver one itself.
+                if (lights.isEven && !original.isEven) problems += "The photo $what is empty"
+                if (original == null) problems += "The original of the photo $what is missing"
+                return photo
             }
         }
         stopHere("A new photo $what")
+    }
+
+    /** The next photo in the gallery after the one with the number [before]. */
+    private fun awaitPhoto(before: Long?, seconds: Int): GalleryPhotoItem? {
+        val end = SystemClock.elapsedRealtime() + seconds * 1_000L
+        while (SystemClock.elapsedRealtime() < end) {
+            newestPhoto()?.takeIf { it.mediaId != before }?.let { return it }
+            SystemClock.sleep(250)
+        }
+        return null
     }
 
     private fun newestPhoto(): GalleryPhotoItem? = gallery.loadPage(offset = 0, pageSize = 1, catalog = catalog).items.firstOrNull()
@@ -326,12 +393,11 @@ class DeviceCheck : Instrumentation() {
 
     /** Darkest and lightest of many places spread over a picture. */
     private fun Bitmap.lights(): IntRange {
-        val lights = (0 until SPOTS * SPOTS).map { spot ->
-            val color = getPixel((spot % SPOTS) * (width - 1) / (SPOTS - 1), (spot / SPOTS) * (height - 1) / (SPOTS - 1))
-            (Color.red(color) * 3 + Color.green(color) * 6 + Color.blue(color)) / 10
-        }
+        val lights = (0 until SPOTS * SPOTS).map { spot -> getPixel((spot % SPOTS) * (width - 1) / (SPOTS - 1), (spot / SPOTS) * (height - 1) / (SPOTS - 1)).light }
         return lights.min()..lights.max()
     }
+
+    private val Int.light: Int get() = (Color.red(this) * 3 + Color.green(this) * 6 + Color.blue(this)) / 10
 
     private val IntRange?.isEven: Boolean get() = this == null || last - first < 20
 
@@ -404,9 +470,10 @@ class DeviceCheck : Instrumentation() {
             say("   no picture of $name")
             return
         }
-        val folder = File(targetContext.getExternalFilesDir(null), "check").apply { mkdirs() }
-        File(folder, "$name.jpg").outputStream().use { screen.copy(Bitmap.Config.ARGB_8888, false).compress(Bitmap.CompressFormat.JPEG, 90, it) }
+        picture(name).outputStream().use { screen.copy(Bitmap.Config.ARGB_8888, false).compress(Bitmap.CompressFormat.JPEG, 90, it) }
     }
+
+    private fun picture(name: String) = File(File(targetContext.getExternalFilesDir(null), "check").apply { mkdirs() }, "$name.jpg")
 
     /** A list only builds the rows that are on the screen, so move down until [text] exists. */
     private fun scrollTo(text: String) {
