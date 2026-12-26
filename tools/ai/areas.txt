@@ -1,0 +1,29 @@
+# What the recognition tells apart when it measures how much of a picture something takes.
+#
+#   Word in the app | group in things.txt | names in COCO-Stuff
+#
+# Names that are missing here, such as "window" (never used in COCO), do not count for anything.
+
+Langit | sky | sky-other; clouds; fog
+Air | water | river; sea; water-other; waterdrops
+Tanaman | plant | tree; bush; leaves; branch; flower; plant-other; moss; potted plant
+Rumput | plant | grass; straw
+Gunung & bukit | nature | mountain; hill
+Tanah & batu | nature | dirt; sand; gravel; ground-other; mud; rock; stone; solid-other
+Salju | nature | snow
+Bangunan | building | building-other; house; skyscraper; bridge; roof; tent; structural-other; stairs
+Jalan | road | road; pavement; platform; railroad
+Lapangan | sport | playingfield
+Tembok | surface | wall-brick; wall-concrete; wall-other; wall-panel; wall-stone; wall-tile; wall-wood
+Lantai | surface | floor-marble; floor-other; floor-stone; floor-tile; floor-wood; carpet; rug; mat
+Langit-langit | room | ceiling-other; ceiling-tile
+Jendela & pintu | surface | window-other; window-blind; door-stuff
+Pagar | surface | fence; railing; cage; net
+Kain | clothing | cloth; clothes; textile-other; curtain; blanket; pillow; towel; banner; napkin
+Orang | person | person
+Hewan | animal | bird; cat; dog; horse; sheep; cow; elephant; bear; zebra; giraffe
+Kendaraan | vehicle | bicycle; car; motorcycle; airplane; bus; train; truck; boat
+Makanan | food | banana; apple; sandwich; orange; broccoli; carrot; hot dog; pizza; donut; cake; food-other; fruit; salad; vegetable
+Perabot | furniture | chair; couch; bed; dining table; toilet; sink; bench; furniture-other; cabinet; counter; cupboard; desk-stuff; shelf; table; light; mirror-stuff; wood
+Elektronik | electronic | tv; laptop; mouse; remote; keyboard; cell phone; microwave; oven; toaster; refrigerator; hair drier
+Benda | tool | backpack; umbrella; handbag; tie; suitcase; frisbee; skis; snowboard; sports ball; kite; baseball bat; baseball glove; skateboard; surfboard; tennis racket; bottle; wine glass; cup; fork; knife; spoon; bowl; book; clock; vase; scissors; teddy bear; toothbrush; traffic light; fire hydrant; stop sign; parking meter; cardboard; metal; paper; plastic
