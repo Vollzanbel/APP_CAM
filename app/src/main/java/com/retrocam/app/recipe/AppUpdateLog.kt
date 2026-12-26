@@ -35,6 +35,8 @@ object AppUpdateLog {
                 "Racikan warna ikut tersimpan di foto, jadi \"Pakai gaya ini\" mengembalikannya juga.",
             ),
             fixed = listOf(
+                "Nama lensa dan film di layar utama tidak lagi terpotong.",
+                "Foto yang gagal diolah kini diberitahukan, tidak lagi tersimpan hitam.",
                 "Kolom yang sedang dipilih kini bisa ditekan lagi lewat pembaca layar.",
             ),
         ),

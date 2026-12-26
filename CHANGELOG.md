@@ -17,6 +17,8 @@ Mode Pro untuk foto: penyesuaian warna, meter cahaya, dan rana sampai 30 detik.
 - **Alat bantu**: histogram, zebra, penanda fokus, kaca pembesar, zona terang, garis datar, dan lima garis bantu. Tidak ada yang ikut masuk ke foto (`ViewAids`, `PreviewAssist`).
 - **Data foto**: kecepatan, bukaan, ISO, dan panjang lensa dicatat di setiap foto dan tampil di galeri. Racikan warna ikut dicatat (EXIF `schemaVersion: 3`), sehingga "Pakai gaya ini" mengembalikannya (`ExifNotes`, `ShotInfo`).
 - **Perbaikan**: pembaca layar kini bisa menekan lagi kolom yang sedang dipilih.
+- **Perbaikan**: nama kamera, lensa, dan film di layar utama tidak lagi terpotong selama masih muat (`ReadoutRow`).
+- **Perbaikan**: foto yang gagal diolah dilaporkan, tidak lagi tersimpan sebagai gambar hitam. Program gambar tidak lagi memuat bagian yang dimatikan, yang membingungkan sebagian pengolah grafis (`ShaderLoader`).
 - `DeviceCheck` memakai mode Pro di emulator, memotret dengan rana paling lambat, dan memeriksa foto yang tersimpan. Emulator memakai penggambar lain karena yang lama rusak pada gradasi berwarna banyak (lihat `docs/CATATAN_BUILD.md`).
 
 ## [0.10.0] - 2026-12-26
