@@ -204,7 +204,10 @@ class DeviceCheck : Instrumentation() {
 
     private fun List<FoundThing>.named() = joinToString { "${it.word} ${it.percent}" }
 
-    /** A part of the picture can be asked about, a name the user gives is used at once, and it can be taken back. */
+    /**
+     * A part of the picture can be asked about, a name the user gives is used at once, and it can be taken back.
+     * The part on the screen may have left a name of its own on the same phone.
+     */
     private fun checkLessons(session: AssistantSession) {
         runOnMainSync { session.ask(Spot(0.5f, 0.5f)) }
         val asked = waitFor(session) { it.question?.answer != null }
@@ -213,11 +216,11 @@ class DeviceCheck : Instrumentation() {
             session.ask(null)
             session.teach(LESSON)
         }
-        val taught = waitFor(session) { it.ownNames.isNotEmpty() }
+        val taught = waitFor(session) { state -> state.ownNames.any { it.word == LESSON } }
         say("   taught: ${taught.scene?.reading?.things.orEmpty().named()}")
         if (taught.scene?.reading?.things?.firstOrNull()?.word != LESSON) problems += "The name the user gave is not used"
         runOnMainSync { session.forget(LESSON) }
-        val forgotten = waitFor(session) { it.ownNames.isEmpty() }
+        val forgotten = waitFor(session) { state -> state.ownNames.none { it.word == LESSON } }
         if (forgotten.scene?.reading?.things.orEmpty().any { it.word == LESSON }) problems += "The name the user gave cannot be taken back"
     }
 

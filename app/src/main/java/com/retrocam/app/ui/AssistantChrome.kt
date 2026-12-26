@@ -2,6 +2,7 @@ package com.retrocam.app.ui
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -23,6 +24,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -248,6 +251,7 @@ private fun JudgedPicture(state: AssistantState, styled: ImageBitmap?, onAsk: (S
 }
 
 /** What the assistant recognised and concluded, so a wrong reading is easy to spot and to correct. */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun ReadingBlock(
     state: AssistantState,
@@ -313,7 +317,12 @@ private fun ReadingBlock(
                 modifier = Modifier.fillMaxWidth(),
             )
         }
-        state.lessonNote?.let { Text(text = it, style = MaterialTheme.typography.bodySmall, color = RetroTextPrimary) }
+        state.lessonNote?.let { note ->
+            // The new name makes the list above longer, which would push the answer off the screen.
+            val place = remember { BringIntoViewRequester() }
+            LaunchedEffect(note) { place.bringIntoView() }
+            Text(text = note, style = MaterialTheme.typography.bodySmall, color = RetroTextPrimary, modifier = Modifier.bringIntoViewRequester(place))
+        }
         val tally = state.tally
         if (tally.total > 0) {
             Row(verticalAlignment = Alignment.CenterVertically) {
