@@ -24,9 +24,9 @@ Prinsip utama:
 
 | Lapisan | Mewakili | Mengontrol (contoh) |
 |---|---|---|
-| Camera | badan kamera + sensor + pengolahan internal | rasio gambar, white balance, kurva tone, noise sensor, penajaman, date stamp |
-| Lens | optik | kelembutan, bloom/glow, vignette, distorsi, chromatic aberration, flare |
-| Film | emulsi/warna | color grade/LUT, grain, fade (hitam terangkat), halation |
+| Camera | badan kamera + sensor + pengolahan internal | rasio gambar, white balance, kurva tone, noise sensor, penajaman, date stamp, sinyal (sedikit titik, pita kaset), gerak rol film |
+| Lens | optik dan filter | kelembutan, bloom/glow, vignette, distorsi, chromatic aberration, flare, kaca khusus (bintang, kabut, prisma, mata ikan) |
+| Film | emulsi/warna | color grade/LUT, keluarga warna (`dyes`), kepekatan, grain, fade (hitam terangkat), halation |
 
 Hasil akhir = penggabungan ketiganya dengan aturan di bagian 7.
 
@@ -36,7 +36,8 @@ Hasil akhir = penggabungan ketiganya dengan aturan di bagian 7.
 - UI: Jetpack Compose dengan komponen buatan sendiri (`ui/kit`)
 - Kamera: CameraX (Preview + ImageCapture) dengan Camera2 interop untuk mode Pro; Camera2 langsung hanya untuk
   bukaan rana yang panjang (bagian 8.4)
-- Pemrosesan gambar: OpenGL ES 3.0 (GLSL), satu shader pipeline
+- Pemrosesan gambar: OpenGL ES 3.0 (GLSL), satu mesin efek untuk layar, foto, dan video
+- Video: MediaCodec dan MediaMuxer langsung dari mesin efek, AudioRecord untuk suara (bagian 16)
 - Data: JSON di `assets/` (dibaca saat start, divalidasi)
 - Penyimpanan foto: MediaStore (galeri), tulis metadata resep di EXIF UserComment
 - Min SDK: 26
@@ -73,6 +74,7 @@ Aturan batas modul:
 - `EffectEngine` tidak boleh tahu soal JSON, nama kamera, atau UI. Ia hanya menerima `FinalRecipe`.
 - UI tidak boleh memanggil GL langsung.
 - `CameraController` tidak boleh menerapkan efek apa pun.
+- `LookPainter` adalah satu-satunya yang menggambar gaya. Layar, video, foto, dan asisten semuanya lewat kelas ini.
 - `video/` tidak boleh tahu soal UI; layar hanya mengenalnya lewat `FilmSession`, `Darkroom`, dan kelas Kotlin murninya.
 - Hanya `ManualCamera` dan `LongShutter` yang memakai Camera2 langsung. Hitungannya ada di `ProMath`, `ProMeter`, dan
   `WhitePoint` (Kotlin murni, diuji tanpa kamera).
@@ -87,8 +89,19 @@ Urutan ini tidak boleh diubah tanpa mengubah dokumen ini.
 1. Geometri: crop rasio gambar (camera), distorsi lensa (lens)
 2. Optik: softness, chromatic aberration, bloom/halation, flare, vignette (lens, film untuk halation)
 3. Sensor/kamera: white balance, kurva tone, saturasi dasar, noise sensor, penajaman (camera)
-4. Film: color grade / LUT, fade, grain (film)
+4. Film: keluarga warna dan kepekatan, color grade / LUT, fade, grain (film)
 5. Overlay: date stamp, frame/light leak (camera)
+6. Sinyal: pita kaset, kompresi, dan sedikit warna, lalu gambar dibesarkan (camera, hanya bila `signal` ada)
+
+Kebanyakan gaya selesai dalam satu langkah gambar (`retro_pipeline.frag`). Sebagian butuh persiapan, dan hanya gaya itu
+yang membayarnya:
+
+- **Salinan lembut** (`soft_map.frag`, sisi pendek 144 titik): untuk pendaran yang lebar dan latar kabur `miniature`.
+- **Cahaya lampu** (`glow.frag`): lampu dicari dulu, lalu bintang dan kabutnya digambar di sekitarnya. Dinding yang
+  seluruhnya terang tidak dihitung sebagai lampu, dan banyak lampu berbagi kekuatan sinar.
+- **Kanvas kecil** (`signal.frag`): gaya digambar pada kanvas dengan `lines` titik di sisi pendeknya, melewati pita kaset
+  dan kompresi di sana, lalu dibesarkan. Garis bantu Pro (zebra, tepi fokus, warna semu) digambar tanpa kanvas ini,
+  karena fokus dan cahaya harus dinilai dari semua titik.
 
 Cap tanggal dikirim ke shader sebagai tiga angka kecil (`uDateParts`: tahun, bulan, hari). Bilangan
 bulat di shader boleh hanya 16-bit, jadi tanggal enam digit dalam satu angka bisa salah di preview.
@@ -135,11 +148,13 @@ Maka:
 
 Semua file punya `schemaVersion`. Mengubah skema = naikkan versi + migrasi + perbarui dokumen ini.
 
-### 7.1 Camera (`assets/cameras/<id>.json`)
+### 7.1 Camera (`assets/cameras/catalog_cameras.json`)
+
+Semua kamera ada di satu berkas dengan kunci `cameras`. Satu entri:
 
 ```json
 {
-  "schemaVersion": 4,
+  "schemaVersion": 5,
   "id": "compact_2003_ccd",
   "brand": "RetroCam",
   "model": "Kompak CCD 2003",
@@ -171,7 +186,16 @@ Semua file punya `schemaVersion`. Mengubah skema = naikkan versi + migrasi + per
 }
 ```
 
-> Migrasi otomatis `v3 -> v4` ditangani oleh `CameraSchemaMigrator` saat pemuatan JSON tanpa mengubah `id` yang sudah ada. Field `iconType` menggunakan 10 jenis siluet standar dari `docs/catalog/json/catalog_index.json`. Seluruh parameter numerik kamera (`aspectRatio`, `whiteBalance`, `tone`, `saturation`, `sensorNoise`, `sharpen`, `dateStamp`, `bodyOptics`) bersifat **opsional (*override*)**: bila tidak ditulis di file kamera, nilainya diwarisi otomatis dari `ArchetypeSpec.cameraDefaults` (`assets/archetypes/<archetype>.json`, `schemaVersion: 2`) oleh `RecipeCompositor`. Field `tuning_notes` hanya catatan manusia dan tidak pernah dibaca oleh mesin.
+Bagian yang hanya dimiliki sebagian kamera, semuanya opsional:
+
+- `signal` (`SignalSpec`): gambar dari sedikit titik. `lines` = titik di sisi pendek (48 sampai 1440); `bleed`, `jitter`,
+  `wear`, `ringing`, `scan` untuk kaset dan layar tabung; `blocks` untuk kompresi kuat; `tones` dan `dither` untuk layar
+  dengan beberapa warna saja; `edge` = titik melebur (0) atau tampak kotak (1). Kamera digital 2 MP ke atas tidak memakainya.
+- `reel` (`ReelSpec`): gambar bergoyang, kedip, debu, goresan, dan sudut gerbang film. Bergerak di layar dan video, diam di foto.
+- `trick` (`LensTrickSpec`, 7.2): bila lensa yang menyatu dengan kamera berbuat lebih dari sekadar tajam.
+- `dateStamp.format`: `yy MM dd` untuk angka yang dibakar ke film, `recorder` untuk tanggal dan jam gaya perekam video.
+
+> Berkas `v3` dan `v4`, misalnya hasil ekspor kalibrasi, dinaikkan ke versi terbaru oleh `CameraSchemaMigrator` saat dimuat, tanpa mengubah `id`-nya. Field `iconType` menggunakan 10 jenis siluet standar dari `docs/catalog/json/catalog_index.json`. Seluruh parameter numerik kamera (`aspectRatio`, `whiteBalance`, `tone`, `saturation`, `sensorNoise`, `sharpen`, `dateStamp`, `bodyOptics`) bersifat **opsional (*override*)**: yang ditulis mengganti seluruh objeknya, dan yang tidak ditulis di file kamera diwarisi otomatis dari `ArchetypeSpec.cameraDefaults` (`assets/archetypes/<archetype>.json`, `schemaVersion: 2`) oleh `RecipeCompositor`. Field `tuning_notes` hanya catatan manusia dan tidak pernah dibaca oleh mesin.
 
 #### Pembeda kamera `draft` dari arketipenya (`assets/look_tag_map.json`, `schemaVersion: 2`)
 
@@ -187,10 +211,11 @@ Semua file punya `schemaVersion`. Mengubah skema = naikkan versi + migrasi + per
 
 ```json
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "id": "lens_35_f2",
   "displayName": "35mm f2",
   "icon": "icons/lenses/prime_generic.png",
+  "group": "normal",
   "focalLengthEquiv": 35,
   "softness": 0.10,
   "bloom": { "intensity": 0.10, "threshold": 0.80, "radius": 0.006 },
@@ -202,11 +227,19 @@ Semua file punya `schemaVersion`. Mengubah skema = naikkan versi + migrasi + per
 }
 ```
 
+`group` (`LensGroup`) menentukan halaman di daftar lensa; hanya `lens_bawaan` yang tidak punya. `focalLengthEquiv` hanya
+untuk urutan dan gambar lensanya: **lensa di aplikasi tidak memotong gambar**, jadi jarak pandang tetap diatur dengan zoom.
+
+`trick` (`LensTrickSpec`, opsional) berisi kaca khusus: `rays` + `rayStrength` + `rayLength` (bintang di sekitar lampu; 2 sinar =
+garis mendatar), `mist` (kabut halus di sekitar cahaya), `swirl` (latar berputar), `miniature` (hanya satu jalur yang tajam),
+`prism` (benda berulang ke samping), `reeded` (kaca beralur), dan `circle` (gambar bundar). Bila kamera dan lensa sama-sama
+punya, yang lebih kuat yang dipakai.
+
 ### 7.3 Film (`assets/films/<id>.json`)
 
 ```json
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "id": "film_surya_200",
   "displayName": "Surya 200",
   "archetype": "warm_golden_film",
@@ -231,13 +264,27 @@ Semua file punya `schemaVersion`. Mengubah skema = naikkan versi + migrasi + per
 }
 ```
 
-### 7.3a Paket (`assets/combos.json`, `schemaVersion: 1`)
+Film bisa menggambar satu keluarga warna secara berbeda: `grade.dyes` memetakan pita warna (`MixerBand`) ke `turn` (derajat),
+`strength`, dan `light`. `grade.density` membuat warna kuat menjadi lebih pekat, bukan lebih terang, dan `grain.color`
+mengubah butiran perak menjadi mosaik berwarna. Keluarga warna dihitung sebelum color grade film.
 
-Daftar pasangan siap pakai: `id`, `displayName`, `suitedFor`, `cameraId`, `lensId`, `filmId`, `tip`.
-Untuk asisten: `goals` (tujuan, yang utama lebih dulu), `light` (rentang terang adegan 0..1), dan
-`avoidFaces` (opsional, tidak disarankan untuk wajah).
-Paket tidak menyimpan angka efek; ia hanya menunjuk ID yang sudah ada. `ComboCatalogTest` gagal bila
-salah satu ID tidak ditemukan.
+### 7.3a Paket (`assets/combos.json`, `schemaVersion: 2`)
+
+Pasangan siap pakai beserta petunjuknya. Daftar lengkap dan sumbernya ada di [catalog/paket.md](catalog/paket.md).
+
+- `id`, `displayName`, `group` (`ComboGroup`, halaman di daftar), `suitedFor`, `cameraId`, `lensId`, `filmId`. Paket tidak
+  menyimpan angka efek; ia hanya menunjuk ID yang sudah ada.
+- Petunjuk: `result` (seperti apa hasilnya), `steps` (dua atau tiga langkah), `avoid` (opsional), dan `setup`
+  (`ShootingSetup`: flash, zoom, cahaya, cap tanggal, timer). Setelan hanya ditawarkan lewat tombol, tidak pernah dipaksakan.
+- Untuk asisten: `goals` (tujuan, yang utama lebih dulu), `subjects` (benda yang cocok, dengan kata dari `recognition.json`),
+  `light` (rentang terang adegan 0..1), dan `avoidFaces` (opsional, tidak disarankan untuk wajah).
+
+`ComboCatalogTest` gagal bila sebuah ID atau kata tidak dikenal, teksnya terlalu panjang, atau dua paket memakai kamera yang sama.
+
+**Paket milik pengguna** (`OwnCombo`): nama, alat, kekuatan efek, dan racikan warna. Disimpan di pengaturan lewat `ComboShelf`, yang
+dipakai bersama oleh kamera dan kedua layar edit. `RecipeCatalog.named` menentukan nama gaya yang sedang dipakai: paket dengan
+alat dan racikan yang sama tetap paket itu walau kekuatannya diputar; warna lain menjadikannya racikan sendiri. Kekuatan dari
+sebuah paket hanya dipinjam: gaya berikutnya kembali ke kekuatan yang biasa, kecuali cincinnya diputar.
 
 ### 7.3b Susunan foto (`assets/templates.json`, `schemaVersion: 3`)
 
@@ -286,11 +333,14 @@ aplikasi:
    (`assets/recognition.json`). `AreaMap` menghitung bagian gambar dan mencari benda utamanya. Aturan memilih kata
    HARUS sama dengan `shown` di `tools/ai/train.py`, supaya angka ukurnya berlaku untuk aplikasi. Urutannya menurut
    keyakinan, ditambah sedikit untuk kata yang jarang (`Vocabulary.telling`) dan kata yang cocok dengan benda utamanya.
+   `PictureReading.words` berisi semua kata yang pantas, juga kata yang lebih umum dengan bobot lebih kecil.
 2. `PhotoStats` mengukur terang, kontras, warna, serta bagian hitam dan putih; `FaceDetector` Android mencari wajah.
-3. `StyleAssistant.promising` mengurutkan paket menurut tujuan dan cahaya, tanpa merender.
-4. `CaptureProcessor` merender paket satu per satu pada salinan kecil gambar itu, dengan shader yang sama seperti
-   foto. Tiga paket teratas dulu, lalu sisanya. `WorkPace` mengukur waktunya; bila sisanya lebih dari 12 detik,
-   asisten menunggu permintaan pengguna.
+3. `StyleAssistant.promising` mengurutkan paket menurut tujuan, benda di gambar (`subjects`), dan cahaya, tanpa merender.
+   Benda yang tidak cocok hanya mengurangi nilai tujuan, jadi tujuan yang dipilih pengguna selalu menang. `shortlist`
+   mengambil 16 teratas, paling banyak dua dengan film yang sama supaya pilihannya beragam.
+4. `CaptureProcessor` merender ke-16 paket itu satu per satu pada salinan kecil gambarnya, dengan shader yang sama seperti
+   foto. Tiga teratas dulu, lalu sisanya. `WorkPace` mengukur waktunya; bila sisanya lebih dari 12 detik, asisten menunggu
+   permintaan pengguna. Setelah selesai, delapan paket berikutnya bisa diminta.
 5. `StyleAssistant.rank` menilai kecocokan tujuan (42%), cahaya (20%), dan hasil render (38%), lalu menulis
    alasan, kekurangan, dan saran memotret. Setiap kelompok kata punya bobot tujuan (`goals`), dan `PurposeGuess`
    menimbang seberapa penting setiap kelompok di gambar itu: menurut besar bagiannya, apakah hanya latar, dan apakah
@@ -329,9 +379,10 @@ Layar asisten WAJIB menjelaskan cara kerjanya, menampilkan hasil bacaan gambar, 
 | temp, tint, blackLift, shadowLift, bloom.intensity, vignette.strength, chromaticAberration | dijumlah, lalu di-clamp ke rentang valid |
 | saturation, contrast | dikalikan |
 | grain.amount (film) dan sensorNoise.amount (camera) | digabung sebagai akar jumlah kuadrat |
-| aspectRatio, dateStamp | hanya dari Camera |
-| softness, distortion, flare | hanya dari Lens |
-| lut, halation, tint | hanya dari Film |
+| aspectRatio, dateStamp, signal, reel, light leak | hanya dari Camera |
+| softness, distortion, flare | dijumlah dari Lens dan optik badan kamera (`bodyOptics`) |
+| trick (kaca khusus) | yang lebih kuat dari Camera dan Lens |
+| lut, halation, dyes, density, warna sorotan dan bayangan, warna butiran | hanya dari Film |
 
 Compositor harus punya unit test yang mengunci aturan ini (input tetap -> output tetap).
 
@@ -340,7 +391,8 @@ Compositor harus punya unit test yang mengunci aturan ini (input tetap -> output
 Pengguna mengatur seberapa kuat gaya dipakai: keseluruhan, lalu kamera, lensa, dan film masing-masing, dari 0 sampai
 150 persen. `RecipeCompositor` menggeser setiap nilai ke arah netralnya (0 untuk yang dijumlah, 1 untuk kontras
 dan saturasi) SEBELUM penggabungan, jadi 0 persen sama dengan foto tanpa gaya dan 100 persen sama dengan gaya
-aslinya. Rasio gambar, ukuran butiran, dan cap tanggal tidak ikut berubah. Kekuatan disimpan di pengaturan dan di
+aslinya. Keluarga warna film dan sinyal kamera ikut melemah dengan cara yang sama. Rasio gambar, ukuran butiran, dan cap
+tanggal tidak ikut berubah. Kekuatan disimpan di pengaturan dan di
 EXIF foto (`RecipeExifMetadata`, `schemaVersion: 3`), sehingga "Pakai gaya ini" mengembalikan keduanya.
 
 ### 7.4b Racikan warna (`ColorGrade`)
@@ -408,6 +460,10 @@ Gerakan tidak boleh mengubah ukuran viewfinder, karena itu membuka ulang kamera.
    - Viewfinder live (efek aktif): ketuk = fokus + ukur cahaya, tahan = kunci AE/AF, cubit = zoom.
    - Baris kolom pertama: kamera, lensa, film. Baris kedua mengikuti mode. Sentuh sekali = cincin mengatur kolom itu;
      sentuh lagi = daftar lengkap (`PickerDrawer`) dengan gambar, keterangan, pencarian, kelompok, dan favorit.
+   - **Daftar paket** (`ComboPicker`, `ComboSearch`): paket milik pengguna, favorit, lalu 15 kelompok. Paket yang dipilih
+     membuka petunjuknya di tempat itu juga: hasil, setelan, cara, dan yang dihindari. `Pasang` menaruh setelannya di kamera
+     (`CameraController.setUp`, EV, timer, cap tanggal). Bila kekuatan atau warnanya sudah diubah, `Simpan` menjadikannya
+     paket milik pengguna.
    - **Cincin mode** di atas tombol rana: AI, Susunan, Foto, Pro, Video, Video Pro (`CameraMode`).
    - **Video dan Video Pro** (`ui/film/`): tombol rana menjadi merah, menu atas berisi Tema dan Bentuk, dan selama merekam
      tombol kiri menjeda sedangkan tombol kanan memotret. Video Pro memakai `DeskPanel` dengan halaman tambahan Format
@@ -510,7 +566,7 @@ docs/ARCHITECTURE.md  docs/AI.md  docs/BACKLOG.md  docs/CATATAN_BUILD.md  CHANGE
 
 ## 10. Konten awal (MVP)
 
-> Isi saat ini: 100 kamera, 12 lensa, 21 film, dan 22 arketipe (15 kamera + 7 film). Daftar di bawah
+> Isi saat ini: 173 kamera dari 51 merek, 32 lensa, 48 film, 35 arketipe, dan 131 paket. Daftar di bawah
 > adalah rencana awal. `film_netral` selalu di urutan pertama daftar film, dan bersama `lens_bawaan`
 > menjadi pilihan awal yang tidak menambah efek apa pun.
 
