@@ -260,13 +260,14 @@ enum class FeatureTip(val icon: AppIcon, val title: String, val points: List<Str
             "Setelah memilih gaya, cincin di tengah gambar mengatur seberapa kuat efeknya.",
         ),
     ),
-    AI(
+    SEEING(
         icon = AppIcon.ASSISTANT,
         title = "Mode AI",
         points = listOf(
-            "Arahkan kamera. Nama benda yang terbaca muncul di atas gambar.",
+            "Arahkan kamera. Bingkai mengikuti benda utamanya, dan di bawah terbaca namanya, seberapa yakin, serta gambar itu terdiri dari apa.",
+            "Sentuh benda mana saja di gambar untuk bertanya itu apa. Sentuh lagi untuk kembali ke seluruh gambar.",
             "Tekan tombol AI di tengah untuk mendapat saran gaya. Foto belum diambil.",
-            "Putar cincin mode ke Foto untuk memotret biasa. AI bisa keliru.",
+            "AI bisa keliru. Di layar sarannya Anda bisa mengajari nama yang benar, dan AI mengingatnya.",
         ),
     ),
     TEMPLATE(

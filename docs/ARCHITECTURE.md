@@ -271,38 +271,51 @@ posisi yang belum ditempelkan supaya bisa lepas lagi. `LayoutPhotoStore` menyimp
 folder milik aplikasi sampai susunannya disimpan, jadi pekerjaan yang belum selesai bertahan (`KeptLayout`). Foto dari
 galeri HP hanya dibaca. Layar kamera dan galeri masing-masing punya susunan yang sedang dikerjakan (`LayoutSessions`).
 
-### 7.3c Asisten gaya (`assistant/`)
+### 7.3c Pengenalan gambar dan asisten gaya (`assistant/`)
 
-Luring dan tidak belajar dari pengguna. Urutannya:
+Semuanya luring. Cara modelnya dibuat, seberapa sering benar, dan cara menambah kata ada di [AI.md](AI.md). Urutannya di
+aplikasi:
 
-1. `PhotoRecognizer` mengenali isi foto dengan ML Kit Image Labeling (model di dalam aplikasi). Label Inggrisnya
-   diterjemahkan oleh `SubjectCatalog` dari `assets/photo_subjects.json`: setiap jenis isi foto punya nama,
-   bobot tujuan, dan daftar label. Satu label hanya boleh dimiliki satu jenis.
-   Label bermakna ganda (`unless`), misalnya `Ear` pada kucing atau `Building` untuk bagian dalam toko, diabaikan
-   bila jenis lain yang disebutkan terbaca jelas.
+1. `PictureRecognizer` menjalankan model (`recognition.tflite`, dengan LiteRT) pada seluruh gambar, lalu sekali lagi pada
+   benda utamanya. Jawabannya angka: seberapa yakin untuk setiap kata, setiap kelompok, dan setiap kotak gambar, serta
+   satu arah (`direction`) yang mewakili isinya. Model hanya dibuka lewat `SharedRecognizer`, yang menutupnya sendiri
+   setelah tidak dipakai.
+   `PictureReader` mengubah angka itu menjadi `PictureReading` dengan kata dari `Vocabulary`
+   (`assets/recognition.json`). `AreaMap` menghitung bagian gambar dan mencari benda utamanya. Aturan memilih kata
+   HARUS sama dengan `shown` di `tools/ai/train.py`, supaya angka ukurnya berlaku untuk aplikasi. Urutannya menurut
+   keyakinan, ditambah sedikit untuk kata yang jarang (`Vocabulary.telling`) dan kata yang cocok dengan benda utamanya.
 2. `PhotoStats` mengukur terang, kontras, warna, serta bagian hitam dan putih; `FaceDetector` Android mencari wajah.
 3. `StyleAssistant.promising` mengurutkan paket menurut tujuan dan cahaya, tanpa merender.
 4. `CaptureProcessor` merender paket satu per satu pada salinan kecil gambar itu, dengan shader yang sama seperti
    foto. Tiga paket teratas dulu, lalu sisanya. `WorkPace` mengukur waktunya; bila sisanya lebih dari 12 detik,
    asisten menunggu permintaan pengguna.
 5. `StyleAssistant.rank` menilai kecocokan tujuan (42%), cahaya (20%), dan hasil render (38%), lalu menulis
-   alasan, kekurangan, dan saran memotret. Bila isi foto tidak bisa dikenali, tujuan ditebak dari cahaya dan warna.
+   alasan, kekurangan, dan saran memotret. Setiap kelompok kata punya bobot tujuan (`goals`). Latar di belakang benda
+   utama dihitung lebih kecil. Bila isi foto tidak bisa dikenali, tujuan ditebak dari cahaya dan warna.
 
-**Aplikasi tidak boleh punya izin internet.** ML Kit membawa izin jaringan dan pengirim statistik; keduanya dilepas
-di `AndroidManifest.xml`. Yang wajib tetap dilepas adalah `TransportBackendDiscovery`: tanpa itu catatan statistik
-langsung dibuang, sedangkan dengannya pustaka mencoba mengirim dan bisa menutup aplikasi karena tidak ada izin.
-`build.yml` memeriksa izin pada APK, dan `device-check.yml` menjalankan asisten di emulator.
+**Daftar kata dan model selalu sepasang.** `recognition.json` dibuat bersama modelnya dan memuat SHA-256-nya; jangan
+diubah dengan tangan. Modelnya terlalu besar untuk repositori, jadi Gradle (`FetchRecognition`) mengambilnya dari
+halaman rilis yang namanya tertulis di `tools/ai/release.txt` dan menolak berkas yang tidak cocok. `VocabularyTest`
+menolak daftar yang tidak berasal dari `things.txt` dan `areas.txt` yang sekarang.
 
-**Mode AI di layar kamera** hanya membaca: `LiveReader` menerima salinan kecil gambar kamera, `SteadyLabels` meratakan
-label antar gambar, dan `AiFinder` menampilkan nama bendanya. Jeda baca dua kali lama kerjanya, supaya preview di HP
-lambat tetap lancar. Asisten baru berjalan setelah tombol AI ditekan, dan WAJIB berhenti begitu layar kamera kembali
-(`AssistantSession.stop`), karena keduanya memakai GPU yang sama.
+**Ajaran pengguna** (`OwnThings`, `OwnThingStore`): nama yang ditulis pengguna disimpan bersama arah gambarnya, lalu
+dibandingkan dengan setiap gambar baru. Model tidak berubah. Contoh fotonya disimpan di folder yang tidak ikut cadangan
+HP, dan dibaca ulang bila modelnya berganti.
+
+**Aplikasi tidak boleh punya izin internet.** `build.yml` memeriksa izin pada APK, dan `device-check.yml` menjalankan
+pengenalan dan asisten di emulator, lalu mencocokkan jawabannya dengan jawaban di komputer.
+
+**Mode AI di layar kamera** hanya membaca: `LiveReader` menerima salinan kecil gambar kamera, `SteadyReading` meratakan
+jawaban antar gambar, dan `AiFinder` menampilkan nama benda, bingkainya, dan isi gambarnya. Menyentuh gambar menanyakan
+bagian itu (`Spot`). Jeda baca dua kali lama kerjanya, supaya preview di HP lambat tetap lancar. Asisten baru berjalan
+setelah tombol AI ditekan, dan WAJIB berhenti begitu layar kamera kembali (`AssistantSession.stop`), karena keduanya
+memakai GPU yang sama.
 
 Emulator tanpa GPU berhenti 10 detik atau lebih pada gambar pertama kamera, juga saat aplikasi baru dibuka. Itu waktu
 menggambar efek dengan prosesor, bukan aplikasi yang macet; `MainThreadWatch` di `DeviceCheck` mencatatnya.
 
-`words` di `photo_subjects.json` adalah nama benda dalam bahasa Indonesia; setiap label wajib punya. Penilaian Benar atau
-Salah dari pengguna hanya dihitung (`AccuracyTally`) dan tidak mengubah saran.
+Penilaian Benar atau Salah dari pengguna hanya dihitung (`AccuracyTally`) dan tidak mengubah jawaban; yang mengubahnya
+hanya ajaran. Hitungan dimulai dari nol untuk setiap pengenalan baru, dan hitungan lama ditampilkan sebagai pembanding.
 
 Layar asisten WAJIB menjelaskan cara kerjanya, menampilkan hasil bacaan gambar, dan menyebut bahwa AI bisa keliru.
 
@@ -471,17 +484,18 @@ app/src/main/
     effects/       (EffectEngine, shaders loader, CaptureProcessor)
     recipe/        (models, RecipeRepository, RecipeCompositor, LookStrength, validator)
     template/      (PhotoTemplate, TemplateEdits, TemplatePage, LayoutWork: Kotlin murni)
-    assistant/     (PhotoStats, StyleAssistant, AssistantSession)
+    assistant/     (PictureRecognizer, PictureReading, OwnThings, StyleAssistant, AssistantSession)
     storage/       (PhotoSaver, ExifNotes, PhotoImporter, LutStore)
   assets/
     archetypes/ cameras/ lenses/ films/ luts/ licenses/
-    combos.json  templates.json  photo_subjects.json  look_tag_map.json  grade_presets.json
+    combos.json  templates.json  recognition.json  look_tag_map.json  grade_presets.json
     shaders/       (*.glsl)
   res/font/        (Barlow, Routed Gothic, DSEG7, dan huruf untuk tulisan di susunan)
   res/drawable-nodpi/ (foto contoh untuk daftar susunan)
 app/src/test/      (unit test)
 app/src/androidTest/ (DeviceCheck: aplikasi sungguhan di emulator)
-docs/ARCHITECTURE.md  docs/BACKLOG.md  docs/CATATAN_BUILD.md  CHANGELOG.md  TEST_CHECKLIST.md
+tools/ai/          (daftar kata dan pelatihan model; berjalan di GitHub Actions)
+docs/ARCHITECTURE.md  docs/AI.md  docs/BACKLOG.md  docs/CATATAN_BUILD.md  CHANGELOG.md  TEST_CHECKLIST.md
 ```
 
 ## 10. Konten awal (MVP)

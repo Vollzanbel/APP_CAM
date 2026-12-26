@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -30,6 +31,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -45,17 +47,21 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.retrocam.app.assistant.AdviceTopic
 import com.retrocam.app.assistant.AssistantState
+import com.retrocam.app.assistant.OwnName
 import com.retrocam.app.assistant.SceneReading
+import com.retrocam.app.assistant.Spot
 import com.retrocam.app.assistant.StyleFit
 import com.retrocam.app.assistant.StyleSuggestion
 import com.retrocam.app.recipe.ComboSpec
 import com.retrocam.app.recipe.StyleGoal
+import com.retrocam.app.ui.kit.AskDialog
 import com.retrocam.app.ui.kit.Corners
 import com.retrocam.app.ui.kit.EngravedLabel
 import com.retrocam.app.ui.kit.Feel
 import com.retrocam.app.ui.kit.Hairline
 import com.retrocam.app.ui.kit.KeyTone
 import com.retrocam.app.ui.kit.LocalTouch
+import com.retrocam.app.ui.kit.NameDialog
 import com.retrocam.app.ui.kit.TextKey
 import com.retrocam.app.ui.kit.pushKey
 import com.retrocam.app.ui.kit.rememberHeavyFling
@@ -78,9 +84,15 @@ fun AssistantLayout(
     onTryRemaining: () -> Unit,
     onJudge: (Boolean) -> Unit,
     onClearTally: () -> Unit,
+    onAsk: (Spot?) -> Unit,
+    onTeach: (String) -> Unit,
+    onForget: (String) -> Unit,
+    /** Words that fit what the user has typed so far. */
+    suggest: (String) -> List<String>,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    var teaching by rememberSaveable(state.picture) { mutableStateOf(false) }
     // The best look shows until the user opens another one; more finished looks must not take that away.
     var pickedId by remember(state.picture, state.goal) { mutableStateOf<String?>(null) }
     val shown = state.suggestions.firstOrNull { it.combo.id == pickedId } ?: state.suggestions.firstOrNull()
@@ -109,7 +121,7 @@ fun AssistantLayout(
             contentPadding = PaddingValues(bottom = 28.dp),
         ) {
             if (state.picture != null) {
-                item(key = "picture") { JudgedPicture(state, state.pictures[shownId]) }
+                item(key = "picture") { JudgedPicture(state, state.pictures[shownId], onAsk) }
             }
             if (state.error != null) {
                 item(key = "error") {
@@ -120,7 +132,7 @@ fun AssistantLayout(
                 item(key = "start") { StartBlock(state, onPickPhoto) }
             }
             if (state.scene != null) {
-                item(key = "reading") { ReadingBlock(state, state.scene, onJudge, onClearTally) }
+                item(key = "reading") { ReadingBlock(state, state.scene, onJudge, onClearTally, onAsk, onTeach = { teaching = true }) }
             }
             item(key = "goals") { GoalChoice(state.goal, state.mainGoal, state.goalNote, onChooseGoal) }
             if (shown != null) {
@@ -140,6 +152,9 @@ fun AssistantLayout(
                     }
                 }
             }
+            if (state.ownNames.isNotEmpty()) {
+                item(key = "own") { OwnNames(state.ownNames, onForget) }
+            }
             item(key = "how") { HowItWorks(startOpen = state.picture == null) }
             if (state.suggestions.isNotEmpty()) {
                 item(key = "others") { OthersHeader(state, onTryRemaining) }
@@ -157,13 +172,34 @@ fun AssistantLayout(
             }
         }
     }
+
+    if (teaching && state.scene != null) {
+        NameDialog(
+            title = "Ini apa?",
+            text = "Tulis nama yang benar, boleh juga nama Anda sendiri seperti \"Motor kesayangan\". Foto yang mirip akan dikenali dengan nama ini.",
+            start = "",
+            onDone = {
+                teaching = false
+                onTeach(it)
+            },
+            onDismiss = { teaching = false },
+            longest = 40,
+            confirm = "Ajari",
+            suggest = suggest,
+        )
+    }
 }
 
-/** The picture in the chosen look; the original shows while a finger rests on it. */
+/**
+ * The picture in the chosen look. A finger that rests on it shows the original, a short touch asks what lies
+ * there.
+ */
 @Composable
-private fun JudgedPicture(state: AssistantState, styled: ImageBitmap?) {
+private fun JudgedPicture(state: AssistantState, styled: ImageBitmap?, onAsk: (Spot?) -> Unit) {
     var comparing by remember { mutableStateOf(false) }
     val picture = (if (comparing) state.picture else styled ?: state.picture) ?: return
+    val currentAsk by rememberUpdatedState(onAsk)
+    val currentPart by rememberUpdatedState(state.question?.part)
     Column {
         Box(
             modifier = Modifier
@@ -172,22 +208,33 @@ private fun JudgedPicture(state: AssistantState, styled: ImageBitmap?) {
                 .background(Color.Black),
             contentAlignment = Alignment.Center,
         ) {
-            Image(
-                bitmap = picture,
-                contentDescription = if (comparing || styled == null) "Foto yang dinilai" else "Foto dengan gaya yang disarankan",
-                contentScale = ContentScale.Fit,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .pointerInput(Unit) {
-                        detectTapGestures(
-                            onPress = {
-                                comparing = true
-                                tryAwaitRelease()
-                                comparing = false
-                            },
-                        )
-                    },
-            )
+            Box(Modifier.aspectRatio(picture.width.toFloat() / picture.height, matchHeightConstraintsFirst = true)) {
+                Image(
+                    bitmap = picture,
+                    contentDescription = if (comparing || styled == null) "Foto yang dinilai" else "Foto dengan gaya yang disarankan",
+                    contentScale = ContentScale.FillBounds,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .pointerInput(Unit) {
+                            detectTapGestures(
+                                onPress = {
+                                    tryAwaitRelease()
+                                    comparing = false
+                                },
+                                onLongPress = { comparing = true },
+                                onTap = {
+                                    val spot = Spot(it.x / size.width, it.y / size.height)
+                                    currentAsk(spot.takeIf { currentPart?.contains(spot.u, spot.v) != true })
+                                },
+                            )
+                        },
+                )
+                val question = state.question
+                val main = state.scene?.reading?.main
+                // The main thing is only marked until the first look is there, which then deserves a clear view.
+                if (question != null) SeenFrame(question.part, question.answer?.main?.thing, color = RetroAccent, modifier = Modifier.fillMaxSize())
+                else if (main != null && state.suggestions.isEmpty()) SeenFrame(main.part, main.thing, color = Color.White, modifier = Modifier.fillMaxSize())
+            }
             // Once there is a suggestion, the picture stays free and the progress moves to the list.
             state.step?.takeIf { state.suggestions.isEmpty() }?.let {
                 ViewfinderStatus(icon = AppIcon.ASSISTANT, text = it.text, progress = it.progress)
@@ -202,10 +249,40 @@ private fun JudgedPicture(state: AssistantState, styled: ImageBitmap?) {
 
 /** What the assistant recognised and concluded, so a wrong reading is easy to spot and to correct. */
 @Composable
-private fun ReadingBlock(state: AssistantState, scene: SceneReading, onJudge: (Boolean) -> Unit, onClearTally: () -> Unit) {
-    Block(title = "Yang terbaca") {
-        scene.things.forEachIndexed { index, thing -> ThingBar(word = thing.word, percent = thing.percent, first = index == 0) }
-        IconLine(AppIcon.TEMPLATE, "Jenis foto: ${scene.content}")
+private fun ReadingBlock(
+    state: AssistantState,
+    scene: SceneReading,
+    onJudge: (Boolean) -> Unit,
+    onClearTally: () -> Unit,
+    onAsk: (Spot?) -> Unit,
+    onTeach: () -> Unit,
+) {
+    val question = state.question
+    val reading = state.shownReading
+    Block(title = if (question == null) "Yang terbaca" else "Bagian yang Anda sentuh") {
+        if (question != null && question.answer == null) {
+            Text(text = "Melihat bagian itu lebih dekat", style = MaterialTheme.typography.bodySmall, color = RetroTextPrimary)
+            LoadingLine(modifier = Modifier.fillMaxWidth())
+        } else if (reading != null) {
+            reading.things.ifEmpty { listOf(reading.headline) }.forEachIndexed { index, thing -> ThingBar(thing, first = index == 0) }
+            if (reading.maybe.isNotEmpty()) {
+                Text(text = "Mungkin juga ${reading.maybe.inOneLine()}", style = MaterialTheme.typography.bodySmall, color = RetroTextSecondary)
+            }
+            if (reading.areas.isNotEmpty()) AreaScale(reading.areas, modifier = Modifier.padding(top = 4.dp, bottom = 2.dp))
+        }
+        if (reading != null) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = if (question == null) "Sentuh bagian foto untuk bertanya. Tahan untuk melihat aslinya." else "Sentuh lagi bagian itu untuk kembali.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = RetroTextFaint,
+                    modifier = Modifier.weight(1f),
+                )
+                if (question != null) TextKey(text = "Seluruh foto", onClick = { onAsk(null) }, tone = KeyTone.QUIET)
+            }
+        }
+        IconLine(AppIcon.TEMPLATE, "Isi foto: ${scene.content}")
+        scene.reading?.manner?.takeIf { it.isNotEmpty() }?.let { IconLine(AppIcon.LENS, "Cara memotret: ${it.inOneLine()}") }
         IconLine(AppIcon.EXPOSURE, "Kondisi: " + scene.findings.joinToString(" · "))
         val goal = state.mainGoal
         if (goal != null) {
@@ -228,12 +305,22 @@ private fun ReadingBlock(state: AssistantState, scene: SceneReading, onJudge: (B
             WordTab(text = "Benar", selected = state.judgedRight == true, onClick = { onJudge(true) })
             WordTab(text = "Salah", selected = state.judgedRight == false, onClick = { onJudge(false) })
         }
+        if (reading != null) {
+            TextKey(
+                text = if (state.judgedRight == false) "Ajari nama yang benar" else "Beri nama sendiri",
+                onClick = onTeach,
+                tone = if (state.judgedRight == false) KeyTone.MAIN else KeyTone.PLAIN,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        state.lessonNote?.let { Text(text = it, style = MaterialTheme.typography.bodySmall, color = RetroTextPrimary) }
         val tally = state.tally
         if (tally.total > 0) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = "Menurut penilaian Anda, ${tally.rightCount} dari ${tally.total} foto benar (${tally.percent}%)." +
-                        (tally.weakest?.let { " Paling sering salah: $it." } ?: ""),
+                        (tally.weakest?.let { " Paling sering salah: $it." } ?: "") +
+                        (state.formerTally?.let { " Pengenalan versi lama: ${it.percent}% dari ${it.total} foto." } ?: ""),
                     style = MaterialTheme.typography.bodySmall,
                     color = RetroTextSecondary,
                     modifier = Modifier.weight(1f),
@@ -241,6 +328,46 @@ private fun ReadingBlock(state: AssistantState, scene: SceneReading, onJudge: (B
                 TextKey(text = "Ulang dari 0", onClick = onClearTally, tone = KeyTone.QUIET)
             }
         }
+    }
+}
+
+/** What the user has taught, with the small pictures it was taught with. */
+@Composable
+private fun OwnNames(names: List<OwnName>, onForget: (String) -> Unit) {
+    var forgetting by rememberSaveable { mutableStateOf<String?>(null) }
+    Column {
+        BlockTitle("Nama dari Anda")
+        for (name in names) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(start = 18.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                for (example in name.examples) {
+                    Image(bitmap = example, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(46.dp).clip(Corners.picture))
+                }
+                Text(
+                    text = name.word,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = RetroTextPrimary,
+                    modifier = Modifier.weight(1f).padding(start = 8.dp),
+                )
+                IconAction(icon = AppIcon.TRASH, label = "Hapus nama ${name.word}", onClick = { forgetting = name.word })
+            }
+            Hairline()
+        }
+    }
+    forgetting?.let { word ->
+        AskDialog(
+            title = "Hapus nama ini?",
+            text = "AI tidak lagi memakai nama \"$word\", dan foto contohnya ikut dihapus. Foto di galeri tidak berubah.",
+            confirm = "Hapus",
+            onConfirm = {
+                forgetting = null
+                onForget(word)
+            },
+            onDismiss = { forgetting = null },
+        )
     }
 }
 
@@ -395,13 +522,15 @@ private fun HowItWorks(startOpen: Boolean) {
         }
         if (open) {
             Column(modifier = Modifier.padding(start = 18.dp, end = 18.dp, bottom = 18.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
-                IconLine(AppIcon.SEARCH, "Mengenali benda di foto dengan model gambar ML Kit dari Google, misalnya kucing, motor, kopi, atau sepatu, lalu menentukan jenis fotonya.")
+                IconLine(AppIcon.SEARCH, "Mengenali lebih dari 900 hal yang sering difoto, dari kucing dan motor sampai air, tembok, dan langit, lalu menghitung berapa persen gambar yang diisi masing-masing.")
+                IconLine(AppIcon.LENS, "Melihat benda utamanya sekali lagi dari dekat. Bagian lain bisa Anda sentuh untuk bertanya.")
+                IconLine(AppIcon.EDIT, "Belajar dari Anda: nama yang Anda ajarkan disimpan di HP ini dan dipakai untuk foto yang mirip.")
                 IconLine(AppIcon.EXPOSURE, "Mengukur terang, warna, dan mencari wajah.")
                 IconLine(AppIcon.COMBO, "Mencoba 3 paket yang paling menjanjikan, lalu paket lainnya. Setiap hasil dinilai apakah bayangan masih terbaca, cahaya tidak memutih, dan warnanya wajar.")
                 IconLine(AppIcon.STAR, "Mengurutkan paket menurut isi foto, hasil itu, dan tujuan yang Anda pilih.")
                 IconLine(AppIcon.LOCK, "Semua dihitung di HP. Aplikasi ini tidak punya izin internet, jadi foto tidak bisa dikirim ke mana pun.")
                 Text(
-                    text = "AI bisa keliru. Benda kecil, wajah dari samping, dan foto gelap sering salah terbaca, dan selera tiap orang berbeda. " +
+                    text = "AI bisa keliru. Benda kecil, foto gelap, dan benda yang mirip satu sama lain sering salah terbaca, dan selera tiap orang berbeda. " +
                         "Bila tebakannya kurang pas, pilih sendiri tujuannya di atas.",
                     style = MaterialTheme.typography.bodySmall,
                     color = RetroTextSecondary,

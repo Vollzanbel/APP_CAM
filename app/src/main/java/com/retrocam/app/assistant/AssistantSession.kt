@@ -34,8 +34,13 @@ import kotlinx.coroutines.withContext
 class AssistantSession(application: Application) : AndroidViewModel(application) {
 
     private val accuracy = AccuracyStore(application)
+    private val lessons = OwnThingStore(application)
 
-    var state by mutableStateOf(AssistantState(tally = accuracy.load()))
+    var state by mutableStateOf(AssistantState(tally = accuracy.load(), formerTally = accuracy.loadFormer()))
+        private set
+
+    /** Every word the recognition knows, for suggestions while the user writes a name. */
+    var words: List<String> = emptyList()
         private set
 
     /** Photo from the phone that is being judged; null for a picture of the camera. */
@@ -43,26 +48,31 @@ class AssistantSession(application: Application) : AndroidViewModel(application)
         private set
 
     private var job: Job? = null
+    private var asking: Job? = null
+    private var own = OwnThings()
     private var results: List<Pair<ComboSpec, PhotoStats>> = emptyList()
     private var work: Work? = null
     private var bestBeforeChoice: String? = null
 
     /** One picture with the looks that were not tried on it yet. Changed on the main thread only. */
-    private class Work(val picture: Bitmap, val scene: SceneReading, val catalog: RecipeCatalog) {
+    private class Work(val picture: Bitmap, var scene: SceneReading, val catalog: RecipeCatalog, val seen: Seen?) {
         val pace = WorkPace()
         val untried = catalog.combos.toMutableList()
     }
 
-    private val subjects: SubjectCatalog? by lazy { LiveReader.loadSubjects(application) }
+    /** What the recognition saw, kept for questions about parts of the picture and for lessons. */
+    private class Seen(val reader: PictureReader, val pixels: Pixels, val whole: RawReading, val near: RawReading?) {
+        val map = reader.map(whole)
+
+        /** The answer to the last question of the user, with the part it belongs to. */
+        var asked: Pair<PicturePart, RawReading>? = null
+    }
 
     /** Judges what the camera sees; null only shows the explanation. */
     fun startWithCamera(picture: Bitmap?, catalog: RecipeCatalog) {
         photo = null
         if (picture == null) {
-            job?.cancel()
-            results = emptyList()
-            work = null
-            state = AssistantState(goal = keptGoal(), tally = state.tally)
+            startOver()
         } else {
             start(catalog, fromPhone = false) { picture }
         }
@@ -78,12 +88,20 @@ class AssistantSession(application: Application) : AndroidViewModel(application)
      * from there always starts with a new picture.
      */
     fun stop() {
-        job?.cancel()
         photo = null
+        startOver()
+    }
+
+    private fun startOver() {
+        job?.cancel()
+        asking?.cancel()
         results = emptyList()
         work = null
-        state = AssistantState(goal = keptGoal(), tally = state.tally)
+        state = blank()
     }
+
+    /** Nothing but what outlives a single picture. */
+    private fun blank() = AssistantState(goal = keptGoal(), tally = state.tally, formerTally = state.formerTally, ownNames = state.ownNames)
 
     /** Orders the finished looks anew; those that suit the new purpose best are tried next. */
     fun chooseGoal(goal: StyleGoal?) {
@@ -104,6 +122,90 @@ class AssistantSession(application: Application) : AndroidViewModel(application)
         accuracy.save(tally)
         state = state.copy(judgedRight = now, tally = tally)
     }
+
+    /** Looks at the part of the picture around [spot] by itself; null goes back to the whole picture. */
+    fun ask(spot: Spot?) {
+        asking?.cancel()
+        val seen = work?.seen
+        seen?.asked = null
+        if (spot == null || seen == null) {
+            state = state.copy(question = null)
+            return
+        }
+        val part = seen.map.partAt(spot.u, spot.v)
+        state = state.copy(question = SpotQuestion(part))
+        asking = viewModelScope.launch {
+            val raw = SharedRecognizer.use(getApplication()) { it.look(seen.pixels, part) }
+            if (raw != null) seen.asked = part to raw
+            state = state.copy(question = raw?.let { SpotQuestion(part, seen.reader.readPart(it, part, seen.map, spot.u, spot.v, own)) })
+        }
+    }
+
+    /**
+     * Remembers what the part the user pointed at, the main thing, or the whole picture really shows. The next
+     * picture that resembles it gets this name.
+     */
+    fun teach(name: String) {
+        val open = work ?: return
+        val seen = open.seen ?: return
+        val word = name.trim().take(LONGEST_NAME).replaceFirstChar(Char::uppercase).ifEmpty { return }
+        val main = seen.map.main?.part?.takeIf { it.isWorthACloserLook }
+        val (part, raw) = seen.asked ?: (if (main != null && seen.near != null) main to seen.near else PicturePart.WHOLE to seen.whole)
+        val wrong = seen.reader.wrongFor(word, state.shownReading)
+        viewModelScope.launch {
+            val kept = runCatching {
+                withContext(Dispatchers.IO) { lessons.add(word, wrong, open.picture.cut(part), raw.direction, seen.reader.vocabulary) }
+            }.onFailure { Log.w(TAG, "The lesson cannot be kept", it) }.getOrNull()
+            if (kept == null) {
+                state = state.copy(lessonNote = "Contoh ini tidak bisa disimpan. Periksa ruang kosong di HP.")
+                return@launch
+            }
+            learnt(kept)
+            state = state.copy(lessonNote = "Dicatat: $word. Foto yang mirip akan dikenali dengan nama ini.")
+        }
+    }
+
+    /** Words for what the user has typed so far: what the picture could show while nothing is typed yet. */
+    fun suggest(typed: String): List<String> {
+        val reading = state.shownReading
+        if (typed.isEmpty()) return (state.ownNames.map { it.word } + reading?.maybe.orEmpty().map { it.word } + reading?.things.orEmpty().drop(1).map { it.word }).distinct().take(MOST_SUGGESTIONS)
+        val known = state.ownNames.map { it.word } + words
+        return (known.filter { it.startsWith(typed, ignoreCase = true) } + known.filter { it.contains(typed, ignoreCase = true) }).distinct().take(MOST_SUGGESTIONS)
+    }
+
+    /** Forgets everything the user has taught under this name. */
+    fun forget(word: String) {
+        viewModelScope.launch {
+            learnt(withContext(Dispatchers.IO) { lessons.remove(word) })
+            state = state.copy(lessonNote = "Nama $word dihapus dari ajaran Anda.")
+        }
+    }
+
+    /** The picture on the screen is read again with the new list; the model does not need to look at it once more. */
+    private suspend fun learnt(now: OwnThings) {
+        own = now
+        val names = withContext(Dispatchers.IO) { namesOf(now) }
+        val open = work
+        val seen = open?.seen
+        if (seen != null) {
+            open.scene = open.scene.copy(reading = seen.reader.read(seen.whole, seen.map, seen.near, now))
+            val question = state.question
+            val asked = seen.asked
+            state = state.copy(
+                scene = open.scene,
+                question = if (question == null || asked == null) question else {
+                    val (part, raw) = asked
+                    SpotQuestion(part, seen.reader.readPart(raw, part, seen.map, (part.left + part.right) / 2, (part.top + part.bottom) / 2, now))
+                },
+            )
+            showRanking()
+        }
+        state = state.copy(ownNames = names)
+    }
+
+    private fun namesOf(things: OwnThings): List<OwnName> = things.lessons.groupBy { it.word }
+        .map { (word, same) -> OwnName(word, same.takeLast(SHOWN_EXAMPLES).mapNotNull { lessons.pictureOf(it.id)?.asImageBitmap() }) }
+        .sortedBy { it.word }
 
     fun clearTally() {
         accuracy.save(AccuracyTally())
@@ -129,16 +231,8 @@ class AssistantSession(application: Application) : AndroidViewModel(application)
     }
 
     private fun start(catalog: RecipeCatalog, fromPhone: Boolean, load: () -> Bitmap?) {
-        job?.cancel()
-        results = emptyList()
-        work = null
-        state = AssistantState(
-            goal = keptGoal(),
-            tally = state.tally,
-            fromPhone = fromPhone,
-            step = AssistantStep("Membuka foto", 0f),
-            lookCount = catalog.combos.size,
-        )
+        startOver()
+        state = state.copy(fromPhone = fromPhone, step = AssistantStep("Membuka foto", 0f), lookCount = catalog.combos.size)
         job = viewModelScope.launch {
             val outcome = runCatching { withContext(Dispatchers.Default) { examine(catalog, load) } }
             currentCoroutineContext().ensureActive()
@@ -152,9 +246,12 @@ class AssistantSession(application: Application) : AndroidViewModel(application)
     }
 
     private suspend fun examine(catalog: RecipeCatalog, load: () -> Bitmap?) {
-        val source = shrink(load() ?: error("The picture cannot be read"))
+        val large = load() ?: error("The picture cannot be read")
+        // Small things need more than the picture the looks are tried on.
+        val pixels = Pixels.of(large)
+        val source = shrink(large)
         publish { copy(picture = source.asImageBitmap(), step = AssistantStep("Mengenali isi foto", 0.04f)) }
-        val labels = PhotoRecognizer.labels(source)
+        val seen = recognise(pixels)
         currentCoroutineContext().ensureActive()
 
         publish { copy(step = AssistantStep("Mengukur cahaya, warna, dan wajah", 0.08f)) }
@@ -162,16 +259,32 @@ class AssistantSession(application: Application) : AndroidViewModel(application)
         val scene = SceneReading(
             stats = source.measure(faces),
             faces = faces,
-            subjects = labels?.let { subjects?.find(it) },
-            things = labels?.let { subjects?.things(it) }.orEmpty(),
+            reading = seen?.let { it.reader.read(it.whole, it.map, it.near, own) },
         )
-        val started = Work(source, scene, catalog)
+        val started = Work(source, scene, catalog, seen)
         withContext(Dispatchers.Main) {
             work = started
             state = state.copy(scene = scene)
         }
         tryLooks(started, all = false)
         check(withContext(Dispatchers.Main) { results.isNotEmpty() }) { "No look could be rendered" }
+    }
+
+    /** Looks at the whole picture and once more at the main thing. Null when the recognition does not work on this phone. */
+    private suspend fun recognise(pixels: Pixels): Seen? {
+        var known: List<OwnName>? = null
+        val seen = SharedRecognizer.use(getApplication()) { recognizer ->
+            if (words.isEmpty()) {
+                words = recognizer.vocabulary.things.map { it.word }
+                own = lessons.refresh(recognizer)
+                known = namesOf(own)
+            }
+            val whole = recognizer.look(pixels)
+            val main = recognizer.reader.map(whole).main?.part?.takeIf { it.isWorthACloserLook }
+            Seen(recognizer.reader, pixels, whole, main?.let { recognizer.look(pixels, it) })
+        }
+        known?.let { names -> publish { copy(ownNames = names) } }
+        return seen
     }
 
     /**
@@ -262,6 +375,12 @@ class AssistantSession(application: Application) : AndroidViewModel(application)
         return small
     }
 
+    private fun Bitmap.cut(part: PicturePart): Bitmap {
+        val left = (part.left * width).toInt().coerceIn(0, width - 1)
+        val top = (part.top * height).toInt().coerceIn(0, height - 1)
+        return Bitmap.createBitmap(this, left, top, (part.width * width).toInt().coerceIn(1, width - left), (part.height * height).toInt().coerceIn(1, height - top))
+    }
+
     private fun findFaces(picture: Bitmap): List<FaceBox> = runCatching {
         val gray = picture.copy(Bitmap.Config.RGB_565, false)
         val found = arrayOfNulls<FaceDetector.Face>(MAX_FACES)
@@ -291,6 +410,9 @@ class AssistantSession(application: Application) : AndroidViewModel(application)
         const val SOURCE_PIXELS = 1_600_000L
         const val MAX_FACES = 6
         const val FIRST_LOOKS = 3
+        const val LONGEST_NAME = 40
+        const val MOST_SUGGESTIONS = 8
+        const val SHOWN_EXAMPLES = 3
 
         /** Up to this long the remaining looks are tried without asking. */
         const val PATIENCE_SECONDS = 12

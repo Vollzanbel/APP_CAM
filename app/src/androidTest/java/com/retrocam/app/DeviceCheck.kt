@@ -15,6 +15,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.LinearGradient
 import android.graphics.Paint
+import android.graphics.Rect
 import android.graphics.Shader
 import android.net.Uri
 import android.os.Build
@@ -24,11 +25,17 @@ import android.os.Looper
 import android.os.SystemClock
 import android.provider.MediaStore
 import android.util.Log
+import android.view.InputDevice
+import android.view.MotionEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import com.retrocam.app.assistant.AssistantSession
 import com.retrocam.app.assistant.AssistantState
+import com.retrocam.app.assistant.FoundThing
 import com.retrocam.app.assistant.LiveReader
-import com.retrocam.app.assistant.PhotoRecognizer
+import com.retrocam.app.assistant.OwnThings
+import com.retrocam.app.assistant.Pixels
+import com.retrocam.app.assistant.SharedRecognizer
+import com.retrocam.app.assistant.Spot
 import com.retrocam.app.camera.ProMath
 import com.retrocam.app.effects.CaptureProcessor
 import com.retrocam.app.recipe.ColorGrade
@@ -43,6 +50,10 @@ import com.retrocam.app.ui.kit.Feel
 import java.io.File
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import kotlin.math.abs
+import kotlin.math.sqrt
+import kotlinx.coroutines.runBlocking
+import org.json.JSONObject
 
 /**
  * Runs the real assistant on an Android device or emulator, which unit tests cannot do: native image
@@ -71,6 +82,7 @@ class DeviceCheck : Instrumentation() {
             checkOffline()
             if (part != "screen") {
                 checkDeveloping()
+                checkRecognition()
                 checkAssistant()
             }
             if (part != "pictures") checkScreen()
@@ -112,6 +124,41 @@ class DeviceCheck : Instrumentation() {
         }
     }
 
+    /** The pictures that are part of the app, against the answers the same model gave where it was made. */
+    private fun checkRecognition() {
+        val expected = JSONObject(context.assets.open("expected.json").bufferedReader().use { it.readText() })
+        val times = ArrayList<Long>()
+        for (name in expected.keys()) {
+            val wanted = expected.getJSONObject(name)
+            val id = targetContext.resources.getIdentifier(name, "drawable", targetContext.packageName)
+            val picture = BitmapFactory.decodeResource(targetContext.resources, id, BitmapFactory.Options().apply { inScaled = false }) ?: error("$name is missing")
+            val started = SystemClock.elapsedRealtime()
+            val (seen, vocabulary) = runBlocking { SharedRecognizer.use(targetContext) { it.look(Pixels.of(picture)) to it.vocabulary } } ?: error("The recognition does not work")
+            times += SystemClock.elapsedRealtime() - started
+            val things = wanted.getJSONObject("things")
+            val words = things.keys().asSequence().toList()
+            val off = words.maxOf { word -> abs(seen.things[vocabulary.things.indexOfFirst { it.word == word }] - things.getDouble(word).toFloat()) }
+            val direction = wanted.getJSONArray("direction").let { list -> FloatArray(list.length()) { list.getDouble(it).toFloat() } }
+            val alike = likeness(seen.direction, direction)
+            say("recognition $name: ${words.first()}, off by at most ${(off * 100).toInt()} points, direction the same to ${"%.3f".format(alike)}")
+            if (off > 0.15f || alike < 0.95f) problems += "The recognition sees something else in $name than where it was made"
+        }
+        say("recognition: ${times.first()} ms with opening the model, then ${times.drop(1).joinToString()} ms")
+    }
+
+    /** 1 when both point the same way as far as [short] goes. */
+    private fun likeness(long: FloatArray, short: FloatArray): Float {
+        var both = 0f
+        var first = 0f
+        var second = 0f
+        for (i in short.indices) {
+            both += long[i] * short[i]
+            first += long[i] * long[i]
+            second += short[i] * short[i]
+        }
+        return both / sqrt(first * second)
+    }
+
     private fun checkAssistant() {
         val files = context.assets.list("photos").orEmpty()
         if (files.isEmpty()) problems += "No pictures to check"
@@ -120,27 +167,26 @@ class DeviceCheck : Instrumentation() {
         runOnMainSync { session = AssistantSession(targetContext.applicationContext as Application) }
         for ((index, name) in files.withIndex()) {
             val picture = context.assets.open("photos/$name").use { BitmapFactory.decodeStream(it) } ?: error("$name cannot be read")
-            val labels = PhotoRecognizer.labels(picture)
-            if (labels == null) problems += "$name: the recognition does not work"
-
             val started = SystemClock.elapsedRealtime()
             runOnMainSync { session.startWithCamera(picture, catalog) }
             val first = waitFor(session) { it.suggestions.isNotEmpty() || it.error != null }
             val firstMillis = SystemClock.elapsedRealtime() - started
             val scene = first.scene
-            if (first.error != null || scene == null) {
-                problems += "$name: ${first.error}"
+            val reading = scene?.reading
+            if (first.error != null || scene == null || reading == null) {
+                problems += "$name: ${first.error ?: "the recognition does not work"}"
                 continue
             }
             val expected = name.substringBefore('_')
             val guess = first.mainGoal?.name?.lowercase()
             if (guess == expected) right++
             say("$name -> $guess${if (guess == expected) "" else " (WRONG)"} | ${scene.content} | faces ${scene.faces.size}")
-            say("   things: ${scene.things.joinToString { "${it.word} ${it.percent}" }}")
-            say("   labels: ${labels.orEmpty().take(8).joinToString { "%s %.2f".format(it.text, it.confidence) }}")
+            say("   things: ${reading.things.named()} | maybe ${reading.maybe.named()} | ${reading.manner.named()}")
+            say("   areas: ${reading.areas.joinToString { "${it.word} ${it.percent}" }} | main ${reading.main?.let { "${it.thing.word} ${it.thing.percent}, ${(it.share * 100).toInt()}% of the picture" }}")
             say("   looks: ${first.suggestions.take(3).joinToString { it.combo.displayName }} after $firstMillis ms, waiting ${first.waiting}")
             if (index == 0) {
                 checkRemaining(session, catalog.combos.size)
+                checkLessons(session)
                 checkLive(picture)
             }
         }
@@ -156,11 +202,33 @@ class DeviceCheck : Instrumentation() {
         if (done.suggestions.size != count) problems += "Only ${done.suggestions.size} of $count looks were tried"
     }
 
-    /** The same picture several times, as the AI mode does with the camera. */
-    private fun checkLive(picture: Bitmap) = LiveReader(targetContext).use { reader ->
-        val times = List(4) {
+    private fun List<FoundThing>.named() = joinToString { "${it.word} ${it.percent}" }
+
+    /** A part of the picture can be asked about, a name the user gives is used at once, and it can be taken back. */
+    private fun checkLessons(session: AssistantSession) {
+        runOnMainSync { session.ask(Spot(0.5f, 0.5f)) }
+        val asked = waitFor(session) { it.question?.answer != null }
+        say("   in the middle: ${asked.question?.answer?.headline?.let { "${it.word} ${it.percent}" }}")
+        runOnMainSync {
+            session.ask(null)
+            session.teach(LESSON)
+        }
+        val taught = waitFor(session) { it.ownNames.isNotEmpty() }
+        say("   taught: ${taught.scene?.reading?.things.orEmpty().named()}")
+        if (taught.scene?.reading?.things?.firstOrNull()?.word != LESSON) problems += "The name the user gave is not used"
+        runOnMainSync { session.forget(LESSON) }
+        val forgotten = waitFor(session) { it.ownNames.isEmpty() }
+        if (forgotten.scene?.reading?.things.orEmpty().any { it.word == LESSON }) problems += "The name the user gave cannot be taken back"
+    }
+
+    /** The same picture several times, as the AI mode does with the camera, and at last with a finger on it. */
+    private fun checkLive(picture: Bitmap) {
+        val reader = LiveReader(OwnThings())
+        val times = List(4) { turn ->
             val started = SystemClock.elapsedRealtime()
-            if (reader.read(picture) == null) problems += "The live reading does not work"
+            val spot = if (turn < 3) null else Spot(0.5f, 0.5f)
+            val seen = runBlocking { SharedRecognizer.use(targetContext) { reader.read(it, picture, spot) } }
+            if (seen == null || (seen.spot == null) != (spot == null)) problems += "The live reading does not work"
             SystemClock.elapsedRealtime() - started
         }
         say("   live reading: ${times.joinToString()} ms")
@@ -213,14 +281,24 @@ class DeviceCheck : Instrumentation() {
         checkProCamera()
         checkColours()
         turn("Mode kamera", MODE_AI)
-        val live = see("Tekan tombol AI", 40, "Belum ada yang jelas")
+        val live = see("Tekan tombol AI", 60, "Belum dikenal")
         say("AI mode says: $live")
         keep("ai")
+        tap(0.5f, 0.35f)
+        see("Bagian yang Anda sentuh", 30)
+        keep("ai-sentuh")
         press("Minta saran AI")
         see("Yang terbaca", 60)
         see("Foto dengan gaya yang disarankan", 90)
         keep("asisten")
+        scrollTo("Benar")
         press("Benar")
+        scrollTo("Beri nama sendiri")
+        press("Beri nama sendiri")
+        write("Layar emulator")
+        keep("asisten-ajari")
+        press("Ajari")
+        see("Dicatat: Layar emulator", 20)
         scrollTo("1 dari 1 foto benar")
         see("1 dari 1 foto benar", 10)
         scrollTo("Pakai gaya ini di kamera")
@@ -265,9 +343,7 @@ class DeviceCheck : Instrumentation() {
         shoot("Ambil foto 2/2", next = "Atur susunan")
         press("Tulisan")
         press("Isi, Tulis")
-        val words = Bundle().apply { putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, "dibuat di emulator") }
-        if (!awaitNode("The place for words", 20) { it.isEditable }.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, words)) problems += "Nothing can be written on the layout"
-        SystemClock.sleep(600)
+        write("dibuat di emulator")
         keep("susunan-tulisan")
         press("Selesai")
         press("Keterangan")
@@ -454,6 +530,26 @@ class DeviceCheck : Instrumentation() {
         problems += "\"$text\" cannot be pressed"
     }
 
+    /** Fills the place for words that is open. */
+    private fun write(text: String) {
+        val words = Bundle().apply { putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text) }
+        if (!awaitNode("A place for words", 20) { it.isEditable }.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, words)) problems += "\"$text\" cannot be written"
+        SystemClock.sleep(600)
+    }
+
+    /** A real finger on the screen, for places a screen reader cannot point at. [u] and [v] run from 0 to 1. */
+    private fun tap(u: Float, v: Float) {
+        val screen = Rect().also { uiAutomation.rootInActiveWindow.getBoundsInScreen(it) }
+        val began = SystemClock.uptimeMillis()
+        for ((action, after) in listOf(MotionEvent.ACTION_DOWN to 0L, MotionEvent.ACTION_UP to 60L)) {
+            val event = MotionEvent.obtain(began, began + after, action, screen.left + screen.width() * u, screen.top + screen.height() * v, 0)
+            event.source = InputDevice.SOURCE_TOUCHSCREEN
+            if (!uiAutomation.injectInputEvent(event, true)) problems += "The screen cannot be touched"
+            event.recycle()
+        }
+        SystemClock.sleep(600)
+    }
+
     /** Turns the ring named [ring] to [place], or to its last one, as a screen reader would. */
     private fun turn(ring: String, place: Int? = null) {
         Log.i(TAG, "turn \"$ring\" to ${place ?: "its end"}")
@@ -562,6 +658,7 @@ class DeviceCheck : Instrumentation() {
     private companion object {
         const val TAG = "DeviceCheck"
         const val SPOTS = 48
+        const val LESSON = "Ajaran percobaan"
 
         /** Places on the mode ring. */
         const val MODE_AI = 0

@@ -95,8 +95,8 @@ part() {
 # The last $1 lines of the device log that tell something about the app, without the first $2 lines.
 app_log() {
   tail -n "+$((${2:-0} + 1))" logcat.txt \
-    | grep -aE 'DeviceCheck|AndroidRuntime|DEBUG   |libc    |lowmemorykiller|PhotoRecognizer|TransportRuntime|TRuntime|BackendRegistry|AssistantSession|PhoneTouch|LiveReader|CameraController|EffectEngine|LongShutter|ManualCamera|CameraDevice|SurfaceFlinger' \
-    | grep -avE 'Transport backend|PreviewPerf' | cut -c 7-180 | tail -"$1"
+    | grep -aE 'DeviceCheck|AndroidRuntime|DEBUG   |libc    |lowmemorykiller|SharedRecognizer|OwnThingStore|tflite|AssistantSession|PhoneTouch|LiveReader|CameraController|EffectEngine|LongShutter|ManualCamera|CameraDevice|SurfaceFlinger' \
+    | grep -av 'PreviewPerf' | cut -c 7-180 | tail -"$1"
 }
 
 # What the emulator says about itself: its end, and before that every complaint once.
@@ -130,7 +130,8 @@ done
 
 # Shown on the page of the run, readable without downloading anything. One note holds 4 KB, so every part gets its own.
 echo "::notice title=Screen::$(note < screen.txt)"
-echo "::notice title=Pictures::$(grep -v 'labels:' pictures.txt | note)"
+echo "::notice title=Pictures::$(head -32 pictures.txt | note)"
+echo "::notice title=Pictures, continued::$(tail -n +33 pictures.txt | note)"
 echo "::notice title=Device log of the screen part::$(note < screen.log)"
 echo "::notice title=Device log of the pictures part::$(note < pictures.log)"
 grep -q 'RESULT OK' screen.txt && grep -q 'RESULT OK' pictures.txt

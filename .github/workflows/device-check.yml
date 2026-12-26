@@ -10,6 +10,7 @@ on:
     paths:
       - 'app/**'
       - 'gradle/**'
+      - 'tools/ai/release.txt'
       - '.github/workflows/device-check.yml'
       - '.github/scripts/device-check.sh'
   workflow_dispatch:
@@ -68,6 +69,13 @@ jobs:
           commons food_fried_rice 'Hotel_Fatma_-_Nasi_Goreng.jpg'
           commons landscape_beach '155_Bali%2C_Feb_1978_%2852024409280%29.jpg'
           ls -l "$dir"
+
+      # What the recognition answers where it was made. On the emulator it has to see the same.
+      - name: Fetch the expected answers
+        run: |
+          curl -fsSL --retry 3 --retry-delay 10 --retry-all-errors \
+            "https://github.com/${{ github.repository }}/releases/download/$(cat tools/ai/release.txt)/expected.json" \
+            -o app/src/androidTest/assets/expected.json
 
       - name: Prepare the emulator
         run: |

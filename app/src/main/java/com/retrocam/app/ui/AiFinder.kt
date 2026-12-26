@@ -4,102 +4,96 @@ import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.retrocam.app.assistant.LiveReading
-import com.retrocam.app.ui.kit.EngravedText
-import com.retrocam.app.ui.theme.Engraving
+import com.retrocam.app.assistant.PictureReading
 import com.retrocam.app.ui.theme.RetroAccent
-import com.retrocam.app.ui.theme.RetroTextPrimary
 
-/** The AI mode over the camera picture: what the assistant sees right now, before anything is judged. */
+/**
+ * The AI mode over the camera picture: what the assistant sees right now, before anything is judged. [asking] is
+ * true from the moment the user points at something until the answer is there.
+ */
 @Composable
-fun AiFinder(reading: LiveReading?, failed: Boolean, modifier: Modifier = Modifier) {
+fun AiFinder(reading: LiveReading?, failed: Boolean, asking: Boolean, modifier: Modifier = Modifier) {
     BoxWithConstraints(modifier = modifier) {
         // A flat picture leaves less room for words.
-        val lines = if (maxHeight < 220.dp) 1 else if (maxHeight < 320.dp) 2 else MAX_WORDS
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            FinderCorners(Modifier.weight(1f).fillMaxWidth().padding(14.dp))
+        val roomy = maxHeight >= 320.dp
+        val spot = reading?.spot
+        val shown = spot ?: reading?.picture
+        // Where the recognition is only guessing, a frame would claim too much; what the user touched always gets one.
+        val main = shown?.main?.takeIf { spot != null || it.thing.confidence >= FRAMED }
+        var strip by remember { mutableIntStateOf(0) }
+        val floor = (1f - strip.toFloat() / constraints.maxHeight).coerceIn(0.2f, 1f)
+        if (main != null) SeenFrame(main.part, main.thing, color = if (spot != null) RetroAccent else Color.White, modifier = Modifier.fillMaxSize(), floor = floor)
+        Column(Modifier.fillMaxSize()) {
+            if (main == null) FinderCorners(Modifier.weight(1f).fillMaxWidth().padding(14.dp)) else Spacer(Modifier.weight(1f))
             // Like the data strip in the finder of a camera, along the whole lower edge.
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .onSizeChanged { strip = it.height }
                     .background(Color.Black.copy(alpha = 0.64f))
                     .padding(start = 16.dp, end = 16.dp, top = 11.dp, bottom = 13.dp),
                 verticalArrangement = Arrangement.spacedBy(9.dp),
             ) {
-                // The words fade when they change; the numbers just count along.
-                val things = reading?.things.orEmpty().take(lines)
-                Crossfade(targetState = things.map { it.word }, animationSpec = tween(260), label = "things") { words ->
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        words.forEachIndexed { index, word ->
-                            ThingBar(word = word, percent = things.firstOrNull { it.word == word }?.percent, first = index == 0, ink = Color.White)
-                        }
+                if (shown != null) {
+                    // The word fades when it changes; the number just counts along.
+                    Crossfade(targetState = shown.headline.word, animationSpec = tween(260), label = "headline") { word ->
+                        ThingBar(shown.headline.takeIf { it.word == word } ?: shown.headline.copy(word = word), first = true, ink = Color.White)
                     }
+                    val line = shown.furtherWords()
+                    if (line != null && roomy) {
+                        Text(text = line, style = MaterialTheme.typography.labelLarge, color = Color.White.copy(alpha = 0.82f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    if (roomy && spot == null && shown.isKnown && shown.areas.isNotEmpty()) AreaScale(shown.areas.take(MOST_AREAS), ink = Color.White)
                 }
-                val kind = reading?.subjects?.firstOrNull()?.subject?.name
-                Text(
-                    text = when {
-                        failed -> "Pengenalan tidak berjalan di HP ini. Tombol AI tetap memberi saran dari cahaya dan warna."
-                        reading == null -> "Melihat isi gambar..."
-                        kind == null -> "Belum ada yang jelas. Coba mendekat atau cari cahaya."
-                        else -> "$kind. Tekan tombol AI untuk saran gaya."
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Color.White.copy(alpha = 0.86f),
-                )
+                Text(text = finderHint(reading, failed, asking), style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.86f))
             }
         }
     }
 }
 
-/** One recognised thing: its name, how sure the assistant is, and the same as a line. The [first] one is the largest. */
-@Composable
-fun ThingBar(word: String, percent: Int?, first: Boolean, modifier: Modifier = Modifier, ink: Color = RetroTextPrimary) {
-    val accent = RetroAccent
-    val filled by animateFloatAsState(((percent ?: 0) / 100f).coerceIn(0f, 1f), spring(dampingRatio = 1f, stiffness = 160f), label = "sure")
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(verticalAlignment = Alignment.Bottom) {
-            Text(
-                text = word.replaceFirstChar(Char::uppercase),
-                style = if (first) MaterialTheme.typography.titleMedium else MaterialTheme.typography.labelLarge,
-                color = if (first) ink else ink.copy(alpha = 0.78f),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
-            if (percent != null) {
-                EngravedText("$percent%", color = if (first) accent else ink.copy(alpha = 0.78f), style = if (first) Engraving.markLarge.copy(fontSize = 24.sp) else Engraving.mark)
-            }
-        }
-        Canvas(Modifier.fillMaxWidth().height(if (first) 3.dp else 2.dp)) {
-            drawRect(ink.copy(alpha = 0.18f))
-            drawRect(if (first) accent else ink.copy(alpha = 0.6f), size = Size(size.width * filled, size.height))
-        }
+/** What else is there, or what an unknown thing could be. */
+private fun PictureReading.furtherWords(): String? = when {
+    things.size > 1 -> things.drop(1).take(3).inOneLine()
+    things.isEmpty() && maybe.isNotEmpty() -> "Mungkin ${maybe.inOneLine()}"
+    else -> null
+}
+
+/** What to do next, in one sentence. */
+fun finderHint(reading: LiveReading?, failed: Boolean, asking: Boolean): String = when {
+    failed -> "Pengenalan tidak berjalan di HP ini. Tombol AI tetap memberi saran dari cahaya dan warna."
+    reading == null -> "Menyiapkan pengenalan..."
+    asking -> "Melihat bagian itu lebih dekat..."
+    reading.spot != null -> "Bagian yang Anda sentuh. Sentuh lagi untuk seluruh gambar."
+    !reading.picture.isKnown -> "Belum dikenal. Mendekat, cari cahaya, atau sentuh bendanya."
+    else -> {
+        val kind = reading.picture.groups.firstOrNull()?.group?.name?.takeIf { it != reading.picture.headline.word }
+        (if (kind == null) "" else "$kind. ") + "Tekan tombol AI untuk saran gaya, sentuh benda untuk bertanya."
     }
 }
 
@@ -127,4 +121,5 @@ private fun FinderCorners(modifier: Modifier) {
     }
 }
 
-private const val MAX_WORDS = 3
+private const val MOST_AREAS = 5
+private const val FRAMED = 0.35f

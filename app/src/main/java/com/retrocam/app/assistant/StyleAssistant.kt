@@ -9,25 +9,24 @@ import kotlin.math.abs
 data class SceneReading(
     val stats: PhotoStats,
     val faces: List<FaceBox>,
-    /** What is in the picture, the clearest first; null when the recognition did not work. */
-    val subjects: List<FoundSubject>? = null,
-    val things: List<FoundThing> = emptyList(),
+    /** What is in the picture; null when the recognition did not work. */
+    val reading: PictureReading? = null,
 ) {
 
     val isDark: Boolean get() = stats.brightness < 0.27f
     val isVeryBright: Boolean get() = stats.brightness > 0.72f || stats.whiteShare > 0.12f
 
-    /** The subjects in one sentence. */
+    /** The kinds of subject in one sentence. */
     val content: String = when {
-        subjects == null -> "Isi foto tidak bisa dikenali di HP ini, jadi saran hanya memakai cahaya dan warna."
-        subjects.isEmpty() -> "Isi foto belum bisa dikenali."
-        else -> subjects.joinToString(", ") { "${it.subject.name} (yakin ${it.percent}%)" }
+        reading == null -> "Isi foto tidak bisa dikenali di HP ini, jadi saran hanya memakai cahaya dan warna."
+        reading.groups.isEmpty() -> "Belum jelas"
+        else -> reading.groups.joinToString(", ") { "${it.group.name} (yakin ${it.percent}%)" }
     }
 
     /** What the reading is counted under when the user judges it. */
-    val kind: String get() = subjects?.firstOrNull()?.subject?.name ?: "Tidak terbaca"
+    val kind: String get() = reading?.groups?.firstOrNull()?.group?.name ?: "Tidak terbaca"
 
-    fun strengthOf(subjectId: String): Float = subjects.orEmpty().firstOrNull { it.subject.id == subjectId }?.confidence ?: 0f
+    fun strengthOf(groupId: String): Float = reading?.strengthOf(groupId) ?: 0f
 
     /** Short findings shown to the user, so a wrong reading is easy to spot. */
     val findings: List<String> = buildList {
@@ -113,17 +112,17 @@ object StyleAssistant {
             StyleGoal.OBJECT to 0.2f,
             StyleGoal.INDOOR to 0.15f,
         )
-        val guessed = if (scene.subjects == null) raw else withSubjects(raw, scene)
+        val guessed = if (scene.reading == null) raw else withSubjects(raw, scene, scene.reading)
         val strongest = guessed.values.max()
         return guessed.mapValues { it.value / strongest }
     }
 
     /** What the picture shows counts more than what its colours hint at. */
-    private fun withSubjects(byColor: Map<StyleGoal, Float>, scene: SceneReading): Map<StyleGoal, Float> {
+    private fun withSubjects(byColor: Map<StyleGoal, Float>, scene: SceneReading, reading: PictureReading): Map<StyleGoal, Float> {
         val seen = HashMap<StyleGoal, Float>()
-        for (found in scene.subjects.orEmpty()) {
-            val strength = ramp(found.confidence, 0.2f, 0.75f)
-            for ((goal, weight) in found.subject.goals) seen[goal] = maxOf(seen[goal] ?: 0f, strength * weight)
+        for (found in reading.groups) {
+            val strength = ramp(found.confidence, 0.2f, 0.75f) * importance(found, reading.main)
+            for ((goal, weight) in found.group.goals) seen[goal] = maxOf(seen[goal] ?: 0f, strength * weight)
         }
         val clarity = seen.values.maxOrNull() ?: 0f
         val nearby = listOf(StyleGoal.OBJECT, StyleGoal.FOOD, StyleGoal.INDOOR).maxOf { seen[it] ?: 0f }
@@ -140,6 +139,16 @@ object StyleAssistant {
             maxOf(hint, seen[goal] ?: 0f)
         }
     }
+
+    /** Somebody far away in a landscape matters less than somebody who fills the picture, and so does the room behind a cat. */
+    private fun importance(found: FoundGroup, main: MarkedThing?): Float = when {
+        main == null -> 1f
+        found.group.id in main.kinds -> 0.45f + 0.55f * ramp(main.share, 0.02f, 0.14f)
+        found.group.id in SURROUNDINGS -> 1f - 0.7f * ramp(main.share, 0.12f, 0.5f)
+        else -> 1f
+    }
+
+    internal val SURROUNDINGS = setOf("room", "furniture", "surface", "nature", "sky", "water", "plant", "building", "road")
 
     /** The purpose the advice is about: the chosen one, or the most likely one. */
     fun mainGoal(scene: SceneReading, chosen: StyleGoal?): StyleGoal = chosen ?: guessGoals(scene).maxBy { it.value }.key

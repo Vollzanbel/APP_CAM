@@ -81,31 +81,39 @@ class StyleAssistantTest {
         assertEquals(StyleGoal.LANDSCAPE, best(beach).goals.first())
     }
 
-    private val subjects = run {
-        val assets = listOf(File("src/main/assets"), File("app/src/main/assets")).first { it.isDirectory }
-        SubjectCatalog.parse(File(assets, SubjectCatalog.PATH).readText())
-    }
+    private fun seen(vararg groups: Pair<String, Float>, main: MarkedThing? = null) = Readings.kinds(*groups, main = main)
 
-    private fun seen(vararg labels: Pair<String, Float>) = subjects.find(labels.map { PhotoLabel(it.first, it.second) })
+    private fun main(share: Float, vararg kinds: String) = MarkedThing(PicturePart.WHOLE, FoundThing("Benda", 0.9f), share, kinds.toSet())
 
     @Test
     fun recognisedSubject_beatsTheColours() {
         // A blue and green background used to turn every figure into a landscape.
         val colours = stats(blue = 0.5f, green = 0.3f)
-        val guess = { labels: List<FoundSubject>?, faces: List<FaceBox> -> StyleAssistant.mainGoal(SceneReading(colours, faces, labels), null) }
+        val guess = { reading: PictureReading?, faces: List<FaceBox> -> StyleAssistant.mainGoal(SceneReading(colours, faces, reading), null) }
         assertEquals(StyleGoal.LANDSCAPE, guess(null, emptyList()))
-        assertEquals(StyleGoal.OBJECT, guess(seen("Toy" to 0.85f), emptyList()))
-        assertEquals("a figure has a face too", StyleGoal.OBJECT, guess(seen("Toy" to 0.85f), listOf(face)))
-        assertEquals(StyleGoal.PORTRAIT, guess(seen("Smile" to 0.8f, "Toy" to 0.5f), listOf(face)))
-        assertEquals(StyleGoal.INDOOR, guess(seen("Room" to 0.8f, "Chair" to 0.7f), emptyList()))
-        assertEquals(StyleGoal.FOOD, guess(seen("Coffee" to 0.8f, "Cup" to 0.9f), emptyList()))
-        assertEquals(StyleGoal.LANDSCAPE, guess(seen("Beach" to 0.7f), emptyList()))
-        assertEquals(StyleGoal.STREET, guess(seen("Skyscraper" to 0.8f), emptyList()))
+        assertEquals(StyleGoal.OBJECT, guess(seen("toy" to 0.85f), emptyList()))
+        assertEquals("a figure has a face too", StyleGoal.OBJECT, guess(seen("toy" to 0.85f), listOf(face)))
+        assertEquals(StyleGoal.PORTRAIT, guess(seen("person" to 0.8f, "toy" to 0.5f), listOf(face)))
+        assertEquals(StyleGoal.INDOOR, guess(seen("room" to 0.8f, "furniture" to 0.7f), emptyList()))
+        assertEquals(StyleGoal.FOOD, guess(seen("food" to 0.9f), emptyList()))
+        assertEquals(StyleGoal.LANDSCAPE, guess(seen("water" to 0.7f), emptyList()))
+        assertEquals(StyleGoal.STREET, guess(seen("building" to 0.8f), emptyList()))
+    }
+
+    @Test
+    fun whatFillsThePicture_countsMoreThanWhatLiesBehindIt() {
+        val guess = { reading: PictureReading -> StyleAssistant.mainGoal(SceneReading(stats(), emptyList(), reading), null) }
+        val cat = arrayOf("animal" to 0.95f, "room" to 0.95f, "furniture" to 0.9f)
+        assertEquals("a cat on a sofa", StyleGoal.OBJECT, guess(seen(*cat, main = main(0.4f, "animal"))))
+        assertEquals("a room with a cat somewhere", StyleGoal.INDOOR, guess(seen(*cat, main = main(0.03f, "animal"))))
+        val hiker = arrayOf("person" to 0.95f, "nature" to 0.95f)
+        assertEquals("somebody far away in the mountains", StyleGoal.LANDSCAPE, guess(seen(*hiker, main = main(0.03f, "person"))))
+        assertEquals("somebody in front of the mountains", StyleGoal.PORTRAIT, guess(seen(*hiker, main = main(0.35f, "person"))))
     }
 
     @Test
     fun figureInADimRoom_isStillAnObject() {
-        val dim = SceneReading(stats(brightness = 0.2f, skin = null), emptyList(), seen("Toy" to 0.8f, "Shelf" to 0.6f))
+        val dim = SceneReading(stats(brightness = 0.2f, skin = null), emptyList(), seen("toy" to 0.8f, "furniture" to 0.6f))
         assertEquals(StyleGoal.OBJECT, StyleAssistant.mainGoal(dim, null))
         assertTrue(StyleAssistant.advise(dim, null).any { it.topic == AdviceTopic.FOCUS && "figur" in it.text })
     }
@@ -113,17 +121,17 @@ class StyleAssistantTest {
     @Test
     fun unreadablePicture_fallsBackToLightAndColour() {
         val beach = stats(brightness = 0.62f, warmth = -0.1f, blue = 0.6f, green = 0.1f)
-        assertEquals(StyleGoal.LANDSCAPE, StyleAssistant.mainGoal(SceneReading(beach, emptyList(), emptyList()), null))
+        assertEquals(StyleGoal.LANDSCAPE, StyleAssistant.mainGoal(SceneReading(beach, emptyList(), seen()), null))
         assertTrue("tidak bisa dikenali" in SceneReading(beach, emptyList()).content)
-        assertEquals("Mainan & figur (yakin 80%)", SceneReading(beach, emptyList(), seen("Toy" to 0.8f)).content)
+        assertEquals("Mainan & figur (yakin 80%)", SceneReading(beach, emptyList(), seen("toy" to 0.8f)).content)
     }
 
     @Test
     fun promisingLooks_areTheOnesThatWinLater() {
         val scenes = listOf(
-            SceneReading(stats(), emptyList(), seen("Toy" to 0.8f)),
-            SceneReading(stats(brightness = 0.6f, blue = 0.4f), emptyList(), seen("Beach" to 0.8f)),
-            SceneReading(stats(brightness = 0.12f), emptyList(), seen("Concert" to 0.8f)),
+            SceneReading(stats(), emptyList(), seen("toy" to 0.8f)),
+            SceneReading(stats(brightness = 0.6f, blue = 0.4f), emptyList(), seen("water" to 0.8f)),
+            SceneReading(stats(brightness = 0.12f), emptyList(), seen("event" to 0.8f)),
         )
         for (scene in scenes) for (goal in listOf(null) + StyleGoal.entries) {
             val order = StyleAssistant.promising(scene, goal, combos)

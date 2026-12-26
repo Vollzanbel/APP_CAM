@@ -43,7 +43,14 @@ private enum class ForeignWork(val title: String, val author: String, val licenc
     ),
     ANDROIDX("AndroidX, Jetpack Compose, CameraX", "The Android Open Source Project", "Apache License 2.0", link = "apache.org/licenses/LICENSE-2.0"),
     KOTLIN("Kotlin, kotlinx.coroutines, kotlinx.serialization", "JetBrains", "Apache License 2.0", link = "apache.org/licenses/LICENSE-2.0"),
-    ML_KIT("ML Kit Image Labeling", "Google", "Ketentuan ML Kit", link = "developers.google.com/ml-kit/terms"),
+    RECOGNITION(
+        "Perception Encoder",
+        "Meta, dilatih lagi untuk aplikasi ini dengan catatan dari Open Images, COCO, dan COCO-Stuff",
+        "Apache License 2.0, catatan foto CC BY 4.0",
+        "licenses/Recognition.txt",
+        "github.com/facebookresearch/perception_models",
+    ),
+    LITE_RT("LiteRT", "Google", "Apache License 2.0", "licenses/LiteRT.txt", "github.com/google-ai-edge/LiteRT"),
 }
 
 @Composable

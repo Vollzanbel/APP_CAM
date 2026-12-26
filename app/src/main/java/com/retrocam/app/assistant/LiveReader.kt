@@ -1,30 +1,33 @@
 package com.retrocam.app.assistant
 
-import android.content.Context
 import android.graphics.Bitmap
-import android.util.Log
-import java.io.Closeable
 
-/** Names what the camera sees while it moves. One instance per visit to the AI mode. */
-class LiveReader(context: Context) : Closeable {
+/**
+ * Names what the camera sees while it moves: first the whole picture, then the main thing or the [Spot] the user
+ * pointed at from closer. One instance per visit to the AI mode.
+ */
+class LiveReader(private val own: OwnThings) {
 
-    private val subjects = loadSubjects(context)
-    private val recognizer = PhotoRecognizer()
-    private val steady = SteadyLabels()
+    private val whole = SteadyReading()
+    private val near = SteadyReading()
+    private val pointed = SteadyReading()
+    private var shown = emptySet<String>()
+    private var lastSpot: Spot? = null
 
-    /** Null when the recognition does not work on this phone. Slow; call it off the main thread. */
-    fun read(picture: Bitmap): LiveReading? {
-        val names = steady.add(recognizer.labels(picture) ?: return null)
-        val catalog = subjects ?: return null
-        return LiveReading(catalog.things(names), catalog.find(names))
-    }
-
-    override fun close() = recognizer.close()
-
-    companion object {
-        /** Null when the file is broken; the assistant then works without names. */
-        fun loadSubjects(context: Context): SubjectCatalog? = runCatching {
-            SubjectCatalog.parse(context.assets.open(SubjectCatalog.PATH).bufferedReader().use { it.readText() })
-        }.onFailure { Log.w("LiveReader", "Subjects cannot be read", it) }.getOrNull()
+    /** Slow; call it off the main thread. */
+    fun read(recognizer: PictureRecognizer, picture: Bitmap, spot: Spot?): LiveReading {
+        val reader = recognizer.reader
+        val pixels = Pixels.of(picture)
+        val seen = whole.add(recognizer.look(pixels))
+        val map = reader.map(seen)
+        if (spot != lastSpot) pointed.forget()
+        lastSpot = spot
+        val main = map.main?.part?.takeIf { it.isWorthACloserLook }
+        val closer = if (main == null || spot != null) null else near.add(recognizer.look(pixels, main))
+        val reading = reader.read(seen, map, closer, own, shown)
+        shown = reading.things.mapTo(HashSet()) { it.word }
+        if (spot == null) return LiveReading(reading)
+        val part = map.partAt(spot.u, spot.v)
+        return LiveReading(reading, reader.readPart(pointed.add(recognizer.look(pixels, part)), part, map, spot.u, spot.v, own))
     }
 }

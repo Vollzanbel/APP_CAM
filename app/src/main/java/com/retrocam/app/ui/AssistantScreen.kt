@@ -37,6 +37,10 @@ fun AssistantScreen(
         onTryRemaining = session::tryRemaining,
         onJudge = session::judge,
         onClearTally = session::clearTally,
+        onAsk = session::ask,
+        onTeach = session::teach,
+        onForget = session::forget,
+        suggest = { typed -> session.suggest(typed) },
         onBack = onBack,
         modifier = Modifier
             .bodyPaint()

@@ -42,6 +42,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -58,6 +59,9 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
 import com.retrocam.app.assistant.LiveReader
 import com.retrocam.app.assistant.LiveReading
+import com.retrocam.app.assistant.OwnThingStore
+import com.retrocam.app.assistant.SharedRecognizer
+import com.retrocam.app.assistant.Spot
 import com.retrocam.app.camera.CameraController
 import com.retrocam.app.camera.CaptureStage
 import com.retrocam.app.camera.ExposureCompensationMath
@@ -118,8 +122,10 @@ import com.retrocam.app.ui.pro.pixels
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.ceil
 
 /** Viewfinder focus frame: normalized position plus whether AE/AF is held. */
@@ -213,6 +219,8 @@ fun CameraScreen(
 
     var liveReading by remember { mutableStateOf<LiveReading?>(null) }
     var liveFailed by remember { mutableStateOf(false) }
+    // What the user points at in the AI mode; null lets the assistant look at the whole picture.
+    var liveSpot by remember { mutableStateOf<Spot?>(null) }
     // What the camera chose by itself, and what the light meter says once it no longer does.
     var proReading by remember { mutableStateOf(ProReading()) }
     var meterStops by remember { mutableStateOf<Float?>(null) }
@@ -418,6 +426,7 @@ fun CameraScreen(
 
     // The later handler wins, so an open drawer closes before anything else happens.
     BackHandler(enabled = mode != CameraMode.PHOTO) { changeMode(CameraMode.PHOTO) }
+    BackHandler(enabled = mode == CameraMode.AI && liveSpot != null) { liveSpot = null }
     BackHandler(enabled = magnifier != Magnifier.OFF) { magnifier = Magnifier.OFF }
     BackHandler(enabled = page != null && layoutProgress.aimed != null) {
         layout.aim(null)
@@ -438,7 +447,7 @@ fun CameraScreen(
         !hasCameraPermission || cameraOpening != null -> null
         showLayouts -> FeatureTip.TEMPLATE
         arranging && page != null -> FeatureTip.LAYOUT
-        mode == CameraMode.AI -> FeatureTip.AI
+        mode == CameraMode.AI -> FeatureTip.SEEING
         mode == CameraMode.PRO -> FeatureTip.DESK
         else -> FeatureTip.RINGS
     }?.takeIf { it.name !in tipsSeen }
@@ -564,23 +573,29 @@ fun CameraScreen(
     LaunchedEffect(effectEngine, mode) {
         liveReading = null
         liveFailed = false
+        liveSpot = null
         if (mode != CameraMode.AI) return@LaunchedEffect
-        val reader = withContext(Dispatchers.Default) { LiveReader(context) }
-        try {
-            while (true) {
-                val started = SystemClock.elapsedRealtime()
-                if (!currentlyCapturing && cameraOpening == null) {
-                    val picture = effectEngine.screenPicture(FinalRecipe.NEUTRAL, LIVE_SHORT_SIDE)
-                    if (picture != null) {
-                        val reading = withContext(Dispatchers.Default) { reader.read(picture).also { picture.recycle() } }
-                        liveFailed = reading == null
-                        liveReading = reading
-                    }
+        val reader = SharedRecognizer.use(context) { LiveReader(OwnThingStore(context).refresh(it)) }
+        liveFailed = reader == null
+        while (reader != null) {
+            val started = SystemClock.elapsedRealtime()
+            if (!currentlyCapturing && cameraOpening == null) {
+                val spot = liveSpot
+                val picture = effectEngine.screenPicture(FinalRecipe.NEUTRAL, LIVE_SHORT_SIDE)
+                if (picture != null) {
+                    val reading = SharedRecognizer.use(context) { reader.read(it, picture, spot) }
+                    picture.recycle()
+                    liveFailed = reading == null
+                    // The user may have pointed at something else in the meantime.
+                    if (spot == liveSpot) liveReading = reading
                 }
-                delay(((SystemClock.elapsedRealtime() - started) * 2).coerceIn(LIVE_PAUSE_MS, LIVE_LONGEST_PAUSE_MS))
             }
-        } finally {
-            reader.close()
+            val pause = ((SystemClock.elapsedRealtime() - started) * 2).coerceIn(LIVE_PAUSE_MS, LIVE_LONGEST_PAUSE_MS)
+            // A question is answered at once, not after the pause.
+            withTimeoutOrNull(pause) {
+                val before = liveSpot
+                snapshotFlow { liveSpot }.first { it != before }
+            }
         }
     }
 
@@ -788,6 +803,13 @@ fun CameraScreen(
             return
         }
         lastSpot = spot
+        if (mode == CameraMode.AI && !held) {
+            // The frame of the thing itself shows where the camera looks, so no focus frame is needed.
+            touch.feel(Feel.PRESS)
+            liveSpot = if (liveSpot != null && liveReading?.spot?.main?.part?.contains(u, v) == true) null else Spot(u, v)
+            cameraController.focusAt(spot.x, spot.y, false)
+            return
+        }
         if (pro.focus != null) {
             if (magnifier == Magnifier.OFF) statusMessage = "Fokus sedang diatur sendiri di mode Pro"
             return
@@ -959,7 +981,7 @@ fun CameraScreen(
                     if (mode == CameraMode.PRO && cameraOpening == null) {
                         ProFinder(effectEngine, desk, bench, plate = settings.histogram, pads = undisturbed, meter = meterStops, modifier = liveArea)
                     }
-                    if (mode == CameraMode.AI && !effectShown) AiFinder(reading = liveReading, failed = liveFailed, modifier = Modifier.fillMaxSize())
+                    if (mode == CameraMode.AI && !effectShown) AiFinder(reading = liveReading, failed = liveFailed, asking = liveSpot != null && liveReading?.spot == null, modifier = Modifier.fillMaxSize())
                     AnimatedVisibility(visible = effectShown, enter = fadeIn(tween(140)), exit = fadeOut(tween(300))) {
                         EffectDial(strength = look.strength, onStrength = look.onStrength, onHeld = { effectHeld = it })
                     }
@@ -1163,8 +1185,8 @@ private const val MIN_CAPTURE_STATUS_MS = 700L
 private const val OPENING_LIMIT_MS = 6000L
 private const val CHOICE_MAX_EDGE_PX = 4096
 
-/** Enough for the recognition, and quick to copy. */
-private const val LIVE_SHORT_SIDE = 480
+/** Enough to look at a small part of the picture as well, and quick to copy. */
+private const val LIVE_SHORT_SIDE = 640
 private const val PICK_SHORT_SIDE = 240
 
 /** The light meter needs hardly any detail, but a look every moment. */
@@ -1173,5 +1195,5 @@ private const val METER_PAUSE_MS = 220L
 
 /** From here on the seconds of an exposure are counted down. */
 private const val COUNTED_NS = 2_000_000_000L
-private const val LIVE_PAUSE_MS = 700L
+private const val LIVE_PAUSE_MS = 350L
 private const val LIVE_LONGEST_PAUSE_MS = 4000L
