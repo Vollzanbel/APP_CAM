@@ -20,9 +20,12 @@ sebagainya) tidak ditulis di sini. Tandai yang tidak sesuai, lalu sebutkan nomor
 5. [ ] Suara tidak mengganggu, hilang saat HP senyap, dan bisa dimatikan
 6. [ ] Zoom dengan cincin dan dengan cubitan; `Cahaya` menerangkan dan menggelapkan gambar serta fotonya
 7. [ ] Ketuk gambar untuk fokus, tahan untuk mengunci
-8. [ ] Lampu kilat, timer 3 dan 10 detik, garis bantu, rasio, dan cap tanggal berfungsi dari menu atas
+8. [ ] Lampu kilat, timer 3, 5, dan 10 detik, garis bantu, rasio, dan cap tanggal berfungsi dari menu atas
 9. [ ] Ganti kamera depan dan belakang beberapa kali: tidak terbalik sekejap dan tidak macet
 10. [ ] Pindah ke aplikasi lain lalu kembali: gambar kamera pulih
+11. [ ] Menu `Ganda`: setelah foto pertama, bayangannya terlihat di layar dan gambar kamera tetap lancar; hasilnya sama dengan yang terlihat. Coba keempat cara mencampurnya
+12. [ ] Menu `Timer`, jumlah 5 dan jeda 3 detik: lima foto tersimpan, layar tidak mati, dan tombol tengah menghentikannya
+13. [ ] Mode `Susunan` dengan `Isi kotak: Semua sekaligus`: semua kotak terisi sendiri, lalu meja susunan terbuka
 
 ## C. Paket dan koleksi baru
 
@@ -115,6 +118,9 @@ Alat:
 2. [ ] Data kamera, lensa, film, dan kekuatan efeknya benar, juga untuk video
 3. [ ] `Edit dari HP`, pilih foto: foto asli tidak berubah, hasilnya menjadi foto baru
 4. [ ] Tahan gambar di layar edit: foto asli tampil
+5. [ ] `Potong dan putar` (ikon di atas): sudut dan sisi bingkai mudah ditarik, foto bisa digeser dan dicubit di bawahnya
+6. [ ] `Luruskan` pada foto bangunan atau laut yang miring: hasilnya lurus; pada foto tanpa garis muncul keterangannya
+7. [ ] `Simpan potongannya saja` pada foto RetroCam: warnanya tetap, gayanya masih tercatat, dan foto asalnya tetap ada
 
 ## J. Ketahanan
 

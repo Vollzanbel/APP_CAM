@@ -76,6 +76,7 @@ Aturan batas modul:
 - `CameraController` tidak boleh menerapkan efek apa pun.
 - `LookPainter` adalah satu-satunya yang menggambar gaya. Layar, video, foto, dan asisten semuanya lewat kelas ini.
 - `video/` tidak boleh tahu soal UI; layar hanya mengenalnya lewat `FilmSession`, `Darkroom`, dan kelas Kotlin murninya.
+- `edit/` hanya berisi hitungan (Kotlin murni): apa yang tersisa dari sebuah foto dan seberapa miring foto itu.
 - Hanya `ManualCamera` dan `LongShutter` yang memakai Camera2 langsung. Hitungannya ada di `ProMath`, `ProMeter`, dan
   `WhitePoint` (Kotlin murni, diuji tanpa kamera).
 - `ui/kit` tidak boleh tahu soal kamera atau resep. Getaran dan suara dipanggil lewat `LocalTouch`, jadi
@@ -92,6 +93,10 @@ Urutan ini tidak boleh diubah tanpa mengubah dokumen ini.
 4. Film: keluarga warna dan kepekatan, color grade / LUT, fade, grain (film)
 5. Overlay: date stamp, frame/light leak (camera)
 6. Sinyal: pita kaset, kompresi, dan sedikit warna, lalu gambar dibesarkan (camera, hanya bila `signal` ada)
+
+Pada **paparan ganda**, foto yang sudah diambil dicampur dengan gambar kamera SEBELUM tahap 1 (`exposures.frag`,
+`ExposureMix`), seperti cahaya yang jatuh dua kali ke film yang sama. Jadi butiran, bingkai, dan cap tanggal hanya ada
+satu kali. Foto yang diambil lebih dulu dilampirkan ke `LookPainter` sebagai tekstur, sama untuk layar dan foto.
 
 Kebanyakan gaya selesai dalam satu langkah gambar (`retro_pipeline.frag`). Sebagian butuh persiapan, dan hanya gaya itu
 yang membayarnya:
@@ -393,7 +398,7 @@ Pengguna mengatur seberapa kuat gaya dipakai: keseluruhan, lalu kamera, lensa, d
 dan saturasi) SEBELUM penggabungan, jadi 0 persen sama dengan foto tanpa gaya dan 100 persen sama dengan gaya
 aslinya. Keluarga warna film dan sinyal kamera ikut melemah dengan cara yang sama. Rasio gambar, ukuran butiran, dan cap
 tanggal tidak ikut berubah. Kekuatan disimpan di pengaturan dan di
-EXIF foto (`RecipeExifMetadata`, `schemaVersion: 3`), sehingga "Pakai gaya ini" mengembalikan keduanya.
+EXIF foto (`RecipeExifMetadata`, `schemaVersion: 4`), sehingga "Pakai gaya ini" mengembalikan keduanya.
 
 ### 7.4b Racikan warna (`ColorGrade`)
 
@@ -412,7 +417,7 @@ setiap racikan bisa dilemahkan atau dikuatkan (`scaled`). Aturannya:
 ### 7.4c Catatan di dalam foto
 
 `ExifNotes` menulis semuanya bersama gambarnya: waktu, gaya dan racikannya (`UserComment`, JSON), serta kecepatan,
-bukaan, ISO, dan panjang lensa (`ShotInfo`). Kelas EXIF milik Android tidak dipakai untuk menulis, karena membulatkan
+bukaan, ISO, dan panjang lensa (`ShotInfo`). Foto dengan paparan ganda juga mencatat jumlah paparannya. Kelas EXIF milik Android tidak dipakai untuk menulis, karena membulatkan
 waktu yang pendek (1/4000 menjadi 1/5000) dan menyalin seluruh berkas sekali lagi.
 
 ### 7.5 Validasi
@@ -456,7 +461,8 @@ Gerakan tidak boleh mengubah ukuran viewfinder, karena itu membuka ulang kamera.
 ### 8.3 Layar
 
 1. **CameraScreen**
-   - **Roda menu** (`IconWheel`), berputar tanpa ujung: flash, timer, rasio, garis bantu, cap tanggal, paket, pengaturan.
+   - **Roda menu** (`IconWheel`), berputar tanpa ujung: flash, timer, paparan ganda, rasio, garis bantu, cap tanggal,
+     paket, pengaturan.
    - Viewfinder live (efek aktif): ketuk = fokus + ukur cahaya, tahan = kunci AE/AF, cubit = zoom.
    - Baris kolom pertama: kamera, lensa, film. Baris kedua mengikuti mode. Sentuh sekali = cincin mengatur kolom itu;
      sentuh lagi = daftar lengkap (`PickerDrawer`) dengan gambar, keterangan, pencarian, kelompok, dan favorit.
@@ -477,8 +483,12 @@ Gerakan tidak boleh mengubah ukuran viewfinder, karena itu membuka ulang kamera.
      dipakai setelah garis 0,45 detik selesai, jadi pilihan yang berganti cepat hanya diproses sekali.
    - Pesan dan panel WAJIB melayang di atas viewfinder. Bila ikut memakan ruang tata letak, ukuran
      viewfinder berubah dan kamera dibuka ulang.
-   - Saat timer menghitung, mengetuk gambar, rana, atau ikon timer membatalkan. Timer juga batal bila
-     aplikasi ke latar belakang.
+   - **Timer dan foto beruntun** (`SelfTimer`, `PhotoSeries`, `TimerDrawer`): tunda, jumlah, dan jeda. Jeda dihitung dari
+     awal satu foto ke awal foto berikutnya, dan foto berikutnya menunggu yang sebelumnya selesai. Di mode Susunan
+     hitungannya mengisi semua kotak yang masih kosong. Selama berjalan layar tetap menyala dan arah HP dikunci. Mengetuk
+     gambar, rana, atau ikon timer menghentikannya; begitu juga tombol kembali, kesalahan, dan aplikasi yang ditinggalkan.
+   - **Paparan ganda** (`DoubleExposure`, `ExposurePlate`): foto yang sudah diambil disimpan di memori sampai yang terakhir,
+     lalu menjadi satu foto. Hanya di mode Foto dan Pro, dan tidak bersama foto beruntun.
    - **RatioDrawer**: rasio pilihan pengguna (`FrameRatio`) menggantikan rasio resep hanya pada bentuk
      viewfinder. Preview dan foto sama-sama mengikuti bentuk viewfinder, jadi resep tidak diubah.
    - **Susunan foto** (`LayoutDrawer`, `LiveLayout`): viewfinder mengecil ke tempat yang aktif, sisanya digambar
@@ -495,6 +505,10 @@ Gerakan tidak boleh mengubah ukuran viewfinder, karena itu membuka ulang kamera.
    Dari sini juga dibuka **EditScreen**: foto dari pemilih foto sistem atau dari penampil diproses oleh
    `CaptureProcessor` yang sama, lalu disimpan sebagai berkas baru. Foto asli hanya dibaca, dan pilihan
    gaya di sini tidak mengubah layar kamera. Pratinjau memakai salinan kecil; hasil paling besar 16,5 MP.
+   **Potong dan putar** (`FramingPage`) mengubah fotonya sebelum gaya dipasang, jadi bingkai, debu, dan sudut gelap
+   mengikuti bentuk barunya. Semua angkanya (`Framing`) berupa bagian dari foto, sehingga salinan kecil dan berkas penuh
+   dipotong sama. Urutannya tetap: cermin, putaran 90 derajat, kemiringan, lalu bingkai, dan bingkai tidak pernah melewati
+   tepi foto. "Luruskan" (`PhotoLean`) hanya menjawab bila garis di foto cukup jelas.
    **EditVideoScreen** melakukan hal yang sama untuk video dan menyerahkan pekerjaannya ke kamar gelap (bagian 16).
    **LayoutScreen** menyusun foto yang sudah ada, dari pemilih foto sistem atau mulai dari foto di penampil.
    Galeri hanya menampilkan album `RetroCam`; foto asli tanpa gaya ada di album `RetroCam Asli`. Yang terakhir selesai
@@ -549,6 +563,7 @@ app/src/main/
     effects/       (EffectEngine, shaders loader, CaptureProcessor)
     recipe/        (models, RecipeRepository, RecipeCompositor, LookStrength, validator)
     template/      (PhotoTemplate, TemplateEdits, TemplatePage, LayoutWork: Kotlin murni)
+    edit/          (Framing, PhotoLean: potong dan luruskan; Kotlin murni)
     assistant/     (PictureRecognizer, PictureReading, OwnThings, StyleAssistant, AssistantSession)
     storage/       (PhotoSaver, ExifNotes, PhotoImporter, VideoStore, LutStore)
     video/         (perekam, format, tema, kamar gelap)
@@ -582,7 +597,7 @@ Mulai kecil, mesin harus stabil dulu.
 
 M0 sampai M6 sudah dilalui; daftarnya disimpan sebagai riwayat. Urutan setelahnya, satu versi untuk tiap tema:
 0.10 tampilan, bobot, dan kekuatan efek; 0.11 mode Pro foto; 0.12 susunan foto; 0.13 pengenalan benda; 0.14 video;
-0.15 katalog dan paket; 1.0 penyempurnaan.
+0.15 katalog dan paket; 0.16 paparan ganda, foto beruntun, dan potong; 1.0 penyempurnaan.
 
 - **M0 – Kerangka**: proyek build, izin kamera, CameraX preview polos, navigasi layar kosong.
   Selesai bila: aplikasi jalan di perangkat, preview tampil, tidak crash saat rotasi/balik kamera.

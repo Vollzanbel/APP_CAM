@@ -6,7 +6,7 @@ Yang belum ada di aplikasi dan urutan pengerjaannya. Yang sudah selesai tercatat
 
 | Versi | Tema | Isi |
 |---|---|---|
-| 1.0 | Penyempurnaan | Pembersihan, dokumentasi, dan perbaikan dari hasil uji di HP |
+| 1.0 | Penyempurnaan | Mencari foto menurut isinya, bertanya kepada AI dari galeri, menyimpan susunan sendiri, lalu pembersihan dan dokumentasi |
 
 ## Ide lain
 
@@ -17,13 +17,11 @@ Yang belum ada di aplikasi dan urutan pengerjaannya. Yang sudah selesai tercatat
 - **Fokus dan zoom yang berpindah sendiri** antara dua titik saat merekam (tarik fokus dari A ke B).
 - **Gaya video dipasang di latar belakang**, juga saat aplikasi ditinggalkan. Sekarang pekerjaannya menunggu sampai
   aplikasi dibuka lagi.
-- **Foto berselang**: memotret sendiri setiap beberapa detik atau menit.
-- **Paparan ganda**: dua foto ditumpuk seperti di satu bingkai film.
-- **Cari foto menurut isinya**: menulis "kucing" di galeri untuk menampilkan foto kucing.
-- **Tanya AI dari galeri**: membuka asisten langsung dari foto yang sedang dilihat.
+- **Menumpuk foto lama**: paparan ganda dari dua foto yang sudah ada. Mesinnya sudah bisa; yang belum ada layarnya.
+- **Memotret sendiri selama berjam-jam**: foto beruntun sekarang paling lama 50 foto dengan jeda 1 menit, dan layar harus
+  tetap menyala.
 - **Asisten yang mengenal selera**: mencatat di HP paket mana yang dipilih atau ditolak, lalu menyesuaikan urutan saran,
   dengan tombol untuk menghapus catatan itu.
-- **Susunan sendiri**: menyimpan susunan yang sudah diubah dengan nama, supaya bisa dipakai lagi untuk foto lain.
 - **Latar belakang buram menurut jarak benda**: butuh data jarak dari kamera HP. `85mm Pusar` dan `Miniatur` kini hanya
   mengubah tepi atau pita gambarnya.
 - **Ekspor kalibrasi per bagian**: ekspor "Resep Aktif" menulis gabungan kamera, lensa, dan film ke satu berkas kamera,
