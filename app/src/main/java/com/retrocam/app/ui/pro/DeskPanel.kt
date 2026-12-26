@@ -31,6 +31,10 @@ import com.retrocam.app.ui.UndoKey
 import com.retrocam.app.ui.comboReadout
 import com.retrocam.app.ui.effectReadout
 import com.retrocam.app.ui.equipmentReadouts
+import com.retrocam.app.ui.film.FilmPages
+import com.retrocam.app.ui.film.FilmValues
+import com.retrocam.app.ui.film.filmReadouts
+import com.retrocam.app.ui.film.themeReadout
 import com.retrocam.app.ui.kit.AmountRing
 import com.retrocam.app.ui.kit.AskDialog
 import com.retrocam.app.ui.kit.DeskBoard
@@ -65,14 +69,18 @@ fun DeskPanel(
     /** Gets a sentence about the chosen value when it is touched again. */
     onHint: (String) -> Unit,
     modifier: Modifier = Modifier,
-    /** Null for a finished photo; the pages of the camera are then left out. */
+    /** Null for something finished; the pages of the camera are then left out. */
     camera: DeskCamera? = null,
+    /** Null for photos; the pages for the format and the sound are then left out. */
+    film: FilmValues? = camera?.values?.film,
     size: PanelSize = PanelSize.NORMAL,
 ) {
     var naming by remember { mutableStateOf(false) }
     var asking by remember { mutableStateOf<Ask?>(null) }
-    val tabs = if (camera == null) PHOTO_TABS else DeskTab.entries
-    val pages = DeskPages(desk, bench, shelf, look, camera, onOpen, onHint, onName = { naming = true }, onAsk = { asking = it })
+    val tabs = remember(camera == null, film == null, film?.isSilent) {
+        DeskTab.entries.filter { (camera != null || it !in CAMERA_TABS) && (film != null || it !in FILM_TABS) && (film?.isSilent != true || it != DeskTab.SOUND) }
+    }
+    val pages = DeskPages(desk, bench, shelf, look, camera, film, onOpen, onHint, onName = { naming = true }, onAsk = { asking = it })
 
     DeskBoard(
         pages = tabs.map { TabMark(it, it.label, pages.changed(it)) },
@@ -90,7 +98,7 @@ fun DeskPanel(
         HoldKey(
             text = "A/B",
             description = "Tahan untuk melihat gambar tanpa racikan warna",
-            enabled = !bench.grade.isNeutral,
+            enabled = !bench.grade.isNeutral && film?.locked != true,
             onHold = { desk.comparing = it },
             modifier = Modifier.width(44.dp).fillMaxHeight(),
         )
@@ -125,8 +133,9 @@ fun DeskPanel(
 
 private class Ask(val title: String, val text: String, val confirm: String, val act: () -> Unit)
 
-/** The pages for a finished photo: nothing that belongs to a camera. */
-val PHOTO_TABS: List<DeskTab> = DeskTab.entries - DeskTab.CAMERA - DeskTab.TOOLS
+/** The pages that need a camera, and those that need a video. */
+private val CAMERA_TABS = setOf(DeskTab.CAMERA, DeskTab.TOOLS)
+private val FILM_TABS = setOf(DeskTab.FORMAT, DeskTab.SOUND)
 
 private class DeskPages(
     private val desk: DeskState,
@@ -134,14 +143,17 @@ private class DeskPages(
     private val shelf: GradeShelf,
     private val look: LookChoice,
     private val camera: DeskCamera?,
+    private val filmed: FilmValues?,
     private val onOpen: (Dial) -> Unit,
     private val onHint: (String) -> Unit,
     private val onName: () -> Unit,
     private val onAsk: (Ask) -> Unit,
 ) {
     private val grade get() = bench.grade
+    private val film = filmed?.let { FilmPages(it, onHint) }
 
     fun changed(tab: DeskTab): Boolean = when (tab) {
+        DeskTab.SOUND -> film?.soundChanged == true
         DeskTab.CAMERA -> camera != null && (camera.values.pro != ProSettings() || abs(camera.values.ev) >= 0.05f)
         DeskTab.LOOK -> look.strength != LookStrength.FULL
         DeskTab.PRESETS -> false
@@ -155,6 +167,7 @@ private class DeskPages(
             val dial = Dial.entries.firstOrNull { it.name == chosen }
             val own = dial?.pro?.takeIf { !values.pro.isAuto(it) }
             when {
+                chosen == FilmPages.ANGLE && values.pro.angle != null -> DeskReset("Auto", "Kembalikan rana ke otomatis", true) { values.onPro(values.pro.copy(angle = null)) }
                 own != null -> DeskReset("Auto", "Kembalikan ${own.label} ke otomatis", true) { values.onPro(values.pro.withAuto(own)) }
                 dial == Dial.LIGHT && abs(values.ev) >= 0.05f -> DeskReset("Auto", "Kembalikan EV ke nol", true) { values.onEv(0f) }
                 else -> DeskReset("Auto", "Kembalikan semua ke otomatis", changed(tab)) {
@@ -163,13 +176,21 @@ private class DeskPages(
                 }
             }
         }
+        DeskTab.FORMAT -> film?.resetFormat()
+        DeskTab.SOUND -> film?.resetSound()
         DeskTab.LOOK, DeskTab.TOOLS, DeskTab.PRESETS, DeskTab.LUT -> null
         else -> tab.grade?.let { page -> DeskReset("Nol", "Kembalikan halaman ${tab.label} ke nol", page.changes(grade)) { bench.change("reset_$tab", page.reset(grade)) } }
     }
 
     fun items(tab: DeskTab): List<DeskItem> = when (tab) {
-        DeskTab.CAMERA -> camera?.let { dials(valueReadouts(CameraMode.PRO, look, it.values).filter { item -> item.key != Dial.EFFECT }) }.orEmpty()
-        DeskTab.LOOK -> dials(equipmentReadouts(look) + effectReadout(look.strength) + if (camera == null) listOf(comboReadout(look)) else emptyList())
+        // The pace of a finished video is given, and its theme lies in front of the equipment.
+        DeskTab.FORMAT -> dials(filmed?.let(::filmReadouts).orEmpty().filter { camera != null || it.key == Dial.SIZE }) + film?.format().orEmpty()
+        DeskTab.SOUND -> film?.sound().orEmpty()
+        DeskTab.CAMERA -> camera?.values?.let { camera(it) }.orEmpty()
+        DeskTab.LOOK -> dials(
+            listOfNotNull(filmed?.takeIf { it.isFinished }?.let(::themeReadout)) + equipmentReadouts(look) + effectReadout(look.strength) +
+                listOfNotNull(comboReadout(look).takeIf { camera == null && filmed == null }),
+        )
         DeskTab.LIGHT, DeskTab.COLOR, DeskTab.DETAIL -> GradeSlider.of(checkNotNull(tab.grade)).map { number(GradeNumbers.of(it)) }
         DeskTab.MIXER -> mixer()
         DeskTab.WHEELS -> wheels()
@@ -179,6 +200,13 @@ private class DeskPages(
         DeskTab.TOOLS -> camera?.let { tools(it.aids, it.onAids) }.orEmpty()
     }
 
+    private fun camera(values: CameraValues): List<DeskItem> {
+        val items = dials(valueReadouts(CameraMode.PRO, look, values).filter { it.key != Dial.EFFECT })
+        val angle = film?.angle(values) ?: return items
+        val shutter = items.indexOfFirst { it.key == Dial.SHUTTER.name } + 1
+        return items.take(shutter) + angle + items.drop(shutter)
+    }
+
     private fun dials(readouts: List<Readout<Dial>>): List<DeskItem> = readouts.map { item ->
         DeskItem(
             key = item.key.name,
@@ -186,12 +214,12 @@ private class DeskPages(
             value = item.value,
             changed = item.changed,
             enabled = item.enabled,
-            weight = if (item.key == Dial.CAMERA || item.key == Dial.COMBO) 1.35f else 1f,
+            weight = if (item.key == Dial.THEME) 1.6f else if (item.key == Dial.CAMERA || item.key == Dial.COMBO) 1.35f else 1f,
             // The light meter has no ring; a touch follows it.
             act = if (item.key == Dial.LIGHT && camera?.values?.pro?.fullyManual == true) ({ onOpen(item.key) }) else null,
             more = { onOpen(item.key) },
             opens = item.opens,
-            ring = { height -> DialRing(item.key, look, camera?.values, onOpen, height = height) },
+            ring = { height -> DialRing(item.key, look, camera?.values, onOpen, height = height, film = filmed) },
         )
     }
 

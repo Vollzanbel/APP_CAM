@@ -1,5 +1,6 @@
 package com.retrocam.app.camera
 
+import com.retrocam.app.video.ShutterAngle
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.ln
@@ -52,6 +53,10 @@ data class ProLimits(
         ProDial.WHITE_BALANCE -> whitePoint != null || whiteBalances.size > 1
         ProDial.FOCUS -> nearestFocus > 0f
     }
+
+    /** For a video of so many pictures per second: none of them can be exposed for longer than it lasts. */
+    fun atPace(rate: Int): ProLimits =
+        copy(shutterNs = shutterNs?.let { it.first..minOf(it.last, 1_000_000_000L / rate).coerceAtLeast(it.first) })
 }
 
 /** What the camera chose a moment ago. The controls stand at these values until somebody turns them. */
@@ -81,15 +86,24 @@ data class ProSettings(
     /** Only for cameras that take no [kelvin]. */
     val whiteBalance: ProWhiteBalance = ProWhiteBalance.AUTO,
     val focus: Float? = null,
+    /**
+     * For videos: how far the shutter opens in degrees, see [ShutterAngle]. The ISO follows the light, and the time gives
+     * way when there is more or less of it than the camera can take.
+     */
+    val angle: Float? = null,
 ) {
     val manualExposure: Boolean get() = iso != null || shutterNs != null
 
     /** Nothing is left to the camera, so nobody but the photographer looks after the brightness. */
-    val fullyManual: Boolean get() = iso != null && shutterNs != null
+    val fullyManual: Boolean get() = iso != null && (shutterNs != null || angle != null)
+
+    /** With the ISO set by hand nothing is left that could follow the light, so the angle becomes a time that stays. */
+    fun atPace(rate: Int?): ProSettings =
+        if (rate == null || angle == null || iso == null) this else copy(shutterNs = ShutterAngle.time(angle, rate), angle = null)
 
     fun withAuto(dial: ProDial): ProSettings = when (dial) {
         ProDial.ISO -> copy(iso = null)
-        ProDial.SHUTTER -> copy(shutterNs = null)
+        ProDial.SHUTTER -> copy(shutterNs = null, angle = null)
         ProDial.WHITE_BALANCE -> copy(kelvin = null, whiteBalance = ProWhiteBalance.AUTO)
         ProDial.FOCUS -> copy(focus = null)
     }
@@ -157,13 +171,14 @@ object ProMath {
 
     /**
      * Exposure of the photo, or null for automatic. With only one value set by hand the other one follows
-     * [measured], so the picture keeps its brightness as far as the camera allows.
+     * [measured], so the picture keeps its brightness as far as the camera allows. A video with neither can have a
+     * [wished] time.
      */
-    fun exposure(settings: ProSettings, measured: ProExposure?, limits: ProLimits): ProExposure? {
-        if (!settings.manualExposure) return null
+    fun exposure(settings: ProSettings, measured: ProExposure?, limits: ProLimits, wished: Long? = null): ProExposure? {
         val isoRange = limits.iso ?: return null
         val shutterRange = limits.shutterNs ?: return null
         val light = (measured ?: TYPICAL).light
+        if (!settings.manualExposure) return wished?.let { program(light, it.coerceIn(shutterRange.first, shutterRange.last), isoRange, shutterRange) }
         val iso = settings.iso
         val shutter = settings.shutterNs
         return ProExposure(
@@ -174,9 +189,17 @@ object ProMath {
         )
     }
 
+    /** Keeps the [wished] time as long as the ISO can follow the light, and leaves it no further than needed. */
+    private fun program(light: Double, wished: Long, isoRange: IntRange, shutterRange: LongRange): ProExposure {
+        val iso = (light / wished).coerceIn(1.0, 1e9).roundToInt()
+        if (iso in isoRange) return ProExposure(iso, wished)
+        val end = iso.coerceIn(isoRange.first, isoRange.last)
+        return ProExposure(end, (light / end).toLong().coerceIn(shutterRange.first, shutterRange.last))
+    }
+
     /** [exposure] together with what the screen shows until the photo is taken. */
-    fun frames(settings: ProSettings, measured: ProExposure?, limits: ProLimits): ProFrames? {
-        val photo = exposure(settings, measured, limits) ?: return null
+    fun frames(settings: ProSettings, measured: ProExposure?, limits: ProLimits, wished: Long? = null): ProFrames? {
+        val photo = exposure(settings, measured, limits, wished) ?: return null
         val isoRange = limits.iso ?: return null
         val shutterRange = limits.shutterNs ?: return null
         if (photo.shutterNs <= PREVIEW_SLOWEST_NS) return ProFrames(photo, photo)
@@ -188,19 +211,23 @@ object ProMath {
     /**
      * Brings a photo that gets [stops] too bright back to normal, for ISO and time set by hand: with the time
      * first, and with the ISO where the time has come to its end. It never makes the time so slow that the
-     * photo shakes, unless it was slower already.
+     * photo shakes, unless it was slower already. In a video of [rate] pictures per second the time decides how
+     * movement looks, so there only the ISO changes.
      */
-    fun matched(settings: ProSettings, stops: Float, limits: ProLimits): ProSettings {
+    fun matched(settings: ProSettings, stops: Float, limits: ProLimits, rate: Int? = null): ProSettings {
         val iso = settings.iso ?: return settings
-        val shutter = settings.shutterNs ?: return settings
+        val shutter = settings.atPace(rate).shutterNs ?: return settings
         val light = ProExposure(iso, shutter).light / 2.0.pow(stops.toDouble())
+        if (rate != null) return settings.copy(iso = isoFor(light, shutter, limits) ?: iso)
         val times = shutterStops(limits).filter { it <= maxOf(shutter, HAND_HELD_NS) }
         val time = times.getOrNull(nearestShutter(times, (light / iso).toLong())) ?: return settings
         val missing = log2(light / ProExposure(iso, time).light)
         if (abs(missing) < 0.5) return settings.copy(shutterNs = time)
-        val choices = isoStops(limits)
-        return settings.copy(iso = choices.getOrNull(nearestIso(choices, (light / time).coerceIn(1.0, 1e9).roundToInt())) ?: iso, shutterNs = time)
+        return settings.copy(iso = isoFor(light, time, limits) ?: iso, shutterNs = time)
     }
+
+    private fun isoFor(light: Double, shutterNs: Long, limits: ProLimits): Int? =
+        isoStops(limits).let { it.getOrNull(nearestIso(it, (light / shutterNs).coerceIn(1.0, 1e9).roundToInt())) }
 
     /** What the light meter says, such as +1.3, or a word when nothing has to be changed. */
     fun formatStops(stops: Float): String = if (abs(stops) < 0.17f) "Pas" else "%+.1f".format(Locale.US, stops)

@@ -17,7 +17,9 @@ import com.retrocam.app.recipe.ToneRegion
 
 /** The pages of the desk. */
 enum class DeskTab(val label: String, val grade: GradeTab? = null) {
+    FORMAT("Format"),
     CAMERA("Kamera"),
+    SOUND("Suara"),
     LOOK("Gaya"),
     LIGHT("Cahaya", GradeTab.LIGHT),
     COLOR("Warna", GradeTab.COLOR),

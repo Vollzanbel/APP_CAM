@@ -214,19 +214,26 @@ fun EditScreen(
     val listHeight = if (configuration.screenHeightDp < SMALL_SCREEN_DP) 236.dp else 312.dp
     Box(modifier = Modifier.fillMaxSize().bodyPaint().systemBarsPadding().displayCutoutPadding()) {
         EditLayout(
+            title = "Edit foto",
+            subtitle = "Foto asli tidak diubah",
             landscape = landscape,
-            picture = picture,
-            note = if (notes.hasLook) "Foto ini sudah punya gaya RetroCam. Gaya baru ditambahkan di atasnya." else null,
-            hint = hint,
             dateStampEnabled = dateStamp,
             onToggleDateStamp = { dateStamp = !dateStamp },
             onBack = { if (!saving) onBack() },
             drawerHeight = if (pickerTab == null) 0.dp else listHeight + 66.dp,
-            onTouch = { u, v -> if (desk.tab == DeskTab.MIXER) pickColour(u, v) },
-            onPicture = {
-                if (picture.edited != null && picture.error == null) {
-                    if (showEffect) EffectDial(strength = look.strength, onStrength = look.onStrength) else DeskPads(desk, looks.bench, Modifier.fillMaxSize(), tones)
-                    if (desk.comparing) ViewfinderChip("Tanpa racikan warna", active = false, modifier = Modifier.align(Alignment.BottomCenter).padding(12.dp))
+            picture = { place, explained ->
+                ComparePicture(
+                    picture = picture,
+                    note = if (notes.hasLook) "Foto ini sudah punya gaya RetroCam. Gaya baru ditambahkan di atasnya." else null,
+                    modifier = place,
+                    explained = explained,
+                    hint = hint,
+                    onTouch = { u, v -> if (desk.tab == DeskTab.MIXER) pickColour(u, v) },
+                ) {
+                    if (picture.edited != null && picture.error == null) {
+                        if (showEffect) EffectDial(strength = look.strength, onStrength = look.onStrength) else DeskPads(desk, looks.bench, Modifier.fillMaxSize(), tones)
+                        if (desk.comparing) ViewfinderChip("Tanpa racikan warna", active = false, modifier = Modifier.align(Alignment.BottomCenter).padding(12.dp))
+                    }
                 }
             },
             controls = {

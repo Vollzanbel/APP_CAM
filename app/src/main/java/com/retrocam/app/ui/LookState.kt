@@ -13,11 +13,11 @@ import com.retrocam.app.recipe.GradePresets
 import com.retrocam.app.recipe.LookIds
 import com.retrocam.app.recipe.LookStrength
 import com.retrocam.app.recipe.RecipeCatalog
-import com.retrocam.app.recipe.RecipeCompositor
 import com.retrocam.app.recipe.SavedLook
 import com.retrocam.app.recipe.available
 import com.retrocam.app.recipe.comboOf
 import com.retrocam.app.recipe.look
+import com.retrocam.app.recipe.recipe
 import com.retrocam.app.ui.pro.GradeBench
 
 /**
@@ -73,6 +73,7 @@ class LookState private constructor(private val catalog: RecipeCatalog, start: S
         onLens = { equip(ids.copy(lens = it.id)) },
         onFilm = { equip(ids.copy(film = it.id)) },
         onCombo = { take(it.look) },
+        onTake = { ids, grade -> take(ids, grade) },
         onOwn = { takeOwn() },
         onStrength = { strength = it },
         onFavorite = onFavorite,
@@ -104,18 +105,6 @@ class LookState private constructor(private val catalog: RecipeCatalog, start: S
 
 /** What the equipment comes down to at its chosen strength, with the colours worked on by hand unless [graded] is off. */
 fun LookChoice.recipe(graded: Boolean = true): FinalRecipe {
-    val look = equipmentRecipe()
-    return if (graded) grade.applyTo(look) else look
-}
-
-private fun LookChoice.equipmentRecipe(): FinalRecipe {
-    if (camera == null || lens == null || film == null) return FinalRecipe.NEUTRAL
-    return RecipeCompositor.compose(
-        camera = camera,
-        lens = lens,
-        film = film,
-        archetypes = catalog.archetypes,
-        lookTagMap = catalog.lookTagMap,
-        strength = strength,
-    )
+    val colours = if (graded) grade else ColorGrade.NEUTRAL
+    return ids?.let { catalog.recipe(it, strength, colours) } ?: colours.applyTo(FinalRecipe.NEUTRAL)
 }

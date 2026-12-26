@@ -16,6 +16,8 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -25,6 +27,7 @@ import androidx.lifecycle.LifecycleOwner
 import com.retrocam.app.assistant.AssistantSession
 import com.retrocam.app.camera.PhotoResult
 import com.retrocam.app.camera.ProSettings
+import com.retrocam.app.camera.ProWhiteBalance
 import com.retrocam.app.recipe.AppUpdateLog
 import com.retrocam.app.recipe.ColorGrade
 import com.retrocam.app.recipe.FavoriteCategory
@@ -32,12 +35,15 @@ import com.retrocam.app.recipe.FavoritesStore
 import com.retrocam.app.recipe.FinalRecipe
 import com.retrocam.app.recipe.LookIds
 import com.retrocam.app.recipe.LookStrength
+import com.retrocam.app.recipe.RecipeCatalog
 import com.retrocam.app.recipe.RecipeRepository
 import com.retrocam.app.recipe.SavedLook
 import com.retrocam.app.recipe.look
 import com.retrocam.app.settings.AppSettings
 import com.retrocam.app.settings.SettingsStore
+import com.retrocam.app.storage.ClipInfo
 import com.retrocam.app.storage.LutStore
+import com.retrocam.app.storage.RecipeExifMetadata
 import com.retrocam.app.template.PhotoTemplate
 import com.retrocam.app.template.TemplateCatalog
 import com.retrocam.app.touch.PhoneTouch
@@ -56,6 +62,9 @@ import com.retrocam.app.ui.SettingsLink
 import com.retrocam.app.ui.SettingsScreen
 import com.retrocam.app.ui.UpdateLogScreen
 import com.retrocam.app.ui.WelcomeScreen
+import com.retrocam.app.ui.film.EditVideoScreen
+import com.retrocam.app.ui.film.FilmSession
+import com.retrocam.app.ui.film.FilmStudio
 import com.retrocam.app.ui.kit.LocalTouch
 import com.retrocam.app.ui.kit.bodyPaint
 import com.retrocam.app.ui.layout.LayoutMemory
@@ -66,15 +75,18 @@ import com.retrocam.app.ui.layout.LayoutShelf
 import com.retrocam.app.ui.layout.credit
 import com.retrocam.app.ui.layout.rememberLayoutSamples
 import com.retrocam.app.ui.pro.DeskState
+import com.retrocam.app.ui.pro.DeskTab
 import com.retrocam.app.ui.pro.rememberGradeShelf
 import com.retrocam.app.ui.recipe
 import com.retrocam.app.ui.theme.Finish
+import com.retrocam.app.video.VideoTheme
+import com.retrocam.app.video.VideoThemes
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
 
-private enum class AppScreen { CAMERA, GALLERY, EDIT, LAYOUT, SETTINGS, UPDATE_LOG, LICENSES, CALIBRATION, ASSISTANT }
+private enum class AppScreen { CAMERA, GALLERY, EDIT, EDIT_VIDEO, LAYOUT, SETTINGS, UPDATE_LOG, LICENSES, CALIBRATION, ASSISTANT }
 
 /** What belongs to the activity and outlives a single screen. */
 class AppHost(
@@ -82,6 +94,7 @@ class AppHost(
     val store: SettingsStore,
     val layouts: LayoutSessions,
     val assistant: AssistantSession,
+    val filming: FilmSession,
     val touch: PhoneTouch,
     /** Emits once for every press of a volume key. */
     val shutterKeys: Flow<Unit>,
@@ -104,13 +117,15 @@ fun RetroCamApp(host: AppHost) {
 
     val looks = rememberSaveable(saver = LookState.saver(catalog)) { LookState(catalog, saved.look) }
     val desk = rememberSaveable(saver = DeskState.saver) { DeskState() }
+    val filmDesk = rememberSaveable(saver = DeskState.saver) { DeskState(DeskTab.FORMAT) }
+    val studio = remember { FilmStudio(loadThemes(context.assets, catalog), saved.video, saved.videoPro, host.store::saveVideo) }
     val shelf = rememberGradeShelf(saved.ownGrades, host.store::saveOwnGrades, lutStore)
     val layoutMemory = remember { LayoutMemory(saved.layouts, saved.captions) { host.store.saveLayoutMemory(it.layouts, it.captions) } }
     val layoutSamples = rememberLayoutSamples()
     var favorites by remember { mutableStateOf(favoritesStore.load()) }
     var settings by remember { mutableStateOf(saved.settings) }
     var mode by rememberSaveable { mutableStateOf(CameraMode.PHOTO) }
-    var pro by remember { mutableStateOf(ProSettings()) }
+    var pro by rememberSaveable(stateSaver = ProSaver) { mutableStateOf(ProSettings(angle = if (mode.films) studio.setup(mode).angle else null)) }
     // The date stamp as the user set it for one camera model; every other model decides for itself.
     var dateStamp by rememberSaveable { mutableStateOf<Pair<String, Boolean>?>(null) }
     var frameRatio by remember { mutableStateOf(saved.frameRatio) }
@@ -121,10 +136,11 @@ fun RetroCamApp(host: AppHost) {
     var testRecipe by remember(looks.ids, looks.strength, looks.bench.grade) { mutableStateOf<FinalRecipe?>(null) }
 
     var screen by rememberSaveable { mutableStateOf(AppScreen.CAMERA) }
-    var editPhoto by rememberSaveable { mutableStateOf<Uri?>(null) }
+    // The photo or video that is being edited, and when it came into the gallery.
+    var edited by rememberSaveable { mutableStateOf<Uri?>(null) }
+    var editedTime by rememberSaveable { mutableStateOf<Long?>(null) }
     // Look the assistant suggested for the photo being edited; null starts with the camera's look.
     var editComboId by rememberSaveable { mutableStateOf<String?>(null) }
-    var editPhotoTime by rememberSaveable { mutableStateOf<Long?>(null) }
     // The photo a layout is started with; null when photos are chosen there.
     var layoutPhoto by rememberSaveable { mutableStateOf<Uri?>(null) }
 
@@ -143,6 +159,32 @@ fun RetroCamApp(host: AppHost) {
     fun tipSeen(tip: FeatureTip) {
         tipsSeen = tipsSeen + tip.name
         host.store.saveTipsSeen(tipsSeen)
+    }
+
+    fun edit(uri: Uri, time: Long?, with: AppScreen, comboId: String? = null) {
+        edited = uri
+        editedTime = time
+        editComboId = comboId
+        screen = with
+    }
+
+    /** Continues with the look of a photo or a video. How a video was filmed is part of what it looks like. */
+    fun reuse(metadata: RecipeExifMetadata, clip: ClipInfo?) {
+        looks.take(LookIds(metadata.cameraId, metadata.lensId, metadata.filmId), metadata.grade ?: ColorGrade.NEUTRAL)
+        looks.strength = LookStrength.decode(metadata.strength)
+        val filmed = clip?.order
+        if (filmed != null) {
+            if (!mode.films) mode = CameraMode.VIDEO
+            val now = studio.setup(mode)
+            val theme = studio.themes.firstOrNull { it.id == clip.theme }
+            val next = now.copy(
+                order = now.order.copy(rate = filmed.rate, shape = filmed.shape, bars = filmed.bars, speed = filmed.speed),
+                angle = if (theme != null) theme.angle else now.angle,
+            )
+            studio.change(mode, next)
+            pro = ProSettings(angle = next.angle)
+        }
+        screen = AppScreen.CAMERA
     }
 
     val toggleFavorite = { category: FavoriteCategory, id: String -> favorites = favoritesStore.toggle(category, id) }
@@ -168,6 +210,7 @@ fun RetroCamApp(host: AppHost) {
     SideEffect {
         host.touch.sounds = settings.sounds
         host.touch.vibration = settings.vibration
+        host.touch.quiet = host.filming.isListening
         host.onVolumeKeys(settings.volumeShutter && screen == AppScreen.CAMERA && !showWelcome)
     }
     // A layout that was not finished before the app was closed is still there.
@@ -183,13 +226,14 @@ fun RetroCamApp(host: AppHost) {
         screen = when (screen) {
             AppScreen.CALIBRATION, AppScreen.UPDATE_LOG, AppScreen.LICENSES -> AppScreen.SETTINGS
             AppScreen.EDIT -> if (editComboId == null) AppScreen.GALLERY else AppScreen.ASSISTANT
-            AppScreen.LAYOUT -> AppScreen.GALLERY
+            AppScreen.EDIT_VIDEO, AppScreen.LAYOUT -> AppScreen.GALLERY
             else -> AppScreen.CAMERA
         }
     }
 
     CompositionLocalProvider(LocalTouch provides host.touch) {
-        ScreenMotion(key = if (showWelcome) "welcome" else screen, enabled = !showWelcome && screen != AppScreen.CAMERA) {
+        // A picture that comes straight from the graphics chip cannot rise together with its screen.
+        ScreenMotion(key = if (showWelcome) "welcome" else screen, enabled = !showWelcome && screen != AppScreen.CAMERA && screen != AppScreen.EDIT_VIDEO) {
             val page = Modifier.bodyPaint().systemBarsPadding().displayCutoutPadding()
             if (showWelcome) {
                 WelcomeScreen(
@@ -213,7 +257,10 @@ fun RetroCamApp(host: AppHost) {
                     onPro = { pro = it },
                     settings = settings,
                     onSettings = { change(it) },
-                    desk = desk,
+                    studio = studio,
+                    filming = host.filming,
+                    photoDesk = desk,
+                    filmDesk = filmDesk,
                     bench = looks.bench,
                     shelf = shelf,
                     colourTables = colourTables,
@@ -244,17 +291,12 @@ fun RetroCamApp(host: AppHost) {
 
                 AppScreen.GALLERY -> GalleryScreen(
                     catalog = catalog,
-                    onReuseRecipe = { metadata ->
-                        looks.take(LookIds(metadata.cameraId, metadata.lensId, metadata.filmId), metadata.grade ?: ColorGrade.NEUTRAL)
-                        looks.strength = LookStrength.decode(metadata.strength)
-                        screen = AppScreen.CAMERA
-                    },
-                    onEditPhoto = { uri, time ->
-                        editPhoto = uri
-                        editPhotoTime = time
-                        editComboId = null
-                        screen = AppScreen.EDIT
-                    },
+                    themes = studio.themes,
+                    filming = host.filming,
+                    owner = host.owner,
+                    onReuse = { metadata, clip -> reuse(metadata, clip) },
+                    onEditPhoto = { uri, time -> edit(uri, time, AppScreen.EDIT) },
+                    onEditVideo = { uri, time -> edit(uri, time, AppScreen.EDIT_VIDEO) },
                     onArrange = { uri ->
                         layoutPhoto = uri
                         screen = AppScreen.LAYOUT
@@ -273,11 +315,28 @@ fun RetroCamApp(host: AppHost) {
                     onBack = { screen = AppScreen.GALLERY },
                 )
 
-                AppScreen.EDIT -> editPhoto?.let { uri ->
+                AppScreen.EDIT_VIDEO -> edited?.let { uri ->
+                    EditVideoScreen(
+                        video = uri,
+                        galleryTimeMillis = editedTime,
+                        owner = host.owner,
+                        catalog = catalog,
+                        start = looks.saved(),
+                        themes = studio.themes,
+                        favorites = favorites,
+                        onToggleFavorite = toggleFavorite,
+                        shelf = shelf,
+                        colourTables = colourTables,
+                        onSaved = { screen = AppScreen.GALLERY },
+                        onBack = { screen = AppScreen.GALLERY },
+                    )
+                }
+
+                AppScreen.EDIT -> edited?.let { uri ->
                     val combo = catalog.combos.firstOrNull { it.id == editComboId }
                     EditScreen(
                         photo = uri,
-                        galleryTimeMillis = editPhotoTime,
+                        galleryTimeMillis = editedTime,
                         catalog = catalog,
                         start = combo?.let { SavedLook(it.look) } ?: looks.saved(),
                         favorites = favorites,
@@ -326,12 +385,7 @@ fun RetroCamApp(host: AppHost) {
                         mode = CameraMode.PHOTO
                         screen = AppScreen.CAMERA
                     },
-                    onEditPhoto = { uri, combo ->
-                        editPhoto = uri
-                        editPhotoTime = null
-                        editComboId = combo.id
-                        screen = AppScreen.EDIT
-                    },
+                    onEditPhoto = { uri, combo -> edit(uri, null, AppScreen.EDIT, combo.id) },
                     onBack = { screen = AppScreen.CAMERA },
                 )
 
@@ -364,6 +418,29 @@ private fun loadTemplates(assets: AssetManager): List<PhotoTemplate> = runCatchi
     assets.open(TemplateCatalog.PATH).bufferedReader().use { it.readText() }
 }.map { raw -> TemplateCatalog.parse(raw) { Log.w("RetroCamApp", "Skipped template: $it") } }
     .getOrDefault(emptyList())
+
+private fun loadThemes(assets: AssetManager, catalog: RecipeCatalog): List<VideoTheme> = runCatching {
+    assets.open(VideoThemes.PATH).bufferedReader().use { it.readText() }
+}.map { raw ->
+    VideoThemes.parse(raw, catalog.cameras.map { it.id }.toSet(), catalog.lenses.map { it.id }.toSet(), catalog.films.map { it.id }.toSet()) {
+        Log.w("RetroCamApp", "Skipped theme: $it")
+    }
+}.getOrDefault(emptyList())
+
+/** What was set by hand stays when the phone is turned. */
+private val ProSaver: Saver<ProSettings, Any> = listSaver(
+    save = { listOf(it.iso, it.shutterNs, it.kelvin, it.whiteBalance.name, it.focus, it.angle) },
+    restore = {
+        ProSettings(
+            iso = it[0] as Int?,
+            shutterNs = it[1] as Long?,
+            kelvin = it[2] as Int?,
+            whiteBalance = ProWhiteBalance.valueOf(it[3] as String),
+            focus = it[4] as Float?,
+            angle = it[5] as Float?,
+        )
+    },
+)
 
 /** The app has no internet access of its own; the browser of the phone opens the page. */
 private fun openInBrowser(context: Context, address: String) {

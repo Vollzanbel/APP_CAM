@@ -64,6 +64,13 @@ class CameraControlsMathTest {
     }
 
     @Test
+    fun aVideoOnlyKnowsTheLampAndNotTheFlash() {
+        assertEquals(FlashSetting.TORCH, FlashSetting.OFF.nextLight())
+        assertEquals(FlashSetting.OFF, FlashSetting.TORCH.nextLight())
+        for (flash in listOf(FlashSetting.AUTO, FlashSetting.ON)) assertEquals(FlashSetting.TORCH, flash.nextLight())
+    }
+
+    @Test
     fun tapCenter_mapsToBufferCenterForEveryOrientation() {
         for (rotation in listOf(0, 90, 180, 270)) {
             for (mirror in listOf(false, true)) {

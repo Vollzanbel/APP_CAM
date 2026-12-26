@@ -53,6 +53,11 @@ enum class AppIcon {
     TRASH,
     ASSISTANT,
     UNDO,
+    PHOTO,
+    VIDEO,
+    PLAY,
+    PAUSE,
+    MICROPHONE,
 }
 
 @Composable
@@ -218,6 +223,23 @@ private class IconPen(private val scope: DrawScope, private val tint: Color) {
             AppIcon.UNDO -> {
                 arc(12.5f, 13f, 6.5f, -160f, 265f)
                 poly(5.2f, 5.2f, 6.2f, 10.6f, 11.6f, 9.8f)
+            }
+            AppIcon.PHOTO -> {
+                box(3f, 7f, 18f, 12.5f, 2f)
+                circle(12f, 13.2f, 3.7f)
+                poly(8.4f, 7f, 9.9f, 4.2f, 14.1f, 4.2f, 15.6f, 7f)
+            }
+            AppIcon.VIDEO -> {
+                box(2.5f, 6.5f, 13f, 11f, 2f)
+                poly(15.5f, 10.6f, 21.5f, 7.6f, 21.5f, 16.4f, 15.5f, 13.4f)
+            }
+            AppIcon.PLAY -> poly(8f, 5f, 19f, 12f, 8f, 19f, closed = true, filled = true)
+            AppIcon.PAUSE -> for (x in listOf(6.8f, 14.2f)) poly(x, 5.5f, x + 3f, 5.5f, x + 3f, 18.5f, x, 18.5f, closed = true, filled = true)
+            AppIcon.MICROPHONE -> {
+                box(9f, 3f, 6f, 11f, 3f)
+                arc(12f, 11f, 6.4f, 0f, 180f)
+                line(12f, 17.4f, 12f, 21f)
+                line(8.5f, 21f, 15.5f, 21f)
             }
             // A wand with sparks.
             AppIcon.ASSISTANT -> {

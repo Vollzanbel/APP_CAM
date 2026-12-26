@@ -17,7 +17,11 @@ object FrameTransform {
     data class CameraOrientation(
         val rotationDegrees: Int,
         val mirrorHorizontal: Boolean,
-    )
+    ) {
+        /** The same camera in a phone that is held turned against its screen; [degrees] count like the rotation of a display. */
+        fun heldAt(degrees: Int): CameraOrientation =
+            copy(rotationDegrees = normalizeRotation(if (mirrorHorizontal) rotationDegrees + degrees else rotationDegrees - degrees))
+    }
 
     fun normalizeRotation(degrees: Int): Int {
         val mod = ((degrees % 360) + 360) % 360

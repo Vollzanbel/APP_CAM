@@ -13,6 +13,7 @@ import com.retrocam.app.ui.pro.GridKind
 import com.retrocam.app.ui.pro.PeakingMode
 import com.retrocam.app.ui.pro.ZebraLevel
 import com.retrocam.app.ui.theme.Finish
+import com.retrocam.app.video.VideoSetup
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
@@ -57,6 +58,9 @@ class SettingsStore(context: Context) {
         /** Ids of the layouts used last, and what was written on them. */
         val layouts: List<String>,
         val captions: List<String>,
+        /** How each of the two video modes records. */
+        val video: VideoSetup,
+        val videoPro: VideoSetup,
     )
 
     // The file keeps its first name, so an update of the app does not lose the choices made before.
@@ -98,6 +102,8 @@ class SettingsStore(context: Context) {
             tipsSeen = prefs.getStringSet(TIPS_SEEN, null).orEmpty().toSet(),
             layouts = words(LAYOUTS),
             captions = words(CAPTIONS),
+            video = VideoSetup.decode(prefs.getString(VIDEO, null)) ?: VideoSetup(),
+            videoPro = VideoSetup.decode(prefs.getString(VIDEO_PRO, null)) ?: VideoSetup.PRO,
         )
     }
 
@@ -156,6 +162,10 @@ class SettingsStore(context: Context) {
         prefs.edit().putString(LAYOUTS, Json.encodeToString(words, layouts)).putString(CAPTIONS, Json.encodeToString(words, captions)).apply()
     }
 
+    fun saveVideo(simple: VideoSetup, pro: VideoSetup) {
+        prefs.edit().putString(VIDEO, simple.encode()).putString(VIDEO_PRO, pro.encode()).apply()
+    }
+
     /** Captions may have several lines and any sign in them, so a list of words is kept as JSON. */
     private fun words(key: String): List<String> =
         prefs.getString(key, null)?.let { runCatching { Json.decodeFromString(words, it) }.getOrNull() }.orEmpty()
@@ -200,6 +210,8 @@ class SettingsStore(context: Context) {
         const val TIPS_SEEN = "tips_seen"
         const val LAYOUTS = "layouts"
         const val CAPTIONS = "captions"
+        const val VIDEO = "video_setup"
+        const val VIDEO_PRO = "video_pro_setup"
 
         val words = ListSerializer(String.serializer())
     }

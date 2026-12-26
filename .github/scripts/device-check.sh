@@ -55,7 +55,7 @@ start() {
     && step 'Screen density' 30 shell wm density 210 \
     && sleep 5 || return 1
   # Written down while it happens, because nobody can ask an emulator that is gone.
-  timeout 1500 "$ANDROID_HOME/platform-tools/adb" logcat -v time > logcat.txt 2> /dev/null &
+  timeout 2400 "$ANDROID_HOME/platform-tools/adb" logcat -v time > logcat.txt 2> /dev/null &
   listener=$!
 }
 
@@ -95,7 +95,7 @@ part() {
 # The last $1 lines of the device log that tell something about the app, without the first $2 lines.
 app_log() {
   tail -n "+$((${2:-0} + 1))" logcat.txt \
-    | grep -aE 'DeviceCheck|AndroidRuntime|DEBUG   |libc    |lowmemorykiller|SharedRecognizer|OwnThingStore|tflite|AssistantSession|PhoneTouch|LiveReader|CameraController|EffectEngine|LongShutter|ManualCamera|CameraDevice|SurfaceFlinger' \
+    | grep -aE 'DeviceCheck|AndroidRuntime|DEBUG   |libc    |lowmemorykiller|SharedRecognizer|OwnThingStore|tflite|AssistantSession|PhoneTouch|LiveReader|CameraController|EffectEngine|LongShutter|ManualCamera|CameraDevice|SurfaceFlinger|VideoRecorder|PictureEncoder|SoundTrack|SoundCopy|Darkroom|VideoStore|ClipPlayer|MediaPlayer|CCodec  |MPEG4Writer' \
     | grep -av 'PreviewPerf' | cut -c 7-180 | tail -"$1"
 }
 
@@ -108,14 +108,14 @@ emulator_log() {
 version=$("$ANDROID_HOME/emulator/emulator" -version 2> /dev/null | grep -m 1 version)
 echo "$version"
 for attempt in 1 2; do
-  : > screen.txt
-  : > pictures.txt
-  : > screen.log
-  : > pictures.log
+  for part in screen pictures video; do
+    : > "$part.txt"
+    : > "$part.log"
+  done
   : > logcat.txt
   finished=no
   if start; then
-    part screen 720 && part pictures 480 && finished=yes
+    part screen 720 && part pictures 480 && part video 720 && finished=yes
     rm -rf screens
     phone 60 pull /sdcard/Android/data/com.retrocam.app/files/check screens
   fi
@@ -125,13 +125,15 @@ for attempt in 1 2; do
   echo "::warning title=Last words of attempt $attempt::$(app_log 32 | note)"
   stop
   # Another try must still fit into the time the whole job has.
-  [ "$SECONDS" -gt 1320 ] && break
+  [ "$SECONDS" -gt 1500 ] && break
 done
 
 # Shown on the page of the run, readable without downloading anything. One note holds 4 KB, so every part gets its own.
 echo "::notice title=Screen::$(note < screen.txt)"
 echo "::notice title=Pictures::$(head -32 pictures.txt | note)"
 echo "::notice title=Pictures, continued::$(tail -n +33 pictures.txt | note)"
+echo "::notice title=Video::$(note < video.txt)"
 echo "::notice title=Device log of the screen part::$(note < screen.log)"
 echo "::notice title=Device log of the pictures part::$(note < pictures.log)"
-grep -q 'RESULT OK' screen.txt && grep -q 'RESULT OK' pictures.txt
+echo "::notice title=Device log of the video part::$(note < video.log)"
+grep -q 'RESULT OK' screen.txt && grep -q 'RESULT OK' pictures.txt && grep -q 'RESULT OK' video.txt

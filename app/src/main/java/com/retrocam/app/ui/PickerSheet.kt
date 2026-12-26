@@ -34,10 +34,13 @@ import com.retrocam.app.recipe.CameraGroup
 import com.retrocam.app.recipe.CameraNames
 import com.retrocam.app.recipe.CameraNotes
 import com.retrocam.app.recipe.CameraSearchFilter
+import com.retrocam.app.recipe.CameraSpec
 import com.retrocam.app.recipe.ComboSpec
 import com.retrocam.app.recipe.FavoriteCategory
 import com.retrocam.app.recipe.FavoritesSorter
 import com.retrocam.app.recipe.FilmGroup
+import com.retrocam.app.recipe.FilmSpec
+import com.retrocam.app.recipe.LensSpec
 import com.retrocam.app.recipe.RecipeCatalog
 import com.retrocam.app.ui.kit.Drawer
 import com.retrocam.app.ui.kit.KeyTone
@@ -215,16 +218,20 @@ internal fun ComboRow(combo: ComboSpec, catalog: RecipeCatalog, selected: Boolea
         description = listOfNotNull(camera?.let(CameraNames::short), lens?.displayName, film?.displayName).joinToString(" · ") + "\n" + combo.tip,
         selected = selected,
         onClick = onClick,
-        art = {
-            Column(verticalArrangement = Arrangement.spacedBy(5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                if (camera != null) CameraArt(camera, ArtSize)
-                Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                    if (lens != null) LensArt(lens, Modifier.size(28.dp, 20.dp))
-                    if (film != null) FilmArt(film, Modifier.size(28.dp, 20.dp))
-                }
-            }
-        },
+        art = { EquipmentArt(camera, lens, film) },
     )
+}
+
+/** A camera with its lens and its film, for a list of whole looks. */
+@Composable
+internal fun EquipmentArt(camera: CameraSpec?, lens: LensSpec?, film: FilmSpec?) {
+    Column(verticalArrangement = Arrangement.spacedBy(5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        if (camera != null) CameraArt(camera, ArtSize)
+        Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            if (lens != null) LensArt(lens, Modifier.size(28.dp, 20.dp))
+            if (film != null) FilmArt(film, Modifier.size(28.dp, 20.dp))
+        }
+    }
 }
 
 private val ArtSize = Modifier.size(61.dp, 44.dp)

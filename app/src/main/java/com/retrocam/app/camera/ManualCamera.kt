@@ -16,7 +16,11 @@ import androidx.camera.camera2.interop.Camera2CameraInfo
 import androidx.camera.camera2.interop.CaptureRequestOptions
 import androidx.camera.camera2.interop.ExperimentalCamera2Interop
 import androidx.camera.core.Camera
+import com.retrocam.app.video.ShutterAngle
+import com.retrocam.app.video.VideoOrder
 import kotlin.math.abs
+import kotlin.math.log2
+import kotlin.math.pow
 
 /** Keeps the newest reports of the camera about its moving picture. Written by the camera's own thread. */
 internal class FrameReader : CameraCaptureSession.CaptureCallback() {
@@ -42,15 +46,27 @@ internal class FrameReader : CameraCaptureSession.CaptureCallback() {
     }
 }
 
+/** The pace of a video. With [ownLight] the camera cannot hold it while it measures the light, so the app does both. */
+internal data class FilmPace(val rate: Int, val ownLight: Boolean) {
+    val frameNs: Long get() = 1_000_000_000L / rate
+
+    /** In a fast session the camera sets light, colour, and focus by itself; Android allows nothing else. */
+    val isFast: Boolean get() = rate > VideoOrder.MOST_LIVE_RATE
+}
+
 /**
  * The manual side of one open camera: what it allows, what it chose by itself a moment ago, and the values
  * set by hand. Everything else stays with CameraX. Used on the main thread only.
  */
 @OptIn(ExperimentalCamera2Interop::class)
-internal class ManualCamera(private val camera: Camera, private val reader: FrameReader, known: ProLimits?) {
+internal class ManualCamera(private val camera: Camera, private val reader: FrameReader, known: ProLimits?, private val pace: FilmPace? = null) {
 
-    /** Shrinks when it turns out that the camera ignores a request. */
-    var limits: ProLimits = known ?: readLimits(camera)
+    /** What the camera can do at any pace. Shrinks when it turns out that it ignores a request. */
+    var abilities: ProLimits = known ?: readLimits(camera)
+        private set
+
+    /** What can be set by hand right now. */
+    var limits: ProLimits = atPace(abilities)
         private set
 
     private var settings = ProSettings()
@@ -77,16 +93,30 @@ internal class ManualCamera(private val camera: Camera, private val reader: Fram
     /** Set when the shutter has to stay open for longer than the moving picture can show. */
     val longExposure: ProExposure? get() = frames?.takeIf { it.photo != it.preview }?.photo
 
-    fun set(next: ProSettings) {
+    /** The time a video would like to have for every picture; null leaves it to the camera. */
+    private val wished: Long?
+        get() = when {
+            pace == null || limits.iso == null || limits.shutterNs == null -> null
+            else -> (settings.angle ?: ShutterAngle.USUAL.takeIf { pace.ownLight })?.let { ShutterAngle.time(it, pace.rate) }
+        }
+
+    private fun atPace(whole: ProLimits): ProLimits = when {
+        pace == null -> whole
+        pace.isFast -> ProLimits()
+        else -> whole.atPace(pace.rate)
+    }
+
+    fun set(wanted: ProSettings) {
+        val next = wanted.atPace(pace?.rate)
         settings = next
-        if (!next.manualExposure) corrected = null
+        if (!next.manualExposure && wished == null) corrected = null
         if (!next.fullyManual) stops = null
         apply()
     }
 
     /** What the camera chose for everything that is not set by hand. */
     fun reading() = ProReading(
-        exposure = measured(),
+        exposure = frames?.photo?.takeIf { wished != null && !settings.manualExposure } ?: measured(),
         kelvin = reader.balanced?.gains()?.let { limits.whitePoint?.kelvin(it) },
         focus = reader.newest?.get(CaptureResult.LENS_FOCUS_DISTANCE)?.let { ProMath.focusPlace(it, limits) },
     )
@@ -127,10 +157,18 @@ internal class ManualCamera(private val camera: Camera, private val reader: Fram
         val frame = reader.newest
         val now = frame?.exposure()
         if (wanted == null) {
-            if (frame != null && frame === reader.metered && frame.isMeasured()) meter.learn(brightness, ev)
+            if (frame != null && frame === reader.metered && frame.isMeasured()) {
+                meter.learn(brightness, ev)
+                // The app takes over from here, at the brightness the camera has found.
+                if (wished != null) apply()
+            }
             return null
         }
         if (now == null) return null
+        if (pace != null && !settings.fullyManual) {
+            followSmoothly(now, wanted.photo, brightness, ev)
+            return null
+        }
         polls++
         steady = if (abs(now.stopsAbove(wanted.preview)) < SAME_LIGHT) steady + 1 else 0
         // Until the new values have arrived the picture says nothing about them. Some cameras round them so
@@ -146,6 +184,14 @@ internal class ManualCamera(private val camera: Camera, private val reader: Fram
         corrected = lightOf(light)
         apply()
         return null
+    }
+
+    /** Nobody may see the light of a video change in steps, so it moves often and only a little at a time. */
+    private fun followSmoothly(now: ProExposure, asked: ProExposure, brightness: Float, ev: Float) {
+        val away = log2(meter.wanted(now.light, brightness, ev) / asked.light).toFloat()
+        if (abs(away) < SAME_LIGHT) return
+        corrected = lightOf(asked.light * 2.0.pow((away * GENTLY).coerceIn(-LONGEST_STEP, LONGEST_STEP).toDouble()))
+        apply()
     }
 
     private fun measured(): ProExposure? = corrected ?: reader.metered?.exposure()
@@ -169,12 +215,14 @@ internal class ManualCamera(private val camera: Camera, private val reader: Fram
         refusals = if (got.near(wanted, tolerance = 0.12f)) 0 else refusals + 1
         if (refusals < PATIENT_POLLS) return
         Log.w(TAG, "The camera keeps its own colour balance: asked $wanted, got $got")
-        limits = limits.copy(whitePoint = null)
+        abilities = abilities.copy(whitePoint = null)
+        limits = atPace(abilities)
         set(settings.copy(kelvin = null))
     }
 
     private fun apply() {
-        val next = ProMath.frames(settings, measured(), limits)
+        // Before the camera has measured once, nobody knows where to start from.
+        val next = if (measured() == null && !settings.manualExposure) null else ProMath.frames(settings, measured(), limits, wished)
         val transform = reader.balanced?.get(CaptureResult.COLOR_CORRECTION_TRANSFORM)
         val request = Request(
             exposure = next?.preview,
@@ -203,8 +251,12 @@ internal class ManualCamera(private val camera: Camera, private val reader: Fram
             options.setCaptureRequestOption(CaptureRequest.CONTROL_AE_MODE, CameraMetadata.CONTROL_AE_MODE_OFF)
             options.setCaptureRequestOption(CaptureRequest.SENSOR_SENSITIVITY, exposure.iso)
             options.setCaptureRequestOption(CaptureRequest.SENSOR_EXPOSURE_TIME, exposure.shutterNs)
-            // A frame lasts at least as long as its exposure.
-            if (exposure.shutterNs > USUAL_FRAME_NS) options.setCaptureRequestOption(CaptureRequest.SENSOR_FRAME_DURATION, exposure.shutterNs)
+            // A frame lasts at least as long as its exposure, and the frames of a video all last equally long.
+            if (pace != null) {
+                options.setCaptureRequestOption(CaptureRequest.SENSOR_FRAME_DURATION, pace.frameNs)
+            } else if (exposure.shutterNs > USUAL_FRAME_NS) {
+                options.setCaptureRequestOption(CaptureRequest.SENSOR_FRAME_DURATION, exposure.shutterNs)
+            }
         }
         if (gains != null && transform != null) {
             options.setCaptureRequestOption(CaptureRequest.CONTROL_AWB_MODE, CameraMetadata.CONTROL_AWB_MODE_OFF)
@@ -227,6 +279,10 @@ internal class ManualCamera(private val camera: Camera, private val reader: Fram
 
         /** Two exposures closer than this, in stops, are the same one, rounded by the camera. */
         private const val SAME_LIGHT = 0.15f
+
+        /** For a video: which part of the way is gone at once, and by how many stops at most. */
+        private const val GENTLY = 0.4f
+        private const val LONGEST_STEP = 0.3f
         private const val STEADY_POLLS = 2
         private const val PATIENT_POLLS = 8
 

@@ -103,6 +103,14 @@ class ProControlsTest {
     }
 
     @Test
+    fun inAVideoOnlyTheIsoFollowsTheLightMeter() {
+        val film = ProSettings(iso = 800, angle = 180f)
+        assertEquals("two stops too bright", ProSettings(iso = 200, angle = 180f), ProMath.matched(film, 2f, limits, rate = 24))
+        val still = ProSettings(iso = 400, shutterNs = second / 50)
+        assertEquals("the time decides how movement looks", ProSettings(iso = 800, shutterNs = second / 50), ProMath.matched(still, -1f, limits, rate = 24))
+    }
+
+    @Test
     fun smallChangesDoNotReachTheDisplay() {
         val before = ProReading(ProExposure(200, second / 100), kelvin = 5_000, focus = 0.50f)
         val trembling = ProReading(ProExposure(208, second / 103), kelvin = 5_060, focus = 0.51f)

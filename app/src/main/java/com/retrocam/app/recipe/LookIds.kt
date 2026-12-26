@@ -30,6 +30,19 @@ fun RecipeCatalog.available(ids: LookIds?): LookIds = LookIds(
 /** The package that consists of exactly this equipment, if there is one. */
 fun RecipeCatalog.comboOf(ids: LookIds): ComboSpec? = combos.firstOrNull { it.look == ids }
 
+/** What this equipment comes down to at its strength, with the colours worked on by hand on top. Null when a part of it is not in the collection. */
+fun RecipeCatalog.recipe(ids: LookIds, strength: LookStrength = LookStrength.FULL, grade: ColorGrade = ColorGrade.NEUTRAL): FinalRecipe? {
+    val equipment = RecipeCompositor.compose(
+        camera = cameras.firstOrNull { it.id == ids.camera } ?: return null,
+        lens = lenses.firstOrNull { it.id == ids.lens } ?: return null,
+        film = films.firstOrNull { it.id == ids.film } ?: return null,
+        archetypes = archetypes,
+        lookTagMap = lookTagMap,
+        strength = strength,
+    )
+    return grade.applyTo(equipment)
+}
+
 /** A look as it is kept: equipment, strength, and the colours worked on by hand. */
 data class SavedLook(
     val ids: LookIds?,

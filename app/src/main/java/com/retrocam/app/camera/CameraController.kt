@@ -25,11 +25,15 @@ import androidx.camera.core.resolutionselector.AspectRatioStrategy
 import androidx.camera.core.resolutionselector.ResolutionSelector
 import androidx.camera.core.resolutionselector.ResolutionStrategy
 import androidx.camera.lifecycle.ProcessCameraProvider
+import androidx.camera.video.Recorder
+import androidx.camera.video.VideoCapture
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.Observer
 import com.retrocam.app.effects.CaptureProcessor
 import com.retrocam.app.effects.EffectEngine
+import com.retrocam.app.video.VideoAbilities
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
@@ -38,6 +42,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
@@ -59,6 +64,9 @@ class CameraController(context: Context) {
 
     private var boundLifecycleOwner: LifecycleOwner? = null
     private var boundEffectEngine: EffectEngine? = null
+
+    /** Null while the camera is set up for photos. */
+    private var boundFilm: FilmOrder? = null
     private var boundTargetRotation: Int = 0
     private var boundSensorOrientationDegrees: Int? = null
     private var boundViewportWidth: Int = 3
@@ -76,6 +84,10 @@ class CameraController(context: Context) {
         val zoomBounds: ZoomBounds = ZoomBounds.UNSUPPORTED,
         val zoomRatio: Float = 1f,
         val proLimits: ProLimits = ProLimits(),
+        /** What the camera can film; null until one was set up for a video. */
+        val film: VideoAbilities? = null,
+        /** What the camera had promised for a video and then did not do. */
+        val refused: FilmOrder? = null,
     )
 
     /** Pictures made by one press of the shutter, keyed by where they came from. */
@@ -86,6 +98,9 @@ class CameraController(context: Context) {
 
     private var controlsState = ControlsState()
     private var requestedFlash: FlashSetting = FlashSetting.OFF
+
+    /** A video knows no flash, only a light that stays on. */
+    private var requestedTorch = false
     private var requestedZoom: Float = 1f
     private var controlsStateListener: ((ControlsState) -> Unit)? = null
 
@@ -94,6 +109,13 @@ class CameraController(context: Context) {
 
     /** What the cameras on both sides of the phone allow; reading it once is enough. */
     private val knownLimits = HashMap<Int, ProLimits>()
+    private val knownFilms = HashMap<Int, VideoAbilities>()
+
+    /** Records the videos of a fast session, see [FastSession]; null in every other. */
+    var fastCapture: VideoCapture<Recorder>? = null
+        private set
+    private var refused: FilmOrder? = null
+    private var fastWatch: Job? = null
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val longShutter = LongShutter(appContext)
@@ -111,6 +133,7 @@ class CameraController(context: Context) {
         targetRotation: Int,
         viewportWidth: Int,
         viewportHeight: Int,
+        film: FilmOrder? = null,
         onExposureStateChanged: (ExposureCompensationMath.ExposureBounds, Float) -> Unit = { _, _ -> },
         onControlsStateChanged: (ControlsState) -> Unit = {},
         onError: (Throwable) -> Unit = {},
@@ -120,6 +143,7 @@ class CameraController(context: Context) {
         boundTargetRotation = targetRotation
         boundViewportWidth = viewportWidth.coerceAtLeast(1)
         boundViewportHeight = viewportHeight.coerceAtLeast(1)
+        boundFilm = film
         exposureStateListener = onExposureStateChanged
         controlsStateListener = onControlsStateChanged
         errorListener = onError
@@ -169,9 +193,10 @@ class CameraController(context: Context) {
 
     fun cycleFlash() {
         if (!controlsState.hasFlash) return
-        requestedFlash = controlsState.flash.next()
-        applyFlash(requestedFlash)
-        publishControls(controlsState.copy(flash = requestedFlash))
+        val next = if (boundFilm == null) controlsState.flash.next() else controlsState.flash.nextLight()
+        if (boundFilm == null) requestedFlash = next else requestedTorch = next == FlashSetting.TORCH
+        applyFlash(next)
+        publishControls(controlsState.copy(flash = next))
     }
 
     /** Multiplies the current zoom by a pinch gesture factor, clamped to the camera's range. */
@@ -272,7 +297,7 @@ class CameraController(context: Context) {
         val camera = manual ?: return null
         val stops = camera.follow(brightness, appliedExposureEv)
         if (camera.limits != controlsState.proLimits) {
-            knownLimits[lensFacing] = camera.limits
+            knownLimits[lensFacing] = camera.abilities
             publishControls(controlsState.copy(proLimits = camera.limits))
         }
         return stops
@@ -284,10 +309,10 @@ class CameraController(context: Context) {
     }
 
     /** Reads flash/zoom support of a freshly bound camera and restores the user's settings on it. */
-    private fun restoreControls(camera: Camera, reader: FrameReader) {
-        val manualCamera = ManualCamera(camera, reader, knownLimits[lensFacing])
+    private fun restoreControls(camera: Camera, reader: FrameReader, pace: FilmPace?) {
+        val manualCamera = ManualCamera(camera, reader, knownLimits[lensFacing], pace)
         manual = manualCamera
-        knownLimits[lensFacing] = manualCamera.limits
+        knownLimits[lensFacing] = manualCamera.abilities
         val hasFlash = camera.cameraInfo.hasFlashUnit()
         val zoomState = camera.cameraInfo.zoomState.value
         val bounds = if (zoomState != null) {
@@ -296,7 +321,11 @@ class CameraController(context: Context) {
             ZoomBounds.UNSUPPORTED
         }
         // A camera without flash shows no flash control but keeps the choice for switching back.
-        val flash = if (hasFlash) requestedFlash else FlashSetting.OFF
+        val flash = when {
+            !hasFlash -> FlashSetting.OFF
+            pace == null -> requestedFlash
+            else -> if (requestedTorch) FlashSetting.TORCH else FlashSetting.OFF
+        }
         if (hasFlash) applyFlash(flash)
         controlsState = ControlsState(
             hasFlash = hasFlash,
@@ -304,6 +333,8 @@ class CameraController(context: Context) {
             zoomBounds = bounds,
             zoomRatio = 1f,
             proLimits = manualCamera.limits,
+            film = knownFilms[lensFacing],
+            refused = refused,
         )
         manualCamera.set(proSettings)
         if (bounds.supported) {
@@ -342,7 +373,7 @@ class CameraController(context: Context) {
         onComplete: (Result<Captured<T>>) -> Unit,
     ) {
         val still = imageCapture
-        if (still == null) {
+        if (still == null && plan.needsStill || boundCamera == null) {
             mainExecutor.execute {
                 onComplete(Result.failure(IllegalStateException("Kamera belum siap")))
             }
@@ -433,7 +464,7 @@ class CameraController(context: Context) {
                 }
             }
         }
-        if (!plan.needsStill) return
+        if (!plan.needsStill || still == null) return
 
         val long = manual?.longExposure
         if (long != null) {
@@ -519,19 +550,42 @@ class CameraController(context: Context) {
         boundLifecycleOwner = null
         longShot?.cancel()
         cameraProvider?.unbindAll()
+        fastWatch?.cancel()
         boundCamera = null
         manual = null
         boundPreview = null
         imageCapture = null
+        fastCapture = null
     }
 
     fun release() {
         unbind()
     }
 
+    /** The two outputs of a photo: the moving picture for the screen, and the still in full size. */
     @OptIn(ExperimentalCamera2Interop::class)
-    private fun Preview.Builder.reportTo(reader: FrameReader) {
-        Camera2Interop.Extender(this).setSessionCaptureCallback(reader)
+    private fun photoUseCases(reader: FrameReader): Pair<Preview, ImageCapture> {
+        val previewBuilder = Preview.Builder()
+            .setResolutionSelector(
+                ResolutionSelector.Builder()
+                    .setAspectRatioStrategy(AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY)
+                    .setResolutionStrategy(ResolutionStrategy(Size(1440, 1080), ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER))
+                    .build(),
+            )
+            .setTargetRotation(boundTargetRotation)
+        Camera2Interop.Extender(previewBuilder).setSessionCaptureCallback(reader)
+        val capture = ImageCapture.Builder()
+            // Detail over shutter speed: full-quality HAL processing and the finest camera JPEG.
+            .setCaptureMode(ImageCapture.CAPTURE_MODE_MAXIMIZE_QUALITY)
+            .setResolutionSelector(
+                ResolutionSelector.Builder()
+                    .setAspectRatioStrategy(AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY)
+                    .setResolutionStrategy(ResolutionStrategy.HIGHEST_AVAILABLE_STRATEGY)
+                    .build(),
+            )
+            .setTargetRotation(boundTargetRotation)
+            .build()
+        return previewBuilder.build() to capture
     }
 
     private fun bindUseCases(
@@ -540,62 +594,45 @@ class CameraController(context: Context) {
     ) {
         val lifecycleOwner = boundLifecycleOwner ?: return
         val effectEngine = boundEffectEngine ?: return
+        fastWatch?.cancel()
+        var pace: FilmPace? = null
+        var film: FilmOrder? = null
 
         try {
             val selector = CameraSelector.Builder()
                 .requireLensFacing(lensFacing)
                 .build()
 
-            val previewResolutionSelector = ResolutionSelector.Builder()
-                .setAspectRatioStrategy(AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY)
-                .setResolutionStrategy(
-                    ResolutionStrategy(
-                        Size(1440, 1080),
-                        ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER,
-                    ),
-                )
-                .build()
-
-            val previewBuilder = Preview.Builder()
-                .setResolutionSelector(previewResolutionSelector)
-                .setTargetRotation(boundTargetRotation)
             // Late frames of the camera before must not mix with those of this one.
             val reader = FrameReader()
-            previewBuilder.reportTo(reader)
-            val preview = previewBuilder
-                .build()
-                .apply {
-                    setSurfaceProvider { request ->
-                        effectEngine.onSurfaceRequest(request, isFrontCamera())
-                    }
-                }
-
-            val captureResolutionSelector = ResolutionSelector.Builder()
-                .setAspectRatioStrategy(AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY)
-                .setResolutionStrategy(ResolutionStrategy.HIGHEST_AVAILABLE_STRATEGY)
-                .build()
-
-            val capture = ImageCapture.Builder()
-                // Detail over shutter speed: full-quality HAL processing and the finest camera JPEG.
-                .setCaptureMode(ImageCapture.CAPTURE_MODE_MAXIMIZE_QUALITY)
-                .setResolutionSelector(captureResolutionSelector)
-                .setTargetRotation(boundTargetRotation)
-                .build()
-
-            val viewPort = ViewPort.Builder(
-                Rational(boundViewportWidth, boundViewportHeight),
-                boundTargetRotation,
-            ).build()
-
-            val useCaseGroup = UseCaseGroup.Builder()
-                .addUseCase(preview)
-                .addUseCase(capture)
-                .setViewPort(viewPort)
-                .build()
+            val useCases = UseCaseGroup.Builder()
+            val preview: Preview
+            var capture: ImageCapture? = null
+            var fast: FastSession? = null
+            val wanted = boundFilm
+            if (wanted == null) {
+                val (moving, still) = photoUseCases(reader)
+                preview = moving
+                capture = still
+                useCases.addUseCase(moving).addUseCase(still)
+                    .setViewPort(ViewPort.Builder(Rational(boundViewportWidth, boundViewportHeight), boundTargetRotation).build())
+            } else {
+                val info = provider.getCameraInfo(selector)
+                val abilities = knownFilms.getOrPut(lensFacing) { info.videoAbilities() }
+                val order = wanted.within(abilities).also { film = it }
+                pace = FilmPace(order.rate, ownLight = abilities.needsOwnLight(order.rate))
+                if (pace.isFast) fast = FastSession.of(order, info, reader, boundTargetRotation)
+                preview = fast?.preview ?: filmPreview(order, abilities, info, reader, boundTargetRotation)
+                useCases.addUseCase(preview)
+            }
+            preview.setSurfaceProvider { request -> effectEngine.onSurfaceRequest(request, isFrontCamera()) }
 
             provider.unbindAll()
-            val camera = provider.bindToLifecycle(lifecycleOwner, selector, useCaseGroup)
+            val camera = fast?.bind(provider, lifecycleOwner, selector) ?: provider.bindToLifecycle(lifecycleOwner, selector, useCases.build())
             boundCamera = camera
+            fastCapture = fast?.capture
+            effectEngine.mostOnScreen = if (fast == null) 0 else SCREEN_RATE
+            if (fast != null) film?.let { watchFast(it, reader, lifecycleOwner) }
             val sensorOrientation = camera.cameraInfo.sensorRotationDegrees
             boundSensorOrientationDegrees = sensorOrientation
             val displayDegrees = FrameTransform.surfaceRotationToDegrees(boundTargetRotation)
@@ -609,7 +646,7 @@ class CameraController(context: Context) {
             )
             imageCapture = capture
             boundPreview = preview
-            restoreControls(camera, reader)
+            restoreControls(camera, reader, pace)
 
             val expState = camera.cameraInfo.exposureState
             val range = expState.exposureCompensationRange
@@ -638,8 +675,31 @@ class CameraController(context: Context) {
             }
         } catch (t: Throwable) {
             Log.e(TAG, "Failed to bind CameraX use cases", t)
-            onError(t)
+            val order = film
+            if (order != null && pace?.isFast == true) withoutFast(order) else onError(t)
         }
+    }
+
+    /** Some phones open a fast session for an app and then never send a picture. */
+    private fun watchFast(order: FilmOrder, reader: FrameReader, owner: LifecycleOwner) {
+        fastWatch = scope.launch {
+            var waited = 0L
+            while (waited < FAST_PATIENCE_MS) {
+                delay(FAST_LOOK_MS)
+                if (reader.newest != null) return@launch
+                // While the app is in the background no camera is open.
+                if (owner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) waited += FAST_LOOK_MS
+            }
+            Log.w(TAG, "No picture came for $order")
+            withoutFast(order)
+        }
+    }
+
+    /** The video goes on at the closest pace that the camera has not refused yet. */
+    private fun withoutFast(order: FilmOrder) {
+        knownFilms[lensFacing] = knownFilms[lensFacing]?.without(order.size, order.rate) ?: return
+        refused = order
+        cameraProvider?.let { bindUseCases(it, errorListener) }
     }
 
     companion object {
@@ -653,5 +713,10 @@ class CameraController(context: Context) {
 
         private const val FOCUS_RESET_SECONDS = 4L
         private const val CLOSING_LIMIT_MS = 2_000L
+
+        /** Enough for a screen while a fast session records on its own. */
+        private const val SCREEN_RATE = 60
+        private const val FAST_PATIENCE_MS = 4_000L
+        private const val FAST_LOOK_MS = 250L
     }
 }

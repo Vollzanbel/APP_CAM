@@ -20,6 +20,9 @@ enum class FlashSetting(val label: String) {
     val needsAutoExposure: Boolean get() = this == AUTO || this == ON
 
     fun next(): FlashSetting = entries[(ordinal + 1) % entries.size]
+
+    /** For a video, which has no moment to flash at. */
+    fun nextLight(): FlashSetting = if (this == TORCH) OFF else TORCH
 }
 
 /** Zoom range reported by the active camera. */

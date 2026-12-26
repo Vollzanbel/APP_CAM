@@ -20,14 +20,23 @@ enum class CameraMode(val label: String) {
     TEMPLATE("Susunan"),
     PHOTO("Foto"),
     PRO("Pro"),
+    VIDEO("Video"),
+    VIDEO_PRO("Video Pro"),
     ;
+
+    /** Records videos instead of taking photos. */
+    val films: Boolean get() = this == VIDEO || this == VIDEO_PRO
+
+    /** Has the desk with its pages instead of two rows of values. */
+    val hasDesk: Boolean get() = this == PRO || this == VIDEO_PRO
 
     /** What the ring turns right after changing to this mode. */
     val firstDial: Dial
         get() = when (this) {
             AI, PHOTO -> Dial.ZOOM
             TEMPLATE -> Dial.TEMPLATE
-            PRO -> Dial.ISO
+            VIDEO -> Dial.THEME
+            PRO, VIDEO_PRO -> Dial.ISO
         }
 }
 
@@ -47,10 +56,16 @@ enum class Dial(val label: String) {
     SHUTTER("S"),
     WHITE_BALANCE("WB"),
     FOCUS("AF"),
+    THEME("Tema"),
+    SIZE("Ukuran"),
+    RATE("FPS"),
     ;
 
     /** These do something at once and never take the ring. */
     val acts: Boolean get() = this == FILL || this == ARRANGE
+
+    /** These shape the file of a video, so they stand still while it is written. */
+    val shapesFile: Boolean get() = this == THEME || this == SIZE || this == RATE
 
     /** The list with pictures and explanations that belongs to this value. */
     val list: PickerTab?
@@ -77,7 +92,8 @@ enum class Dial(val label: String) {
         CAMERA, LENS, FILM, ZOOM, LIGHT, EFFECT -> true
         COMBO -> mode == CameraMode.PHOTO || mode == CameraMode.AI
         TEMPLATE, FILL, ARRANGE -> mode == CameraMode.TEMPLATE
-        ISO, SHUTTER, WHITE_BALANCE, FOCUS -> mode == CameraMode.PRO
+        ISO, SHUTTER, WHITE_BALANCE, FOCUS -> mode.hasDesk
+        THEME, SIZE, RATE -> mode.films
     }
 }
 
@@ -96,6 +112,8 @@ class LookChoice(
     val onLens: (LensSpec) -> Unit = {},
     val onFilm: (FilmSpec) -> Unit = {},
     val onCombo: (ComboSpec) -> Unit = {},
+    /** A whole look at once, with its colour work. */
+    val onTake: (LookIds, ColorGrade) -> Unit = { _, _ -> },
     /** Brings back what was put together by hand before a package was chosen. */
     val onOwn: () -> Unit = {},
     val onStrength: (LookStrength) -> Unit = {},

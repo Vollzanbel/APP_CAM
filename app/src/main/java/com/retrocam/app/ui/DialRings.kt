@@ -11,6 +11,7 @@ import com.retrocam.app.camera.CameraControlsMath
 import com.retrocam.app.camera.ExposureCompensationMath
 import com.retrocam.app.camera.KelvinScale
 import com.retrocam.app.camera.ProDial
+import com.retrocam.app.camera.ProExposure
 import com.retrocam.app.camera.ProLimits
 import com.retrocam.app.camera.ProMath
 import com.retrocam.app.camera.ProReading
@@ -21,6 +22,8 @@ import com.retrocam.app.recipe.FavoritesSorter
 import com.retrocam.app.recipe.LookPart
 import com.retrocam.app.recipe.LookStrength
 import com.retrocam.app.template.PhotoTemplate
+import com.retrocam.app.ui.film.FilmRing
+import com.retrocam.app.ui.film.FilmValues
 import com.retrocam.app.ui.kit.NameRing
 import com.retrocam.app.ui.kit.RingMark
 import com.retrocam.app.ui.kit.ScaleRing
@@ -47,14 +50,28 @@ class CameraValues(
     val templates: List<PhotoTemplate> = emptyList(),
     val template: PhotoTemplate? = null,
     val onTemplate: (PhotoTemplate) -> Unit = {},
-)
+    /** Null while the camera takes photos. */
+    val film: FilmValues? = null,
+) {
+    /** ISO and time as the display shows them: set by hand, or chosen by the camera. */
+    val exposure: ProExposure? = ProMath.shown(pro.atPace(film?.order?.rate), reading, limits)
+}
 
 /** The ring for [dial]. A tap on the name under the marker calls [onOpen], for values that also have a list. */
 @Composable
-fun DialRing(dial: Dial, look: LookChoice, camera: CameraValues?, onOpen: (Dial) -> Unit, modifier: Modifier = Modifier, height: Dp = 56.dp) {
+fun DialRing(
+    dial: Dial,
+    look: LookChoice,
+    camera: CameraValues?,
+    onOpen: (Dial) -> Unit,
+    modifier: Modifier = Modifier,
+    height: Dp = 56.dp,
+    film: FilmValues? = camera?.film,
+) {
     Crossfade(targetState = dial, animationSpec = tween(150), label = "ring", modifier = modifier) { shown ->
         when (shown) {
             Dial.CAMERA, Dial.LENS, Dial.FILM, Dial.COMBO, Dial.EFFECT -> LookRing(shown, look, onOpen, height)
+            Dial.THEME, Dial.SIZE, Dial.RATE -> if (film != null) FilmRing(shown, film, onOpen, height)
             else -> if (camera != null) CameraRing(shown, camera, onOpen, height)
         }
     }
@@ -181,7 +198,7 @@ private fun CameraRing(dial: Dial, camera: CameraValues, onOpen: (Dial) -> Unit,
         // The rings of these four stand on what the camera chose, and turning one of them takes over.
         Dial.ISO -> {
             val stops = remember(camera.limits) { ProMath.isoStops(camera.limits) }
-            val shown = ProMath.shown(camera.pro, camera.reading, camera.limits) ?: ProMath.TYPICAL
+            val shown = camera.exposure ?: ProMath.TYPICAL
             NameRing(
                 label = "ISO",
                 names = remember(stops) { stops.map { it.toString() } },
@@ -196,12 +213,12 @@ private fun CameraRing(dial: Dial, camera: CameraValues, onOpen: (Dial) -> Unit,
 
         Dial.SHUTTER -> {
             val stops = remember(camera.limits) { ProMath.shutterStops(camera.limits) }
-            val shown = ProMath.shown(camera.pro, camera.reading, camera.limits) ?: ProMath.TYPICAL
+            val shown = camera.exposure ?: ProMath.TYPICAL
             NameRing(
                 label = "Kecepatan rana",
                 names = remember(stops) { stops.map(ProMath::formatShutter) },
                 selected = ProMath.nearestShutter(stops, shown.shutterNs),
-                onSelect = { camera.onPro(camera.pro.copy(shutterNs = stops[it])) },
+                onSelect = { camera.onPro(camera.pro.copy(shutterNs = stops[it], angle = null)) },
                 step = 84.dp,
                 height = height,
                 endless = false,

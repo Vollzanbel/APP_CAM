@@ -3,9 +3,12 @@ package com.retrocam.app.storage
 import com.retrocam.app.recipe.CameraSpec
 import com.retrocam.app.recipe.ColorGrade
 import com.retrocam.app.recipe.FilmSpec
+import com.retrocam.app.recipe.FinalRecipe
 import com.retrocam.app.recipe.LensSpec
+import com.retrocam.app.recipe.LookIds
 import com.retrocam.app.recipe.LookStrength
 import com.retrocam.app.recipe.RecipeCatalog
+import com.retrocam.app.recipe.recipe
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -106,3 +109,7 @@ data class RecipeExifMetadata(
         }
     }
 }
+
+/** The same look again; null when a part of its equipment has left the collection. */
+fun RecipeExifMetadata.recipe(catalog: RecipeCatalog): FinalRecipe? =
+    catalog.recipe(LookIds(cameraId, lensId, filmId), LookStrength.decode(strength), grade?.safe() ?: ColorGrade.NEUTRAL)

@@ -65,6 +65,7 @@ import com.retrocam.app.assistant.Spot
 import com.retrocam.app.camera.CameraController
 import com.retrocam.app.camera.CaptureStage
 import com.retrocam.app.camera.ExposureCompensationMath
+import com.retrocam.app.camera.FilmOrder
 import com.retrocam.app.camera.FlashSetting
 import com.retrocam.app.camera.FrameRatio
 import com.retrocam.app.camera.FrameTransform
@@ -93,6 +94,14 @@ import com.retrocam.app.storage.PhotoSaver
 import com.retrocam.app.storage.RecipeExifMetadata
 import com.retrocam.app.template.PagePick
 import com.retrocam.app.template.PhotoTemplate
+import com.retrocam.app.ui.film.FilmCounter
+import com.retrocam.app.ui.film.FilmSession
+import com.retrocam.app.ui.film.FilmStage
+import com.retrocam.app.ui.film.FilmStudio
+import com.retrocam.app.ui.film.RecordRow
+import com.retrocam.app.ui.film.ShapeDrawer
+import com.retrocam.app.ui.film.ThemeDrawer
+import com.retrocam.app.ui.film.rememberFilmRig
 import com.retrocam.app.ui.kit.Feel
 import com.retrocam.app.ui.kit.LocalTouch
 import com.retrocam.app.ui.kit.bodyPaint
@@ -119,6 +128,8 @@ import com.retrocam.app.ui.pro.ProFinder
 import com.retrocam.app.ui.pro.ViewAids
 import com.retrocam.app.ui.pro.bandAt
 import com.retrocam.app.ui.pro.pixels
+import com.retrocam.app.video.VideoShape
+import com.retrocam.app.video.VideoWords
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -146,8 +157,12 @@ fun CameraScreen(
     onPro: (ProSettings) -> Unit,
     settings: AppSettings,
     onSettings: (AppSettings) -> Unit,
-    /** The desk of the Pro mode and what lies on it. */
-    desk: DeskState,
+    /** How videos are recorded, and the recording that runs. */
+    studio: FilmStudio,
+    filming: FilmSession,
+    /** The desks of the two professional modes, and what lies on both of them. */
+    photoDesk: DeskState,
+    filmDesk: DeskState,
     bench: GradeBench,
     shelf: GradeShelf,
     colourTables: (String) -> CubeLut?,
@@ -209,11 +224,14 @@ fun CameraScreen(
     var cameraOpening by remember { mutableStateOf<String?>("Membuka kamera") }
 
     var dial by rememberSaveable { mutableStateOf(mode.firstDial) }
-    // The mode the simple panel belongs to; it still shows while it makes room for the desk.
-    var simpleMode by rememberSaveable { mutableStateOf(if (mode == CameraMode.PRO) CameraMode.PHOTO else mode) }
+    // The modes the two kinds of panel belong to; each still shows while it makes room for the other.
+    var simpleMode by rememberSaveable { mutableStateOf(if (mode.hasDesk) CameraMode.PHOTO else mode) }
+    var deskMode by rememberSaveable { mutableStateOf(if (mode.hasDesk) mode else CameraMode.PRO) }
+    val desk = if (deskMode == CameraMode.VIDEO_PRO) filmDesk else photoDesk
     var pickerTab by rememberSaveable { mutableStateOf<PickerTab?>(null) }
     var showRatio by rememberSaveable { mutableStateOf(false) }
     var showLayouts by rememberSaveable { mutableStateOf(false) }
+    var showThemes by rememberSaveable { mutableStateOf(false) }
     var effectDial by remember { mutableStateOf(EffectDialPlace.AWAY) }
     var effectHeld by remember { mutableStateOf(false) }
 
@@ -227,7 +245,7 @@ fun CameraScreen(
     // How long the shutter stays open for the running photo; 0 for all photos that are over in a moment.
     var exposingNs by remember { mutableLongStateOf(0L) }
 
-    // These two aids end with the Pro mode; the others are kept in the settings.
+    // These two aids end with the professional modes; the others are kept in the settings.
     var falseColour by remember { mutableStateOf(false) }
     var magnifier by remember { mutableStateOf(Magnifier.OFF) }
     // The place touched last, in parts of the whole picture. The magnifier shows what lies around it.
@@ -242,7 +260,7 @@ fun CameraScreen(
         falseColour = falseColour,
         magnifier = magnifier,
     )
-    val assist = if (mode == CameraMode.PRO) aids.assist(manualFocus = pro.focus != null, centerX = lastSpot.x, centerY = lastSpot.y) else PreviewAssist.OFF
+    val assist = if (mode.hasDesk) aids.assist(manualFocus = pro.focus != null, centerX = lastSpot.x, centerY = lastSpot.y) else PreviewAssist.OFF
     // What the colour work starts from.
     val plainRecipe = remember(look.ids, look.strength, recipe.dateStampEnabled) { look.recipe(graded = false).copy(dateStampEnabled = recipe.dateStampEnabled) }
     val shownRecipe = if (desk.comparing) plainRecipe else recipe
@@ -295,16 +313,19 @@ fun CameraScreen(
     val cameraController = remember(context) { CameraController(context) }
     val galleryRepository = remember(context) { GalleryRepository(context) }
 
+    val isSaving = isCapturing || filming.stage == FilmStage.SAVING
     fun navigateWhenSaved(navigate: () -> Unit) {
-        if (isCapturing) {
+        if (isSaving) {
             pendingNavigation = navigate
-            statusMessage = "Menyimpan foto dulu..."
+            statusMessage = if (isCapturing) "Menyimpan foto dulu..." else "Menyimpan video dulu..."
+        } else if (filming.stage != FilmStage.READY) {
+            statusMessage = "Hentikan rekaman dulu"
         } else {
             navigate()
         }
     }
-    LaunchedEffect(isCapturing) {
-        if (!isCapturing) {
+    LaunchedEffect(isSaving) {
+        if (!isSaving) {
             pendingNavigation?.let { navigate ->
                 pendingNavigation = null
                 navigate()
@@ -344,10 +365,33 @@ fun CameraScreen(
         }
     }
 
-    fun changePro(next: ProSettings) {
+    fun applyPro(next: ProSettings) {
         onPro(next)
         cameraController.setProSettings(next)
     }
+
+    fun changePro(next: ProSettings) {
+        applyPro(next)
+        // The opening of the shutter belongs to the way videos are recorded, so it is kept like the rest of that.
+        if (mode.films) studio.change(mode, studio.setup(mode).copy(angle = next.angle))
+    }
+
+    val screenUpright = configuration.orientation == Configuration.ORIENTATION_PORTRAIT
+    val film = rememberFilmRig(
+        mode = mode,
+        studio = studio,
+        session = filming,
+        engine = effectEngine,
+        controller = cameraController,
+        abilities = controls.film,
+        look = look,
+        stamped = recipe.dateStampEnabled,
+        pro = pro,
+        onPro = { changePro(it) },
+        displayRotation = displayRotation,
+        screenUpright = screenUpright,
+        onMessage = { statusMessage = it },
+    )
 
     fun changeAids(next: ViewAids) {
         falseColour = next.falseColour
@@ -363,20 +407,20 @@ fun CameraScreen(
         if (kept != settings) onSettings(kept)
     }
 
-    /** While a photo is being made the mode stays; the ring then turns back by itself. */
+    /** While a photo or a video is being made the mode stays; the ring then turns back by itself. */
     fun changeMode(next: CameraMode) {
-        if (next == mode || isCapturing) return
+        if (next == mode || isCapturing || filming.stage != FilmStage.READY) return
         secondsLeft = 0
         statusMessage = null
         effectDial = EffectDialPlace.AWAY
-        if (mode == CameraMode.PRO) {
-            changePro(ProSettings())
+        if (mode.hasDesk || mode.films || next.films) applyPro(ProSettings(angle = if (next.films) studio.setup(next).angle else null))
+        if (!next.hasDesk) {
             falseColour = false
             magnifier = Magnifier.OFF
         }
         touch.feel(Feel.SWITCH)
         dial = next.firstDial
-        if (next != CameraMode.PRO) simpleMode = next
+        if (next.hasDesk) deskMode = next else simpleMode = next
         arranging = false
         layout.aim(null)
         onMode(next)
@@ -399,7 +443,7 @@ fun CameraScreen(
     /** With ISO and time set by hand the light meter tells how far the photo is off; this follows it. */
     fun followMeter() {
         val stops = meterStops ?: return
-        val next = ProMath.matched(pro, stops, controls.proLimits)
+        val next = ProMath.matched(pro, stops, controls.proLimits, rate = film.values?.order?.rate)
         statusMessage = if (next == pro) "Paparan sudah pas" else "Paparan disesuaikan dengan meter cahaya"
         if (next == pro) return
         touch.feel(Feel.SWITCH)
@@ -411,7 +455,12 @@ fun CameraScreen(
         secondsLeft = 0
         val list = choice.list
         val value = choice.pro
+        val order = film.values?.order
         when {
+            choice.shapesFile && filming.stage != FilmStage.READY -> statusMessage = "Terkunci selama merekam"
+            choice == Dial.THEME -> showThemes = true
+            choice == Dial.SIZE && order != null -> statusMessage = "${order.size.about}. ${VideoWords.weight(order, screenUpright)}"
+            choice == Dial.RATE && order != null -> statusMessage = VideoWords.rate(order.rate)
             list != null -> pickerTab = list
             value != null -> toggleAutomatic(value)
             choice == Dial.TEMPLATE -> showLayouts = true
@@ -426,6 +475,7 @@ fun CameraScreen(
 
     // The later handler wins, so an open drawer closes before anything else happens.
     BackHandler(enabled = mode != CameraMode.PHOTO) { changeMode(CameraMode.PHOTO) }
+    BackHandler(enabled = filming.stage != FilmStage.READY) { statusMessage = "Tekan tombol merah untuk mengakhiri rekaman" }
     BackHandler(enabled = mode == CameraMode.AI && liveSpot != null) { liveSpot = null }
     BackHandler(enabled = magnifier != Magnifier.OFF) { magnifier = Magnifier.OFF }
     BackHandler(enabled = page != null && layoutProgress.aimed != null) {
@@ -434,10 +484,11 @@ fun CameraScreen(
         if (layout.progress.isComplete) arranging = true
     }
     BackHandler(enabled = effectDial != EffectDialPlace.AWAY) { effectDial = EffectDialPlace.AWAY }
-    BackHandler(enabled = pickerTab != null || showRatio || showLayouts) {
+    BackHandler(enabled = pickerTab != null || showRatio || showLayouts || showThemes) {
         pickerTab = null
         showRatio = false
         showLayouts = false
+        showThemes = false
     }
     if (arranging && page != null) LayoutBackHandler(layoutSession) { arranging = false }
     // Both photos are already in the gallery, so leaving the comparison keeps them.
@@ -449,11 +500,13 @@ fun CameraScreen(
         arranging && page != null -> FeatureTip.LAYOUT
         mode == CameraMode.AI -> FeatureTip.SEEING
         mode == CameraMode.PRO -> FeatureTip.DESK
+        mode == CameraMode.VIDEO -> FeatureTip.VIDEO
+        mode == CameraMode.VIDEO_PRO -> FeatureTip.VIDEO_PRO
         else -> FeatureTip.RINGS
     }?.takeIf { it.name !in tipsSeen }
     BackHandler(enabled = tip != null) { tip?.let(onTipSeen) }
 
-    LaunchedEffect(savedPhotoCount) {
+    LaunchedEffect(savedPhotoCount, filming.saved) {
         latestPhoto = withContext(Dispatchers.IO) {
             galleryRepository.loadPage(offset = 0, pageSize = 1, catalog = look.catalog).items.firstOrNull()
                 ?.let { galleryRepository.loadThumbnail(it.uri, LATEST_PHOTO_PX) }
@@ -467,6 +520,17 @@ fun CameraScreen(
             statusMessage = it
             layoutSession.message = null
         }
+    }
+    LaunchedEffect(filming.message) {
+        filming.message?.let {
+            touch.feel(Feel.DONE)
+            statusMessage = it
+            filming.message = null
+        }
+    }
+    // Nothing about the file can change while it is written, so the desk shows what still can.
+    LaunchedEffect(filming.stage) {
+        if (filming.stage.isRecording && (filmDesk.tab == DeskTab.FORMAT || filmDesk.tab == DeskTab.SOUND)) filmDesk.tab = DeskTab.CAMERA
     }
     LaunchedEffect(layoutSession.saved) {
         if (!layoutSession.saved) return@LaunchedEffect
@@ -510,7 +574,7 @@ fun CameraScreen(
 
     LaunchedEffect(effectEngine, assist) { effectEngine.setAssist(assist) }
     LaunchedEffect(mode, desk.tab) {
-        if (mode != CameraMode.PRO) return@LaunchedEffect
+        if (!mode.hasDesk) return@LaunchedEffect
         // The strength ring belongs to the page with the equipment.
         if (desk.tab != DeskTab.LOOK) effectDial = EffectDialPlace.AWAY
         if (desk.tab == DeskTab.MIXER && !colourHintSeen) {
@@ -518,9 +582,13 @@ fun CameraScreen(
             statusMessage = "Ketuk gambar untuk memilih warna"
         }
     }
-    val noControls = mode == CameraMode.PRO && cameraOpening == null && ProDial.entries.none { controls.proLimits.supports(it) }
+    val noControls = mode.hasDesk && cameraOpening == null && ProDial.entries.none { controls.proLimits.supports(it) }
     LaunchedEffect(noControls) {
-        if (noControls) statusMessage = "Kamera ini tidak memberi kendali ISO dan kecepatan. Warna tetap bisa diatur."
+        if (noControls) statusMessage = if (film.values?.order?.isFast == true) VideoWords.FAST_ALONE else "Kamera ini tidak memberi kendali ISO dan kecepatan. Warna tetap bisa diatur."
+    }
+    LaunchedEffect(controls.refused) {
+        val order = film.values?.order
+        if (order != null) controls.refused?.let { statusMessage = VideoWords.refused(it.size, it.rate, instead = order.rate) }
     }
 
     DisposableEffect(effectEngine) {
@@ -539,11 +607,13 @@ fun CameraScreen(
     }
 
     // A camera stops measuring as soon as ISO or time is set by hand. From then on the moving picture itself
-    // tells how bright the photo gets, so the app looks at a small copy of it a few times a second.
-    LaunchedEffect(cameraController, effectEngine, mode) {
+    // tells how bright the photo gets, so the app looks at a small copy of it a few times a second. The same goes for a
+    // video at a pace the camera cannot keep by itself.
+    val metering = mode.hasDesk || mode.films && (pro.angle != null || controls.film?.needsOwnLight(film.values?.order?.rate ?: 0) == true)
+    LaunchedEffect(cameraController, effectEngine, mode, metering) {
         proReading = ProReading()
         meterStops = null
-        while (mode == CameraMode.PRO) {
+        while (metering) {
             if (!currentlyCapturing && cameraOpening == null) {
                 val brightness = effectEngine.screenPicture(FinalRecipe.NEUTRAL, METER_SHORT_SIDE)?.let { picture ->
                     withContext(Dispatchers.Default) { ProMeter.brightness(picture.pixels(), picture.width, picture.height).also { picture.recycle() } }
@@ -553,7 +623,7 @@ fun CameraScreen(
                     proReading = cameraController.proReading().calmed(proReading)
                 }
             }
-            delay(METER_PAUSE_MS)
+            delay(if (mode.films) FILM_METER_PAUSE_MS else METER_PAUSE_MS)
         }
     }
     // Some phones promise to take a colour temperature and then ignore it; the camera finds that out.
@@ -616,18 +686,23 @@ fun CameraScreen(
     }
 
     var cameraOpened by remember { mutableStateOf(false) }
+    var openedFilm by remember { mutableStateOf<FilmOrder?>(null) }
     // Inside a layout the camera keeps one full frame: reopening it for every place would cost a second each.
     val sidewaysDisplay = displayRotation == Surface.ROTATION_90 || displayRotation == Surface.ROTATION_270
     val cameraShape = when {
+        // For a video the camera always gives everything, and the picture is cut out of it.
+        mode.films -> FilmFrame
         page == null -> viewportSize
         sidewaysDisplay -> IntSize(4, 3)
         else -> IntSize(3, 4)
     }
-    LaunchedEffect(hasCameraPermission, displayRotation, cameraShape) {
+    LaunchedEffect(hasCameraPermission, displayRotation, cameraShape, film.camera) {
         if (hasCameraPermission && viewportSize.width > 0 && viewportSize.height > 0) {
+            if (cameraOpened && film.camera != openedFilm) cameraOpening = if (film.camera == null) "Menyiapkan foto" else "Menyiapkan video"
             // The engine already crops to the new shape; several quick ratio steps reopen the camera once.
             if (cameraOpened) delay(REOPEN_DELAY_MS)
             cameraOpened = true
+            openedFilm = film.camera
             // Rebinding drops any AE/AF lock held by the camera.
             focusMark = null
             cameraController.bindToEffectEngine(
@@ -636,6 +711,7 @@ fun CameraScreen(
                 targetRotation = displayRotation,
                 viewportWidth = cameraShape.width,
                 viewportHeight = cameraShape.height,
+                film = film.camera,
                 onExposureStateChanged = { bounds, appliedEv ->
                     exposureBounds = bounds
                     exposureEv = appliedEv
@@ -686,8 +762,8 @@ fun CameraScreen(
         if (captureStage == CaptureStage.EXPOSING) exposed.animateTo(1f, tween((exposingNs / 1_000_000L).toInt(), easing = LinearEasing))
     }
 
-    /** The flash stays off while ISO or time is set by hand. */
-    fun photoPlan(inTemplate: Boolean) = PhotoPlan.of(
+    /** The flash stays off while ISO or time is set by hand. During a video there is only the picture on the screen. */
+    fun photoPlan(inTemplate: Boolean) = if (mode.films) PhotoPlan(setOf(PhotoSource.SCREEN)) else PhotoPlan.of(
         result = if (photoResultKnown) settings.photoResult else PhotoResult.ASK,
         flash = if (pro.manualExposure) FlashSetting.OFF else controls.flash,
         keepOriginal = settings.keepOriginal,
@@ -798,7 +874,7 @@ fun CameraScreen(
         }
         val (left, top, width, height) = assist.part()
         val spot = Offset(left + u * width, top + v * height)
-        if (mode == CameraMode.PRO && desk.tab == DeskTab.MIXER && !held) {
+        if (mode.hasDesk && desk.tab == DeskTab.MIXER && !held) {
             pickColour(spot)
             return
         }
@@ -824,19 +900,24 @@ fun CameraScreen(
     }
     val currentTouchPicture by rememberUpdatedState { u: Float, v: Float, held: Boolean -> touchPicture(u, v, held) }
 
-    val currentTakePhoto by rememberUpdatedState { takePhoto() }
+    val currentRelease by rememberUpdatedState { if (mode.films) film.toggle() else takePhoto() }
     LaunchedEffect(secondsLeft) {
         if (secondsLeft > 0) {
             touch.feel(Feel.NOTCH)
             delay(1000)
             secondsLeft--
-            if (secondsLeft == 0) currentTakePhoto()
+            if (secondsLeft == 0) currentRelease()
         }
     }
 
     fun pressShutter() {
         when {
             captureStage == CaptureStage.EXPOSING -> cameraController.stopExposure()
+            // Whatever lies over the picture, a recording can always be ended.
+            filming.stage != FilmStage.READY -> {
+                touch.feel(Feel.SHUTTER)
+                film.toggle()
+            }
             (arranging && page != null) || writing != null || photoChoice != null || tip != null -> Unit
             secondsLeft > 0 -> secondsLeft = 0
             layoutFull -> arranging = true
@@ -847,6 +928,11 @@ fun CameraScreen(
                 effectDial = EffectDialPlace.AWAY
                 secondsLeft = timer.seconds
             }
+            mode.films -> {
+                effectDial = EffectDialPlace.AWAY
+                touch.feel(Feel.SHUTTER)
+                film.toggle()
+            }
             else -> takePhoto()
         }
     }
@@ -856,12 +942,13 @@ fun CameraScreen(
         shutterKeys.collect { if (hasCameraPermission) currentPressShutter() }
     }
 
-    // The camera closes in the background, so a running timer must not fire there.
-    DisposableEffect(lifecycleOwner) {
+    // The camera closes in the background, so a running timer must not fire there, and a video ends there.
+    DisposableEffect(lifecycleOwner, filming) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_STOP) {
                 secondsLeft = 0
                 cameraController.stopExposure()
+                filming.stop()
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -891,6 +978,7 @@ fun CameraScreen(
         templates = remember(layouts.templates, layout.template?.group) { layouts.templates.filter { it.group == (layout.template ?: layouts.templates.firstOrNull())?.group } },
         template = page?.let { layout.template },
         onTemplate = { chooseLayout(it) },
+        film = film.values,
     )
 
     Box(modifier = Modifier.fillMaxSize().bodyPaint().systemBarsPadding().displayCutoutPadding()) {
@@ -902,12 +990,14 @@ fun CameraScreen(
                     hasFlash = controls.hasFlash,
                     flash = controls.flash,
                     timer = timer,
-                    customRatio = frameRatio != null && page == null,
-                    comboActive = look.combo != null,
+                    customRatio = film.values?.let { it.order.shape != VideoShape.WIDE } ?: (frameRatio != null && page == null),
+                    comboActive = film.values?.let { it.theme != null } ?: (look.combo != null),
                     gridEnabled = settings.grid,
                     dateStampEnabled = recipe.dateStampEnabled,
                     onCycleFlash = {
-                        statusMessage = if (pro.manualExposure && controls.flash.next().needsAutoExposure) {
+                        statusMessage = if (mode.films) {
+                            if (controls.flash == FlashSetting.TORCH) "Lampu mati" else "Lampu nyala"
+                        } else if (pro.manualExposure && controls.flash.next().needsAutoExposure) {
                             "Lampu kilat mati selama ISO atau kecepatan diatur sendiri"
                         } else {
                             controls.flash.next().label
@@ -924,9 +1014,9 @@ fun CameraScreen(
                     },
                     onOpenRatio = {
                         secondsLeft = 0
-                        if (page == null) showRatio = true else statusMessage = "Rasio mengikuti susunan foto. Bentuk gambarnya ada di Atur, halaman Susunan."
+                        if (filming.stage != FilmStage.READY) statusMessage = "Terkunci selama merekam" else if (page == null) showRatio = true else statusMessage = "Rasio mengikuti susunan foto. Bentuk gambarnya ada di Atur, halaman Susunan."
                     },
-                    onOpenCombos = { open(Dial.COMBO) },
+                    onOpenCombos = { open(if (mode.films) Dial.THEME else Dial.COMBO) },
                     onToggleGrid = { onSettings(settings.copy(grid = !settings.grid)) },
                     onToggleDateStamp = {
                         statusMessage = if (recipe.dateStampEnabled) "Cap tanggal mati" else "Cap tanggal nyala"
@@ -934,11 +1024,13 @@ fun CameraScreen(
                     },
                     onOpenSettings = { navigateWhenSaved(onOpenSettings) },
                     vertical = landscape,
+                    films = mode.films,
                 )
             },
             viewfinder = {
                 val landscapeDisplay = landscape || sidewaysDisplay
                 val viewfinderAspect = page?.aspect
+                    ?: film.aspect.takeIf { mode.films }
                     ?: frameRatio?.displayAspect(landscapeDisplay)
                     ?: FrameTransform.resolveDisplayAspectRatio(aspectRatio = recipe.aspectRatio, isLandscapeDisplay = landscapeDisplay)
                 Box(modifier = Modifier.aspectRatio(viewfinderAspect, matchHeightConstraintsFirst = true)) {
@@ -978,8 +1070,12 @@ fun CameraScreen(
                     if (settings.level && undisturbed) {
                         LevelGauge(displayDegrees = displayRotation * 90, owner = lifecycleOwner, modifier = liveArea)
                     }
-                    if (mode == CameraMode.PRO && cameraOpening == null) {
-                        ProFinder(effectEngine, desk, bench, plate = settings.histogram, pads = undisturbed, meter = meterStops, modifier = liveArea)
+                    if (mode.hasDesk && cameraOpening == null) {
+                        val room = if (mode.films) CounterRoom else 0.dp
+                        ProFinder(effectEngine, desk, bench, plate = settings.histogram, pads = undisturbed, meter = meterStops, modifier = liveArea.padding(bottom = room))
+                    }
+                    film.values?.takeIf { cameraOpening == null && secondsLeft == 0 }?.let {
+                        FilmCounter(filming, it, Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp))
                     }
                     if (mode == CameraMode.AI && !effectShown) AiFinder(reading = liveReading, failed = liveFailed, asking = liveSpot != null && liveReading?.spot == null, modifier = Modifier.fillMaxSize())
                     AnimatedVisibility(visible = effectShown, enter = fadeIn(tween(140)), exit = fadeOut(tween(300))) {
@@ -1002,7 +1098,7 @@ fun CameraScreen(
                         modifier = Modifier
                             .align(Alignment.TopCenter)
                             .padding(12.dp)
-                            .padding(top = if (mode == CameraMode.PRO && settings.histogram) HistogramRoom else 0.dp),
+                            .padding(top = if (mode.hasDesk && settings.histogram) HistogramRoom else 0.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
@@ -1027,14 +1123,17 @@ fun CameraScreen(
                             }
                             stage != null -> ViewfinderStatus(icon = AppIcon.LENS, text = stage.label)
                             applyingStyle -> ViewfinderStatus(icon = AppIcon.COMBO, text = "Menerapkan gaya", progress = styleProgress.value)
-                            else -> statusMessage?.let { ViewfinderMessage(text = it, isError = false) }
+                            else -> {
+                                filming.developing?.let { ViewfinderStatus(icon = AppIcon.LENS, text = VideoWords.developing(it.part, it.waiting), progress = it.part) }
+                                statusMessage?.let { ViewfinderMessage(text = it, isError = false) }
+                            }
                         }
                     }
                 }
             },
             panel = {
                 Column {
-                    Crossfade(targetState = mode == CameraMode.PRO, animationSpec = tween(180), label = "panel") { professional ->
+                    Crossfade(targetState = mode.hasDesk, animationSpec = tween(180), label = "panel") { professional ->
                         if (professional) {
                             DeskPanel(
                                 desk = desk,
@@ -1047,7 +1146,11 @@ fun CameraScreen(
                                 size = size,
                             )
                         } else {
-                            val shownDial = if (dial.fits(simpleMode)) dial else simpleMode.firstDial
+                            val shownDial = when {
+                                !dial.fits(simpleMode) -> simpleMode.firstDial
+                                dial.shapesFile && filming.stage != FilmStage.READY -> Dial.ZOOM
+                                else -> dial
+                            }
                             ControlPanel(
                                 upper = equipmentReadouts(look),
                                 lower = valueReadouts(simpleMode, look, values),
@@ -1063,7 +1166,38 @@ fun CameraScreen(
                 }
             },
             shutter = {
-                ShutterRow(
+                val flip = flip@{
+                    if (isCapturing || cameraOpening != null || filming.stage != FilmStage.READY) return@flip
+                    cameraError = null
+                    focusMark = null
+                    proReading = ProReading()
+                    meterStops = null
+                    magnifier = Magnifier.OFF
+                    lastSpot = PictureMiddle
+                    cameraOpening = "Mengganti kamera"
+                    cameraController.toggleLensFacing(
+                        onError = {
+                            cameraOpening = null
+                            cameraError = it.localizedMessage ?: "Gagal ganti kamera"
+                        },
+                    )
+                    // Every camera has its own limits, so the manual values start over.
+                    applyPro(ProSettings(angle = if (mode.films) studio.setup(mode).angle else null))
+                }
+                if (mode.films) RecordRow(
+                    latest = latestPhoto,
+                    stage = filming.stage,
+                    countingDown = secondsLeft > 0,
+                    onOpenGallery = { navigateWhenSaved(onOpenGallery) },
+                    onShutter = { pressShutter() },
+                    onPause = {
+                        touch.feel(Feel.SWITCH)
+                        filming.togglePause()
+                    },
+                    onPhoto = { takePhoto() },
+                    onFlipCamera = flip,
+                    size = size.shutter,
+                ) else ShutterRow(
                     latestPhoto = latestPhoto,
                     isCapturing = isCapturing,
                     countingDown = secondsLeft > 0,
@@ -1078,30 +1212,25 @@ fun CameraScreen(
                     stoppable = captureStage == CaptureStage.EXPOSING,
                     onOpenGallery = { navigateWhenSaved(onOpenGallery) },
                     onShutter = { pressShutter() },
-                    onFlipCamera = flip@{
-                        if (isCapturing || cameraOpening != null) return@flip
-                        cameraError = null
-                        focusMark = null
-                        // Every camera has its own limits, so the manual values start over.
-                        onPro(ProSettings())
-                        proReading = ProReading()
-                        meterStops = null
-                        magnifier = Magnifier.OFF
-                        lastSpot = PictureMiddle
-                        cameraOpening = "Mengganti kamera"
-                        cameraController.toggleLensFacing(
-                            onError = {
-                                cameraOpening = null
-                                cameraError = it.localizedMessage ?: "Gagal ganti kamera"
-                            },
-                        )
-                    },
+                    onFlipCamera = flip,
                 )
             },
         )
 
+        film.values?.let { values ->
+            ShapeDrawer(visible = showRatio, film = values, onDismiss = { showRatio = false }, side = landscape)
+            ThemeDrawer(
+                visible = showThemes,
+                themes = studio.themes,
+                chosen = values.theme,
+                catalog = look.catalog,
+                onChoose = { values.onTheme(it) },
+                onDismiss = { showThemes = false },
+                side = landscape,
+            )
+        }
         RatioDrawer(
-            visible = showRatio,
+            visible = showRatio && !mode.films,
             chosen = frameRatio,
             cameraRatio = FrameRatio.ofRecipe(recipe.aspectRatio),
             onChoose = onFrameRatio,
@@ -1192,6 +1321,15 @@ private const val PICK_SHORT_SIDE = 240
 /** The light meter needs hardly any detail, but a look every moment. */
 private const val METER_SHORT_SIDE = 48
 private const val METER_PAUSE_MS = 220L
+
+/** In a video every step of the light shows, so there have to be more of them. */
+private const val FILM_METER_PAUSE_MS = 110L
+
+/** The shape of all sessions for videos. */
+private val FilmFrame = IntSize(16, 9)
+
+/** Keeps the counter of a video free. */
+private val CounterRoom = 44.dp
 
 /** From here on the seconds of an exposure are counted down. */
 private const val COUNTED_NS = 2_000_000_000L

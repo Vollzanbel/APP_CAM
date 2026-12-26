@@ -1,0 +1,183 @@
+{
+  "schemaVersion": 1,
+  "themes": [
+    {
+      "id": "sinematik", "displayName": "Sinematik", "group": "cinema",
+      "suitedFor": "Perjalanan, potret, dan cerita yang terasa seperti film",
+      "tip": "Gerakkan HP pelan dan ke satu arah. Cahaya dari samping atau belakang paling bagus.",
+      "cameraId": "fujifilm_x_pro1", "lensId": "lens_35_f2", "filmId": "film_senja_400",
+      "grade": {"contrast": 0.12, "highlights": -0.2, "shadows": 0.08, "vibrance": 0.1, "wheels": {"SHADOWS": {"x": -0.3, "y": -0.22}, "HIGHLIGHTS": {"x": 0.14, "y": 0.22}}, "mixer": {"BLUE": {"hue": -0.25}, "GREEN": {"saturation": -0.25}}},
+      "rate": 24, "shape": "2.39", "angle": 180
+    },
+    {
+      "id": "sinematik_malam", "displayName": "Sinematik Malam", "group": "cinema",
+      "suitedFor": "Jalan malam, lampu toko, kafe, dan hujan",
+      "tip": "Cari lampu dan pantulannya di jalan basah. Diamkan HP, biarkan orang dan mobil yang bergerak.",
+      "cameraId": "fujifilm_x100v", "lensId": "lens_50_f14", "filmId": "film_neon_500",
+      "grade": {"shadows": 0.12, "highlights": -0.25, "clarity": 0.1},
+      "rate": 24, "shape": "1.85", "angle": 180
+    },
+    {
+      "id": "layar_lebar", "displayName": "Layar Lebar", "group": "cinema",
+      "suitedFor": "Gunung, laut, langit, dan bangunan besar",
+      "tip": "Pegang HP mendatar dan geser pelan mengikuti garis langit. Batang hitamnya ikut tersimpan.",
+      "cameraId": "mamiya_7", "lensId": "lens_28_f28", "filmId": "film_pesisir_200",
+      "rate": 24, "shape": "2.39", "bars": true, "angle": 180
+    },
+    {
+      "id": "drama_hangat", "displayName": "Drama Hangat", "group": "cinema",
+      "suitedFor": "Percakapan, keluarga, dan ruangan dengan cahaya jendela",
+      "tip": "Dudukkan orangnya di samping jendela, lalu rekam dari sisi yang lebih gelap.",
+      "cameraId": "hasselblad_500c_m", "lensId": "lens_50_f15", "filmId": "film_linen_400",
+      "grade": {"contrast": 0.06, "temperature": 0.1, "fade": 0.08},
+      "rate": 24, "shape": "1.85", "angle": 180
+    },
+    {
+      "id": "misteri", "displayName": "Misteri", "group": "cinema",
+      "suitedFor": "Hujan, lorong, hutan, dan cerita yang tegang",
+      "tip": "Biarkan sebagian besar gambar gelap. Rekam dari belakang bahu atau dari celah pintu.",
+      "cameraId": "leica_m9", "lensId": "lens_35_f2", "filmId": "film_rimba_400",
+      "grade": {"exposure": -0.12, "contrast": 0.14, "temperature": -0.2, "saturation": -0.32, "highlights": -0.2, "wheels": {"SHADOWS": {"x": -0.3, "y": -0.08}}},
+      "rate": 24, "shape": "2.39", "angle": 180
+    },
+    {
+      "id": "noir", "displayName": "Hitam Putih", "group": "cinema",
+      "suitedFor": "Potret, jalanan, dan musik tanpa warna",
+      "tip": "Satu lampu dari samping sudah cukup. Cari bayangan yang tegas dan latar yang sederhana.",
+      "cameraId": "leica_m6", "lensId": "lens_50_f15", "filmId": "film_monokrom_400",
+      "rate": 24, "shape": "1.85", "angle": 180
+    },
+    {
+      "id": "dokumenter", "displayName": "Dokumenter", "group": "cinema",
+      "suitedFor": "Pasar, orang bekerja, dan kegiatan apa adanya",
+      "tip": "Rekam dari dekat setinggi mata, tahan sepuluh detik untuk setiap gambar.",
+      "cameraId": "ricoh_gr_iii", "lensId": "lens_28_f28", "filmId": "film_kenanga_64",
+      "grade": {"saturation": -0.12, "shadows": 0.1},
+      "rate": 25, "shape": "16:9", "angle": 180
+    },
+    {
+      "id": "vlog_harian", "displayName": "Vlog Harian", "group": "moment",
+      "suitedFor": "Bicara ke kamera dan kegiatan sehari-hari",
+      "tip": "Pegang HP sejauh lengan dan hadapkan wajah ke jendela atau langit.",
+      "cameraId": "fujifilm_x100v", "lensId": "lens_bawaan", "filmId": "film_jernih_100",
+      "rate": 30, "shape": "16:9"
+    },
+    {
+      "id": "liburan", "displayName": "Liburan", "group": "moment",
+      "suitedFor": "Pantai, laut, dan hari yang cerah",
+      "tip": "Paling bagus dengan matahari di belakang Anda.",
+      "cameraId": "canon_ae_1", "lensId": "lens_35_f2", "filmId": "film_pesisir_200",
+      "rate": 30, "shape": "16:9"
+    },
+    {
+      "id": "wawancara", "displayName": "Wawancara", "group": "moment",
+      "suitedFor": "Satu orang bercerita sambil duduk",
+      "tip": "Dekatkan HP ke orangnya, suaranya jauh lebih jelas. Di luar ruangan nyalakan Potong angin di Video Pro.",
+      "cameraId": "pentax_67", "lensId": "lens_85_lembut", "filmId": "film_linen_400",
+      "rate": 25, "shape": "16:9", "angle": 180
+    },
+    {
+      "id": "makanan", "displayName": "Makanan", "group": "moment",
+      "suitedFor": "Masakan, kopi, dan kue dari dekat",
+      "tip": "Rekam di dekat jendela tanpa lampu kilat, lalu mendekat pelan ke piringnya.",
+      "cameraId": "contax_t2", "lensId": "lens_50_f14", "filmId": "film_kenanga_64",
+      "grade": {"temperature": 0.08, "vibrance": 0.12},
+      "rate": 30, "shape": "5:4"
+    },
+    {
+      "id": "produk", "displayName": "Produk", "group": "moment",
+      "suitedFor": "Barang jualan, figur, dan koleksi",
+      "tip": "Taruh barang di alas polos dan putar barangnya, bukan HP-nya.",
+      "cameraId": "sigma_dp1_merrill", "lensId": "lens_40_f28", "filmId": "film_jernih_100",
+      "rate": 30, "shape": "1:1"
+    },
+    {
+      "id": "konser", "displayName": "Konser", "group": "moment",
+      "suitedFor": "Panggung, lampu warna, dan pesta",
+      "tip": "Suara musik yang keras bisa pecah. Sebelum merekam, turunkan Kuat di halaman Suara Video Pro.",
+      "cameraId": "olympus_mju_ii", "lensId": "lens_50_f14", "filmId": "film_lentera_800",
+      "grade": {"highlights": -0.3, "vibrance": 0.12},
+      "rate": 30, "shape": "16:9"
+    },
+    {
+      "id": "hewan", "displayName": "Hewan", "group": "moment",
+      "suitedFor": "Kucing, anjing, dan burung yang susah diam",
+      "tip": "Rekam setinggi mata hewannya, lalu panggil namanya.",
+      "cameraId": "nikon_fm2", "lensId": "lens_50_f14", "filmId": "film_kenanga_64",
+      "rate": 60, "shape": "16:9"
+    },
+    {
+      "id": "film_keluarga", "displayName": "Film Keluarga", "group": "moment",
+      "suitedFor": "Anak bermain, piknik, dan ulang tahun, seperti film 8 mm",
+      "tip": "Rekam pendek-pendek, lima detik sudah cukup. Cahaya sore membuatnya seperti kenangan.",
+      "cameraId": "olympus_pen_ee_3", "lensId": "lens_58_vintage", "filmId": "film_surya_200",
+      "grade": {"contrast": -0.08, "fade": 0.3, "grain": 0.3, "vignette": 0.2},
+      "rate": 24, "shape": "4:3", "angle": 180, "steady": false
+    },
+    {
+      "id": "kaset_keluarga", "displayName": "Kaset Keluarga", "group": "moment",
+      "suitedFor": "Rekaman rumah seperti tahun 90-an",
+      "tip": "Jangan terlalu rapi. Zoom yang tiba-tiba justru membuatnya terasa asli.",
+      "cameraId": "sony_handycam_dcr_trv900", "lensId": "lens_bawaan", "filmId": "film_netral",
+      "rate": 30, "shape": "4:3", "steady": false
+    },
+    {
+      "id": "kamera_saku", "displayName": "Saku 2000-an", "group": "moment",
+      "suitedFor": "Nongkrong, sekolah, dan jalan-jalan bergaya kamera saku",
+      "tip": "Di tempat gelap nyalakan Lampu di menu atas, seperti lampu kilat zaman itu.",
+      "cameraId": "canon_powershot_sd1000", "lensId": "lens_bawaan", "filmId": "film_netral",
+      "rate": 30, "shape": "4:3", "steady": false
+    },
+    {
+      "id": "film_bisu", "displayName": "Film Bisu", "group": "moment",
+      "suitedFor": "Adegan lucu dan cerita tanpa kata",
+      "tip": "Buat gerakan yang besar dan jelas, karena tidak ada suara yang menjelaskan.",
+      "cameraId": "rollei_35", "lensId": "lens_50_lawas", "filmId": "film_arang_400",
+      "grade": {"contrast": 0.1, "fade": 0.22, "grain": 0.25, "vignette": 0.45, "softness": 0.2, "wheels": {"ALL": {"x": 0.05, "y": 0.16}}},
+      "rate": 24, "shape": "4:3", "angle": 90, "sound": false, "steady": false
+    },
+    {
+      "id": "gerak_lambat", "displayName": "Gerak Lambat", "group": "motion",
+      "suitedFor": "Air, rambut, lompatan, dan hewan berlari, 4x lebih lambat",
+      "tip": "Butuh cahaya terang. Gayanya dipasang setelah rekaman selesai, jadi tunggu sebentar.",
+      "cameraId": "fujifilm_x100v", "lensId": "lens_50_f14", "filmId": "film_kirana_100",
+      "rate": 120, "shape": "16:9", "speed": 0.25, "sound": false
+    },
+    {
+      "id": "super_lambat", "displayName": "Super Lambat", "group": "motion",
+      "suitedFor": "Percikan air, balon pecah, kepakan sayap, 8x lebih lambat",
+      "tip": "Hanya untuk siang hari yang terang. Rekam beberapa detik saja, hasilnya sudah panjang.",
+      "cameraId": "nikon_fm2", "lensId": "lens_40_f28", "filmId": "film_jernih_100",
+      "rate": 240, "shape": "16:9", "speed": 0.125, "sound": false
+    },
+    {
+      "id": "mimpi", "displayName": "Mimpi", "group": "motion",
+      "suitedFor": "Taman, gaun, dan kenangan yang lembut, sedikit diperlambat",
+      "tip": "Rekam melawan cahaya sore, dan biarkan sesuatu yang dekat menutup sebagian lensa.",
+      "cameraId": "olympus_om_1", "lensId": "lens_50_lawas", "filmId": "film_kapas_400",
+      "grade": {"softness": 0.15, "highlights": -0.15},
+      "rate": 60, "shape": "1.85", "speed": 0.4, "sound": false
+    },
+    {
+      "id": "olahraga", "displayName": "Olahraga", "group": "motion",
+      "suitedFor": "Lari, sepak bola, dan sepeda",
+      "tip": "Ikuti orangnya dengan seluruh badan, bukan hanya dengan tangan.",
+      "cameraId": "nikon_fm2", "lensId": "lens_40_f28", "filmId": "film_kirana_100",
+      "rate": 60, "shape": "16:9", "angle": 90
+    },
+    {
+      "id": "selang_waktu", "displayName": "Selang Waktu", "group": "motion",
+      "suitedFor": "Awan, matahari terbenam, dan jalan yang ramai",
+      "tip": "Letakkan HP di tempat yang tidak goyang. Satu menit merekam menjadi empat detik video.",
+      "cameraId": "mamiya_7", "lensId": "lens_21_f4", "filmId": "film_zamrud_50",
+      "rate": 30, "shape": "16:9", "speed": 15, "sound": false, "steady": false
+    },
+    {
+      "id": "jalan_cepat", "displayName": "Jalan Cepat", "group": "motion",
+      "suitedFor": "Menyusuri jalan, tangga, atau pasar sambil berjalan",
+      "tip": "Tekuk lutut sedikit dan jaga satu benda tetap di tengah gambar.",
+      "cameraId": "fujifilm_x_pro1", "lensId": "lens_28_f28", "filmId": "film_kirana_100",
+      "rate": 30, "shape": "16:9", "speed": 8, "sound": false
+    }
+  ]
+}

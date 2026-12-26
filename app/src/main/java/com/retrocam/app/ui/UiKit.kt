@@ -184,6 +184,7 @@ fun IndexRow(
     subtitle: String? = null,
     description: String? = null,
     art: (@Composable () -> Unit)? = null,
+    descriptionLines: Int = 4,
     trailing: @Composable () -> Unit = { Spacer(Modifier.width(14.dp)) },
 ) {
     val finish = Finish.current
@@ -219,7 +220,7 @@ fun IndexRow(
                     Text(text = subtitle, style = MaterialTheme.typography.labelMedium, color = finish.ink.copy(alpha = 0.82f), maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
                 if (!description.isNullOrEmpty()) {
-                    Text(text = description, style = MaterialTheme.typography.bodySmall, color = finish.inkSoft, maxLines = 4, overflow = TextOverflow.Ellipsis)
+                    Text(text = description, style = MaterialTheme.typography.bodySmall, color = finish.inkSoft, maxLines = descriptionLines, overflow = TextOverflow.Ellipsis)
                 }
             }
             trailing()

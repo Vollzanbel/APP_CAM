@@ -33,6 +33,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
@@ -54,7 +55,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.retrocam.app.ui.kit.AskDialog
+import com.retrocam.app.ui.kit.Corners
 import com.retrocam.app.ui.kit.Cover
 import com.retrocam.app.ui.kit.DeskLine
 import com.retrocam.app.ui.kit.EngravedLabel
@@ -77,7 +80,7 @@ import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-/** What is known about one photo in the viewer; [reusable] when its camera, lens, and film still exist. */
+/** What is known about one photo or video in the viewer; [reusable] when its camera, lens, and film still exist. */
 data class PhotoCaption(
     val camera: String,
     val lens: String = "",
@@ -88,6 +91,9 @@ data class PhotoCaption(
     val colours: String? = null,
     /** Time, aperture, ISO, and focal length, as far as they are known. */
     val exposure: String = "",
+    /** Only for videos: what they were made with, and what kind of file they are. */
+    val theme: String = "",
+    val format: String = "",
     val date: String = "",
     val reusable: Boolean = false,
 )
@@ -108,6 +114,8 @@ fun GalleryTile(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     circled: Boolean = false,
+    /** How long the video lasts, such as "0:12"; null for a photo. */
+    length: String? = null,
 ) {
     val body = RetroDarkBackground
     val accent = RetroAccent
@@ -119,7 +127,7 @@ fun GalleryTile(
                 drawPerforation(body)
             }
             .pushKey(depth = 0.03f, onClick = onClick)
-            .semantics { contentDescription = label }
+            .semantics { contentDescription = if (length == null) label else "Video $length, $label" }
             .padding(top = PerforationHeight),
     ) {
         Box(
@@ -140,6 +148,7 @@ fun GalleryTile(
                     if (failed) Text(text = "Gagal memuat", style = MaterialTheme.typography.labelMedium, color = RetroTextSecondary)
                 }
             }
+            if (length != null) LengthMark(length, Modifier.align(Alignment.BottomEnd).padding(5.dp))
         }
         Row(
             modifier = Modifier.fillMaxWidth().height(PerforationHeight + EdgePrintHeight).padding(start = 5.dp, end = 5.dp, top = 3.dp),
@@ -156,6 +165,19 @@ fun GalleryTile(
                 modifier = Modifier.weight(1f).clearAndSetSemantics { },
             )
         }
+    }
+}
+
+/** Tells a video from a photo. */
+@Composable
+private fun LengthMark(length: String, modifier: Modifier) {
+    Row(
+        modifier = modifier.clip(Corners.key).background(Color.Black.copy(alpha = 0.62f)).clearAndSetSemantics { }.padding(horizontal = 6.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        LineIcon(icon = AppIcon.PLAY, tint = RetroAccent, modifier = Modifier.size(9.dp))
+        Text(text = length, style = Engraving.digits.copy(fontSize = 11.sp, lineHeight = 12.sp), color = Color.White, maxLines = 1, softWrap = false)
     }
 }
 
@@ -209,7 +231,7 @@ fun GalleryEmpty(onTakePhoto: () -> Unit, modifier: Modifier = Modifier) {
         Text(text = "Rolnya masih kosong", style = MaterialTheme.typography.titleLarge, color = RetroTextPrimary)
         Spacer(modifier = Modifier.height(6.dp))
         Text(
-            text = "Foto yang Anda ambil dengan RetroCam akan muncul di sini.",
+            text = "Foto dan video yang Anda buat dengan RetroCam akan muncul di sini.",
             style = MaterialTheme.typography.bodyMedium,
             color = RetroTextSecondary,
             textAlign = TextAlign.Center,
@@ -219,12 +241,12 @@ fun GalleryEmpty(onTakePhoto: () -> Unit, modifier: Modifier = Modifier) {
     }
 }
 
-/** What can be done with any photo of the phone, not only the ones taken here: a new look, or a layout of several. */
+/** What can be done with everything on the phone, not only with what was made here: a new look, or a layout of several photos. */
 @Composable
 fun PhonePhotoKeys(onEdit: () -> Unit, onArrange: () -> Unit, modifier: Modifier = Modifier) {
     Column(modifier) {
         Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
-            PhonePhotoKey(AppIcon.EDIT, "Edit foto dari HP", "Beri gaya kamera pada foto lama", onEdit, Modifier.weight(1f))
+            PhonePhotoKey(AppIcon.EDIT, "Edit dari HP", "Beri gaya pada foto atau video lama", onEdit, Modifier.weight(1f))
             DeskLine()
             PhonePhotoKey(AppIcon.TEMPLATE, "Susun foto dari HP", "Gabungkan jadi satu gambar", onArrange, Modifier.weight(1f))
         }
@@ -249,12 +271,30 @@ private fun PhonePhotoKey(icon: AppIcon, title: String, text: String, onClick: (
     }
 }
 
+/** A video that still gets its look; it joins the others as soon as that is done. */
+@Composable
+fun DevelopingLine(text: String, part: Float, modifier: Modifier = Modifier) {
+    Column(modifier) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 11.dp),
+            horizontalArrangement = Arrangement.spacedBy(11.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            LineIcon(icon = AppIcon.LENS, tint = RetroAccent, modifier = Modifier.size(16.dp))
+            Text(text = text, style = MaterialTheme.typography.bodySmall, color = RetroTextPrimary, maxLines = 1)
+            LoadingLine(Modifier.weight(1f), progress = part)
+        }
+        Hairline()
+    }
+}
+
 /** Deleting cannot be undone, so it always takes a second tap. */
 @Composable
-fun DeletePhotoDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
+fun DeleteDialog(isVideo: Boolean, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    val what = if (isVideo) "Video" else "Foto"
     AskDialog(
-        title = "Hapus foto ini?",
-        text = "Foto akan dihapus dari HP dan tidak bisa dikembalikan.",
+        title = "Hapus ${what.lowercase()} ini?",
+        text = "$what akan dihapus dari HP dan tidak bisa dikembalikan.",
         confirm = "Hapus",
         onConfirm = onConfirm,
         onDismiss = onDismiss,
@@ -286,7 +326,8 @@ fun NoticeCard(text: String, actionLabel: String, onAction: () -> Unit, modifier
 
 /**
  * Full-screen viewer: swipe for the next photo, pinch or double tap to zoom.
- * [loadPhoto] gets `detailed = true` once a photo is zoomed in, so only then the full file is decoded.
+ * [loadPhoto] gets `detailed = true` once a photo is zoomed in, so only then the full file is decoded. For every place
+ * that [isVideo], [video] shows what is there.
  */
 @Composable
 fun PhotoViewer(
@@ -303,6 +344,8 @@ fun PhotoViewer(
     onDelete: (Int) -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
+    isVideo: (Int) -> Boolean = { false },
+    video: @Composable (index: Int, active: Boolean) -> Unit = { _, _ -> },
 ) {
     val pager = rememberPagerState(initialPage = startIndex) { count }
     val touch = LocalTouch.current
@@ -325,10 +368,12 @@ fun PhotoViewer(
                 title = "${current + 1} dari $count",
                 onBack = onClose,
                 actions = {
-                    IconAction(icon = AppIcon.EDIT, label = "Edit foto", onClick = { onEdit(current) })
-                    IconAction(icon = AppIcon.TEMPLATE, label = "Susun foto ini", onClick = { onArrange(current) })
-                    IconAction(icon = AppIcon.SHARE, label = "Bagikan foto", onClick = { onShare(current) })
-                    IconAction(icon = AppIcon.TRASH, label = "Hapus foto", onClick = { onDelete(current) })
+                    val moves = isVideo(current)
+                    val what = if (moves) "video" else "foto"
+                    IconAction(icon = AppIcon.EDIT, label = "Edit $what", onClick = { onEdit(current) })
+                    if (!moves) IconAction(icon = AppIcon.TEMPLATE, label = "Susun foto ini", onClick = { onArrange(current) })
+                    IconAction(icon = AppIcon.SHARE, label = "Bagikan $what", onClick = { onShare(current) })
+                    IconAction(icon = AppIcon.TRASH, label = "Hapus $what", onClick = { onDelete(current) })
                 },
             )
             HorizontalPager(
@@ -342,7 +387,7 @@ fun PhotoViewer(
                     .background(Color.Black)
                     .clipToBounds(),
             ) { page ->
-                ZoomablePhoto(
+                if (isVideo(page)) video(page, page == pager.settledPage) else ZoomablePhoto(
                     photoKey = keyOf(page),
                     description = captionOf(page).camera,
                     active = page == pager.settledPage,
@@ -356,7 +401,7 @@ fun PhotoViewer(
     }
 }
 
-/** The note behind a print: what the photo was taken with. */
+/** The note behind a print: what the photo or the video was made with. */
 @Composable
 private fun PhotoData(caption: PhotoCaption, onReuse: () -> Unit) {
     Row(
@@ -369,6 +414,8 @@ private fun PhotoData(caption: PhotoCaption, onReuse: () -> Unit) {
             DataLine("Film", caption.film)
             caption.strength?.let { DataLine("Efek", it) }
             caption.colours?.let { DataLine("Warna", it) }
+            DataLine("Tema", caption.theme)
+            DataLine("Format", caption.format)
             DataLine("Paparan", caption.exposure)
             DataLine("Tanggal", caption.date)
         }

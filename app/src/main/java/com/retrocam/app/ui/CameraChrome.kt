@@ -53,6 +53,7 @@ import com.retrocam.app.camera.SelfTimer
 import com.retrocam.app.recipe.CameraNames
 import com.retrocam.app.recipe.LookPart
 import com.retrocam.app.recipe.LookStrength
+import com.retrocam.app.ui.film.filmReadouts
 import com.retrocam.app.ui.kit.Corners
 import com.retrocam.app.ui.kit.DeskSize
 import com.retrocam.app.ui.kit.EngravedLabel
@@ -143,10 +144,16 @@ fun CameraQuickActions(
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
     vertical: Boolean = false,
+    /** For a video: themes take the place of packages, and the flash is a light that stays on. */
+    films: Boolean = false,
 ) {
     val items = listOf(
-        WheelItem(AppIcon.COMBO, "Paket", "Daftar paket gaya", onOpenCombos, active = comboActive),
-        WheelItem(AppIcon.RATIO, "Rasio", "Rasio foto", onOpenRatio, active = customRatio),
+        if (films) {
+            WheelItem(AppIcon.VIDEO, "Tema", "Daftar tema video", onOpenCombos, active = comboActive)
+        } else {
+            WheelItem(AppIcon.COMBO, "Paket", "Daftar paket gaya", onOpenCombos, active = comboActive)
+        },
+        WheelItem(AppIcon.RATIO, if (films) "Bentuk" else "Rasio", if (films) "Bentuk video" else "Rasio foto", onOpenRatio, active = customRatio),
         WheelItem(
             icon = AppIcon.DATE,
             label = "Tanggal",
@@ -176,9 +183,13 @@ fun CameraQuickActions(
                 FlashSetting.AUTO -> AppIcon.FLASH_AUTO
                 FlashSetting.ON -> AppIcon.FLASH_ON
                 FlashSetting.TORCH -> AppIcon.TORCH
+            }.let { if (films) AppIcon.TORCH else it },
+            label = if (films) "Lampu" else "Flash",
+            description = when {
+                !hasFlash -> "Kamera ini tidak punya flash"
+                films -> if (flash == FlashSetting.TORCH) "Matikan lampu" else "Nyalakan lampu"
+                else -> flash.label
             },
-            label = "Flash",
-            description = if (hasFlash) flash.label else "Kamera ini tidak punya flash",
             onClick = onCycleFlash,
             active = hasFlash && flash != FlashSetting.OFF,
             enabled = hasFlash,
@@ -215,14 +226,15 @@ fun valueReadouts(mode: CameraMode, look: LookChoice, camera: CameraValues): Lis
     } else {
         Readout(
             key = Dial.LIGHT,
-            label = if (mode == CameraMode.PRO) "EV" else Dial.LIGHT.label,
+            label = if (mode.hasDesk) "EV" else Dial.LIGHT.label,
             value = ExposureCompensationMath.formatEv(camera.ev).removeSuffix(" EV"),
             changed = abs(camera.ev) >= 0.05f,
             enabled = camera.evBounds.supported,
         )
     }
     return when (mode) {
-        CameraMode.PRO -> proReadouts(camera) + light + zoom + effectReadout(look.strength)
+        CameraMode.PRO, CameraMode.VIDEO_PRO -> proReadouts(camera) + light + zoom + effectReadout(look.strength)
+        CameraMode.VIDEO -> camera.film?.let(::filmReadouts).orEmpty() + zoom + light + effectReadout(look.strength)
         CameraMode.TEMPLATE -> listOf(
             Readout(Dial.TEMPLATE, Dial.TEMPLATE.label, camera.template?.displayName ?: "Pilih", weight = 1.7f, opens = true),
             Readout(Dial.FILL, Dial.FILL.label, "Galeri", enabled = camera.template != null),
@@ -239,7 +251,7 @@ fun valueReadouts(mode: CameraMode, look: LookChoice, camera: CameraValues): Lis
 private fun proReadouts(camera: CameraValues): List<Readout<Dial>> {
     val limits = camera.limits
     val settings = camera.pro
-    val exposure = ProMath.shown(settings, camera.reading, limits)
+    val exposure = camera.exposure
     fun item(dial: Dial, value: String?): Readout<Dial> {
         val pro = checkNotNull(dial.pro)
         val auto = settings.isAuto(pro)
@@ -353,7 +365,7 @@ fun ShutterRow(
 
 /** The last photo as a small paper print, dropped a little crooked onto the body. */
 @Composable
-private fun LastPrint(photo: ImageBitmap?, onClick: () -> Unit) {
+internal fun LastPrint(photo: ImageBitmap?, onClick: () -> Unit) {
     val drop = remember(photo) { Animatable(if (photo == null) 1f else 0f) }
     LaunchedEffect(drop) { drop.animateTo(1f, spring(dampingRatio = 0.62f, stiffness = 260f)) }
     Box(

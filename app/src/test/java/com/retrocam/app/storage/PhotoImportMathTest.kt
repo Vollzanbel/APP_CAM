@@ -54,6 +54,16 @@ class PhotoImportMathTest {
     }
 
     @Test
+    fun videoTime_countsFromGreenwich() {
+        assertEquals(1_562_264_530_000L, PhotoImportMath.parseVideoTime("20190704T182210.000Z"))
+        assertEquals("some recorders are brief", 1_562_264_530_000L, PhotoImportMath.parseVideoTime("20190704T182210Z"))
+        // Recorders without a clock start counting at the beginning of their time.
+        for (bad in listOf(null, "", "19040101T000000.000Z", "19700101T000000.000Z", "2019 07 04", "20190704")) {
+            assertNull(PhotoImportMath.parseVideoTime(bad))
+        }
+    }
+
+    @Test
     fun cameras_areNamedTheWayPeopleSayIt() {
         assertEquals("Nikon D750", PhotoImportMath.deviceName("NIKON CORPORATION", "D750"))
         assertEquals("NIKON D750", PhotoImportMath.deviceName("NIKON CORPORATION", "NIKON D750"))

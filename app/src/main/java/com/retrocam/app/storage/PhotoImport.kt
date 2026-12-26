@@ -15,6 +15,7 @@ import com.retrocam.app.effects.OverlayMath
 import java.time.DateTimeException
 import java.time.LocalDateTime
 import java.time.ZoneId
+import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Calendar
 import kotlin.math.ceil
@@ -138,6 +139,13 @@ object PhotoImportMath {
         null
     }
 
+    /** The moment of "20260704T182210.000Z", as videos write it. A recorder without a clock starts at 1904 or 1970. */
+    fun parseVideoTime(text: String?): Long? = try {
+        text?.let { LocalDateTime.parse(it.trim().take(15), VIDEO_TIME).toInstant(ZoneOffset.UTC).toEpochMilli() }?.takeIf { it > OLDEST_VIDEO }
+    } catch (_: DateTimeException) {
+        null
+    }
+
     /** Maker and model as people say them: files write "NIKON CORPORATION" and "NIKON D750", or only a code. */
     fun deviceName(make: String?, model: String?): String? {
         val name = model?.trim().orEmpty()
@@ -158,4 +166,6 @@ object PhotoImportMath {
     }
 
     private val EXIF_TIME = DateTimeFormatter.ofPattern("yyyy:MM:dd HH:mm:ss")
+    private val VIDEO_TIME = DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss")
+    private const val OLDEST_VIDEO = 315_532_800_000L // 1980
 }

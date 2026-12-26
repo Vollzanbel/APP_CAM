@@ -48,30 +48,27 @@ data class EditPicture(
 )
 
 /**
- * Edit screen frame: header, picture, and [controls] below it, or beside it in [landscape]. The picture
- * makes room for a drawer of [drawerHeight]. [onPicture] lies on top of it, and [onTouch] gets the place
- * of a tap on it as parts of its width and height.
+ * Frame of the screens that work on something finished: header, [picture], and [controls] below it, or beside it in
+ * [landscape]. The picture makes room for a drawer of [drawerHeight], which then lies over the line below it, so that
+ * need not explain anything.
  */
 @Composable
 fun EditLayout(
+    title: String,
+    subtitle: String,
     landscape: Boolean,
-    picture: EditPicture,
-    note: String?,
     dateStampEnabled: Boolean,
     onToggleDateStamp: () -> Unit,
     onBack: () -> Unit,
+    picture: @Composable (modifier: Modifier, explained: Boolean) -> Unit,
     controls: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     drawerHeight: Dp = 0.dp,
-    /** A sentence that lies on the picture for a while. */
-    hint: String? = null,
-    onTouch: (Float, Float) -> Unit = { _, _ -> },
-    onPicture: @Composable BoxScope.() -> Unit = {},
 ) {
     val header = @Composable {
         ScreenHeader(
-            title = "Edit foto",
-            subtitle = "Foto asli tidak diubah",
+            title = title,
+            subtitle = subtitle,
             onBack = onBack,
             actions = {
                 IconAction(
@@ -87,32 +84,35 @@ fun EditLayout(
         Row(modifier = modifier.fillMaxSize()) {
             Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
                 header()
-                ComparePicture(picture, note, hint, onTouch, onPicture, Modifier.weight(1f).fillMaxWidth())
+                picture(Modifier.weight(1f).fillMaxWidth(), true)
             }
             Column(modifier = Modifier.width(336.dp).fillMaxHeight(), verticalArrangement = Arrangement.Center) { controls() }
         }
     } else {
         Column(modifier = modifier.fillMaxSize()) {
             header()
-            // An open drawer lies over the line below the picture.
-            ComparePicture(picture, note, hint, onTouch, onPicture, Modifier.weight(1f).fillMaxWidth(), explained = drawerHeight == 0.dp)
+            picture(Modifier.weight(1f).fillMaxWidth(), drawerHeight == 0.dp)
             val room by animateDpAsState(drawerHeight, spring(dampingRatio = 1f, stiffness = 260f), label = "room")
             Column(modifier = Modifier.heightIn(min = room)) { controls() }
         }
     }
 }
 
-/** Edited photo; the original shows while a finger rests on it. */
+/**
+ * Edited photo; the original shows while a finger rests on it. [onPicture] lies on top of it, and [onTouch] gets the
+ * place of a tap on it as parts of its width and height.
+ */
 @Composable
-private fun ComparePicture(
+fun ComparePicture(
     picture: EditPicture,
     note: String?,
-    hint: String?,
-    onTouch: (Float, Float) -> Unit,
-    onPicture: @Composable BoxScope.() -> Unit,
-    modifier: Modifier,
+    modifier: Modifier = Modifier,
     /** Whether the line below the picture is visible. */
     explained: Boolean = true,
+    /** A sentence that lies on the picture for a while. */
+    hint: String? = null,
+    onTouch: (Float, Float) -> Unit = { _, _ -> },
+    onPicture: @Composable BoxScope.() -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
     var comparing by remember { mutableStateOf(false) }
@@ -185,4 +185,5 @@ private fun placeOn(image: ImageBitmap, size: IntSize, at: Offset): Offset? {
     return if (u in 0f..1f && v in 0f..1f) Offset(u, v) else null
 }
 
-private const val COMPARE_AFTER_MS = 150L
+/** A finger that rests on a picture for so long wants to see the original. */
+internal const val COMPARE_AFTER_MS = 150L

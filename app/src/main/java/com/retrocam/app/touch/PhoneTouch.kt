@@ -25,6 +25,9 @@ class PhoneTouch(context: Context) : Touch {
     @Volatile var sounds = true
     @Volatile var vibration = VibrationLevel.NORMAL
 
+    /** A microphone is open and would hear both. */
+    @Volatile var quiet = false
+
     private val vibrator = findVibrator(context.applicationContext)
 
     // The calls can block for a moment; the screen must never wait for them.
@@ -43,6 +46,7 @@ class PhoneTouch(context: Context) : Touch {
     }
 
     override fun feel(what: Feel, strength: Float) {
+        if (quiet) return
         if (what == Feel.TICK || what == Feel.NOTCH) {
             val now = SystemClock.uptimeMillis()
             // Faster lines melt into one noise.

@@ -40,38 +40,52 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.LifecycleOwner
 import com.retrocam.app.recipe.CameraNames
 import com.retrocam.app.recipe.LookPart
 import com.retrocam.app.recipe.LookStrength
 import com.retrocam.app.recipe.RecipeCatalog
+import com.retrocam.app.storage.ClipInfo
 import com.retrocam.app.storage.GalleryAccess
 import com.retrocam.app.storage.GalleryAccessPolicy
+import com.retrocam.app.storage.GalleryItem
 import com.retrocam.app.storage.GalleryPagination
-import com.retrocam.app.storage.GalleryPhotoItem
 import com.retrocam.app.storage.GalleryRepository
 import com.retrocam.app.storage.RecipeExifMetadata
+import com.retrocam.app.ui.film.ClipPage
+import com.retrocam.app.ui.film.FilmSession
 import com.retrocam.app.ui.kit.bodyPaint
 import com.retrocam.app.ui.kit.rememberHeavyFling
 import com.retrocam.app.ui.theme.RetroAccent
 import com.retrocam.app.ui.theme.RetroError
+import com.retrocam.app.video.VideoTheme
+import com.retrocam.app.video.VideoWords
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
 fun GalleryScreen(
     catalog: RecipeCatalog,
-    onReuseRecipe: (RecipeExifMetadata) -> Unit,
+    themes: List<VideoTheme>,
+    filming: FilmSession,
+    owner: LifecycleOwner,
+    /** Takes the look of a photo or a video; for a video [ClipInfo] tells how it was filmed. */
+    onReuse: (RecipeExifMetadata, ClipInfo?) -> Unit,
     onEditPhoto: (uri: Uri, galleryTimeMillis: Long?) -> Unit,
+    onEditVideo: (uri: Uri, galleryTimeMillis: Long?) -> Unit,
     /** Opens the layouts with this photo, or with photos that are chosen there. */
     onArrange: (Uri?) -> Unit,
     onBack: () -> Unit,
@@ -81,16 +95,17 @@ fun GalleryScreen(
     val repository = remember(context) { GalleryRepository(context) }
     val thumbnailCache = remember { LruCache<Long, Bitmap>(90) }
 
-    var photos by remember { mutableStateOf<List<GalleryPhotoItem>>(emptyList()) }
+    var photos by remember { mutableStateOf<List<GalleryItem>>(emptyList()) }
     var nextOffset by remember { mutableIntStateOf(0) }
     var hasMore by remember { mutableStateOf(false) }
     var totalCount by remember { mutableIntStateOf(0) }
+    var videoCount by remember { mutableIntStateOf(0) }
     var isLoading by remember { mutableStateOf(false) }
     var noticeMessage by remember { mutableStateOf<String?>(null) }
     var loadError by remember { mutableStateOf<String?>(null) }
     var access by remember { mutableStateOf(readGalleryAccess(context)) }
     var permissionRefused by remember { mutableStateOf(false) }
-    var selectedPhoto by remember { mutableStateOf<GalleryPhotoItem?>(null) }
+    var selectedPhoto by remember { mutableStateOf<GalleryItem?>(null) }
     // Circled on the contact sheet, so the place is found again after closing a photo.
     var lookedAt by remember { mutableStateOf<Long?>(null) }
 
@@ -98,9 +113,9 @@ fun GalleryScreen(
 
     fun reloadGallery() {
         if (isLoading) return
+        isLoading = true
+        noticeMessage = null
         scope.launch {
-            isLoading = true
-            noticeMessage = null
             thumbnailCache.evictAll()
             val page = withContext(Dispatchers.IO) {
                 repository.loadPage(
@@ -113,16 +128,31 @@ fun GalleryScreen(
             nextOffset = page.nextOffset
             hasMore = page.hasMore
             totalCount = page.totalCount
+            videoCount = page.videoCount
             loadError = page.error
             isLoading = false
         }
+    }
+
+    /** Puts videos that were finished meanwhile in front of the others, without moving what the user is looking at. */
+    suspend fun addNew() {
+        snapshotFlow { isLoading }.first { !it }
+        isLoading = true
+        val page = withContext(Dispatchers.IO) { repository.loadPage(offset = 0, pageSize = NEW_ITEMS, catalog = catalog) }
+        val known = photos.map { it.mediaId }.toHashSet()
+        val added = page.items.takeWhile { it.mediaId !in known }
+        photos = added + photos
+        nextOffset += added.size
+        totalCount = page.totalCount
+        videoCount = page.videoCount
+        isLoading = false
     }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions(),
     ) {
         access = readGalleryAccess(context)
-        permissionRefused = access == GalleryAccess.OWN_PHOTOS_ONLY
+        permissionRefused = access == GalleryAccess.OWN_FILES_ONLY
         reloadGallery()
     }
 
@@ -133,10 +163,14 @@ fun GalleryScreen(
         reloadGallery()
     }
 
-    // The system picker needs no storage permission and shows every photo of the phone.
-    val photoPicker = rememberLauncherForActivityResult(
+    // The system picker needs no storage permission and shows every photo and video of the phone.
+    val picker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia(),
-    ) { uri -> if (uri != null) onEditPhoto(uri, null) }
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        val isVideo = runCatching { context.contentResolver.getType(uri) }.getOrNull()?.startsWith("video/") == true
+        if (isVideo) onEditVideo(uri, null) else onEditPhoto(uri, null)
+    }
 
     fun requestAccess() {
         if (permissionRefused) {
@@ -156,8 +190,8 @@ fun GalleryScreen(
 
     fun loadNextPage() {
         if (isLoading || !hasMore) return
+        isLoading = true
         scope.launch {
-            isLoading = true
             val page = withContext(Dispatchers.IO) {
                 repository.loadPage(
                     offset = nextOffset,
@@ -171,21 +205,22 @@ fun GalleryScreen(
             nextOffset = page.nextOffset
             hasMore = page.hasMore
             totalCount = page.totalCount
+            videoCount = page.videoCount
             isLoading = false
         }
     }
 
-    fun pruneMissingPhoto(missingId: Long) {
-        thumbnailCache.remove(missingId)
-        photos = GalleryPagination.removeMissingById(photos, missingId) { it.mediaId }
-        if (selectedPhoto?.mediaId == missingId) {
+    fun pruneMissing(missing: GalleryItem) {
+        thumbnailCache.remove(missing.mediaId)
+        photos = GalleryPagination.removeMissingById(photos, missing.mediaId) { it.mediaId }
+        if (selectedPhoto?.mediaId == missing.mediaId) {
             selectedPhoto = null
         }
-        noticeMessage = "Foto sudah dihapus dari penyimpanan perangkat."
+        noticeMessage = "${missing.kind} sudah dihapus dari penyimpanan perangkat."
     }
 
-    /** Takes a deleted photo out of the list; the viewer moves on to its neighbour. */
-    fun removeDeleted(item: GalleryPhotoItem) {
+    /** Takes a deleted photo or video out of the list; the viewer moves on to its neighbour. */
+    fun removeDeleted(item: GalleryItem) {
         val index = photos.indexOfFirst { it.mediaId == item.mediaId }
         if (index < 0) return
         thumbnailCache.remove(item.mediaId)
@@ -195,13 +230,14 @@ fun GalleryScreen(
         }
         photos = remaining
         totalCount = (totalCount - 1).coerceAtLeast(0)
+        if (item.clip != null) videoCount = (videoCount - 1).coerceAtLeast(0)
         nextOffset = (nextOffset - 1).coerceAtLeast(0)
-        noticeMessage = "Foto dihapus."
+        noticeMessage = "${item.kind} dihapus."
     }
 
-    var askDelete by remember { mutableStateOf<GalleryPhotoItem?>(null) }
-    var waitingForConsent by remember { mutableStateOf<Pair<GalleryPhotoItem, Boolean>?>(null) }
-    var afterConsent by remember { mutableStateOf<GalleryPhotoItem?>(null) }
+    var askDelete by remember { mutableStateOf<GalleryItem?>(null) }
+    var waitingForConsent by remember { mutableStateOf<Pair<GalleryItem, Boolean>?>(null) }
+    var afterConsent by remember { mutableStateOf<GalleryItem?>(null) }
     val deleteConsent = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartIntentSenderForResult(),
     ) { result ->
@@ -212,7 +248,7 @@ fun GalleryScreen(
         }
     }
 
-    fun deletePhoto(item: GalleryPhotoItem) {
+    fun delete(item: GalleryItem) {
         scope.launch {
             when (val outcome = withContext(Dispatchers.IO) { repository.delete(item.uri) }) {
                 GalleryRepository.Deletion.Done -> removeDeleted(item)
@@ -221,21 +257,28 @@ fun GalleryScreen(
                     deleteConsent.launch(IntentSenderRequest.Builder(outcome.request).build())
                 }
                 GalleryRepository.Deletion.Failed ->
-                    Toast.makeText(context, "Foto gagal dihapus.", Toast.LENGTH_LONG).show()
+                    Toast.makeText(context, "${item.kind} gagal dihapus.", Toast.LENGTH_LONG).show()
             }
         }
     }
 
-    // Android 10 only grants the permission; the photo still has to be deleted afterwards.
+    // Android 10 only grants the permission; the file still has to be deleted afterwards.
     LaunchedEffect(afterConsent) {
         afterConsent?.let { item ->
             afterConsent = null
-            deletePhoto(item)
+            delete(item)
         }
     }
 
     LaunchedEffect(Unit) {
         reloadGallery()
+        snapshotFlow { filming.saved }.drop(1).collect { addNew() }
+    }
+    LaunchedEffect(filming.message) {
+        filming.message?.let {
+            noticeMessage = it
+            filming.message = null
+        }
     }
 
     val shouldTriggerPrefetch by remember {
@@ -269,7 +312,10 @@ fun GalleryScreen(
         Column(modifier = Modifier.fillMaxSize()) {
             ScreenHeader(
                 title = "Galeri",
-                subtitle = if (totalCount > 0) "$totalCount foto" else null,
+                subtitle = listOfNotNull(
+                    (totalCount - videoCount).takeIf { it > 0 }?.let { "$it foto" },
+                    videoCount.takeIf { it > 0 }?.let { "$it video" },
+                ).joinToString(", ").ifEmpty { null },
                 onBack = onBack,
                 actions = {
                     IconAction(
@@ -285,13 +331,14 @@ fun GalleryScreen(
             )
 
             PhonePhotoKeys(
-                onEdit = { photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                onEdit = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)) },
                 onArrange = { onArrange(null) },
             )
 
+            filming.developing?.let { DevelopingLine(VideoWords.developing(it.part, it.waiting), it.part) }
             if (access != GalleryAccess.FULL) {
                 NoticeCard(
-                    text = "Izinkan akses foto untuk melihat foto dari pemasangan lama.",
+                    text = "Izinkan akses foto dan video untuk melihat hasil dari pemasangan lama.",
                     actionLabel = if (permissionRefused) "Buka setelan" else "Izinkan",
                     onAction = { requestAccess() },
                 )
@@ -327,7 +374,7 @@ fun GalleryScreen(
                             circled = item.mediaId == lookedAt,
                             repository = repository,
                             thumbnailCache = thumbnailCache,
-                            onMissing = { pruneMissingPhoto(item.mediaId) },
+                            onMissing = { pruneMissing(item) },
                             onClick = {
                                 scope.launch {
                                     val stillExists = withContext(Dispatchers.IO) {
@@ -337,7 +384,7 @@ fun GalleryScreen(
                                         noticeMessage = null
                                         selectedPhoto = item
                                     } else {
-                                        pruneMissingPhoto(item.mediaId)
+                                        pruneMissing(item)
                                     }
                                 }
                             },
@@ -355,7 +402,7 @@ fun GalleryScreen(
                 // While a photo is being removed the viewer may still ask for the old last page once.
                 keyOf = { photos.getOrNull(it)?.mediaId ?: "gone-$it" },
                 captionOf = { index ->
-                    photos.getOrNull(index)?.let { photoCaption(it, catalog) } ?: PhotoCaption(camera = "")
+                    photos.getOrNull(index)?.let { photoCaption(it, catalog, themes) } ?: PhotoCaption(camera = "")
                 },
                 loadPhoto = { index, detailed ->
                     val item = photos.getOrNull(index)
@@ -366,7 +413,7 @@ fun GalleryScreen(
                     }
                     if (item != null && bitmap == null) {
                         val stillExists = withContext(Dispatchers.IO) { repository.exists(item.uri) }
-                        if (!stillExists) pruneMissingPhoto(item.mediaId)
+                        if (!stillExists) pruneMissing(item)
                     }
                     bitmap?.asImageBitmap()
                 },
@@ -381,23 +428,39 @@ fun GalleryScreen(
                     photos.getOrNull(index)?.let { item ->
                         scope.launch {
                             val stillExists = withContext(Dispatchers.IO) { repository.exists(item.uri) }
-                            if (stillExists) sharePhoto(context, item) else pruneMissingPhoto(item.mediaId)
+                            if (stillExists) share(context, item) else pruneMissing(item)
                         }
                     }
                 },
-                onReuse = { index -> photos.getOrNull(index)?.metadata?.let(onReuseRecipe) },
-                onEdit = { index -> photos.getOrNull(index)?.let { onEditPhoto(it.uri, it.dateAddedSeconds * 1000L) } },
+                onReuse = { index -> photos.getOrNull(index)?.let { item -> item.metadata?.let { onReuse(it, item.clip) } } },
+                onEdit = { index ->
+                    photos.getOrNull(index)?.let { (if (it.clip != null) onEditVideo else onEditPhoto)(it.uri, it.dateAddedSeconds * 1000L) }
+                },
                 onArrange = { index -> photos.getOrNull(index)?.let { onArrange(it.uri) } },
                 onDelete = { index -> askDelete = photos.getOrNull(index) },
                 onClose = { selectedPhoto = null },
+                isVideo = { index -> photos.getOrNull(index)?.clip != null },
+                video = { index, active ->
+                    photos.getOrNull(index)?.let { item ->
+                        ClipPage(
+                            source = item.uri,
+                            length = (item.clip?.lengthMs ?: 0L) * 1_000L,
+                            active = active,
+                            description = "Video, ${item.recipeLabel}",
+                            owner = owner,
+                            loadPoster = { withContext(Dispatchers.IO) { repository.loadPreviewBitmap(item.uri, VIEWER_EDGE_PX) }?.asImageBitmap() },
+                        )
+                    }
+                },
             )
         }
 
         askDelete?.let { item ->
-            DeletePhotoDialog(
+            DeleteDialog(
+                isVideo = item.clip != null,
                 onConfirm = {
                     askDelete = null
-                    deletePhoto(item)
+                    delete(item)
                 },
                 onDismiss = { askDelete = null },
             )
@@ -417,7 +480,7 @@ private fun GalleryMessage(text: String, isError: Boolean) {
 
 @Composable
 private fun GalleryPhotoTile(
-    item: GalleryPhotoItem,
+    item: GalleryItem,
     edge: FilmEdge,
     circled: Boolean,
     repository: GalleryRepository,
@@ -449,14 +512,18 @@ private fun GalleryPhotoTile(
         edge = edge,
         circled = circled,
         onClick = onClick,
+        length = item.clip?.let { VideoWords.clock(it.lengthMs * 1_000_000L) },
     )
 }
 
-private fun photoCaption(item: GalleryPhotoItem, catalog: RecipeCatalog): PhotoCaption {
+private val GalleryItem.kind: String get() = if (clip != null) "Video" else "Foto"
+
+private fun photoCaption(item: GalleryItem, catalog: RecipeCatalog, themes: List<VideoTheme>): PhotoCaption {
     val date = SimpleDateFormat("d MMMM yyyy, HH.mm", Locale("id"))
         .format(Date(item.dateAddedSeconds * 1000L))
     val exposure = item.shot.describe()
-    val metadata = item.metadata ?: return PhotoCaption(camera = item.recipeLabel, exposure = exposure, date = date)
+    val format = item.clip?.order?.let(VideoWords::kind).orEmpty()
+    val metadata = item.metadata ?: return PhotoCaption(camera = item.recipeLabel, exposure = exposure, format = format, date = date)
     val camera = catalog.cameras.firstOrNull { it.id == metadata.cameraId }
     val lens = catalog.lenses.firstOrNull { it.id == metadata.lensId }
     val film = catalog.films.firstOrNull { it.id == metadata.filmId }
@@ -467,6 +534,8 @@ private fun photoCaption(item: GalleryPhotoItem, catalog: RecipeCatalog): PhotoC
         strength = metadata.strength?.let(LookStrength::decode)?.describe(),
         colours = metadata.grade?.let { "Racikan sendiri" },
         exposure = exposure,
+        theme = themes.firstOrNull { it.id == item.clip?.theme }?.displayName.orEmpty(),
+        format = format,
         date = date,
         reusable = camera != null && lens != null && film != null,
     )
@@ -477,15 +546,15 @@ private fun readGalleryAccess(context: Context): GalleryAccess =
         ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
     }
 
-private fun sharePhoto(context: Context, item: GalleryPhotoItem) {
+private fun share(context: Context, item: GalleryItem) {
     val shareIntent = Intent(Intent.ACTION_SEND).apply {
-        type = "image/jpeg"
+        type = if (item.clip != null) "video/mp4" else "image/jpeg"
         putExtra(Intent.EXTRA_STREAM, item.uri)
         putExtra(Intent.EXTRA_TEXT, item.recipeLabel)
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
     runCatching {
-        context.startActivity(Intent.createChooser(shareIntent, "Bagikan foto RetroCam"))
+        context.startActivity(Intent.createChooser(shareIntent, "Bagikan ${item.kind.lowercase()} RetroCam"))
     }
 }
 
@@ -499,3 +568,6 @@ private const val VIEWER_EDGE_PX = 1600
 /** Large enough that a 12 MP photo is decoded at full size. */
 private const val DETAIL_EDGE_PX = 4000
 private const val VIEWER_PREFETCH = 3
+
+/** More videos are never finished while the gallery is open. */
+private const val NEW_ITEMS = 12

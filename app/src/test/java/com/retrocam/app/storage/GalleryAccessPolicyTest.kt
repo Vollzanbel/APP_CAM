@@ -8,27 +8,29 @@ import java.io.File
 class GalleryAccessPolicyTest {
 
     @Test
-    fun `each Android version asks only for the photo permission it supports`() {
+    fun `each Android version asks only for the permissions it knows`() {
         assertEquals(listOf(GalleryAccessPolicy.READ_EXTERNAL_STORAGE), GalleryAccessPolicy.requiredPermissions(26))
         assertEquals(listOf(GalleryAccessPolicy.READ_EXTERNAL_STORAGE), GalleryAccessPolicy.requiredPermissions(32))
-        assertEquals(listOf(GalleryAccessPolicy.READ_MEDIA_IMAGES), GalleryAccessPolicy.requiredPermissions(33))
+        assertEquals(listOf(GalleryAccessPolicy.READ_MEDIA_IMAGES, GalleryAccessPolicy.READ_MEDIA_VIDEO), GalleryAccessPolicy.requiredPermissions(33))
         assertEquals(
-            listOf(GalleryAccessPolicy.READ_MEDIA_IMAGES, GalleryAccessPolicy.READ_MEDIA_VISUAL_USER_SELECTED),
+            listOf(GalleryAccessPolicy.READ_MEDIA_IMAGES, GalleryAccessPolicy.READ_MEDIA_VIDEO, GalleryAccessPolicy.READ_MEDIA_VISUAL_USER_SELECTED),
             GalleryAccessPolicy.requiredPermissions(35),
         )
     }
 
     @Test
     fun `access level follows the granted permissions`() {
-        assertEquals(GalleryAccess.OWN_PHOTOS_ONLY, GalleryAccessPolicy.resolve(35) { false })
+        assertEquals(GalleryAccess.OWN_FILES_ONLY, GalleryAccessPolicy.resolve(35) { false })
         assertEquals(GalleryAccess.FULL, GalleryAccessPolicy.resolve(35) { true })
         assertEquals(
             GalleryAccess.SELECTED_ONLY,
             GalleryAccessPolicy.resolve(35) { it == GalleryAccessPolicy.READ_MEDIA_VISUAL_USER_SELECTED },
         )
+        // Versions before 0.14 only asked for photos, so older videos are still missing.
+        assertEquals(GalleryAccess.OWN_FILES_ONLY, GalleryAccessPolicy.resolve(33) { it == GalleryAccessPolicy.READ_MEDIA_IMAGES })
         // The legacy permission no longer grants anything from Android 13 on.
         assertEquals(
-            GalleryAccess.OWN_PHOTOS_ONLY,
+            GalleryAccess.OWN_FILES_ONLY,
             GalleryAccessPolicy.resolve(33) { it == GalleryAccessPolicy.READ_EXTERNAL_STORAGE },
         )
         assertEquals(

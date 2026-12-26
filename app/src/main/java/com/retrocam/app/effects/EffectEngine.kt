@@ -33,10 +33,10 @@ import kotlin.coroutines.resume
 import kotlinx.coroutines.suspendCancellableCoroutine
 
 /**
- * Single OpenGL ES 3.0 live effect engine (video-ready).
+ * Single OpenGL ES 3.0 live effect engine.
  * Knows only about FinalRecipe, FrameRenderParams, and output Surfaces — never JSON,
- * camera names, or Compose UI. Supports rendering a single input texture frame into
- * one or more registered output surfaces (e.g. preview and future video encoder surface).
+ * camera names, or Compose UI. Renders a single input texture frame into the screen and, while
+ * a video is recorded, into its [FilmGate] as well.
  */
 class EffectEngine(context: Context, private val colourTables: (String) -> CubeLut? = { null }) {
 
@@ -49,6 +49,7 @@ class EffectEngine(context: Context, private val colourTables: (String) -> CubeL
         var width: Int,
         var height: Int,
         val quality: RenderQuality,
+        val gate: FilmGate? = null,
     )
 
     /** GL side of one [PreviewStream]. [closed] once the camera has let go of its surface. */
@@ -90,6 +91,10 @@ class EffectEngine(context: Context, private val colourTables: (String) -> CubeL
     @Volatile
     private var grainSeedOverride: Float? = null
 
+    /** The day on the date stamp as yymmdd, for pictures that were taken before; null stamps today. */
+    @Volatile
+    var stampedDay: Int? = null
+
     @Volatile
     private var viewportWidth: Int = 1080
 
@@ -112,6 +117,9 @@ class EffectEngine(context: Context, private val colourTables: (String) -> CubeL
 
     private val streams = PreviewStreams()
     private val cameraTextures = mutableMapOf<Int, CameraTexture>()
+
+    /** The surfaces of [openSource]. */
+    private val sources = HashMap<Surface, CameraTexture>()
     private val stMatrix = FrameTransform.identity()
     private val mainHandler = Handler(Looper.getMainLooper())
 
@@ -119,7 +127,16 @@ class EffectEngine(context: Context, private val colourTables: (String) -> CubeL
     @Volatile
     var onCameraShown: (() -> Unit)? = null
 
+    /**
+     * The screen shows no more pictures than this in a second, and 0 stands for all of them. A camera that takes hundreds
+     * for a slow motion would otherwise keep the graphics chip busy with pictures nobody can tell apart.
+     */
+    @Volatile
+    var mostOnScreen = 0
+    private var lastDrawn = 0L
+
     private var frameCounter: Int = 0
+    private var filmWatch: FrameWatch? = null
     private val startTimeNanos: Long = System.nanoTime()
 
     init {
@@ -128,14 +145,15 @@ class EffectEngine(context: Context, private val colourTables: (String) -> CubeL
 
     /**
      * Shows [recipe]. Colours worked on by hand need a table first; it is made beside the drawing, so the
-     * picture keeps running with the previous look and always jumps to the newest one.
+     * picture keeps running with the previous look and always jumps to the newest one. With [atOnce] the drawing
+     * waits for the table, so that every picture from now on has this look.
      */
-    fun setRecipe(recipe: FinalRecipe) {
+    fun setRecipe(recipe: FinalRecipe, atOnce: Boolean = false) {
         if (released) return
         val wish = Wish(wishes.incrementAndGet(), recipe)
         newest = wish
-        if (recipe.grade.isNeutral) {
-            glHandler.post { show(wish, null) }
+        if (recipe.grade.isNeutral || atOnce) {
+            glHandler.post { show(wish, if (recipe.grade.isNeutral) null else bake(recipe)) }
         } else {
             baker.execute {
                 if (newest !== wish || released) return@execute
@@ -249,27 +267,40 @@ class EffectEngine(context: Context, private val colourTables: (String) -> CubeL
             viewportHeight = safeH
         }
         glHandler.post {
-            if (released || eglDisplay == EGL14.EGL_NO_DISPLAY) return@post
-            destroyOutputSurface(id)
-            val config = eglConfig ?: return@post
-            val attrs = intArrayOf(EGL14.EGL_NONE)
-            val eglSurface = EGL14.eglCreateWindowSurface(eglDisplay, config, surface, attrs, 0)
-            if (eglSurface == EGL14.EGL_NO_SURFACE) {
-                Log.e(
-                    TAG,
-                    "eglCreateWindowSurface($id) failed: 0x${EGL14.eglGetError().toString(16)}",
-                )
-                return@post
-            }
-            outputTargets[id] = OutputSurfaceTarget(
-                id = id,
-                eglSurface = eglSurface,
-                width = safeW,
-                height = safeH,
-                quality = quality,
-            )
-            drawCurrentFrame()
+            if (openTarget(id, surface, safeW, safeH, quality)) drawCurrentFrame()
         }
+    }
+
+    private fun openTarget(id: String, surface: Surface, width: Int, height: Int, quality: RenderQuality, gate: FilmGate? = null): Boolean {
+        if (released || eglDisplay == EGL14.EGL_NO_DISPLAY) return false
+        destroyOutputSurface(id)
+        val config = eglConfig ?: return false
+        val eglSurface = EGL14.eglCreateWindowSurface(eglDisplay, config, surface, intArrayOf(EGL14.EGL_NONE), 0)
+        if (eglSurface == EGL14.EGL_NO_SURFACE) {
+            Log.e(TAG, "eglCreateWindowSurface($id) failed: 0x${EGL14.eglGetError().toString(16)}")
+            return false
+        }
+        outputTargets[id] = OutputSurfaceTarget(id, eglSurface, width, height, quality, gate)
+        return true
+    }
+
+    /** From now on every new picture also goes to [gate]. [onStarted] runs on the drawing thread and tells whether that works. */
+    fun startFilming(gate: FilmGate, onStarted: (Boolean) -> Unit = {}) {
+        val posted = !released && glHandler.post {
+            filmWatch = FrameWatch(gate.rate)
+            onStarted(openTarget(FILM_TARGET_ID, gate.surface, gate.width, gate.height, RenderQuality.VIDEO, gate))
+        }
+        if (!posted) onStarted(false)
+    }
+
+    /** [onStopped] runs once nothing is drawn for the video any more, and gets how many pictures the phone was too slow for. */
+    fun stopFilming(onStopped: (missed: Int) -> Unit) {
+        val posted = !released && glHandler.post {
+            destroyOutputSurface(FILM_TARGET_ID)
+            onStopped(filmWatch?.missed ?: 0)
+            filmWatch = null
+        }
+        if (!posted) onStopped(0)
     }
 
     fun updateOutputSurfaceSize(id: String, width: Int, height: Int) {
@@ -336,6 +367,35 @@ class EffectEngine(context: Context, private val colourTables: (String) -> CubeL
         }
     }
 
+    /**
+     * Opens a surface for moving pictures that do not come from the camera, such as a video that is played. They have to
+     * be turned clockwise by [rotationDegrees] to be upright, and [mirror] swaps left and right afterwards. [onReady] runs
+     * on the drawing thread; the surface belongs to the caller and lasts until [closeSource].
+     */
+    fun openSource(width: Int, height: Int, rotationDegrees: Int, mirror: Boolean = false, onReady: (Surface?) -> Unit) {
+        val posted = !released && glHandler.post {
+            if (programId == 0) {
+                onReady(null)
+                return@post
+            }
+            streams.orient(false, FrameTransform.CameraOrientation(FrameTransform.normalizeRotation(rotationDegrees), mirrorHorizontal = mirror))
+            val stream = streams.open(false, width, height)
+            val source = createCameraTexture(stream.id)
+            source.texture.setDefaultBufferSize(width, height)
+            onReady(Surface(source.texture).also { sources[it] = source })
+        }
+        if (!posted) onReady(null)
+    }
+
+    /** Nothing more comes from the surface of [openSource]; its last picture stays until another source has one. */
+    fun closeSource(surface: Surface) {
+        glExecutor.execute {
+            surface.release()
+            sources.remove(surface)?.closed = true
+            releaseUnusedTextures()
+        }
+    }
+
     fun release() {
         if (released) return
         released = true
@@ -357,21 +417,8 @@ class EffectEngine(context: Context, private val colourTables: (String) -> CubeL
                 "eglInitialize failed"
             }
 
-            val configAttribs = intArrayOf(
-                EGL14.EGL_RENDERABLE_TYPE, EGLExt.EGL_OPENGL_ES3_BIT_KHR,
-                EGL14.EGL_RED_SIZE, 8,
-                EGL14.EGL_GREEN_SIZE, 8,
-                EGL14.EGL_BLUE_SIZE, 8,
-                EGL14.EGL_ALPHA_SIZE, 8,
-                EGL14.EGL_SURFACE_TYPE, EGL14.EGL_WINDOW_BIT or EGL14.EGL_PBUFFER_BIT,
-                EGL14.EGL_NONE,
-            )
-            val configs = arrayOfNulls<EGLConfig>(1)
-            val numConfigs = IntArray(1)
-            check(EGL14.eglChooseConfig(eglDisplay, configAttribs, 0, configs, 0, 1, numConfigs, 0)) {
-                "eglChooseConfig failed"
-            }
-            val config = configs[0] ?: error("No matching EGLConfig for GLES 3.0")
+            // A video encoder takes pictures only from a configuration that is made for it.
+            val config = chooseConfig(recordable = true) ?: chooseConfig(recordable = false) ?: error("No matching EGLConfig for GLES 3.0")
             eglConfig = config
 
             val contextAttribs = intArrayOf(
@@ -409,6 +456,20 @@ class EffectEngine(context: Context, private val colourTables: (String) -> CubeL
         } catch (t: Throwable) {
             Log.e(TAG, "Failed to initialize EffectEngine GL", t)
         }
+    }
+
+    private fun chooseConfig(recordable: Boolean): EGLConfig? {
+        val wanted = intArrayOf(
+            EGL14.EGL_RENDERABLE_TYPE, EGLExt.EGL_OPENGL_ES3_BIT_KHR,
+            EGL14.EGL_RED_SIZE, 8,
+            EGL14.EGL_GREEN_SIZE, 8,
+            EGL14.EGL_BLUE_SIZE, 8,
+            EGL14.EGL_ALPHA_SIZE, 8,
+            EGL14.EGL_SURFACE_TYPE, EGL14.EGL_WINDOW_BIT or EGL14.EGL_PBUFFER_BIT,
+        ) + (if (recordable) intArrayOf(EGLExt.EGL_RECORDABLE_ANDROID, 1) else IntArray(0)) + EGL14.EGL_NONE
+        val configs = arrayOfNulls<EGLConfig>(1)
+        val found = IntArray(1)
+        return if (EGL14.eglChooseConfig(eglDisplay, wanted, 0, configs, 0, 1, found, 0) && found[0] > 0) configs[0] else null
     }
 
     private fun setupQuadGeometry() {
@@ -497,27 +558,36 @@ class EffectEngine(context: Context, private val colourTables: (String) -> CubeL
         val isNew = streams.frameArrived(streamId)
         // The old camera may still deliver a frame or two after the new one took over.
         if (streams.shown?.id != streamId) return
+        val now = System.nanoTime()
+        if (!isNew && mostOnScreen > 0 && now - lastDrawn < 800_000_000L / mostOnScreen) return
+        lastDrawn = now
         camera.texture.getTransformMatrix(stMatrix)
         frameCounter += 1
-        drawCurrentFrame()
+        val stamp = camera.texture.timestamp
+        filmWatch?.arrived(stamp)
+        drawCurrentFrame(stamp)
+        outputTargets[FILM_TARGET_ID]?.gate?.onPicture?.invoke()
         if (isNew) {
             releaseUnusedTextures()
             mainHandler.post { if (!released) onCameraShown?.invoke() }
         }
     }
 
-    private fun previewTexMatrix(stream: PreviewStream, viewW: Int, viewH: Int): FloatArray =
-        FrameTransform.buildUprightToPreviewTexMatrix(
+    private fun previewTexMatrix(stream: PreviewStream, viewW: Int, viewH: Int, heldDegrees: Int = 0): FloatArray {
+        val orientation = stream.orientation.heldAt(heldDegrees)
+        return FrameTransform.buildUprightToPreviewTexMatrix(
             surfaceTextureMatrix = stMatrix,
             bufferWidth = stream.width.coerceAtLeast(1),
             bufferHeight = stream.height.coerceAtLeast(1),
-            rotationDegrees = stream.orientation.rotationDegrees,
-            mirrorHorizontal = stream.orientation.mirrorHorizontal,
+            rotationDegrees = orientation.rotationDegrees,
+            mirrorHorizontal = orientation.mirrorHorizontal,
             viewportWidth = viewW,
             viewportHeight = viewH,
         )
+    }
 
-    private fun drawCurrentFrame() {
+    /** Draws the newest picture everywhere. [stamp] is the time stamp of one that has just come, and null when only its look has changed. */
+    private fun drawCurrentFrame(stamp: Long? = null) {
         val stream = streams.shown ?: return
         val camera = cameraTextures[stream.id] ?: return
         if (outputTargets.isEmpty() || programId == 0) return
@@ -530,20 +600,28 @@ class EffectEngine(context: Context, private val colourTables: (String) -> CubeL
             cachedThermalLevel = readThermalLevel()
         }
 
+        val screenRests = filmWatch?.isBehind == true && frameCounter % 2 == 0
         for (target in outputTargets.values) {
-            val viewW = target.width.coerceAtLeast(1)
-            val viewH = target.height.coerceAtLeast(1)
-            val texMatrix = previewTexMatrix(stream, viewW, viewH)
+            val gate = target.gate
+            // A video takes every picture once, whatever happens to the look in the meantime.
+            val place = if (gate == null) null else (stamp?.let(gate.place) ?: continue)
+            if (gate == null && screenRests && stamp != null) continue
+            val viewW = (gate?.pictureWidth ?: target.width).coerceAtLeast(1)
+            val viewH = (gate?.pictureHeight ?: target.height).coerceAtLeast(1)
+            val texMatrix = previewTexMatrix(stream, viewW, viewH, gate?.heldDegrees ?: 0)
             val effectiveQuality = perfController.effectiveQuality(target.quality)
             val frameParams = FrameRenderParams.forStreamFrame(
                 frameIndex = frameCounter,
                 timeSec = elapsedSec,
                 quality = effectiveQuality,
                 fixedSeedOverride = seedOverride,
-            )
+            ).copy(dateYmd = stampedDay)
             val frameStartNs = if (target.id == PREVIEW_TARGET_ID) System.nanoTime() else 0L
             renderTextureToTarget(
                 target = target,
+                viewW = viewW,
+                viewH = viewH,
+                place = place,
                 textureId = camera.textureId,
                 texMatrix = texMatrix,
                 recipe = recipe,
@@ -578,6 +656,9 @@ class EffectEngine(context: Context, private val colourTables: (String) -> CubeL
 
     private fun renderTextureToTarget(
         target: OutputSurfaceTarget,
+        viewW: Int,
+        viewH: Int,
+        place: Long?,
         textureId: Int,
         texMatrix: FloatArray,
         recipe: FinalRecipe,
@@ -587,14 +668,13 @@ class EffectEngine(context: Context, private val colourTables: (String) -> CubeL
         if (!makeCurrent(target.eglSurface)) return
 
         val help = if (target.id == PREVIEW_TARGET_ID) assist else PreviewAssist.OFF
-        val width = target.width.coerceAtLeast(1)
-        val height = target.height.coerceAtLeast(1)
-        if (recipe.clarity != 0f) softMap.update(textureId, texMatrix, width.toFloat() / height, vaoId)
-        drawPicture(width, height, textureId, texMatrix, recipe, frameParams, help)
+        if (recipe.clarity != 0f) softMap.update(textureId, texMatrix, viewW.toFloat() / viewH, vaoId)
+        drawPicture(viewW, viewH, textureId, texMatrix, recipe, frameParams, help, left = (target.width - viewW) / 2, bottom = (target.height - viewH) / 2)
+        if (place != null) EGLExt.eglPresentationTimeANDROID(eglDisplay, target.eglSurface, place)
         EGL14.eglSwapBuffers(eglDisplay, target.eglSurface)
     }
 
-    /** Draws the frame with its look into whatever surface or framebuffer is bound. */
+    /** Draws the frame with its look into whatever surface or framebuffer is bound, [left] and [bottom] away from its corner. */
     private fun drawPicture(
         viewW: Int,
         viewH: Int,
@@ -603,19 +683,21 @@ class EffectEngine(context: Context, private val colourTables: (String) -> CubeL
         recipe: FinalRecipe,
         frameParams: FrameRenderParams,
         help: PreviewAssist = PreviewAssist.OFF,
+        left: Int = 0,
+        bottom: Int = 0,
     ) {
         val imageAspect = viewW.toFloat() / viewH.toFloat()
         val table = tableFor(recipe)
 
-        GLES30.glViewport(0, 0, viewW, viewH)
+        GLES30.glViewport(left, bottom, viewW, viewH)
         GLES30.glClearColor(0f, 0f, 0f, 1f)
         GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT)
 
         GLES30.glUseProgram(programId)
         if (uImageUvRectLocation >= 0) {
             // Map GL bottom-up screen quad aTexCoord ((0,1)=top-left) to upright top-down vImageUv ((0,0)=top-left).
-            val (left, top, partW, partH) = help.part()
-            GLES30.glUniform4f(uImageUvRectLocation, left, top + partH, partW, -partH)
+            val (partX, partY, partW, partH) = help.part()
+            GLES30.glUniform4f(uImageUvRectLocation, partX, partY + partH, partW, -partH)
         }
         GLES30.glUniformMatrix4fv(uTexMatrixLocation, 1, false, texMatrix, 0)
         effectUniforms?.apply(recipe, frameParams, imageAspect, table?.steps ?: 0, help)
@@ -663,7 +745,7 @@ class EffectEngine(context: Context, private val colourTables: (String) -> CubeL
                 timeSec = (System.nanoTime() - startTimeNanos).coerceAtLeast(0L) / 1_000_000_000f,
                 quality = RenderQuality.PREVIEW,
                 fixedSeedOverride = grainSeedOverride,
-            )
+            ).copy(dateYmd = stampedDay)
             drawPicture(
                 viewW = width,
                 viewH = height,
@@ -757,6 +839,7 @@ class EffectEngine(context: Context, private val colourTables: (String) -> CubeL
     companion object {
         private const val TAG = "EffectEngine"
         const val PREVIEW_TARGET_ID = "preview"
+        private const val FILM_TARGET_ID = "film"
         private const val THERMAL_POLL_INTERVAL_FRAMES = 30
         private const val PERF_LOG_INTERVAL_FRAMES = 150
     }
@@ -765,3 +848,14 @@ class EffectEngine(context: Context, private val colourTables: (String) -> CubeL
 /** [EffectEngine.copyScreenPicture] for coroutines. */
 suspend fun EffectEngine.screenPicture(recipe: FinalRecipe? = null, shortSide: Int = FrameTransform.SCREEN_COPY_SHORT_SIDE): Bitmap? =
     suspendCancellableCoroutine { waiting -> copyScreenPicture(recipe, shortSide) { if (waiting.isActive) waiting.resume(it) } }
+
+/** [EffectEngine.startFilming] for coroutines. */
+suspend fun EffectEngine.film(gate: FilmGate): Boolean = suspendCancellableCoroutine { waiting -> startFilming(gate) { if (waiting.isActive) waiting.resume(it) } }
+
+/** [EffectEngine.stopFilming] for coroutines. */
+suspend fun EffectEngine.endFilm(): Int = suspendCancellableCoroutine { waiting -> stopFilming { if (waiting.isActive) waiting.resume(it) } }
+
+/** [EffectEngine.openSource] for coroutines. */
+suspend fun EffectEngine.source(width: Int, height: Int, rotationDegrees: Int, mirror: Boolean = false): Surface? = suspendCancellableCoroutine { waiting ->
+    openSource(width, height, rotationDegrees, mirror) { surface -> if (waiting.isActive) waiting.resume(surface) else surface?.let(::closeSource) }
+}

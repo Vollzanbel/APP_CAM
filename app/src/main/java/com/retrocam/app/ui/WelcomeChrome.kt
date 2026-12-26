@@ -91,9 +91,10 @@ enum class WelcomePage(val title: String, val text: String, val points: List<Pai
         ),
     ),
     MORE(
-        title = "Empat mode",
+        title = "Enam mode",
         text = "Cincin kecil di atas tombol rana mengganti mode.",
         points = listOf(
+            AppIcon.VIDEO to "Video dan Video Pro: rekam dengan kamera, lensa, dan film pilihan Anda, lengkap dengan tema sinematik, momen, dan gerak lambat.",
             AppIcon.TEMPLATE to "Susunan: gabungkan foto dalam lebih dari seratus bentuk, dengan tulisan sendiri dan nama kamera di bawahnya.",
             AppIcon.PRO to "Pro: ISO, kecepatan, dan fokus diatur sendiri, ditambah meja warna lengkap dengan roda dan kurva.",
             AppIcon.EDIT to "Di galeri, Edit foto memberi gaya pada foto lama. Foto aslinya tidak berubah.",
@@ -256,7 +257,7 @@ enum class FeatureTip(val icon: AppIcon, val title: String, val points: List<Str
         points = listOf(
             "Sentuh satu kolom di bawah gambar, misalnya Lensa atau Zoom, lalu putar cincin besarnya.",
             "Sentuh kolom yang sama sekali lagi untuk membuka daftar dengan gambar dan penjelasan.",
-            "Cincin kecil di atas tombol rana mengganti mode: AI, Susunan, Foto, dan Pro.",
+            "Cincin kecil di atas tombol rana mengganti mode: AI, Susunan, Foto, Pro, Video, dan Video Pro.",
             "Setelah memilih gaya, cincin di tengah gambar mengatur seberapa kuat efeknya.",
         ),
     ),
@@ -298,6 +299,26 @@ enum class FeatureTip(val icon: AppIcon, val title: String, val points: List<Str
             "Di halaman Kamera, cincin berdiri di nilai yang dipilih kamera. Huruf A berarti otomatis. Putar cincinnya untuk mengatur sendiri, sentuh kolomnya sekali lagi untuk kembali otomatis.",
             "Di halaman warna, sentuh satu kolom lalu putar cincin. Sentuh sekali lagi untuk membaca gunanya. Bingung mulai dari mana? Buka Simpanan dan coba racikan yang sudah jadi.",
             "Tahan A/B untuk membandingkan, panah untuk mengurungkan. Warna yang Anda buat tetap dipakai di mode lain.",
+        ),
+    ),
+    VIDEO(
+        icon = AppIcon.VIDEO,
+        title = "Mode Video",
+        points = listOf(
+            "Kamera, lensa, dan film bekerja seperti di foto. Tema memasangkan semuanya sekaligus, termasuk FPS, bentuk layar, dan warnanya.",
+            "Sentuh Tema sekali lagi untuk membuka daftarnya. Setiap tema menjelaskan cocok untuk apa dan cara merekamnya.",
+            "Tombol merah memulai dan mengakhiri. Selama merekam, tombol kiri menjeda dan tombol kanan mengambil foto.",
+            "Ukuran dan FPS mengikuti kemampuan kamera HP. 120 dan 240 FPS untuk gerak lambat, gayanya diterapkan setelah merekam.",
+        ),
+    ),
+    VIDEO_PRO(
+        icon = AppIcon.PRO,
+        title = "Meja Video Pro",
+        points = listOf(
+            "Format berisi tema, ukuran sampai 4K, FPS, bentuk layar, waktu lambat atau cepat, mutu, dan penstabil gambar.",
+            "Kamera berisi EV, ISO, kecepatan (S), rana dalam derajat, WB, dan AF. Rana 180\u00B0 memberi gerakan seperti di film, sementara ISO mengikuti cahaya.",
+            "Suara mengatur kuatnya mikrofon dan meredam angin. Batang suara di gambar sebaiknya tidak sampai merah.",
+            "Halaman warna sampai LUT sama dengan meja Pro dan boleh diputar selama merekam. Format dan Suara terkunci sampai rekaman selesai.",
         ),
     ),
 }

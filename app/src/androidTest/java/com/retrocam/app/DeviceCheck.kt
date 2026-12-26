@@ -17,6 +17,9 @@ import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.Shader
+import android.media.MediaExtractor
+import android.media.MediaFormat
+import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -41,12 +44,21 @@ import com.retrocam.app.effects.CaptureProcessor
 import com.retrocam.app.recipe.ColorGrade
 import com.retrocam.app.recipe.FinalRecipe
 import com.retrocam.app.recipe.RecipeRepository
-import com.retrocam.app.storage.GalleryPhotoItem
+import com.retrocam.app.storage.GalleryItem
 import com.retrocam.app.storage.GalleryRepository
 import com.retrocam.app.storage.PhotoSaver
 import com.retrocam.app.touch.PhoneTouch
 import com.retrocam.app.ui.FeatureTip
 import com.retrocam.app.ui.kit.Feel
+import com.retrocam.app.video.Darkroom
+import com.retrocam.app.video.LabJob
+import com.retrocam.app.video.LabOrder
+import com.retrocam.app.video.VideoNotes
+import com.retrocam.app.video.VideoOrder
+import com.retrocam.app.video.VideoShape
+import com.retrocam.app.video.VideoSize
+import com.retrocam.app.video.VideoThemes
+import com.retrocam.app.video.VideoWords
 import java.io.File
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -56,11 +68,11 @@ import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 
 /**
- * Runs the real assistant on an Android device or emulator, which unit tests cannot do: native image
- * recognition, face detection, and OpenGL. The pictures come from the `photos` folder of the test assets;
- * the part of a file name before the first underscore is the expected purpose. Afterwards it uses the
- * camera screen the way a person does and keeps a picture of every screen. The argument `part` picks
- * "pictures" or "screen". See device-check.yml.
+ * Runs the real app on an Android device or emulator, which unit tests cannot do: native image recognition,
+ * face detection, OpenGL, and video codecs. The argument `part` picks one of three. "pictures" shows the
+ * assistant the pictures from the `photos` folder of the test assets; the part of a file name before the first
+ * underscore is the expected purpose. "screen" uses the camera the way a person does and keeps a picture of every
+ * screen. "video" films, plays, and edits, and looks into every file that comes out. See device-check.yml.
  */
 class DeviceCheck : Instrumentation() {
 
@@ -80,16 +92,19 @@ class DeviceCheck : Instrumentation() {
         super.onStart()
         runCatching {
             checkOffline()
-            if (part != "screen") {
+            if (runs("pictures")) {
                 checkDeveloping()
                 checkRecognition()
                 checkAssistant()
             }
-            if (part != "pictures") checkScreen()
+            if (runs("screen")) checkScreen()
+            if (runs("video")) checkVideo()
         }.onFailure { problems += Log.getStackTraceString(it) }
         val text = report.toString() + if (problems.isEmpty()) "RESULT OK" else "RESULT FAILED\n" + problems.joinToString("\n")
         finish(if (problems.isEmpty()) Activity.RESULT_OK else Activity.RESULT_CANCELED, Bundle().apply { putString("report", "\n$text\n") })
     }
+
+    private fun runs(name: String) = part == null || part == name
 
     /** Goes into the report and at once into the device log, which is all that is left when the device stops. */
     private fun say(line: String) {
@@ -239,10 +254,11 @@ class DeviceCheck : Instrumentation() {
         say("   live reading: ${times.joinToString()} ms")
     }
 
-    private fun checkScreen() {
+    /** Starts the app the way it is after its first day: with its permissions, and without the guide. */
+    private fun open(): Activity {
         // Without this flag only the window with the focus can be read.
         uiAutomation.serviceInfo = uiAutomation.serviceInfo.apply { flags = flags or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS }
-        uiAutomation.grantRuntimePermission(targetContext.packageName, Manifest.permission.CAMERA)
+        for (permission in listOf(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO)) uiAutomation.grantRuntimePermission(targetContext.packageName, permission)
         targetContext.getSharedPreferences("retrocam_selection", Context.MODE_PRIVATE).edit()
             .putBoolean("welcome_seen", true)
             .putBoolean("photo_result_known", true)
@@ -252,6 +268,17 @@ class DeviceCheck : Instrumentation() {
             .putBoolean("keep_original", true)
             .putStringSet("tips_seen", FeatureTip.entries.map { it.name }.toSet())
             .commit()
+        val opening = MainThreadWatch().apply { start() }
+        val activity = startActivitySync(Intent(targetContext, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        SystemClock.sleep(4_000)
+        if (activity.isFinishing || activity.isDestroyed) problems += "The app closed by itself"
+        say("app starts: ${!activity.isFinishing}")
+        gone("Membuka kamera", 30)
+        say("opening the camera, " + opening.finish().trim())
+        return activity
+    }
+
+    private fun checkScreen() {
         val touch = PhoneTouch(targetContext)
         for (feel in Feel.entries) {
             touch.feel(feel, 1f)
@@ -259,15 +286,8 @@ class DeviceCheck : Instrumentation() {
         }
         SystemClock.sleep(600)
         touch.release()
-        val opening = MainThreadWatch().apply { start() }
-        val activity = startActivitySync(Intent(targetContext, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        SystemClock.sleep(4_000)
-        if (activity.isFinishing || activity.isDestroyed) problems += "The app closed by itself"
-        say("app starts: ${!activity.isFinishing}")
-
-        gone("Membuka kamera", 30)
+        val activity = open()
         takePhoto("right after the start")
-        say("opening the camera, " + opening.finish().trim())
         keep("kamera")
         press("Kamera,")
         press("Kamera,")
@@ -318,7 +338,7 @@ class DeviceCheck : Instrumentation() {
         see("Susun foto dari HP", 20)
         SystemClock.sleep(1_500)
         keep("galeri")
-        newestPhoto()?.let { press(it.recipeLabel) }
+        newest()?.let { press(it.recipeLabel) }
         press("Susun foto ini")
         see("Atur susunan", 20)
         // The photo is opened first.
@@ -354,10 +374,10 @@ class DeviceCheck : Instrumentation() {
         press("Keterangan")
         SystemClock.sleep(600)
         keep("susunan-meja")
-        val before = newestPhoto()?.mediaId
+        val before = newest()?.mediaId
         val started = SystemClock.elapsedRealtime()
         press("Simpan")
-        val saved = awaitPhoto(before, 60) ?: stopHere("The finished layout")
+        val saved = awaitNew(before, 60) ?: stopHere("The finished layout")
         say("   layout after ${SystemClock.elapsedRealtime() - started} ms")
         checkPage(gallery.loadPreviewBitmap(saved.uri, 1600) ?: stopHere("The picture of the layout"))
         see("Ambil foto 1/2", 20)
@@ -428,12 +448,12 @@ class DeviceCheck : Instrumentation() {
      * Presses the shutter until a new photo lies in the gallery. The notes on the screen are gone after three
      * seconds, which a slow emulator can miss, so only the photo itself counts.
      */
-    private fun takePhoto(what: String): GalleryPhotoItem {
-        val before = newestPhoto()?.mediaId
+    private fun takePhoto(what: String): GalleryItem {
+        val before = newest()?.mediaId
         val started = SystemClock.elapsedRealtime()
         repeat(5) {
             press("Ambil foto")
-            val photo = awaitPhoto(before, 20)
+            val photo = awaitNew(before, 20)
             if (photo != null) {
                 val took = SystemClock.elapsedRealtime() - started
                 val lights = gallery.loadPreviewBitmap(photo.uri, 320)?.lights()
@@ -448,17 +468,200 @@ class DeviceCheck : Instrumentation() {
         stopHere("A new photo $what")
     }
 
-    /** The next photo in the gallery after the one with the number [before]. */
-    private fun awaitPhoto(before: Long?, seconds: Int): GalleryPhotoItem? {
+    /** Films in both modes, takes a photo meanwhile, and then plays and edits what came out. */
+    private fun checkVideo() {
+        val activity = open()
+        turn("Mode kamera", MODE_VIDEO)
+        see("Mulai merekam", 20)
+        gone("Menyiapkan video", 30)
+        SystemClock.sleep(1_500)
+        keep("video")
+        // An emulator draws and packs every picture with its processor, so it gets the smallest ones.
+        press("Ukuran,")
+        turn("Ukuran video", 0)
+        keep("video-ukuran")
+        val plain = film("with the look of the photos", 4) {
+            keep("video-rekam")
+            val before = newest()?.mediaId
+            press("Ambil foto")
+            val photo = awaitNew(before, 20)
+            say("   photo while filming: ${photo?.let { gallery.loadPreviewBitmap(it.uri, 320)?.lights() }}")
+            if (photo == null || photo.clip != null) problems += "No photo can be taken while a video is recorded"
+        }
+        judge(plain, ratio = 16f / 9f, seconds = 3.0..14.0, sound = true)
+
+        press("Tema,")
+        val themes = JSONObject(targetContext.assets.open(VideoThemes.PATH).bufferedReader().use { it.readText() }).getJSONArray("themes")
+        turn("Tema video", (0 until themes.length()).first { themes.getJSONObject(it).getString("id") == "noir" } + 1)
+        gone("Menyiapkan video", 30)
+        SystemClock.sleep(1_500)
+        keep("video-tema")
+        val noir = film("in black and white, with a pause", 2) {
+            press("Jeda rekaman")
+            SystemClock.sleep(8_000)
+            keep("video-jeda")
+            press("Lanjutkan rekaman")
+            SystemClock.sleep(2_000)
+        }
+        val grey = judge(noir, ratio = 1.85f, seconds = 2.0..8.0, sound = true)
+        if ((grey.middle?.colour() ?: 0) > 40) problems += "A video in black and white has colours"
+        if (noir.clip?.theme != "noir") problems += "The video does not know its theme"
+
+        turn("Mode kamera", MODE_VIDEO_PRO)
+        see("Mulai merekam", 20)
+        gone("Menyiapkan video", 30)
+        press("Format")
+        press("Ukuran,")
+        turn("Ukuran video", 0)
+        SystemClock.sleep(1_500)
+        keep("video-pro")
+        val pro = film("with the desk of the professionals", 3)
+        judge(pro, ratio = 16f / 9f, seconds = 2.0..9.0, sound = true, fastest = 25.0)
+
+        checkSlowMotion(plain)
+        checkVideoGallery(plain)
+        if (activity.isDestroyed) problems += "The app closed while it filmed"
+    }
+
+    /** Records for about so many [seconds] and does something [meanwhile]. */
+    private fun film(what: String, seconds: Int, meanwhile: () -> Unit = {}): GalleryItem {
+        press("Mulai merekam")
+        see("Hentikan rekaman", 20)
+        SystemClock.sleep(seconds * 1_000L)
+        meanwhile()
+        val before = newest()?.mediaId
+        val started = SystemClock.elapsedRealtime()
+        press("Hentikan rekaman")
+        val video = awaitNew(before, 60) ?: stopHere("A new video $what")
+        say("video $what after ${SystemClock.elapsedRealtime() - started} ms: ${VideoWords.kind(video.clip?.order ?: VideoOrder())}")
+        see("Mulai merekam", 20)
+        roots().firstNotNullOfOrNull { root -> root.find { "Video tersimpan" in (it.text ?: "") } }?.let { say("   the app says: ${it.text}") }
+        return video
+    }
+
+    /** What lies in a file, read with the tools of Android instead of those of the app. */
+    private class Filmed(val width: Int, val height: Int, val times: List<Long>, val sound: List<Long>, val middle: Bitmap?) {
+        val seconds: Double get() = (times.last() - times.first()) / 1e6
+        val pace: Double get() = if (times.size < 2) 0.0 else (times.size - 1) / seconds
+        val longestGap: Long get() = times.zipWithNext { a, b -> b - a }.maxOrNull() ?: 0L
+    }
+
+    private fun lookInto(video: Uri): Filmed {
+        fun <T> read(kind: String, use: (MediaExtractor, MediaFormat) -> T): T? {
+            val extractor = MediaExtractor()
+            try {
+                extractor.setDataSource(targetContext, video, null)
+                val track = (0 until extractor.trackCount).firstOrNull { extractor.getTrackFormat(it).getString(MediaFormat.KEY_MIME).orEmpty().startsWith(kind) } ?: return null
+                extractor.selectTrack(track)
+                return use(extractor, extractor.getTrackFormat(track))
+            } finally {
+                extractor.release()
+            }
+        }
+        fun MediaExtractor.times() = generateSequence { sampleTime.takeIf { it >= 0L }?.also { advance() } }.toList().sorted()
+        val sound = read("audio/") { extractor, _ -> extractor.times() }.orEmpty()
+        val (size, times) = read("video/") { extractor, format -> (format.getInteger(MediaFormat.KEY_WIDTH) to format.getInteger(MediaFormat.KEY_HEIGHT)) to extractor.times() } ?: error("$video has no pictures")
+        val reader = MediaMetadataRetriever()
+        val middle = try {
+            reader.setDataSource(targetContext, video)
+            reader.getFrameAtTime((times.first() + times.last()) / 2, MediaMetadataRetriever.OPTION_CLOSEST)
+        } finally {
+            reader.release()
+        }
+        return Filmed(size.first, size.second, times, sound, middle)
+    }
+
+    private fun judge(video: GalleryItem, ratio: Float, seconds: ClosedFloatingPointRange<Double>, sound: Boolean, fastest: Double = 61.0): Filmed {
+        val file = lookInto(video.uri)
+        val lights = file.middle?.lights()
+        val heard = if (file.sound.isEmpty()) null else (file.sound.last() - file.sound.first()) / 1e6
+        say("   ${file.width} x ${file.height}, ${"%.1f".format(file.seconds)} s, ${file.times.size} pictures (${"%.1f".format(file.pace)} each second, longest gap ${file.longestGap / 1000} ms), sound ${heard?.let { "%.1f".format(it) }} s, light $lights, look ${video.recipeLabel}")
+        file.middle?.let { middle -> picture("berkas-${video.mediaId}").outputStream().use { middle.compress(Bitmap.CompressFormat.JPEG, 88, it) } }
+        val shape = maxOf(file.width, file.height) / minOf(file.width, file.height).toFloat()
+        if (abs(shape - ratio) > 0.03f) problems += "A video has the shape $shape instead of $ratio"
+        if (file.seconds !in seconds) problems += "A video lasts ${file.seconds} s instead of $seconds"
+        if (file.times.size < 5 || file.times.zipWithNext().any { (a, b) -> b <= a }) problems += "The pictures of a video are not in order: ${file.times.take(8)}"
+        if (file.pace > fastest) problems += "A video has ${file.pace} pictures each second"
+        if (lights.isEven) problems += "A video shows nothing"
+        if (video.metadata == null || video.clip?.order == null) problems += "A video does not know how it was made"
+        if (abs((video.clip?.lengthMs ?: 0L) / 1_000.0 - file.seconds) > 1.0) problems += "The gallery says a video lasts ${video.clip?.lengthMs} ms"
+        if (!sound && heard != null) problems += "A video has sound that does not belong to it"
+        if (sound && heard == null) problems += "A video has no sound"
+        if (sound && heard != null && abs(heard - file.seconds) > 0.6) problems += "The sound lasts $heard s and the pictures ${file.seconds} s"
+        return file
+    }
+
+    /** What follows after a recording with 120 or 240 pictures per second. The camera of an emulator is too slow for that, so a usual video takes its place. */
+    private fun checkSlowMotion(source: GalleryItem) {
+        val length = lookInto(source.uri).seconds
+        val darkroom = Darkroom.of(targetContext)
+        val roll = darkroom.newRoll()
+        targetContext.contentResolver.openInputStream(source.uri)!!.use { input -> roll.outputStream().use { input.copyTo(it) } }
+        val before = newest()?.mediaId
+        val started = SystemClock.elapsedRealtime()
+        val order = VideoOrder(size = VideoSize.HD, rate = 60, speed = 0.5f, shape = VideoShape.SQUARE)
+        val work = LabOrder(order = order, dateStamp = true, day = 261226, notes = VideoNotes(look = source.metadata, order = order))
+        darkroom.develop(LabJob(Uri.fromFile(roll).toString(), work, isRecording = true))
+        val slow = awaitNew(before, 180) ?: stopHere("The slow motion")
+        say("slow motion after ${SystemClock.elapsedRealtime() - started} ms")
+        judge(slow, ratio = 1f, seconds = length * 2 - 1.0..length * 2 + 1.0, sound = false)
+        SystemClock.sleep(1_000)
+        if (roll.exists()) problems += "The recording still takes up room after its video was made"
+    }
+
+    /** Finds the video among the others, plays it, and makes a new one from it. */
+    private fun checkVideoGallery(source: GalleryItem) {
+        press("Buka galeri")
+        see("Edit dari HP", 20)
+        SystemClock.sleep(2_500)
+        keep("galeri-video")
+        press("Video ${VideoWords.clock((source.clip?.lengthMs ?: 0L) * 1_000_000L)}, ${source.recipeLabel}")
+        press("Putar video")
+        SystemClock.sleep(2_500)
+        keep("video-putar")
+        val place = see("Garis waktu video", 10)
+        if ("0:00 dari" in place) problems += "The video does not play"
+        press("Edit video")
+        see("Tema video", 20)
+        gone("Membuka video", 30)
+        keep("video-edit-tema")
+        press("Sinematik Malam")
+        press("Tutup tema")
+        SystemClock.sleep(1_500)
+        keep("video-edit")
+        press("Format")
+        keep("video-edit-format")
+        val before = newest()?.mediaId
+        val started = SystemClock.elapsedRealtime()
+        press("Simpan sebagai video baru")
+        see("Edit dari HP", 20)
+        keep("galeri-mengembangkan")
+        val edited = awaitNew(before, 180) ?: stopHere("The edited video")
+        say("edited video after ${SystemClock.elapsedRealtime() - started} ms")
+        val length = lookInto(source.uri).seconds
+        judge(edited, ratio = 1.85f, seconds = length - 1.0..length + 1.0, sound = true)
+        if (edited.clip?.theme != "sinematik_malam") problems += "The edited video does not know its theme"
+        if (!gallery.exists(source.uri)) problems += "The original of an edited video is gone"
+        see("Video baru tersimpan", 20)
+    }
+
+    /** How far the colours of a picture are from grey at most, leaving out a few odd places. */
+    private fun Bitmap.colour(): Int {
+        val places = (0 until SPOTS * SPOTS).map { spot -> getPixel((spot % SPOTS) * (width - 1) / (SPOTS - 1), (spot / SPOTS) * (height - 1) / (SPOTS - 1)) }
+        return places.map { maxOf(Color.red(it), Color.green(it), Color.blue(it)) - minOf(Color.red(it), Color.green(it), Color.blue(it)) }.sorted()[places.size * 95 / 100]
+    }
+
+    /** What comes into the gallery next, after the photo or video with the number [before]. */
+    private fun awaitNew(before: Long?, seconds: Int): GalleryItem? {
         val end = SystemClock.elapsedRealtime() + seconds * 1_000L
         while (SystemClock.elapsedRealtime() < end) {
-            newestPhoto()?.takeIf { it.mediaId != before }?.let { return it }
+            newest()?.takeIf { it.mediaId != before }?.let { return it }
             SystemClock.sleep(250)
         }
         return null
     }
 
-    private fun newestPhoto(): GalleryPhotoItem? = gallery.loadPage(offset = 0, pageSize = 1, catalog = catalog).items.firstOrNull()
+    private fun newest(): GalleryItem? = gallery.loadPage(offset = 0, pageSize = 1, catalog = catalog).items.firstOrNull()
 
     /** The photo as the camera delivered it, kept in an album of its own. */
     private fun newestOriginal(): Uri? {
@@ -669,5 +872,7 @@ class DeviceCheck : Instrumentation() {
         const val MODE_AI = 0
         const val MODE_TEMPLATE = 1
         const val MODE_PRO = 3
+        const val MODE_VIDEO = 4
+        const val MODE_VIDEO_PRO = 5
     }
 }
