@@ -28,7 +28,7 @@ object AppUpdateLog {
             ),
             changed = listOf(
                 "Yang tidak dikenal kini disebut Benda atau Tidak dikenal, beserta tebakan terdekatnya.",
-                "Saran gaya memakai pengenalan yang baru, dan lebih mengutamakan benda utama daripada latarnya.",
+                "Tebakan tujuan foto lebih tepat, karena AI menghitung seberapa besar setiap benda di gambar. Figur dan boneka tidak lagi dikira potret orang.",
                 "Hitungan Benar dan Salah dimulai dari nol. Hitungan yang lama tetap terlihat sebagai pembanding.",
                 "Ukuran aplikasi bertambah menjadi sekitar 110 MB karena pengenalnya ikut di dalam. Semuanya tetap berjalan tanpa internet.",
             ),

@@ -26,7 +26,7 @@ data class SceneReading(
     /** What the reading is counted under when the user judges it. */
     val kind: String get() = reading?.groups?.firstOrNull()?.group?.name ?: "Tidak terbaca"
 
-    fun strengthOf(groupId: String): Float = reading?.strengthOf(groupId) ?: 0f
+    fun isClear(kind: SubjectKind): Boolean = reading?.groups.orEmpty().any { it.group.id == kind.id }
 
     /** Short findings shown to the user, so a wrong reading is easy to spot. */
     val findings: List<String> = buildList {
@@ -119,36 +119,24 @@ object StyleAssistant {
 
     /** What the picture shows counts more than what its colours hint at. */
     private fun withSubjects(byColor: Map<StyleGoal, Float>, scene: SceneReading, reading: PictureReading): Map<StyleGoal, Float> {
-        val seen = HashMap<StyleGoal, Float>()
-        for (found in reading.groups) {
-            val strength = ramp(found.confidence, 0.2f, 0.75f) * importance(found, reading.main)
-            for ((goal, weight) in found.group.goals) seen[goal] = maxOf(seen[goal] ?: 0f, strength * weight)
-        }
-        val clarity = seen.values.maxOrNull() ?: 0f
+        val seen = PurposeGuess.of(reading, scene.stats.brightness)
+        val clarity = seen.values.max()
         val nearby = listOf(StyleGoal.OBJECT, StyleGoal.FOOD, StyleGoal.INDOOR).maxOf { seen[it] ?: 0f }
-        val people = scene.strengthOf("person")
+        val people = seen[StyleGoal.PORTRAIT] ?: 0f
         return byColor.mapValues { (goal, value) ->
             val hint = when (goal) {
                 // Whether it is dark or without colour is measured, not guessed.
-                StyleGoal.MONOCHROME, StyleGoal.RETRO -> value
+                StyleGoal.MONOCHROME -> value * (1f - 0.5f * clarity)
+                StyleGoal.RETRO -> value
                 StyleGoal.NIGHT -> value * (1f - 0.45f * nearby)
                 // Figures and pictures of people have faces too.
                 StyleGoal.PORTRAIT, StyleGoal.PARTY -> if (scene.faces.isNotEmpty()) value * (1f - 0.6f * (clarity - people).coerceAtLeast(0f)) else value * (1f - clarity)
-                else -> value * (1f - 0.85f * clarity)
+                // Warm colours only mean food as long as nothing has been recognised.
+                else -> value * (1f - ramp(clarity, 0f, 0.5f))
             }
             maxOf(hint, seen[goal] ?: 0f)
         }
     }
-
-    /** Somebody far away in a landscape matters less than somebody who fills the picture, and so does the room behind a cat. */
-    private fun importance(found: FoundGroup, main: MarkedThing?): Float = when {
-        main == null -> 1f
-        found.group.id in main.kinds -> 0.45f + 0.55f * ramp(main.share, 0.02f, 0.14f)
-        found.group.id in SURROUNDINGS -> 1f - 0.7f * ramp(main.share, 0.12f, 0.5f)
-        else -> 1f
-    }
-
-    internal val SURROUNDINGS = setOf("room", "furniture", "surface", "nature", "sky", "water", "plant", "building", "road")
 
     /** The purpose the advice is about: the chosen one, or the most likely one. */
     fun mainGoal(scene: SceneReading, chosen: StyleGoal?): StyleGoal = chosen ?: guessGoals(scene).maxBy { it.value }.key
@@ -298,7 +286,7 @@ object StyleAssistant {
                 StyleGoal.OBJECT -> add(
                     ShootingAdvice(
                         AdviceTopic.FOCUS,
-                        if (scene.strengthOf("toy") > 0f) {
+                        if (scene.isClear(SubjectKind.TOY)) {
                             "Potret sejajar mata figurnya supaya terlihat hidup, lalu ketuk wajahnya untuk fokus."
                         } else {
                             "Ketuk bendanya untuk fokus, dan pakai latar yang polos supaya menonjol."
@@ -334,7 +322,4 @@ object StyleAssistant {
     }
 
     private fun hueDistance(a: Float, b: Float): Float = abs((a - b + 540f).mod(360f) - 180f)
-
-    /** 0 at [from], 1 at [to], straight in between; works in both directions. */
-    private fun ramp(value: Float, from: Float, to: Float): Float = ((value - from) / (to - from)).coerceIn(0f, 1f)
 }

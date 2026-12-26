@@ -82,6 +82,29 @@ Cara membaca angka ini:
 - Yang paling sering tertukar: Lift, Plastik, Parkiran, Bayangan, Jembatan penyeberangan, dan Nasi campur.
 - Foto uji berasal dari Open Images, bukan dari HP. Ketepatan di foto sendiri terlihat dari tombol Benar dan Salah.
 
+## Dari kata menjadi tujuan foto
+
+Saran gaya membutuhkan tujuan: potret, pemandangan, benda, makanan, ruangan, jalan, malam, atau acara. Kata saja tidak
+cukup. Di foto motor yang sedang melaju, jalan, motor, dan pengendaranya sama-sama 99 persen, dan figur di rak juga punya
+wajah dan pakaian. Karena itu `PurposeGuess` menimbang tiga hal:
+
+1. **Seberapa besar bagiannya di gambar.** Orang yang hanya setitik di pantai tidak mengubah pemandangan menjadi potret.
+2. **Apa yang hanya mengelilingi.** Langit, tembok, perabot, dan pepohonan mundur bila ada benda, hewan, atau orang di
+   depannya. Gedung yang dilihat dari dalam adalah ruangan.
+3. **Tiruan.** Bila katanya figur, boneka, atau patung dan bagian "Orang" di gambar kecil, wajahnya milik figur itu.
+
+Aturannya disetel dengan 296 foto Open Images yang tujuannya ditentukan dengan mata. Setelah itu diuji pada 130 foto lain
+yang belum pernah dipakai:
+
+| Pada 130 foto yang belum pernah dipakai | Aturan lama | Aturan baru |
+|---|---|---|
+| Tujuannya masuk akal | 106 (82%) | 123 (95%) |
+| Tepat tujuan yang paling pas | 74 (57%) | 102 (78%) |
+
+Banyak foto punya lebih dari satu tujuan yang masuk akal, misalnya pengantin bisa potret atau acara. Pencarian wajah
+Android tidak ikut diukur di sini. Uji `PurposeGuessTest` menyimpan bacaan 16 foto itu, supaya perubahan aturan tidak
+merusak yang sudah benar.
+
 ## Menambah atau membetulkan kata
 
 1. Tambahkan satu baris di `tools/ai/things.txt`. Bentuknya: kata di aplikasi, kata yang lebih luas, kalimat bahasa

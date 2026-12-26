@@ -15,7 +15,8 @@ Pengenalan gambar yang baru: 942 benda, tempat, dan suasana, dan bisa diajari.
 - **Sentuh untuk bertanya**: menyentuh satu bagian gambar menampilkan isi bagian itu, di kamera maupun di layar asisten (`Spot`).
 - **"Benda" atau "Tidak dikenal"**: bila tidak ada kata yang cukup yakin, yang disebut kelompoknya, lalu bagian terbesar gambarnya, dan tebakan terdekatnya ikut ditulis.
 - **Ajaran sendiri**: pengguna memberi nama pada foto atau bagiannya, dan foto yang mirip dikenali dengan nama itu (`OwnThings`). Contohnya disimpan di HP, tidak ikut cadangan HP, dan bisa dihapus.
-- **Saran gaya** memakai kelompok kata yang baru. Latar di belakang benda utama dihitung lebih kecil.
+- **Tujuan foto** (potret, benda, pemandangan, dan lainnya) kini menghitung seberapa besar setiap benda di gambar (`PurposeGuess`). Figur dan boneka tidak lagi dikira potret orang, dan orang yang jauh di pantai tidak mengubah pemandangan menjadi potret. Pada 130 foto yang belum pernah dipakai menyetel aturannya, tujuan yang masuk akal naik dari 106 menjadi 123 foto.
+- **Saran gaya** memakai kelompok kata yang baru dan tujuan yang lebih tepat itu.
 - Hitungan Benar dan Salah dimulai dari nol; hitungan pengenalan yang lama ditampilkan sebagai pembanding.
 - Ukuran APK menjadi sekitar 110 MB karena modelnya ikut di dalam.
 - Model dilatih GitHub Actions (`recognition.yml`, `tools/ai/`). Gradle mengambilnya saat build dan memeriksa SHA-256-nya (`FetchRecognition`).

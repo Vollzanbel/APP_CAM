@@ -45,8 +45,10 @@ class VocabularyTest {
     @Test
     fun rulesOnlyNameKindsThatExist() {
         val ids = vocabulary.groups.map { it.id }.toSet()
-        val used = AreaMap.WEIGHTS.keys + PictureReader.SEEN_CLOSER + PictureReader.THINGS_IN.keys + PictureReader.THINGS_IN.values.flatten() + StyleAssistant.SURROUNDINGS + "shot"
+        val used = AreaMap.WEIGHTS.keys + PictureReader.SEEN_CLOSER + PictureReader.THINGS_IN.keys + PictureReader.THINGS_IN.values.flatten()
         assertEquals(emptySet<String>(), used - ids)
+        assertEquals(ids, SubjectKind.entries.map { it.id }.toSet())
+        assertEquals(emptySet<String>(), PurposeGuess.SIGNS - vocabulary.things.map { it.word }.toSet())
     }
 
     @Test

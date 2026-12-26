@@ -42,10 +42,11 @@ object Readings {
         if (number > 0) it[number] = kotlin.math.sqrt(1f - like * like)
     }
 
-    /** What the assistant knows about a picture in which only these kinds of subject are clear. */
-    fun kinds(vararg groups: Pair<String, Float>, main: MarkedThing? = null) = PictureReading(
+    /** What the assistant knows about a picture in which only these kinds of subject are clear. [covers] tells how much of it they take. */
+    fun kinds(vararg groups: Pair<String, Float>, covers: Map<String, Float>, signs: Map<String, Float> = emptyMap()) = PictureReading(
         things = emptyList(),
         groups = groups.map { (id, chance) -> FoundGroup(vocabulary.groups.first { it.id == id }, chance) }.sortedByDescending { it.confidence },
-        main = main,
+        kinds = vocabulary.groups.map { group -> SeenKind(group, groups.toMap()[group.id] ?: 0.02f, covers[group.id] ?: 0.01f) },
+        signs = signs,
     )
 }

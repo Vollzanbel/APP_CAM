@@ -290,8 +290,9 @@ aplikasi:
    foto. Tiga paket teratas dulu, lalu sisanya. `WorkPace` mengukur waktunya; bila sisanya lebih dari 12 detik,
    asisten menunggu permintaan pengguna.
 5. `StyleAssistant.rank` menilai kecocokan tujuan (42%), cahaya (20%), dan hasil render (38%), lalu menulis
-   alasan, kekurangan, dan saran memotret. Setiap kelompok kata punya bobot tujuan (`goals`). Latar di belakang benda
-   utama dihitung lebih kecil. Bila isi foto tidak bisa dikenali, tujuan ditebak dari cahaya dan warna.
+   alasan, kekurangan, dan saran memotret. Setiap kelompok kata punya bobot tujuan (`goals`), dan `PurposeGuess`
+   menimbang seberapa penting setiap kelompok di gambar itu: menurut besar bagiannya, apakah hanya latar, dan apakah
+   yang mirip orang itu figur. Bila isi foto tidak bisa dikenali, tujuan ditebak dari cahaya dan warna.
 
 **Daftar kata dan model selalu sepasang.** `recognition.json` dibuat bersama modelnya dan memuat SHA-256-nya; jangan
 diubah dengan tangan. Modelnya terlalu besar untuk repositori, jadi Gradle (`FetchRecognition`) mengambilnya dari

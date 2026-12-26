@@ -36,8 +36,6 @@ data class MarkedThing(
     val thing: FoundThing,
     /** How much of the picture it covers, from 0 to 1. */
     val share: Float = part.width * part.height,
-    /** The kinds of subject it can belong to, by their id. */
-    val kinds: Set<String> = emptySet(),
 )
 
 /** Everything a picture tells, in words the user knows. */
@@ -53,6 +51,10 @@ data class PictureReading(
     /** What the picture consists of, the largest part first. */
     val areas: List<AreaShare> = emptyList(),
     val main: MarkedThing? = null,
+    /** Every kind of subject, also those nobody needs to hear of. */
+    val kinds: List<SeenKind> = emptyList(),
+    /** How sure the words are that tell what a photo is taken for, see [PurposeGuess]. */
+    val signs: Map<String, Float> = emptyMap(),
 ) {
     /**
      * What to say first. When no word is sure, the kind of subject is, or what most of the picture consists of,
@@ -67,8 +69,6 @@ data class PictureReading(
     /** False when not even the kind of subject is clear. */
     val isKnown: Boolean get() = headline.word != UNKNOWN
 
-    fun strengthOf(groupId: String): Float = groups.firstOrNull { it.group.id == groupId }?.confidence ?: 0f
-
     companion object {
         const val CLEAR = 0.5f
         const val UNKNOWN = "Tidak dikenal"
@@ -78,7 +78,8 @@ data class PictureReading(
 /** Turns the numbers of the model into words. */
 class PictureReader(val vocabulary: Vocabulary) {
 
-    private val manner = vocabulary.groupOf("shot")
+    private val manner = vocabulary.groupOf(SubjectKind.SHOT.id)
+    private val signs = vocabulary.things.indices.filter { vocabulary.things[it].word in PurposeGuess.SIGNS }
     private val closeUp = BooleanArray(vocabulary.groups.size) { vocabulary.groups[it].id in SEEN_CLOSER }
 
     fun map(raw: RawReading): AreaMap = AreaMap(vocabulary, raw.areas)
@@ -114,7 +115,9 @@ class PictureReader(val vocabulary: Vocabulary) {
                 .map { FoundGroup(vocabulary.groups[it], kinds[it]) },
             manner = words.clear.filter { vocabulary.things[it].group == manner }.sortedByDescending { words.chance[it] }.take(MOST_GUESSES).map { words.found(it) },
             areas = map.shares,
-            main = main?.let { part -> MarkedThing(part.part, nameOf(part, words, preferred, taught), part.share, preferred.mapTo(HashSet()) { vocabulary.groups[it].id }) },
+            main = main?.let { part -> MarkedThing(part.part, nameOf(part, words, preferred, taught), part.share) },
+            kinds = vocabulary.groups.mapIndexed { place, group -> SeenKind(group, kinds[place], map.cover(place)) },
+            signs = signs.associate { vocabulary.things[it].word to words.chance[it] },
         )
     }
 

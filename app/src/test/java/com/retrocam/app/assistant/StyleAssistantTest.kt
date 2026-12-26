@@ -81,9 +81,9 @@ class StyleAssistantTest {
         assertEquals(StyleGoal.LANDSCAPE, best(beach).goals.first())
     }
 
-    private fun seen(vararg groups: Pair<String, Float>, main: MarkedThing? = null) = Readings.kinds(*groups, main = main)
-
-    private fun main(share: Float, vararg kinds: String) = MarkedThing(PicturePart.WHOLE, FoundThing("Benda", 0.9f), share, kinds.toSet())
+    /** What is seen fills the picture, unless [covers] says otherwise. */
+    private fun seen(vararg groups: Pair<String, Float>, covers: Map<String, Float> = groups.associate { (id, _) -> (if (id == "toy") "tool" else id) to 0.8f / groups.size }) =
+        Readings.kinds(*groups, covers = covers)
 
     @Test
     fun recognisedSubject_beatsTheColours() {
@@ -104,11 +104,11 @@ class StyleAssistantTest {
     fun whatFillsThePicture_countsMoreThanWhatLiesBehindIt() {
         val guess = { reading: PictureReading -> StyleAssistant.mainGoal(SceneReading(stats(), emptyList(), reading), null) }
         val cat = arrayOf("animal" to 0.95f, "room" to 0.95f, "furniture" to 0.9f)
-        assertEquals("a cat on a sofa", StyleGoal.OBJECT, guess(seen(*cat, main = main(0.4f, "animal"))))
-        assertEquals("a room with a cat somewhere", StyleGoal.INDOOR, guess(seen(*cat, main = main(0.03f, "animal"))))
+        assertEquals("a cat on a sofa", StyleGoal.OBJECT, guess(seen(*cat, covers = mapOf("animal" to 0.4f, "furniture" to 0.4f, "surface" to 0.2f))))
+        assertEquals("a room with a cat somewhere", StyleGoal.INDOOR, guess(seen(*cat, covers = mapOf("animal" to 0.03f, "furniture" to 0.4f, "surface" to 0.5f))))
         val hiker = arrayOf("person" to 0.95f, "nature" to 0.95f)
-        assertEquals("somebody far away in the mountains", StyleGoal.LANDSCAPE, guess(seen(*hiker, main = main(0.03f, "person"))))
-        assertEquals("somebody in front of the mountains", StyleGoal.PORTRAIT, guess(seen(*hiker, main = main(0.35f, "person"))))
+        assertEquals("somebody far away in the mountains", StyleGoal.LANDSCAPE, guess(seen(*hiker, covers = mapOf("person" to 0.03f, "nature" to 0.6f, "sky" to 0.3f))))
+        assertEquals("somebody in front of the mountains", StyleGoal.PORTRAIT, guess(seen(*hiker, covers = mapOf("person" to 0.35f, "nature" to 0.4f, "sky" to 0.2f))))
     }
 
     @Test
@@ -121,7 +121,7 @@ class StyleAssistantTest {
     @Test
     fun unreadablePicture_fallsBackToLightAndColour() {
         val beach = stats(brightness = 0.62f, warmth = -0.1f, blue = 0.6f, green = 0.1f)
-        assertEquals(StyleGoal.LANDSCAPE, StyleAssistant.mainGoal(SceneReading(beach, emptyList(), seen()), null))
+        assertEquals(StyleGoal.LANDSCAPE, StyleAssistant.mainGoal(SceneReading(beach, emptyList(), seen(covers = emptyMap())), null))
         assertTrue("tidak bisa dikenali" in SceneReading(beach, emptyList()).content)
         assertEquals("Mainan & figur (yakin 80%)", SceneReading(beach, emptyList(), seen("toy" to 0.8f)).content)
     }

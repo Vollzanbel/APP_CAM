@@ -56,6 +56,13 @@ class AreaMap(private val vocabulary: Vocabulary, private val chances: FloatArra
         .filter { it.share >= SMALLEST_SHARE }
         .sortedByDescending { it.share }
 
+
+    /** How much of the picture everything covers that belongs to one group of the vocabulary. */
+    fun cover(group: Int): Float {
+        val own = vocabulary.areas.indices.filter { vocabulary.areas[it].group == group }
+        return (0 until grid * grid).sumOf { square -> own.sumOf { chance(square, it).toDouble() } }.toFloat() / (grid * grid)
+    }
+
     /** The kind of area at a spot, and how sure it is there. */
     fun at(u: Float, v: Float): Pair<Int, Float> {
         val square = squareAt(u, v)

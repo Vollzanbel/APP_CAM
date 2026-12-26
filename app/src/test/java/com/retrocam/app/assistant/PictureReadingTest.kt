@@ -23,7 +23,7 @@ class PictureReadingTest {
         assertEquals("and does not jump back and forth", listOf("Kucing persia", "Sofa"), reader.read(unsure, shown = setOf("Kucing persia")).things.map { it.word })
         assertEquals("a far surer word goes first anyway", listOf("Sofa", "Kucing persia"), reader.read(Readings.of("Kucing persia" to 0.52f, "Kucing" to 0.6f, "Sofa" to 0.99f, areas = ::cat)).things.map { it.word })
         assertEquals("the main thing goes first when it is about as sure", listOf("Kucing persia", "Sofa"), reader.read(Readings.of("Kucing persia" to 0.75f, "Sofa" to 0.8f, areas = ::cat)).things.map { it.word })
-        assertEquals("the kind is as sure as its clearest thing", 0.9f, reading.strengthOf("animal"), 1e-6f)
+        assertEquals("the kind is as sure as its clearest thing", 0.9f, reading.kinds.first { it.group.id == "animal" }.sure, 1e-6f)
         assertEquals("Hewan", reading.groups.first().group.name)
     }
 
@@ -67,7 +67,6 @@ class PictureReadingTest {
         assertEquals(setOf("Pantai", "Kucing oranye"), reading.things.map { it.word }.toSet())
         assertEquals("a part tells a little less", 85, reading.things.first { it.word == "Kucing oranye" }.percent)
         assertEquals("Kucing oranye", reading.main?.thing?.word)
-        assertEquals(setOf("animal"), reading.main?.kinds)
         assertEquals(24f / 196f, reading.main!!.share, 1e-4f)
     }
 
@@ -150,7 +149,7 @@ class PictureReadingTest {
         val own = OwnThings(listOf(OwnThing("1", "Kucing", instead = listOf("Anjing"), direction = Readings.pointing(0))))
         val reading = reader.read(Readings.of("Anjing" to 0.9f, "Kucing" to 0.2f), own = own)
         assertEquals("each word once", listOf("Kucing"), reading.things.map { it.word })
-        assertTrue(reading.strengthOf("animal") > 0.9f)
+        assertTrue(reading.kinds.first { it.group.id == "animal" }.sure > 0.9f)
     }
 
     @Test
