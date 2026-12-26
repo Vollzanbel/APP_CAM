@@ -14,6 +14,7 @@ Tiga hal yang akrab dari kamera film: beberapa paparan di satu bingkai, kamera y
 - **Luruskan otomatis** (`edit/PhotoLean`, `edit/StraightLines`): mencari garis panjang yang hampir tegak atau hampir mendatar, dan memperhitungkan dinding yang tampak menyempit ke atas. Diukur pada 436 foto yang masing-masing diputar ke enam posisi: 97 dari 100 jawaban meleset paling banyak setengah derajat dan 2 dari 100 salah. Dua pertiga foto tidak mendapat jawaban, karena garisnya tidak cukup jelas; itu disengaja.
 - **Simpan potongannya saja** menyimpan potongan tanpa mengubah warna dan mempertahankan catatan gayanya.
 - Catatan di dalam foto (`RecipeExifMetadata`, `schemaVersion: 4`) menyebut jumlah paparannya, dan galeri menampilkannya.
+- **Roda ikon** kini bisa diputar oleh pembaca layar, dan `Atur` tetap terlihat walau ikonnya bertambah.
 - `DeviceCheck` membuat foto dengan dua paparan, menjalankan foto beruntun, lalu memutar dan memotong foto dari galeri.
 
 ## [0.15.0] - 2026-12-26

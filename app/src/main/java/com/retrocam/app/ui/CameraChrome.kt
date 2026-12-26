@@ -123,7 +123,8 @@ fun CameraLayout(
 
 /**
  * Entries of the turning menu. The first one starts in the middle and the last ones sit to its left,
- * so the choices used most often are visible right away.
+ * so the choices used most often are visible right away. A phone shows seven; the fifth one lies on the back
+ * of the drum when there are eight.
  */
 @Composable
 fun CameraQuickActions(
@@ -164,6 +165,7 @@ fun CameraQuickActions(
             onClick = onToggleDateStamp,
             active = dateStampEnabled,
         ),
+        WheelItem(AppIcon.SETTINGS, "Atur", "Pengaturan", onOpenSettings),
         WheelItem(
             icon = AppIcon.GRID,
             label = "Garis",
@@ -171,7 +173,6 @@ fun CameraQuickActions(
             onClick = onToggleGrid,
             active = gridEnabled,
         ),
-        WheelItem(AppIcon.SETTINGS, "Atur", "Pengaturan", onOpenSettings),
         exposures?.let {
             WheelItem(
                 icon = AppIcon.LAYERS,

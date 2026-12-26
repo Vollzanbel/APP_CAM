@@ -388,6 +388,10 @@ class DeviceCheck : Instrumentation() {
         press("Kembali")
         see("Susun foto dari HP", 20)
         press("Kembali")
+        // This one lies on the back of the drum with the icons, where a screen reader has to turn it to the front.
+        scrollTo("Nyalakan garis bantu")
+        press("Nyalakan garis bantu")
+        press("Matikan garis bantu")
         press("Pengaturan")
         see("Badan kamera", 20)
         keep("pengaturan")
@@ -900,10 +904,10 @@ class DeviceCheck : Instrumentation() {
 
     private fun picture(name: String) = File(File(targetContext.getExternalFilesDir(null), "check").apply { mkdirs() }, "$name.jpg")
 
-    /** A list only builds the rows that are on the screen, so move down until [text] exists. */
+    /** A list only builds the rows that are on the screen, so move on until [text] exists. */
     private fun scrollTo(text: String) {
         repeat(12) {
-            if (roots().any { root -> root.find { text in (it.text ?: "") } != null }) return
+            if (roots().any { root -> root.find { text in (it.text ?: "") || text in (it.contentDescription ?: "") } != null }) return
             roots().firstNotNullOfOrNull { it.findScrollable() }?.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)
             SystemClock.sleep(700)
         }

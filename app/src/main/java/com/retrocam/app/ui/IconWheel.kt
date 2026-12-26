@@ -23,9 +23,13 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.ScrollAxisRange
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.horizontalScrollAxisRange
+import androidx.compose.ui.semantics.scrollBy
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.verticalScrollAxisRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -45,6 +49,7 @@ import com.retrocam.app.ui.theme.RetroAccent
 import com.retrocam.app.ui.theme.RetroTextPrimary
 import com.retrocam.app.ui.theme.RetroTextSecondary
 import kotlin.math.abs
+import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
 /** One entry of the turning menu: [label] is written below the icon, [description] is read aloud. */
@@ -89,7 +94,12 @@ fun IconWheel(items: List<WheelItem>, vertical: Boolean, modifier: Modifier = Mo
             modifier = Modifier
                 .fillMaxSize()
                 .clipToBounds()
-                .then(if (still) Modifier else Modifier.turnable(state, track, RingWeight.MENU, events, step, scope, vertical)),
+                .then(
+                    if (still) Modifier
+                    else Modifier
+                        .turnable(state, track, RingWeight.MENU, events, step, scope, vertical)
+                        .turnedByReader(vertical, stepPx) { icons -> scope.launch { state.glideTo(state.position.roundToInt() + icons.toFloat(), track, RingWeight.MENU) } },
+                ),
             contentAlignment = Alignment.Center,
         ) {
             items.forEachIndexed { index, item ->
@@ -121,6 +131,17 @@ fun IconWheel(items: List<WheelItem>, vertical: Boolean, modifier: Modifier = Mo
                 )
             }
         }
+    }
+}
+
+/** Lets a screen reader turn the drum. What lies on its back is not on the screen, so it could not be reached otherwise. */
+private fun Modifier.turnedByReader(vertical: Boolean, stepPx: Float, onTurn: (Int) -> Unit): Modifier = semantics {
+    // Without an end there is always something before and behind what can be seen.
+    val endless = ScrollAxisRange(value = { 1f }, maxValue = { 2f })
+    if (vertical) verticalScrollAxisRange = endless else horizontalScrollAxisRange = endless
+    scrollBy { x, y ->
+        onTurn(((if (vertical) y else x) / stepPx).roundToInt().coerceIn(-READER_STEP, READER_STEP))
+        true
     }
 }
 
@@ -156,3 +177,6 @@ private fun WheelIcon(item: WheelItem, onClick: () -> Unit, modifier: Modifier =
 private val caption: TextStyle get() = Engraving.mark.copy(fontSize = 11.5.sp, lineHeight = 14.sp)
 private val ITEM_WIDTH = 68.dp
 private val ITEM_HEIGHT = 56.dp
+
+/** At most so many icons at once, or some would pass by unseen. */
+private const val READER_STEP = 3

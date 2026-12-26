@@ -385,8 +385,8 @@ private val DemoItems = listOf(
     WheelItem(AppIcon.COMBO, "Paket", "Daftar paket gaya", {}),
     WheelItem(AppIcon.RATIO, "Rasio", "Rasio foto", {}),
     WheelItem(AppIcon.DATE, "Tanggal", "Cap tanggal", {}),
-    WheelItem(AppIcon.GRID, "Garis", "Garis bantu", {}),
     WheelItem(AppIcon.SETTINGS, "Atur", "Pengaturan", {}),
+    WheelItem(AppIcon.GRID, "Garis", "Garis bantu", {}),
     WheelItem(AppIcon.TIMER, "Timer", "Timer", {}),
     WheelItem(AppIcon.FLASH_ON, "Flash", "Flash", {}),
 )

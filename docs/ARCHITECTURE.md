@@ -462,7 +462,8 @@ Gerakan tidak boleh mengubah ukuran viewfinder, karena itu membuka ulang kamera.
 
 1. **CameraScreen**
    - **Roda menu** (`IconWheel`), berputar tanpa ujung: flash, timer, paparan ganda, rasio, garis bantu, cap tanggal,
-     paket, pengaturan.
+     paket, pengaturan. Layar HP menampilkan tujuh ikon sekaligus. Dengan delapan ikon, yang kelima berada di belakang
+     roda, jadi tempat itu untuk yang paling jarang dipakai (`CameraQuickActions`).
    - Viewfinder live (efek aktif): ketuk = fokus + ukur cahaya, tahan = kunci AE/AF, cubit = zoom.
    - Baris kolom pertama: kamera, lensa, film. Baris kedua mengikuti mode. Sentuh sekali = cincin mengatur kolom itu;
      sentuh lagi = daftar lengkap (`PickerDrawer`) dengan gambar, keterangan, pencarian, kelompok, dan favorit.
