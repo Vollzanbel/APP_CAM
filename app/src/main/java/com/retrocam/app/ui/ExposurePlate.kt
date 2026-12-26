@@ -54,7 +54,7 @@ fun ExposurePlate(
         val plenty = maxWidth >= 260.dp
         // A tall, narrow picture has no room to spare.
         val tight = maxWidth < 215.dp
-        val side = if (tight) 7.dp else 12.dp
+        val side = if (tight) 10.dp else 12.dp
         Row(
             modifier = Modifier.clip(Corners.key).background(Color.Black.copy(alpha = 0.64f)).height(40.dp).alpha(if (enabled) 1f else 0.5f),
             verticalAlignment = Alignment.CenterVertically,
@@ -72,6 +72,8 @@ fun ExposurePlate(
                 Groove()
                 PlateKey("Lepas foto terakhir dari film", enabled, onUndo, side) { LineIcon(AppIcon.UNDO, tint = Color.White, modifier = Modifier.size(17.dp)) }
             }
+            // The entry in the wheel above does the same.
+            if (tight && taken > 0) return@Row
             Groove()
             PlateKey("Matikan paparan ganda", enabled, onClose, side) { LineIcon(AppIcon.CLOSE, tint = Color.White, modifier = Modifier.size(17.dp)) }
         }
