@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 2,
+  "id": "panoramic_35mm",
+  "displayName": "Panorama 35 mm",
+  "era": "1990s",
+  "summary": "Perkiraan awal (draft) kamera panorama film 35 mm: bingkai hampir tiga kali lebih lebar daripada tingginya.",
+  "typicalTraits": [
+    "Bingkai sangat lebar",
+    "Detail tajam",
+    "Sisi kiri dan kanan sedikit lebih gelap"
+  ],
+  "calibrationStatus": "draft",
+  "lookTags": [
+    "sharp",
+    "micro-contrast",
+    "corner-vignette",
+    "neutral-body"
+  ],
+  "cameraDefaults": {
+    "aspectRatio": "19:7",
+    "whiteBalance": {
+      "temp": 0.0,
+      "tint": 0.0
+    },
+    "tone": {
+      "contrast": 1.04,
+      "highlightRolloff": 0.28,
+      "shadowLift": 0.02
+    },
+    "saturation": 1.0,
+    "sensorNoise": {
+      "amount": 0.04,
+      "chroma": 0.1
+    },
+    "sharpen": 0.29,
+    "dateStamp": {
+      "available": true,
+      "defaultOn": false,
+      "format": "yy MM dd",
+      "color": "#FF8C1A"
+    },
+    "bodyOptics": {
+      "softness": 0.0,
+      "vignetteStrength": 0.1,
+      "bloomIntensity": 0.0,
+      "chromaticAberration": 0.0,
+      "lightLeakIntensity": 0.0
+    }
+  }
+}

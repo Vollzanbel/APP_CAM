@@ -1,4 +1,6 @@
-# Ringkasan Katalog 100 Kamera (`docs/catalog/SUMMARY.md`)
+# Ringkasan Riset Awal: 100 Kamera Pertama (`docs/catalog/SUMMARY.md`)
+
+> **Pembaruan versi 0.15.0:** katalog sekarang berisi **173 kamera** dan 26 arketipe. 73 kamera tambahan beserta sumbernya ada di [batch_06.md](batch_06.md). Dokumen ini tetap menggambarkan 100 kamera pertama dan auditnya.
 
 Ringkasan terverifikasi dari seluruh **5 batch katalog** ([batch_01.md](batch_01.md) hingga [batch_05.md](batch_05.md)) beserta pendalaman tampilan visual di [looks_batch_01.md](looks/looks_batch_01.md)–[looks_batch_05.md](looks/looks_batch_05.md) dan hasil audit ketat pra-kalibrasi di [AUDIT.md](looks/AUDIT.md), mengacu pada 15 arketipe di [archetypes.md](archetypes.md) dan catatan lisensi sumber daya di [resources.md](resources.md).
 

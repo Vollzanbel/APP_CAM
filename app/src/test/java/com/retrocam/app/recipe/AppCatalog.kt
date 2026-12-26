@@ -12,3 +12,6 @@ val appCatalog: RecipeCatalog by lazy {
         File("src/main/assets/combos.json").readText(),
     )
 }
+
+/** How many cameras the app comes with; every test that counts them uses this number. */
+internal const val CAMERA_COUNT = 173

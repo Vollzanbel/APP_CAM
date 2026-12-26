@@ -8,7 +8,7 @@ import java.io.File
 class RecipeRepositoryTest {
 
     @Test
-    fun bundled100CamerasAndAssets_loadCleanlyWithoutErrorsAndInheritArchetypes() {
+    fun bundledCamerasAndAssets_loadCleanlyWithoutErrorsAndInheritArchetypes() {
         val camerasRaw = readAssetsDir("cameras")
         val lensesRaw = readAssetsDir("lenses")
         val filmsRaw = readAssetsDir("films")
@@ -22,14 +22,14 @@ class RecipeRepositoryTest {
         )
 
         assertTrue("Unexpected load errors: ${catalog.loadErrors}", catalog.loadErrors.isEmpty())
-        assertEquals(100, catalog.cameras.size)
+        assertEquals(CAMERA_COUNT, catalog.cameras.size)
         assertEquals(32, catalog.lenses.size)
         assertEquals(48, catalog.films.size)
-        assertEquals(24, catalog.archetypes.size)
+        assertEquals(35, catalog.archetypes.size)
 
         val archetypeIds = catalog.archetypes.map { it.id }.toSet()
         val uniqueCameraIds = catalog.cameras.map { it.id }.toSet()
-        assertEquals(100, uniqueCameraIds.size)
+        assertEquals(CAMERA_COUNT, uniqueCameraIds.size)
 
         for (camera in catalog.cameras) {
             assertEquals(CameraSchemaMigrator.CURRENT_SCHEMA_VERSION, camera.schemaVersion)

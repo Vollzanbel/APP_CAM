@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 2,
+  "id": "cine_film_small_gauge",
+  "displayName": "Kamera Film 8 & 16 mm",
+  "era": "1930s-2020s",
+  "summary": "Perkiraan awal (draft) kamera gambar hidup berfilm kecil: butiran besar, warna hangat, sudut melembut, dan bingkai yang bergoyang.",
+  "typicalTraits": [
+    "Butiran jauh lebih besar daripada film 35 mm",
+    "Bingkai sedikit bergoyang dan terang berkedip",
+    "Sudut bingkai membulat mengikuti jendela film"
+  ],
+  "calibrationStatus": "draft",
+  "lookTags": [
+    "warm-nostalgic",
+    "film-like-grain",
+    "soft-corners",
+    "vivid"
+  ],
+  "cameraDefaults": {
+    "aspectRatio": "4:3",
+    "whiteBalance": {
+      "temp": 0.05,
+      "tint": 0.03
+    },
+    "tone": {
+      "contrast": 1.0,
+      "highlightRolloff": 0.28,
+      "shadowLift": 0.05
+    },
+    "saturation": 1.08,
+    "sensorNoise": {
+      "amount": 0.12,
+      "chroma": 0.08
+    },
+    "sharpen": 0.11,
+    "dateStamp": {
+      "available": true,
+      "defaultOn": false,
+      "format": "yy MM dd",
+      "color": "#FF8C1A"
+    },
+    "bodyOptics": {
+      "softness": 0.06,
+      "vignetteStrength": 0.04,
+      "bloomIntensity": 0.0,
+      "chromaticAberration": 0.0,
+      "lightLeakIntensity": 0.0
+    }
+  }
+}

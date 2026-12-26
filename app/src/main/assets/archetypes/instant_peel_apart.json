@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 2,
+  "id": "instant_peel_apart",
+  "displayName": "Instan Film Kupas",
+  "era": "1960s-1980s",
+  "summary": "Perkiraan awal (draft) kamera instan berfilm kupas: warna lebih benar, lebih tajam, dan lebih kontras daripada instan integral.",
+  "typicalTraits": [
+    "Lebih tajam daripada instan biasa",
+    "Warna mendekati asli",
+    "Kontras lebih kuat"
+  ],
+  "calibrationStatus": "draft",
+  "lookTags": [
+    "natural-color",
+    "fine-grain",
+    "smooth-rolloff",
+    "subtle-vignette"
+  ],
+  "cameraDefaults": {
+    "aspectRatio": "4:3",
+    "whiteBalance": {
+      "temp": 0.01,
+      "tint": 0.0
+    },
+    "tone": {
+      "contrast": 1.0,
+      "highlightRolloff": 0.4,
+      "shadowLift": 0.02
+    },
+    "saturation": 1.0,
+    "sensorNoise": {
+      "amount": 0.03,
+      "chroma": 0.08
+    },
+    "sharpen": 0.15,
+    "dateStamp": {
+      "available": true,
+      "defaultOn": false,
+      "format": "yy MM dd",
+      "color": "#FF8C1A"
+    },
+    "bodyOptics": {
+      "softness": 0.0,
+      "vignetteStrength": 0.05,
+      "bloomIntensity": 0.0,
+      "chromaticAberration": 0.0,
+      "lightLeakIntensity": 0.0
+    }
+  }
+}

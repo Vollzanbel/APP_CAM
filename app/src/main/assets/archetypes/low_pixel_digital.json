@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 2,
+  "id": "low_pixel_digital",
+  "displayName": "Digital Bertitik Sedikit",
+  "era": "1990s-2020s",
+  "summary": "Perkiraan awal (draft) kamera digital dengan titik gambar sangat sedikit: tepi melembut, sorotan cepat putih, warna tertahan.",
+  "typicalTraits": [
+    "Titik gambar bisa dihitung ratusan per sisi",
+    "Sorotan cepat menjadi putih rata",
+    "Pemampatan meninggalkan kotak-kotak halus"
+  ],
+  "calibrationStatus": "draft",
+  "lookTags": [
+    "very-soft",
+    "digital-noise",
+    "clipped-highlights",
+    "muted-color"
+  ],
+  "cameraDefaults": {
+    "aspectRatio": "4:3",
+    "whiteBalance": {
+      "temp": 0.0,
+      "tint": 0.0
+    },
+    "tone": {
+      "contrast": 1.04,
+      "highlightRolloff": 0.18,
+      "shadowLift": 0.02
+    },
+    "saturation": 0.91,
+    "sensorNoise": {
+      "amount": 0.14,
+      "chroma": 0.28
+    },
+    "sharpen": 0.05,
+    "dateStamp": {
+      "available": true,
+      "defaultOn": false,
+      "format": "yy MM dd",
+      "color": "#FF8C1A"
+    },
+    "bodyOptics": {
+      "softness": 0.14,
+      "vignetteStrength": 0.0,
+      "bloomIntensity": 0.0,
+      "chromaticAberration": 0.0,
+      "lightLeakIntensity": 0.0
+    }
+  }
+}

@@ -1,10 +1,10 @@
-# Daftar Usulan 15 Arketipe Kamera (`docs/catalog/archetypes.md`)
+# Daftar 26 Arketipe Kamera (`docs/catalog/archetypes.md`)
 
-Dokumen ini mengusulkan **15 arketipe tampilan visual** sebagai dasar pengelompokan sekitar 100 kamera populer dari berbagai era dan jenis.
+Dokumen ini memuat **26 arketipe tampilan visual** sebagai dasar pengelompokan 173 kamera dari berbagai era dan jenis. Nomor 1–15 berasal dari riset awal, nomor 16–26 ditambahkan pada versi 0.15.0 ([batch_06.md](batch_06.md)).
 
 > **Aturan penyusunan:** Seluruh deskripsi di bawah ini bersifat **kualitatif** (tanpa angka parameter shader/resep). Penyetelan angka dilakukan pada tahap kalibrasi menggunakan foto referensi nyata. Tiga ID awal (`ccd_compact_2000s`, `classic_35mm_slr`, `disposable_point_shoot`) dipertahankan agar selaras dengan `app/src/main/assets/archetypes/`.
 
-| No | ID Arketipe | Nama Arketipe | Ciri Khas Visual Utama (Kualitatif) | Contoh Kamera di Batch 01 |
+| No | ID Arketipe | Nama Arketipe | Ciri Khas Visual Utama (Kualitatif) | Contoh Kamera |
 |---|---|---|---|---|
 | 1 | `ccd_compact_2000s` | Kompak Digital CCD Awal 2000-an | Kontras tegas, warna nostalgia cukup pekat/hangat, rentang dinamis sempit sehingga highlight mudah terbakar di cahaya terik, noise digital meningkat cepat di ISO tinggi, serta flash langsung berkontras kuat. | Canon PowerShot SD1000 |
 | 2 | `ccd_dreamy_pastel` | Kompak Digital CCD Lembut / Periskop | Warna cerah dan pekat khas digicam saku akhir 2000-an, namun detail tampak agak lembut akibat desain optik tipis dan peredaman noise di cahaya redup. | Sony Cyber-shot DSC-T70 |
@@ -21,3 +21,14 @@ Dokumen ini mengusulkan **15 arketipe tampilan visual** sebagai dasar pengelompo
 | 13 | `medium_format_tlr_slr` | Format Medium 120 | Negatif berukuran jauh lebih besar menghasilkan grain sangat halus, gradasi tonal panjang, distorsi minim, dan separasi subjek terasa berdimensi dengan bokeh mulus. | Hasselblad 500C/M |
 | 14 | `camcorder_mini_dv_vhs` | Camcorder Pita MiniDV / 3-CCD | Resolusi definisi standar dengan warna 3-CCD yang pekat dan bersih dari kebocoran warna, sedikit kelembutan di sudut lebar, serta karakter gerak interlace dan kompresi pita MiniDV. | Sony Handycam DCR-TRV900 |
 | 15 | `early_camera_phone` | Kamera Ponsel Awal Ber-CMOS Mini | Cukup tajam dan cerah di bawah matahari terang dengan butiran noise halus tanpa penghalusan berlebihan, namun rentang dinamis sempit sehingga sorotan terang mudah terbakar putih. | Apple iPhone 4 |
+| 16 | `cine_film_small_gauge` | Kamera Film 8 & 16 mm | Butiran jauh lebih besar daripada film 35 mm; bingkai sedikit bergoyang dan terang berkedip; sudut bingkai membulat mengikuti jendela film. | Canon 814 XL-S, Braun Nizo S 800, Kodak Super 8 (2024) |
+| 17 | `cinema_film_35mm` | Kamera Film Layar Lebar | Sorotan melandai sangat halus; warna tenang dan hangat; bingkai hampir tidak bergerak. | Arriflex 16SR, Panavision Panaflex |
+| 18 | `digital_cinema` | Kamera Sinema Digital | Bayangan dan sorotan sama-sama terbaca; derau rendah tanpa penajaman berlebih; warna tertahan, siap diberi suasana. | ARRI ALEXA, RED ONE, Blackmagic Pocket Cinema |
+| 19 | `dslr_digital` | SLR Digital | Detail bersih dari sensor besar; peralihan warna rapi; derau rendah pada cahaya cukup. | Canon EOS 5D, Canon EOS 5D Mark II, Nikon D40 |
+| 20 | `low_pixel_digital` | Digital Bertitik Sedikit | Titik gambar bisa dihitung ratusan per sisi; sorotan cepat menjadi putih rata; pemampatan meninggalkan kotak-kotak halus. | Flip Ultra, Apple QuickTake 100, Casio QV-10 |
+| 21 | `camcorder_tape_analog` | Camcorder Kaset Analog | Garis gambar sedikit; warna meleber ke kanan; baris gambar sedikit bergetar. | JVC GR-C1, Sony CCD-TR55 |
+| 22 | `action_cam_wide` | Kamera Aksi Sudut Lebar | Garis lurus melengkung ke luar; penajaman terasa di tepi; warna cerah di siang hari. | GoPro HERO3 |
+| 23 | `panoramic_35mm` | Panorama 35 mm | Bingkai sangat lebar; detail tajam; sisi kiri dan kanan sedikit lebih gelap. | Hasselblad XPan, Horizon 202 |
+| 24 | `large_format_press` | Format Besar 4x5 | Butiran nyaris tidak terlihat; gradasi panjang; bingkai hampir persegi. | Graflex Speed Graphic |
+| 25 | `box_rollfilm` | Kamera Keluarga Sederhana | Tengah cukup tajam, tepi melembut; cahaya terang sedikit berpendar; tanpa pengaturan yang rumit. | Kodak Instamatic 104, Kodak Pocket Instamatic, Kodak Brownie Hawkeye |
+| 26 | `instant_peel_apart` | Instan Film Kupas | Lebih tajam daripada instan biasa; warna mendekati asli; kontras lebih kuat. | Polaroid Land 250 |

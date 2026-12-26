@@ -48,9 +48,9 @@ class CameraTraitsTest {
     }
 
     @Test
-    fun hundredCameras_noLongerCollapseIntoFifteenIdenticalLooks() {
+    fun cameras_doNotCollapseIntoTheLooksOfTheirArchetypes() {
         val looks = catalog.cameras.map { resolve(it.id) }.toSet()
-        assertTrue("Only ${looks.size} distinct camera looks", looks.size >= 90)
+        assertTrue("Only ${looks.size} distinct camera looks", looks.size >= CAMERA_COUNT - 10)
     }
 
     @Test
@@ -85,6 +85,8 @@ class CameraTraitsTest {
                 "ilford_hp5_plus_single_use_camera",
                 "ilford_xp2_super_single_use_camera",
                 "nintendo_game_boy_camera",
+                "leica_m_monochrom",
+                "connectix_quickcam",
             ),
             monochrome,
         )
@@ -105,6 +107,12 @@ class CameraTraitsTest {
             "pentax_67" to "4:3",
             "holga_120n" to "1:1",
             "hasselblad_500c_m" to "1:1",
+            "hasselblad_xpan" to "19:7",
+            "lomography_lomokino" to "14:5",
+            "fujifilm_x_half" to "3:4",
+            "fujifilm_gw690" to "3:2",
+            "sony_venice" to "12:5",
+            "graflex_speed_graphic" to "5:4",
         )
         for ((id, ratio) in expected) assertEquals(id, ratio, resolve(id).aspectRatio)
     }
@@ -149,7 +157,7 @@ class CameraTraitsTest {
             lookTagMapRaw = "{ not json",
         )
         assertNull(broken.lookTagMap)
-        assertEquals(100, broken.cameras.size)
+        assertEquals(CAMERA_COUNT, broken.cameras.size)
         assertNotNull(broken.loadErrors.firstOrNull { it.assetPath == RecipeCatalogLoader.LOOK_TAG_MAP_PATH })
     }
 }

@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 2,
+  "id": "box_rollfilm",
+  "displayName": "Kamera Keluarga Sederhana",
+  "era": "1940s-1980s",
+  "summary": "Perkiraan awal (draft) kamera kotak dan kamera keluarga dengan satu lensa sederhana.",
+  "typicalTraits": [
+    "Tengah cukup tajam, tepi melembut",
+    "Cahaya terang sedikit berpendar",
+    "Tanpa pengaturan yang rumit"
+  ],
+  "calibrationStatus": "draft",
+  "lookTags": [
+    "soft-edges",
+    "veiling-flare",
+    "corner-vignette",
+    "warm-nostalgic"
+  ],
+  "cameraDefaults": {
+    "aspectRatio": "1:1",
+    "whiteBalance": {
+      "temp": 0.05,
+      "tint": 0.03
+    },
+    "tone": {
+      "contrast": 1.0,
+      "highlightRolloff": 0.28,
+      "shadowLift": 0.07
+    },
+    "saturation": 1.0,
+    "sensorNoise": {
+      "amount": 0.06,
+      "chroma": 0.14
+    },
+    "sharpen": 0.09,
+    "dateStamp": {
+      "available": true,
+      "defaultOn": false,
+      "format": "yy MM dd",
+      "color": "#FF8C1A"
+    },
+    "bodyOptics": {
+      "softness": 0.08,
+      "vignetteStrength": 0.1,
+      "bloomIntensity": 0.04,
+      "chromaticAberration": 0.0,
+      "lightLeakIntensity": 0.0
+    }
+  }
+}

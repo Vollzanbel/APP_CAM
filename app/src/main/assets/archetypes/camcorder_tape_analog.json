@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 2,
+  "id": "camcorder_tape_analog",
+  "displayName": "Camcorder Kaset Analog",
+  "era": "1980s-1990s",
+  "summary": "Perkiraan awal (draft) perekam kaset VHS-C dan Video8: sekitar 240 garis, warna jauh lebih kasar daripada terangnya.",
+  "typicalTraits": [
+    "Garis gambar sedikit",
+    "Warna meleber ke kanan",
+    "Baris gambar sedikit bergetar"
+  ],
+  "calibrationStatus": "draft",
+  "lookTags": [
+    "dv-softness",
+    "warm-tone",
+    "digital-noise",
+    "clipped-highlights"
+  ],
+  "cameraDefaults": {
+    "aspectRatio": "4:3",
+    "whiteBalance": {
+      "temp": 0.05,
+      "tint": 0.0
+    },
+    "tone": {
+      "contrast": 1.04,
+      "highlightRolloff": 0.18,
+      "shadowLift": 0.02
+    },
+    "saturation": 1.0,
+    "sensorNoise": {
+      "amount": 0.14,
+      "chroma": 0.28
+    },
+    "sharpen": 0.07,
+    "dateStamp": {
+      "available": true,
+      "defaultOn": false,
+      "format": "yy MM dd",
+      "color": "#FF8C1A"
+    },
+    "bodyOptics": {
+      "softness": 0.09,
+      "vignetteStrength": 0.0,
+      "bloomIntensity": 0.0,
+      "chromaticAberration": 0.0,
+      "lightLeakIntensity": 0.0
+    }
+  }
+}

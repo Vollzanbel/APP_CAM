@@ -197,6 +197,38 @@ internal class StudioPen(val scope: DrawScope) {
         dot(cx + radius * 0.40f, cy + radius * 0.46f, radius * 0.07f, Color.White.copy(alpha = 0.5f))
     }
 
+    /** Round plate of metal. */
+    fun disc(cx: Float, cy: Float, radius: Float, color: Color) {
+        scope.drawCircle(
+            Brush.linearGradient(
+                0f to color.lit(0.50f), 0.35f to color.lit(0.10f), 0.65f to color.shaded(0.16f), 1f to color.shaded(0.46f),
+                start = at(cx - radius * 0.6f, cy - radius), end = at(cx + radius * 0.6f, cy + radius),
+            ),
+            long(radius), at(cx, cy),
+        )
+        ring(cx, cy, radius * 0.98f, 0.14f, Color.White.copy(alpha = 0.22f))
+    }
+
+    fun ball(cx: Float, cy: Float, radius: Float, color: Color) = scope.drawCircle(
+        Brush.radialGradient(
+            0f to color.lit(0.65f), 0.30f to color.lit(0.18f), 0.62f to color, 1f to color.shaded(0.62f),
+            center = at(cx - radius * 0.34f, cy - radius * 0.44f), radius = long(radius * 1.55f),
+        ),
+        long(radius), at(cx, cy),
+    )
+
+    /** Front glass of a lens that points to the left: a narrow ellipse. */
+    fun sideGlass(cx: Float, cy: Float, rx: Float, ry: Float, coating: Color) {
+        scope.drawOval(Color(0xFF020203), at(cx - rx, cy - ry), Size(long(rx * 2), long(ry * 2)))
+        scope.drawOval(
+            Brush.verticalGradient(
+                listOf(coating.shaded(0.2f), coating.shaded(0.75f), Color(0xFF05060A), coating.shaded(0.4f)),
+                startY = y(cy - ry), endY = y(cy + ry),
+            ),
+            at(cx - rx * 0.62f, cy - ry * 0.82f), Size(long(rx * 1.24f), long(ry * 1.64f)),
+        )
+    }
+
     companion object {
         const val WIDTH = 36f
         const val HEIGHT = 26f

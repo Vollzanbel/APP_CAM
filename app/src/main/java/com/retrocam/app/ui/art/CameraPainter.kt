@@ -37,6 +37,30 @@ internal class CameraPainter(private val pen: StudioPen, private val look: Camer
         Housing.SHOULDER_CAMCORDER -> shoulderCamcorder()
         Housing.PHONE -> phone()
         Housing.SLIDER_PHONE -> sliderPhone()
+        Housing.PISTOL_GRIP -> pen.pistolGrip(look)
+        Housing.CINE_BOX -> pen.cineBox(look)
+        Housing.REEL_CAMERA -> pen.reelCamera(look)
+        Housing.SHOULDER_FILM -> pen.shoulderFilm(look)
+        Housing.CINEMA_BLOCK -> pen.cinemaBlock(look)
+        Housing.STICK -> pen.stick(look)
+        Housing.ACTION -> pen.action(look)
+        Housing.KEYCHAIN -> pen.keychain(look)
+        Housing.WEBCAM -> pen.webcam(look)
+        Housing.FLIP_PHONE -> pen.flipPhone(look)
+        Housing.BAR_PHONE -> pen.barPhone(look)
+        Housing.ANTENNA_PHONE -> pen.antennaPhone(look)
+        Housing.SWIVEL -> pen.swivel(look)
+        Housing.CONSOLE -> pen.console(look)
+        Housing.SLIM -> pen.slim(look)
+        Housing.BRICK -> pen.brick(look)
+        Housing.DSLR -> pen.dslr(look)
+        Housing.BARREL -> pen.barrel(look)
+        Housing.PRESS -> pen.press(look)
+        Housing.BOX -> pen.boxCamera(look)
+        Housing.PANORAMA -> pen.panorama(look)
+        Housing.SWING_LENS -> pen.swingLens(look)
+        Housing.PACK_FILM -> pen.packFilm(look)
+        Housing.INSTAMATIC -> pen.instamatic(look)
     }
 
     private fun mainLens(cx: Float, cy: Float, radius: Float, glass: Float = 0.56f) =
@@ -357,7 +381,7 @@ internal class CameraPainter(private val pen: StudioPen, private val look: Camer
         // Barrel seen from the side, its front glass as a narrow ellipse.
         metal(2.6f, 8.4f, 6.6f, 10.4f, 0.8f, trim)
         for (i in 0..3) line(4.6f + i * 1.1f, 8.8f, 4.6f + i * 1.1f, 18.4f, 0.22f, Color.White.copy(alpha = 0.12f))
-        sideGlass(2.6f, 13.6f, 1.2f, 4.7f)
+        sideGlass(2.6f, 13.6f, 1.2f, 4.7f, look.coating)
     }
 
     private fun shoulderCamcorder() = with(pen) {
@@ -375,18 +399,7 @@ internal class CameraPainter(private val pen: StudioPen, private val look: Camer
         metal(5.6f, 8.6f, 4.4f, 11.4f, 0.6f, Gray)
         for (i in 0..2) line(6.6f + i * 1.2f, 9f, 6.6f + i * 1.2f, 19.6f, 0.24f, Color.White.copy(alpha = 0.12f))
         side(Ink, 7f, 14.6f, shape(1.6f, 7f, 5.8f, 8.6f, 5.8f, 20f, 1.6f, 21.6f), shine = 0.2f)
-        sideGlass(2.0f, 14.3f, 0.9f, 5.6f)
-    }
-
-    private fun sideGlass(cx: Float, cy: Float, rx: Float, ry: Float) = with(pen) {
-        scope.drawOval(Color(0xFF020203), at(cx - rx, cy - ry), androidx.compose.ui.geometry.Size(long(rx * 2), long(ry * 2)))
-        scope.drawOval(
-            androidx.compose.ui.graphics.Brush.verticalGradient(
-                listOf(look.coating.shaded(0.2f), look.coating.shaded(0.75f), Color(0xFF05060A), look.coating.shaded(0.4f)),
-                startY = y(cy - ry), endY = y(cy + ry),
-            ),
-            at(cx - rx * 0.62f, cy - ry * 0.82f), androidx.compose.ui.geometry.Size(long(rx * 1.24f), long(ry * 1.64f)),
-        )
+        sideGlass(2.0f, 14.3f, 0.9f, 5.6f, look.coating)
     }
 
     private fun phone() = with(pen) {

@@ -199,7 +199,7 @@ class CameraSchemaMigratorTest {
         assertEquals(RecipeValidator.allowedIconTypes, indexIconTypes)
 
         val cameras = root["cameras"]!!.jsonArray
-        assertEquals(100, cameras.size)
+        assertEquals(CAMERA_COUNT, cameras.size)
 
         val seenIds = HashSet<String>()
         for (element in cameras) {

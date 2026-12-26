@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
   "status": "research_index_draft",
-  "description": "Indeks katalog 100 kamera berbasis data riset kualitatif (tanpa angka parameter shader). Parameter efek awal diwarisi dari arketipe di docs/catalog/archetypes.md dan disetel pada tahap kalibrasi.",
+  "description": "Indeks katalog 173 kamera berbasis data riset kualitatif (tanpa angka parameter shader). Parameter efek awal diwarisi dari arketipe di docs/catalog/archetypes.md dan disetel pada tahap kalibrasi.",
   "archetypesRef": "docs/catalog/archetypes.md",
   "auditRef": "docs/catalog/looks/AUDIT.md",
-  "totalCameras": 100,
+  "totalCameras": 173,
   "allowedArchetypes": [
     "ccd_compact_2000s",
     "ccd_dreamy_pastel",
@@ -20,7 +20,18 @@
     "instant_modern_instax",
     "medium_format_tlr_slr",
     "camcorder_mini_dv_vhs",
-    "early_camera_phone"
+    "early_camera_phone",
+    "cine_film_small_gauge",
+    "cinema_film_35mm",
+    "digital_cinema",
+    "dslr_digital",
+    "low_pixel_digital",
+    "camcorder_tape_analog",
+    "action_cam_wide",
+    "panoramic_35mm",
+    "large_format_press",
+    "box_rollfilm",
+    "instant_peel_apart"
   ],
   "allowedIconTypes": [
     "compact_digital",
@@ -3456,6 +3467,2075 @@
       "calibrationStatus": "draft",
       "iconType": "camcorder",
       "tuning_notes": "Perbedaan tampilan sangat bergantung pada mode kurva gamma & frame rate: dalam mode Normal 60i, gambar tampak tegas dan kontras seperti video siaran standar; karakter sinematik film independen awal 2000-an baru muncul penuh ketika mengaktifkan mode 24p + kurva Cine-Like Gamma (pada varian lanjut DVX100A/B dibagi menjadi Cine-Like_D untuk rentang dinamis lembut dan Cine-Like_V untuk kontras lebih tegas) bersama matriks warna Cine-Like."
+    },
+    {
+      "id": "canon_814_xl_s",
+      "brand": "Canon",
+      "model": "Canon 814 XL-S",
+      "aliases": [
+        "814 XL-S",
+        "814XLS"
+      ],
+      "displayName": "Canon 814 XL-S",
+      "era": "1970s",
+      "category": "cine_camera_super8",
+      "archetype": "cine_film_small_gauge",
+      "lookTags": [
+        "reel-motion",
+        "prominent-grain",
+        "vintage-flare",
+        "warm-skin"
+      ],
+      "confidenceLook": "low",
+      "confidenceSpecs": "high",
+      "sources": [
+        "https://www.filmkorn.org/super8data/database/cameras_list/cameras_canon/canon_814xl_s.htm",
+        "https://global.canon/en/c-museum/product/cine302.html"
+      ],
+      "calibrationStatus": "draft",
+      "iconType": "cine_film",
+      "tuning_notes": "Super 8 dengan lensa f/1.4 yang kuat di cahaya redup, tetapi mudah silau. Catatan audit (low): tampilan disusun dari uraian di sumber; belum ada foto contoh yang diperiksa."
+    },
+    {
+      "id": "braun_nizo_s800",
+      "brand": "Braun",
+      "model": "Braun Nizo S 800",
+      "aliases": [
+        "Nizo S800",
+        "Nizo S 800"
+      ],
+      "displayName": "Braun Nizo S 800",
+      "era": "1970s",
+      "category": "cine_camera_super8",
+      "archetype": "cine_film_small_gauge",
+      "lookTags": [
+        "reel-motion",
+        "prominent-grain",
+        "crisp-micro-contrast",
+        "natural-contrast"
+      ],
+      "confidenceLook": "low",
+      "confidenceSpecs": "medium",
+      "sources": [
+        "https://www.filmkorn.org/super8data/database/cameras_list/cameras_nizo/nizo_s800.htm",
+        "https://st.museum-digital.de/pdf/object/1296.pdf?lang=en"
+      ],
+      "calibrationStatus": "draft",
+      "iconType": "cine_film",
+      "tuning_notes": "Super 8 berlensa Schneider Variogon: lebih tegas dan lebih tenang daripada Super 8 lain. Catatan audit (low): tampilan disusun dari uraian di sumber; belum ada foto contoh yang diperiksa."
+    },
+    {
+      "id": "kodak_super_8_2024",
+      "brand": "Kodak",
+      "model": "Kodak Super 8 Camera",
+      "aliases": [
+        "Kodak Super 8 Camera"
+      ],
+      "displayName": "Kodak Super 8 (2024)",
+      "era": "2020s",
+      "category": "cine_camera_super8",
+      "archetype": "cine_film_small_gauge",
+      "lookTags": [
+        "reel-motion",
+        "sharp-glass",
+        "graceful-highlight-curve",
+        "natural-skin"
+      ],
+      "confidenceLook": "low",
+      "confidenceSpecs": "high",
+      "sources": [
+        "https://www.newsshooter.com/?p=220793",
+        "https://ymcinema.com/2024/02/23/kodak-super-8-camera-test-footage-and-insights/",
+        "https://kodak.com/en/motion/page/super-8-camera"
+      ],
+      "calibrationStatus": "draft",
+      "iconType": "cine_film",
+      "tuning_notes": "Super 8 baru dengan jendela film yang diperlebar menjadi 3:2 dan gerakan yang lebih tenang. Catatan audit (low): tampilan disusun dari uraian di sumber; belum ada foto contoh yang diperiksa."
+    },
+    {
+      "id": "bolex_h16",
+      "brand": "Bolex",
+      "model": "Bolex H16",
+      "aliases": [
+        "Paillard Bolex H16",
+        "H16 Reflex"
+      ],
+      "displayName": "Bolex H16",
+      "era": "1930s",
+      "category": "cine_camera_16mm",
+      "archetype": "cine_film_small_gauge",
+      "lookTags": [
+        "reel-motion",
+        "crisp-micro-contrast",
+        "corner-vignette",
+        "rich-tonality"
+      ],
+      "confidenceLook": "low",
+      "confidenceSpecs": "medium",
+      "sources": [
+        "https://erudit.org/en/books/encyclopedie-techniques-cinema/bolex/653li.pdf",
+        "https://www.premiumbeat.com/blog/16mm-film-footage/"
+      ],
+      "calibrationStatus": "draft",
+      "iconType": "cine_film",
+      "tuning_notes": "Kamera 16 mm berpegas yang diputar dengan tangan: gambar tegas, terang sedikit berkedip. Catatan audit (low): tampilan disusun dari uraian di sumber; belum ada foto contoh yang diperiksa."
+    },
+    {
+      "id": "krasnogorsk_3",
+      "brand": "Krasnogorsk",
+      "model": "Krasnogorsk-3",
+      "aliases": [
+        "K-3",
+        "Krasnogorsk 3"
+      ],
+      "displayName": "Krasnogorsk-3",
+      "era": "1970s",
+      "category": "cine_camera_16mm",
+      "archetype": "cine_film_small_gauge",
+      "lookTags": [
+        "reel-motion",
+        "gentle-contrast",
+        "vintage-flare",
+        "organic-texture",
+        "soft-wide-open"
+      ],
+      "confidenceLook": "low",
+      "confidenceSpecs": "medium",
+      "sources": [
+        "https://en.wikipedia.org/wiki/Krasnogorsk-3",
+        "https://cameracrate.com/the-krasnogorsk-3-the-peoples-16mm-film-camera-that-refuses-to-die/",
+        "https://www.premiumbeat.com/blog/16mm-film-footage/"
+      ],
+      "calibrationStatus": "draft",
+      "iconType": "cine_film",
+      "tuning_notes": "16 mm berpegas dari Uni Soviet: butiran khas, sorotan lembut, dan film yang mudah tergores. Catatan audit (low): tampilan disusun dari uraian di sumber; belum ada foto contoh yang diperiksa."
+    },
+    {
+      "id": "lomography_lomokino",
+      "brand": "Lomography",
+      "model": "LomoKino",
+      "aliases": [],
+      "displayName": "LomoKino",
+      "era": "2010s",
+      "category": "cine_camera_35mm",
+      "archetype": "toy_lomo_vignette",
+      "lookTags": [
+        "hand-cranked",
+        "panoramic-frame",
+        "prominent-grain",
+        "vivid"
+      ],
+      "confidenceLook": "low",
+      "confidenceSpecs": "high",
+      "sources": [
+        "https://microsites.lomography.com/lomokino/features/",
+        "https://www.diyphotography.net/diyp-reviews-lomokino-analog-movie-maker/",
+        "https://www.t3.com/us/reviews/lomography-lomokino-review"
+      ],
+      "calibrationStatus": "draft",
+      "iconType": "cine_film",
+      "tuning_notes": "Kamera film 35 mm yang diputar dengan engkol: bingkai sangat lebar, gambar lembut, langkahnya patah-patah. Catatan audit (low): tampilan disusun dari uraian di sumber; belum ada foto contoh yang diperiksa."
+    },
+    {
+      "id": "arriflex_16sr",
+      "brand": "ARRI",
+      "model": "Arriflex 16SR",
+      "aliases": [
+        "ARRI 16SR",
+        "Arri SR"
+      ],
+      "displayName": "Arriflex 16SR",
+      "era": "1970s",
+      "category": "cine_camera_16mm",
+      "archetype": "cinema_film_35mm",
+      "lookTags": [
+        "gritty-grain",
+        "natural-color",
+        "wide-latitude",
+        "reel-motion"
+      ],
+      "confidenceLook": "low",
+      "confidenceSpecs": "high",
+      "sources": [
+        "https://en.wikipedia.org/wiki/Arriflex_16SR",
+        "https://www.redsharknews.com/production/item/4875-super-16-almost-gone-but-not-quite-forgotten"
+      ],
+      "calibrationStatus": "draft",
+      "iconType": "cine_film",
+      "tuning_notes": "Super 16 profesional: butiran terasa, rentang cahaya luas, dan bingkai yang stabil. Catatan audit (low): tampilan disusun dari uraian di sumber; belum ada foto contoh yang diperiksa."
+    },
+    {
+      "id": "panavision_panaflex",
+      "brand": "Panavision",
+      "model": "Panavision Panaflex",
+      "aliases": [
+        "Panaflex"
+      ],
+      "displayName": "Panavision Panaflex",
+      "era": "1970s",
+      "category": "cine_camera_35mm",
+      "archetype": "cinema_film_35mm",
+      "lookTags": [
+        "anamorphic-streak",
+        "smooth-bokeh",
+        "deep-shadows",
+        "fine-grain"
+      ],
+      "confidenceLook": "low",
+      "confidenceSpecs": "medium",
+      "sources": [
+        "https://en.wikipedia.org/wiki/Panavision_cameras",
+        "https://www.panavision.com/history",
+        "https://www.studiobinder.com/blog/what-is-an-anamorphic-lens-definition/"
+      ],
+      "calibrationStatus": "draft",
+      "iconType": "cine_film",
+      "tuning_notes": "Kamera film 35 mm layar lebar dengan lensa anamorfik: lampu menjadi garis mendatar yang halus. Catatan audit (low): tampilan disusun dari uraian di sumber; belum ada foto contoh yang diperiksa."
+    },
+    {
+      "id": "arri_alexa",
+      "brand": "ARRI",
+      "model": "ARRI ALEXA",
+      "aliases": [
+        "Alexa",
+        "Arri Alexa Classic"
+      ],
+      "displayName": "ARRI ALEXA",
+      "era": "2010s",
+      "category": "cinema_camera_digital",
+      "archetype": "digital_cinema",
+      "lookTags": [
+        "graceful-highlight-curve",
+        "natural-skin",
+        "wide-latitude",
+        "open-shadows"
+      ],
+      "confidenceLook": "low",
+      "confidenceSpecs": "medium",
+      "sources": [
+        "https://noamkroll.com/why-highlight-rolloff-matters-more-than-dynamic-range-which-affordable-cinema-camera-does-it-best/",
+        "https://blog.frame.io/2024/06/10/arri-reveal-color-science-explained/",
+        "https://nofilmschool.com/2013/03/blackmagic-cinema-camera-red-epic-arri-alexa-raw-test-part-3-overexposure"
+      ],
+      "calibrationStatus": "draft",
+      "iconType": "cinema_digital",
+      "tuning_notes": "Sorotan melandai sangat halus seperti film, kulit alami, bayangan tetap terbaca. Catatan audit (low): tampilan disusun dari uraian di sumber; belum ada foto contoh yang diperiksa."
+    },
+    {
+      "id": "red_one",
+      "brand": "RED",
+      "model": "RED ONE",
+      "aliases": [
+        "Red One Mysterium"
+      ],
+      "displayName": "RED ONE",
+      "era": "2000s",
+      "category": "cinema_camera_digital",
+      "archetype": "digital_cinema",
+      "lookTags": [
+        "corner-to-corner-sharp",
+        "clean-base-iso",
+        "low-dr",
+        "deep-blacks"
+      ],
+      "confidenceLook": "low",
+      "confidenceSpecs": "medium",
+      "sources": [
+        "https://studiodaily.com/2007/11/review-red-one-digital-cinema-camera",
+        "https://www.provideocoalition.com/mysterium-x_exposed_part_1/"
+      ],
+      "calibrationStatus": "draft",
+      "iconType": "cinema_digital",
+      "tuning_notes": "Gambar 4K yang bersih tanpa butiran, dengan sorotan yang lebih cepat habis. Catatan audit (low): tampilan disusun dari uraian di sumber; belum ada foto contoh yang diperiksa."
+    },
+    {
+      "id": "blackmagic_pocket_cinema_camera",
+      "brand": "Blackmagic Design",
+      "model": "Blackmagic Pocket Cinema Camera",
+      "aliases": [
+        "BMPCC",
+        "Pocket Cinema Camera"
+      ],
+      "displayName": "Blackmagic Pocket Cinema",
+      "era": "2010s",
+      "category": "cinema_camera_digital",
+      "archetype": "digital_cinema",
+      "lookTags": [
+        "filmic-grain",
+        "organic-contrast",
+        "warm-skin",
+        "wide-latitude"
+      ],
+      "confidenceLook": "low",
+      "confidenceSpecs": "high",
+      "sources": [
+        "https://noamkroll.com/why-i-am-revisiting-blackmagics-original-1080p-pocket-cinema-camera/",
+        "https://www.redsharknews.com/production/item/5402-the-blackmagic-design-pocket-cinema-camera-was-a-design-classic"
+      ],
+      "calibrationStatus": "draft",
+      "iconType": "cinema_digital",
+      "tuning_notes": "Sensor seukuran Super 16 dengan tekstur organik yang mengingatkan pada film. Catatan audit (low): tampilan disusun dari uraian di sumber; belum ada foto contoh yang diperiksa."
+    },
+    {
+      "id": "canon_eos_c300",
+      "brand": "Canon",
+      "model": "Canon EOS C300",
+      "aliases": [
+        "C300"
+      ],
+      "displayName": "Canon EOS C300",
+      "era": "2010s",
+      "category": "cinema_camera_digital",
+      "archetype": "digital_cinema",
+      "lookTags": [
+        "clean-high-iso",
+        "natural-canon-color",
+        "warm-skin",
+        "sharp",
+        "fine-sky-grain"
+      ],
+      "confidenceLook": "low",
+      "confidenceSpecs": "high",
+      "sources": [
+        "https://www.eoshd.com/news/technical-analysis-of-the-new-canon-eos-c300/",
+        "https://petapixel.com/pixelmeter/canon-eos-c300/"
+      ],
+      "calibrationStatus": "draft",
+      "iconType": "cinema_digital",
+      "tuning_notes": "Kamera dokumenter: derau halus seperti butiran dan kuat di cahaya redup. Catatan audit (low): tampilan disusun dari uraian di sumber; belum ada foto contoh yang diperiksa."
+    },
+    {
+      "id": "sony_hdw_f900",
+      "brand": "Sony",
+      "model": "Sony HDW-F900",
+      "aliases": [
+        "HDCAM F900",
+        "CineAlta F900"
+      ],
+      "displayName": "Sony HDW-F900",
+      "era": "2000s",
+      "category": "cinema_camera_digital",
+      "archetype": "digital_cinema",
+      "lookTags": [
+        "clipped-bright-highlights",
+        "oversharpened-edges",
+        "vivid",
+        "cool-tint"
+      ],
+      "confidenceLook": "low",
+      "confidenceSpecs": "high",
+      "sources": [
+        "https://en.wikipedia.org/wiki/CineAlta",
+        "https://www.redsharknews.com/technology/item/2990-how-george-lucas-pioneered-the-use-of-digital-video-in-feature-films-with-the-sony-hdw-f900"
+      ],
+      "calibrationStatus": "draft",
+      "iconType": "cinema_digital",
+      "tuning_notes": "Video HD 24p awal untuk layar lebar: tepi tegas khas video dan sorotan yang cepat putih. Catatan audit (low): tampilan disusun dari uraian di sumber; belum ada foto contoh yang diperiksa."
+    },
+    {
+      "id": "sony_venice",
+      "brand": "Sony",
+      "model": "Sony VENICE",
+      "aliases": [
+        "Venice"
+      ],
+      "displayName": "Sony VENICE",
+      "era": "2010s",
+      "category": "cinema_camera_digital",
+      "archetype": "digital_cinema",
+      "lookTags": [
+        "flattering-natural-skin",
+        "wide-latitude",
+        "clean-high-iso",
+        "filmic-midtones"
+      ],
+      "confidenceLook": "low",
+      "confidenceSpecs": "medium",
+      "sources": [
+        "https://sony-cinematography.com/articles/the-new-venice-2-color-science-the-filmmakers-react/",
+        "https://www.sony.jp/ls-camera/knowledge/pdf/S709-white-paper-180524.pdf"
+      ],
+      "calibrationStatus": "draft",
+      "iconType": "cinema_digital",
+      "tuning_notes": "Kulit alami dan peralihan terang yang halus pada bingkai layar lebar. Catatan audit (low): tampilan disusun dari uraian di sumber; belum ada foto contoh yang diperiksa."
+    },
+    {
+      "id": "jvc_gr_c1",
+      "brand": "JVC",
+      "model": "JVC GR-C1",
+      "aliases": [
+        "GR-C1"
+      ],
+      "displayName": "JVC GR-C1",
+      "era": "1980s",
+      "category": "camcorder",
+      "archetype": "camcorder_tape_analog",
+      "lookTags": [
+        "vhs-tape",
+        "milky-highlight-glow",
+        "muted-color",
+        "lowlight-noise"
+      ],
+      "confidenceLook": "low",
+      "confidenceSpecs": "high",
+      "sources": [
+        "https://wikipedia.com/wiki/JVC_GR-C1",
+        "https://www.digitalfaq.com/forum/vcr-repair/10698-jvc-s7900u-chroma.html",
+        "https://forum.videohelp.com/showthread.php?p=2726190"
+      ],
+      "calibrationStatus": "draft",
+      "iconType": "camcorder",
+      "tuning_notes": "Camcorder VHS-C pertama: warna kusam dan meleber, cahaya terang menyebar seperti susu. Catatan audit (low): tampilan disusun dari uraian di sumber; belum ada foto contoh yang diperiksa."
+    },
+    {
+      "id": "sony_ccd_tr55",
+      "brand": "Sony",
+      "model": "Sony CCD-TR55",
+      "aliases": [
+        "Handycam TR55",
+        "CCD-TR55"
+      ],
+      "displayName": "Sony CCD-TR55",
+      "era": "1980s",
+      "category": "camcorder",
+      "archetype": "camcorder_tape_analog",
+      "lookTags": [
+        "video8-tape",
+        "warm-indoor",
+        "noisy-lowlight",
+        "vivid"
+      ],
+      "confidenceLook": "low",
+      "confidenceSpecs": "medium",
+      "sources": [
+        "https://en.wikipedia.org/wiki/Hi8",
+        "https://www.capture.com/blogs/insights/what-is-hi8-and-why-was-it-so-popular-in-the-90s",
+        "https://forum.videohelp.com/showthread.php?p=2801373"
+      ],
+      "calibrationStatus": "draft",
+      "iconType": "camcorder",
+      "tuning_notes": "Video8 seukuran paspor: sekitar 240 garis dengan warna yang lebih utuh daripada VHS. Catatan audit (low): tampilan disusun dari uraian di sumber; belum ada foto contoh yang diperiksa."
+    },
+    {
+      "id": "canon_xl1",
+      "brand": "Canon",
+      "model": "Canon XL1",
+      "aliases": [
+        "XL1",
+        "XL-1"
+      ],
+      "displayName": "Canon XL1",
+      "era": "1990s",
+      "category": "camcorder",
+      "archetype": "camcorder_mini_dv_vhs",
+      "lookTags": [
+        "minidv-tape",
+        "rich-3ccd-color",
+        "airy-highlight-bloom",
+        "warm-skin"
+      ],
+      "confidenceLook": "low",
+      "confidenceSpecs": "high",
+      "sources": [
+        "https://global.canon/en/c-museum/product/dvc666.html",
+        "https://digitaljournalist.org/issue9712/canonxl1review.htm"
+      ],
+      "calibrationStatus": "draft",
+      "iconType": "camcorder",
+      "tuning_notes": "MiniDV tiga sensor dengan lensa lepas-pasang: warna kaya dan kulit hangat. Catatan audit (low): tampilan disusun dari uraian di sumber; belum ada foto contoh yang diperiksa."
+    },
+    {
+      "id": "panasonic_ag_hvx200",
+      "brand": "Panasonic",
+      "model": "Panasonic AG-HVX200",
+      "aliases": [
+        "HVX200"
+      ],
+      "displayName": "Panasonic AG-HVX200",
+      "era": "2000s",
+      "category": "camcorder",
+      "archetype": "camcorder_mini_dv_vhs",
+      "lookTags": [
+        "cine-gamma",
+        "natural-skin",
+        "24p-filmic-motion",
+        "clean-texture"
+      ],
+      "confidenceLook": "low",
+      "confidenceSpecs": "medium",
+      "sources": [
+        "https://www.dvinfo.net/forum/panasonic-p2hd-dvcpro-hd-camcorders/71962-hvx-film-look.html",
+        "https://www.studiodaily.com/2006/04/panasonic-ag-hvx200",
+        "https://en.wikibooks.org/wiki/Movie_Making_Manual/Cinematography/Cameras_and_Formats/AG-HVX200"
+      ],
+      "calibrationStatus": "draft",
+      "iconType": "camcorder",
+      "tuning_notes": "Camcorder HD 24p dengan kurva sinema: kontras lembut dan warna yang mendekati film. Catatan audit (low): tampilan disusun dari uraian di sumber; belum ada foto contoh yang diperiksa."
+    },
+    {
+      "id": "flip_ultra",
+      "brand": "Flip",
+      "model": "Flip Ultra",
+      "aliases": [
+        "Pure Digital Flip Ultra",
+        "Flip Video"
+      ],
+      "displayName": "Flip Ultra",
+      "era": "2000s",
+      "category": "camcorder",
+      "archetype": "low_pixel_digital",
+      "lookTags": [
+        "few-pixels",
+        "punchy-color",
+        "digital-noise",
+        "clipped-highlights"
+      ],
+      "confidenceLook": "low",
+      "confidenceSpecs": "high",
+      "sources": [
+        "https://reviewed.com/camcorders/content/pure-digital-flip-ultra-camcorder-review-33383",
+        "https://www.trustedreviews.com/reviews/flip-video-ultra"
+      ],
+      "calibrationStatus": "draft",
+      "iconType": "camcorder",
+      "tuning_notes": "Video saku 640x480 satu tombol: agak buram, tetapi cerah dan cukup baik di ruangan. Catatan audit (low): tampilan disusun dari uraian di sumber; belum ada foto contoh yang diperiksa."
+    },
+    {
+      "id": "camp_snap_cs_8",
+      "brand": "Camp Snap",
+      "model": "Camp Snap CS-8",
+      "aliases": [
+        "CS-8",
+        "Camp Snap 8"
+      ],
+      "displayName": "Camp Snap CS-8",
+      "era": "2020s",
+      "category": "camcorder",
+      "archetype": "ccd_dreamy_pastel",
+      "lookTags": [
+        "vintage-filter",
+        "warm-tone",
+        "soft-corners",
+        "filmic-grain"
+      ],
+      "confidenceLook": "low",
+      "confidenceSpecs": "high",
+      "sources": [
+        "https://www.digitalcameraworld.com/cameras/video-cameras/camp-snap-cs-8-review",
+        "https://www.tomsguide.com/cameras-photography/camp-snap-cs-8-review",
+        "https://petapixel.com/2025/11/29/camp-snap-8-cs-8-review-pretty-but-preposterous/"
+      ],
+      "calibrationStatus": "draft",
+      "iconType": "camcorder",
+      "tuning_notes": "Kamera video digital berbentuk Super 8 dengan warna bernuansa lama dari pabriknya. Catatan audit (low): tampilan disusun dari uraian di sumber; belum ada foto contoh yang diperiksa."
+    },
+    {
+      "id": "gopro_hero3",
+      "brand": "GoPro",
+      "model": "GoPro HERO3",
+      "aliases": [
+        "HERO3 Black",
+        "Hero 3"
+      ],
+      "displayName": "GoPro HERO3",
+      "era": "2010s",
+      "category": "action_camera",
+      "archetype": "action_cam_wide",
+      "lookTags": [
+        "fisheye-wide",
+        "oversharpened-edges",
+        "vivid-sky",
+        "noisy-lowlight"
+      ],
+      "confidenceLook": "low",
+      "confidenceSpecs": "high",
+      "sources": [
+        "https://www.reviewed.com/camcorders/content/gopro-hero3-black-edition-camcorder-review",
+        "https://www.engadget.com/2013-01-04-gopro-hd-hero3-black-edition-review.html",
+        "https://www.trustedreviews.com/reviews/gopro-hero3-black-edition-operation-software-still-imagevideo-quality-and-verdict-page-2"
+      ],
+      "calibrationStatus": "draft",
+      "iconType": "action_cam",
+      "tuning_notes": "Kamera aksi yang sangat lebar: garis melengkung, tajam, dan warna yang akurat. Catatan audit (low): tampilan disusun dari uraian di sumber; belum ada foto contoh yang diperiksa."
+    },
+    {
+      "id": "canon_eos_5d",
+      "brand": "Canon",
+      "model": "Canon EOS 5D",
+      "aliases": [
+        "5D Classic",
+        "EOS 5D"
+      ],
+      "displayName": "Canon EOS 5D",
+      "era": "2000s",
+      "category": "digital_slr",
+      "archetype": "dslr_digital",
+      "lookTags": [
+        "natural-canon-color",
+        "warm-skin",
+        "filmic-grain",
+        "smooth-tonality",
+        "shallow-dof"
+      ],
+      "confidenceLook": "low",
+      "confidenceSpecs": "high",
+      "sources": [
+        "https://www.35mmc.com/08/09/2018/canon-5d-classic-review-ray-goodwin/",
+        "https://petapixel.com/pixelmeter/canon-5d/",
+        "https://www.reviewed.com/cameras/content/canon-eos-5d-digital-camera-review"
+      ],
+      "calibrationStatus": "draft",
+      "iconType": "slr_digital",
+      "tuning_notes": "Sensor sebesar film 35 mm dengan warna kulit hangat dan tekstur yang organik. Catatan audit (low): tampilan disusun dari uraian di sumber; belum ada foto contoh yang diperiksa."
+    },
+    {
+      "id": "canon_eos_5d_mark_ii",
+      "brand": "Canon",
+      "model": "Canon EOS 5D Mark II",
+      "aliases": [
+        "5D2",
+        "5D Mark 2"
+      ],
+      "displayName": "Canon EOS 5D Mark II",
+      "era": "2000s",
+      "category": "digital_slr",
+      "archetype": "dslr_digital",
+      "lookTags": [
+        "warm-canon-palette",
+        "shallow-dof",
+        "deep-shadows",
+        "clean-high-iso",
+        "rich-contrast"
+      ],
+      "confidenceLook": "low",
+      "confidenceSpecs": "high",
+      "sources": [
+        "https://en.wikipedia.org/wiki/Canon_EOS_5D_Mark_II",
+        "https://nofilmschool.com/2009/12/dslr-aliasing-not-seeing-the-forest-for-the-trees",
+        "https://prolost.com/blog/2009/12/3/you-didnt-believe-me.html"
+      ],
+      "calibrationStatus": "draft",
+      "iconType": "slr_digital",
+      "tuning_notes": "SLR yang membawa tampilan film ke video: warna pekat dan bayangan dalam. Catatan audit (low): tampilan disusun dari uraian di sumber; belum ada foto contoh yang diperiksa."
+    },
+    {
+      "id": "nikon_d40",
+      "brand": "Nikon",
+      "model": "Nikon D40",
+      "aliases": [
+        "D40"
+      ],
+      "displayName": "Nikon D40",
+      "era": "2000s",
+      "category": "digital_slr",
+      "archetype": "dslr_digital",
+      "lookTags": [
+        "vivid-saturation",
+        "bright-metering-tendency",
+        "punchy-snapshot-ccd",
+        "early-2000s-ccd"
+      ],
+      "confidenceLook": "low",
+      "confidenceSpecs": "high",
+      "sources": [
+        "https://www.reviewed.com/cameras/reviews/nikon-d40-digital-camera-review",
+        "https://www.dpreview.com/reviews/nikond40/2"
+      ],
+      "calibrationStatus": "draft",
+      "iconType": "slr_digital",
+      "tuning_notes": "SLR pemula 6 megapiksel: terang, cerah, dan langsung jadi. Catatan audit (low): tampilan disusun dari uraian di sumber; belum ada foto contoh yang diperiksa."
+    },
+    {
+      "id": "nikon_d200",
+      "brand": "Nikon",
+      "model": "Nikon D200",
+      "aliases": [
+        "D200"
+      ],
+      "displayName": "Nikon D200",
+      "era": "2000s",
+      "category": "digital_slr",
+      "archetype": "pro_ccd_filmic",
+      "lookTags": [
+        "rich-ccd-color",
+        "crisp-nikon-ccd",
+        "deep-shadows",
+        "textured-grain"
+      ],
+      "confidenceLook": "low",
+      "confidenceSpecs": "high",
+      "sources": [
+        "https://www.dpreview.com/reviews/nikond200"
+      ],
+      "calibrationStatus": "draft",
+      "iconType": "slr_digital",
+      "tuning_notes": "SLR bersensor CCD 10 megapiksel dengan warna pekat dan butiran yang terasa. Catatan audit (low): tampilan disusun dari uraian di sumber; belum ada foto contoh yang diperiksa."
+    },
+    {
+      "id": "nikon_d700",
+      "brand": "Nikon",
+      "model": "Nikon D700",
+      "aliases": [
+        "D700"
+      ],
+      "displayName": "Nikon D700",
+      "era": "2000s",
+      "category": "digital_slr",
+      "archetype": "dslr_digital",
+      "lookTags": [
+        "luminance-grain",
+        "warm-midtone-color",
+        "clean-high-iso",
+        "wide-latitude",
+        "crisp-contrast"
+      ],
+      "confidenceLook": "low",
+      "confidenceSpecs": "high",
+      "sources": [
+        "https://www.mpb.com/en-us/content/kit-guides/review-nikon-d700-legendary-12-megapixel-dslr",
+        "https://luminous-landscape.com/nikon-d700-what-and-why/",
+        "https://www.trustedreviews.com/reviews/nikon-d700"
+      ],
+      "calibrationStatus": "draft",
+      "iconType": "slr_digital",
+      "tuning_notes": "Sensor 35 mm 12 megapiksel: derau seperti butiran film dan nada sedikit hangat. Catatan audit (low): tampilan disusun dari uraian di sumber; belum ada foto contoh yang diperiksa."
+    },
+    {
+      "id": "fujifilm_finepix_s5_pro",
+      "brand": "Fujifilm",
+      "model": "FinePix S5 Pro",
+      "aliases": [
+        "S5 Pro",
+        "Fuji S5"
+      ],
+      "displayName": "FinePix S5 Pro",
+      "era": "2000s",
+      "category": "digital_slr",
+      "archetype": "pro_ccd_filmic",
+      "lookTags": [
+        "wide-latitude",
+        "flattering-natural-skin",
+        "warm-fuji-superccd",
+        "graceful-highlight-curve"
+      ],
+      "confidenceLook": "low",
+      "confidenceSpecs": "high",
+      "sources": [
+        "https://www.dpreview.com/reviews/fujifilms5pro/28",
+        "https://www.kenrockwell.com/fuji/s5.htm",
+        "https://www.techradar.com/reviews/cameras-and-camcorders/cameras/digital-slrs-hybrids/fujifilm-finepix-s5-pro-71038/review"
+      ],
+      "calibrationStatus": "draft",
+      "iconType": "slr_digital",
+      "tuning_notes": "Sensor Super CCD SR dengan rentang cahaya luas dan warna kulit yang halus. Catatan audit (low): tampilan disusun dari uraian di sumber; belum ada foto contoh yang diperiksa."
+    },
+    {
+      "id": "olympus_e_1",
+      "brand": "Olympus",
+      "model": "Olympus E-1",
+      "aliases": [
+        "E-1"
+      ],
+      "displayName": "Olympus E-1",
+      "era": "2000s",
+      "category": "digital_slr",
+      "archetype": "pro_ccd_filmic",
+      "lookTags": [
+        "rich-early-olympus-ccd",
+        "warm-kodak-color",
+        "film-like-grain",
+        "crisp-optics"
+      ],
+      "confidenceLook": "low",
+      "confidenceSpecs": "high",
+      "sources": [
+        "https://35mmc.com/24/06/2024/olympus-e-1-review-down-the-kodak-ccd-rabbit-hole",
+        "https://www.dpreview.com/reviews/olympuse300/29",
+        "https://www.imaging-resource.com/PRODS/E300/E30IMATEST.HTM"
+      ],
+      "calibrationStatus": "draft",
+      "iconType": "slr_digital",
+      "tuning_notes": "Sensor CCD Kodak 5 megapiksel: biru dalam dan warna yang pekat. Catatan audit (low): tampilan disusun dari uraian di sumber; belum ada foto contoh yang diperiksa."
+    },
+    {
+      "id": "leica_m8",
+      "brand": "Leica",
+      "model": "Leica M8",
+      "aliases": [
+        "M8"
+      ],
+      "displayName": "Leica M8",
+      "era": "2000s",
+      "category": "digital_rangefinder",
+      "archetype": "pro_ccd_filmic",
+      "lookTags": [
+        "filmic-leica-ccd",
+        "infrared-blacks",
+        "ultra-sharp",
+        "deep-shadows"
+      ],
+      "confidenceLook": "low",
+      "confidenceSpecs": "high",
+      "sources": [
+        "https://www.dpreview.com/reviews/leicam9",
+        "https://www.l-camera-forum.com/topic/196829-m8-vs-m9-color",
+        "https://luminous-landscape.com/leica-m9-first-look/"
+      ],
+      "calibrationStatus": "draft",
+      "iconType": "compact_digital",
+      "tuning_notes": "Sensor CCD Kodak yang peka inframerah: tajam, dan kain hitam bisa condong ke magenta. Catatan audit (low): tampilan disusun dari uraian di sumber; belum ada foto contoh yang diperiksa."
+    },
+    {
+      "id": "leica_m_monochrom",
+      "brand": "Leica",
+      "model": "Leica M Monochrom",
+      "aliases": [
+        "M Monochrom",
+        "Leica Monochrom"
+      ],
+      "displayName": "Leica M Monochrom",
+      "era": "2010s",
+      "category": "digital_rangefinder",
+      "archetype": "pro_ccd_filmic",
+      "lookTags": [
+        "clean-monochrome",
+        "ultra-detailed",
+        "filmic-grain",
+        "wide-latitude"
+      ],
+      "confidenceLook": "low",
+      "confidenceSpecs": "high",
+      "sources": [
+        "https://www.dpreview.com/?p=314031",
+        "https://amateurphotographer.com/review/leica-m-monochrom",
+        "https://www.reviewed.com/cameras/content/leica-m-monochrom-digital-camera-review"
+      ],
+      "calibrationStatus": "draft",
+      "iconType": "compact_digital",
+      "tuning_notes": "Sensor tanpa penyaring warna: hitam putih sejak awal, sangat tajam dengan butiran yang halus. Catatan audit (low): tampilan disusun dari uraian di sumber; belum ada foto contoh yang diperiksa."
+    },
+    {
+      "id": "epson_r_d1",
+      "brand": "Epson",
+      "model": "Epson R-D1",
+      "aliases": [
+        "RD-1",
+        "R-D1"
+      ],
+      "displayName": "Epson R-D1",
+      "era": "2000s",
+      "category": "digital_rangefinder",
+      "archetype": "pro_ccd_filmic",
+      "lookTags": [
+        "visible-grain",
+        "natural-color",
+        "gentle-contrast",
+        "warm-early-ccd"
+      ],
+      "confidenceLook": "low",
+      "confidenceSpecs": "high",
+      "sources": [
+        "https://www.mpb.com/en-us/content/kit-guides/how-does-the-2004-epson-r-d1-hold-up-against-modern-tech",
+        "https://www.luminous-landscape.com/epson-rd-1-lens-report/",
+        "https://petapixel.com/2026/05/20/reviewing-the-most-beautiful-digital-camera-ever-made-22-years-later/"
+      ],
+      "calibrationStatus": "draft",
+      "iconType": "compact_digital",
+      "tuning_notes": "Rangefinder digital pertama, dikokang seperti kamera film: 6 megapiksel yang lembut dan hangat. Catatan audit (low): tampilan disusun dari uraian di sumber; belum ada foto contoh yang diperiksa."
+    },
+    {
+      "id": "fujifilm_x_half",
+      "brand": "Fujifilm",
+      "model": "Fujifilm X half",
+      "aliases": [
+        "X-HF1",
+        "X half"
+      ],
+      "displayName": "Fujifilm X half",
+      "era": "2020s",
+      "category": "digital_compact",
+      "archetype": "filmic_digital_mirrorless",
+      "lookTags": [
+        "film-sim",
+        "vertical-frame",
+        "visible-grain",
+        "nostalgic"
+      ],
+      "confidenceLook": "low",
+      "confidenceSpecs": "high",
+      "sources": [
+        "https://www.dpreview.com/reviews/2988698485",
+        "https://www.cameralabs.com/fujifilm-x-half-review/"
+      ],
+      "calibrationStatus": "draft",
+      "iconType": "compact_digital",
+      "tuning_notes": "Digital saku yang meniru kamera setengah bingkai: foto tegak dengan warna ala film. Catatan audit (low): tampilan disusun dari uraian di sumber; belum ada foto contoh yang diperiksa."
+    },
+    {
+      "id": "nikon_zf",
+      "brand": "Nikon",
+      "model": "Nikon Zf",
+      "aliases": [
+        "Zf",
+        "Z f"
+      ],
+      "displayName": "Nikon Zf",
+      "era": "2020s",
+      "category": "digital_mirrorless",
+      "archetype": "filmic_digital_mirrorless",
+      "lookTags": [
+        "vivid-saturation",
+        "deep-blacks",
+        "corner-to-corner-sharp",
+        "clean-high-iso"
+      ],
+      "confidenceLook": "low",
+      "confidenceSpecs": "high",
+      "sources": [
+        "https://www.dpreview.com/reviews/3781743004/2",
+        "https://www.australianphotography.com/gear/review-nikon-zf",
+        "https://petapixel.com/pixelmeter/nikon-zf/"
+      ],
+      "calibrationStatus": "draft",
+      "iconType": "compact_digital",
+      "tuning_notes": "Tubuh ala tahun 1980-an dengan warna Nikon yang pekat dan detail modern. Catatan audit (low): tampilan disusun dari uraian di sumber; belum ada foto contoh yang diperiksa."
+    },
+    {
+      "id": "olympus_pen_e_p1",
+      "brand": "Olympus",
+      "model": "Olympus PEN E-P1",
+      "aliases": [
+        "E-P1",
+        "PEN E-P1"
+      ],
+      "displayName": "Olympus PEN E-P1",
+      "era": "2000s",
+      "category": "digital_mirrorless",
+      "archetype": "filmic_digital_mirrorless",
+      "lookTags": [
+        "warm-vivid",
+        "natural-skin",
+        "crisp-optics",
+        "bright-color"
+      ],
+      "confidenceLook": "low",
+      "confidenceSpecs": "high",
+      "sources": [
+        "https://www.dpreview.com/reviews/olympusep1/29",
+        "https://www.trustedreviews.com/Olympus-Pen-E-P1-review",
+        "https://www.adorama.com/alc/camera-review-olympus-e-p1"
+      ],
+      "calibrationStatus": "draft",
+      "iconType": "compact_digital",
+      "tuning_notes": "PEN digital pertama: warna cerah hangat langsung dari kamera. Catatan audit (low): tampilan disusun dari uraian di sumber; belum ada foto contoh yang diperiksa."
+    },
+    {
+      "id": "apple_quicktake_100",
+      "brand": "Apple",
+      "model": "Apple QuickTake 100",
+      "aliases": [
+        "QuickTake",
+        "QuickTake 100"
+      ],
+      "displayName": "Apple QuickTake 100",
+      "era": "1990s",
+      "category": "digital_compact",
+      "archetype": "low_pixel_digital",
+      "lookTags": [
+        "few-pixels",
+        "cool-tint",
+        "gentle-contrast",
+        "clipped-highlights"
+      ],
+      "confidenceLook": "low",
+      "confidenceSpecs": "high",
+      "sources": [
+        "https://www.cameralabs.com/apple-quicktake-100-retro-review/",
+        "https://petapixel.com/2025/06/07/the-life-death-and-legacy-of-apples-groundbreaking-quicktake-digital-camera",
+        "https://en.wikipedia.org/wiki/Apple_QuickTake"
+      ],
+      "calibrationStatus": "draft",
+      "iconType": "compact_digital",
+      "tuning_notes": "Salah satu kamera digital berwarna pertama untuk umum: 640x480 dengan warna sejuk yang datar. Catatan audit (low): tampilan disusun dari uraian di sumber; belum ada foto contoh yang diperiksa."
+    },
+    {
+      "id": "casio_qv_10",
+      "brand": "Casio",
+      "model": "Casio QV-10",
+      "aliases": [
+        "QV-10"
+      ],
+      "displayName": "Casio QV-10",
+      "era": "1990s",
+      "category": "digital_compact",
+      "archetype": "low_pixel_digital",
+      "lookTags": [
+        "few-pixels",
+        "jpeg-artifacts",
+        "muted-color",
+        "green-cast"
+      ],
+      "confidenceLook": "low",
+      "confidenceSpecs": "high",
+      "sources": [
+        "https://petapixel.com/2012/09/05/casio-qv-10-the-first-digital-camera-that-offered-an-lcd-screen-and-live-view",
+        "https://www.digitalkameramuseum.de/en/cameras/item/casio-qv-10",
+        "https://cameralegend.com/2016/01/15/the-casio-qv-10/"
+      ],
+      "calibrationStatus": "draft",
+      "iconType": "compact_digital",
+      "tuning_notes": "Kamera digital pertama dengan layar: 320x240, warna kusam, kotak-kotak pemampatan terlihat. Catatan audit (low): tampilan disusun dari uraian di sumber; belum ada foto contoh yang diperiksa."
+    },
+    {
+      "id": "connectix_quickcam",
+      "brand": "Connectix",
+      "model": "Connectix QuickCam",
+      "aliases": [
+        "QuickCam",
+        "Logitech QuickCam"
+      ],
+      "displayName": "Connectix QuickCam",
+      "era": "1990s",
+      "category": "webcam",
+      "archetype": "low_pixel_digital",
+      "lookTags": [
+        "few-pixels",
+        "clean-monochrome",
+        "gentle-contrast",
+        "dither-pattern"
+      ],
+      "confidenceLook": "low",
+      "confidenceSpecs": "high",
+      "sources": [
+        "https://en.wikipedia.org/wiki/QuickCam",
+        "https://hackernoon.com/a-look-at-connectix-quickcam-one-of-the-first-webcams-in-the-world",
+        "https://tedium.co/2019/07/16/connectix-quickcam-history/"
+      ],
+      "calibrationStatus": "draft",
+      "iconType": "compact_digital",
+      "tuning_notes": "Salah satu kamera komputer pertama: 320x240 dalam sedikit tingkat abu-abu. Catatan audit (low): tampilan disusun dari uraian di sumber; belum ada foto contoh yang diperiksa."
+    },
+    {
+      "id": "nintendo_dsi",
+      "brand": "Nintendo",
+      "model": "Nintendo DSi",
+      "aliases": [
+        "DSi"
+      ],
+      "displayName": "Nintendo DSi",
+      "era": "2000s",
+      "category": "handheld_console",
+      "archetype": "low_pixel_digital",
+      "lookTags": [
+        "few-pixels",
+        "bleached-highlights",
+        "gritty-iso400-noise",
+        "vivid"
+      ],
+      "confidenceLook": "low",
+      "confidenceSpecs": "high",
+      "sources": [
+        "https://kotaku.com/dsi-camera-impressions-5075594",
+        "https://www.bit-tech.net/reviews/gaming/nintendo/nintendo-dsi-review/2/",
+        "https://www.bunniestudios.com/blog/?p=275"
+      ],
+      "calibrationStatus": "draft",
+      "iconType": "compact_digital",
+      "tuning_notes": "Kamera 0,3 megapiksel di konsol genggam: lembut, berbintik, dan cepat putih. Catatan audit (low): tampilan disusun dari uraian di sumber; belum ada foto contoh yang diperiksa."
+    },
+    {
+      "id": "kodak_charmera",
+      "brand": "Kodak",
+      "model": "Kodak Charmera",
+      "aliases": [
+        "Charmera"
+      ],
+      "displayName": "Kodak Charmera",
+      "era": "2020s",
+      "category": "digital_compact",
+      "archetype": "low_pixel_digital",
+      "lookTags": [
+        "few-pixels",
+        "punchy-snapshot-ccd",
+        "warm-tone",
+        "digital-noise"
+      ],
+      "confidenceLook": "low",
+      "confidenceSpecs": "high",
+      "sources": [
+        "https://www.digitalcameraworld.com/cameras/compact-cameras/kodak-charmera-compact-camera-review-this-retro-key-ring-digicam-is-a-real-charmer",
+        "https://www.tomsguide.com/cameras-photography/kodak-charmera-review",
+        "https://petapixel.com/pixelmeter/kodak-charmera/",
+        "https://en.wikipedia.org/wiki/Kodak_Charmera"
+      ],
+      "calibrationStatus": "draft",
+      "iconType": "compact_digital",
+      "tuning_notes": "Kamera gantungan kunci 1,6 megapiksel: seadanya, hangat, dan menyenangkan. Catatan audit (low): tampilan disusun dari uraian di sumber; belum ada foto contoh yang diperiksa."
+    },
+    {
+      "id": "sony_cyber_shot_dsc_f717",
+      "brand": "Sony",
+      "model": "Cyber-shot DSC-F717",
+      "aliases": [
+        "DSC-F717",
+        "F717"
+      ],
+      "displayName": "Cyber-shot DSC-F717",
+      "era": "2000s",
+      "category": "digital_compact",
+      "archetype": "ccd_compact_2000s",
+      "lookTags": [
+        "crisp-zeiss",
+        "warm-rich-jpegs",
+        "purple-fringing",
+        "clean-texture"
+      ],
+      "confidenceLook": "low",
+      "confidenceSpecs": "high",
+      "sources": [
+        "https://www.dpreview.com/reviews/sonydscf717",
+        "https://en.wikipedia.org/wiki/Sony_Cyber-shot_DSC-F717"
+      ],
+      "calibrationStatus": "draft",
+      "iconType": "compact_digital",
+      "tuning_notes": "Lensa Zeiss besar dengan badan yang bisa ditekuk: sangat tajam dan warna pekat. Catatan audit (low): tampilan disusun dari uraian di sumber; belum ada foto contoh yang diperiksa."
+    },
+    {
+      "id": "minolta_dimage_x",
+      "brand": "Minolta",
+      "model": "Minolta DiMAGE X",
+      "aliases": [
+        "DiMAGE X"
+      ],
+      "displayName": "Minolta DiMAGE X",
+      "era": "2000s",
+      "category": "digital_compact",
+      "archetype": "ccd_dreamy_pastel",
+      "lookTags": [
+        "soft-periscope-detail",
+        "flattering-natural-skin",
+        "low-dr",
+        "lowlight-noise"
+      ],
+      "confidenceLook": "low",
+      "confidenceSpecs": "high",
+      "sources": [
+        "https://imaging-resource.com/PRODS/DX/DXPICS.HTM",
+        "https://www.theregister.com/2005/01/25/review_konica_minolta_dimage_xg/"
+      ],
+      "calibrationStatus": "draft",
+      "iconType": "compact_digital",
+      "tuning_notes": "Kamera tipis berlensa lipat: kulit enak dilihat, langit mudah putih. Catatan audit (low): tampilan disusun dari uraian di sumber; belum ada foto contoh yang diperiksa."
+    },
+    {
+      "id": "contax_i4r",
+      "brand": "Contax",
+      "model": "Contax i4R",
+      "aliases": [
+        "i4R"
+      ],
+      "displayName": "Contax i4R",
+      "era": "2000s",
+      "category": "digital_compact",
+      "archetype": "ccd_compact_2000s",
+      "lookTags": [
+        "crisp-tessar",
+        "solid-shadow-contrast",
+        "jpeg-grain",
+        "vivid"
+      ],
+      "confidenceLook": "low",
+      "confidenceSpecs": "high",
+      "sources": [
+        "https://en.wikipedia.org/wiki/Contax_i4R",
+        "https://dc.watch.impress.co.jp/cda/review/2005/02/08/897.html",
+        "https://www.dpreview.com/forums/thread/3431878"
+      ],
+      "calibrationStatus": "draft",
+      "iconType": "compact_digital",
+      "tuning_notes": "Kamera mungil berlensa Tessar: kontras tegas dengan bintik halus bahkan di bagian terang. Catatan audit (low): tampilan disusun dari uraian di sumber; belum ada foto contoh yang diperiksa."
+    },
+    {
+      "id": "superheadz_digital_harinezumi",
+      "brand": "Superheadz",
+      "model": "Digital Harinezumi",
+      "aliases": [
+        "Harinezumi",
+        "Digital Harinezumi 2"
+      ],
+      "displayName": "Digital Harinezumi",
+      "era": "2000s",
+      "category": "toy_camera_digital",
+      "archetype": "toy_lomo_vignette",
+      "lookTags": [
+        "dreamy-soft",
+        "bleached-highlights",
+        "warm-tone",
+        "vivid-saturation"
+      ],
+      "confidenceLook": "low",
+      "confidenceSpecs": "medium",
+      "sources": [
+        "https://versluis.com/2011/07/my-personal-harinezumi-2-review",
+        "https://cameralegend.com/2017/01/14/the-digital-harinezumi-guru/",
+        "https://fstoppers.com/gear/digital-harinezumi-cheap-plastic-toy-camera-really-worth-500-562545"
+      ],
+      "calibrationStatus": "draft",
+      "iconType": "toy_lens",
+      "tuning_notes": "Digital mungil seperti tabung film 110: warna berlebih, lembut, dan sorotan meluber. Catatan audit (low): tampilan disusun dari uraian di sumber; belum ada foto contoh yang diperiksa."
+    },
+    {
+      "id": "minolta_x_700",
+      "brand": "Minolta",
+      "model": "Minolta X-700",
+      "aliases": [
+        "X-700",
+        "X700"
+      ],
+      "displayName": "Minolta X-700",
+      "era": "1980s",
+      "category": "film_slr_35mm",
+      "archetype": "classic_35mm_slr",
+      "lookTags": [
+        "rich-contrast",
+        "punchy-color",
+        "crisp-optics",
+        "classic-film"
+      ],
+      "confidenceLook": "low",
+      "confidenceSpecs": "high",
+      "sources": [
+        "https://kenrockwell.com/minolta/700.htm",
+        "https://analog.cafe/r/minolta-x-700-film-camera-review-az9e",
+        "https://www.35mmc.com/02/09/2022/the-whole-roll-24-exp-hp5-minolta-x-700-minolta-md-50mm-f-1-7-by-robert-kapp/"
+      ],
+      "calibrationStatus": "draft",
+      "iconType": "slr_film",
+      "tuning_notes": "SLR yang terkenal lewat lensa MD 50 mm: warna pekat dan kontras kuat. Catatan audit (low): tampilan disusun dari uraian di sumber; belum ada foto contoh yang diperiksa."
+    },
+    {
+      "id": "nikon_f3",
+      "brand": "Nikon",
+      "model": "Nikon F3",
+      "aliases": [
+        "F3",
+        "F3HP"
+      ],
+      "displayName": "Nikon F3",
+      "era": "1980s",
+      "category": "film_slr_35mm",
+      "archetype": "classic_35mm_slr",
+      "lookTags": [
+        "natural-rendering",
+        "sharp-glass",
+        "micro-contrast",
+        "deep-shadow-contrast"
+      ],
+      "confidenceLook": "low",
+      "confidenceSpecs": "high",
+      "sources": [
+        "https://casualphotophile.com/2016/04/10/nikon-f3-camera-review/",
+        "https://kenrockwell.com/nikon/f3.htm",
+        "https://imaging.nikon.com/history/chronicle/rhnc03f3-e/index.htm"
+      ],
+      "calibrationStatus": "draft",
+      "iconType": "slr_film",
+      "tuning_notes": "SLR para jurnalis selama dua puluh tahun: tegas, netral, dan dapat diandalkan. Catatan audit (low): tampilan disusun dari uraian di sumber; belum ada foto contoh yang diperiksa."
+    },
+    {
+      "id": "zenit_e",
+      "brand": "Zenit",
+      "model": "Zenit-E",
+      "aliases": [
+        "Zenit E",
+        "Helios 44-2"
+      ],
+      "displayName": "Zenit-E",
+      "era": "1960s",
+      "category": "film_slr_35mm",
+      "archetype": "classic_35mm_slr",
+      "lookTags": [
+        "swirling-background",
+        "gentle-contrast",
+        "vintage-flare",
+        "soft-wide-open"
+      ],
+      "confidenceLook": "low",
+      "confidenceSpecs": "medium",
+      "sources": [
+        "https://phillipreeve.net/blog/?p=39997",
+        "https://www.pentaxforums.com/userreviews/KMZ-Helios-44-2-58mm-F-2-for-Pentax.html",
+        "https://petapixel.com/2016/10/28/swirling-background-cheap-shooting-40-vintage-soviet-lens/"
+      ],
+      "calibrationStatus": "draft",
+      "iconType": "slr_film",
+      "tuning_notes": "SLR Soviet dengan lensa Helios 44-2: latar berputar, kontras rendah, mudah silau. Catatan audit (low): tampilan disusun dari uraian di sumber; belum ada foto contoh yang diperiksa."
+    },
+    {
+      "id": "leica_m3",
+      "brand": "Leica",
+      "model": "Leica M3",
+      "aliases": [
+        "M3"
+      ],
+      "displayName": "Leica M3",
+      "era": "1950s",
+      "category": "film_rangefinder_35mm",
+      "archetype": "classic_35mm_slr",
+      "lookTags": [
+        "smooth-tonality",
+        "vintage-glow",
+        "crisp-micro-contrast",
+        "organic-tones"
+      ],
+      "confidenceLook": "low",
+      "confidenceSpecs": "high",
+      "sources": [
+        "https://petapixel.com/leica-m3/",
+        "https://www.35mmc.com/02/02/2015/leica-m3/",
+        "https://shootitwithfilm.com/leica-m3-camera-review/"
+      ],
+      "calibrationStatus": "draft",
+      "iconType": "compact_film",
+      "tuning_notes": "Rangefinder legendaris: gradasi halus dengan pendaran tipis dari lensa sezamannya. Catatan audit (low): tampilan disusun dari uraian di sumber; belum ada foto contoh yang diperiksa."
+    },
+    {
+      "id": "zorki_4",
+      "brand": "Zorki",
+      "model": "Zorki-4",
+      "aliases": [
+        "Zorki 4",
+        "Zorki 4K",
+        "Jupiter-8"
+      ],
+      "displayName": "Zorki-4",
+      "era": "1950s",
+      "category": "film_rangefinder_35mm",
+      "archetype": "classic_35mm_slr",
+      "lookTags": [
+        "vintage-character",
+        "smooth-bokeh",
+        "gentle-contrast",
+        "soft-corners"
+      ],
+      "confidenceLook": "low",
+      "confidenceSpecs": "medium",
+      "sources": [
+        "https://50mmf2.com/writings/jupiter-8-50mm-f2-ltm-lens-review",
+        "https://www.35mmc.com/14/07/2018/zeiss-planar-50mm-f-2-vs-jupiter-8-50mm-f-2-simon-king"
+      ],
+      "calibrationStatus": "draft",
+      "iconType": "compact_film",
+      "tuning_notes": "Rangefinder Soviet dengan lensa Jupiter-8: bernuansa kenangan, buramnya halus. Catatan audit (low): tampilan disusun dari uraian di sumber; belum ada foto contoh yang diperiksa."
+    },
+    {
+      "id": "argus_c3",
+      "brand": "Argus",
+      "model": "Argus C3",
+      "aliases": [
+        "C3",
+        "The Brick"
+      ],
+      "displayName": "Argus C3",
+      "era": "1930s",
+      "category": "film_rangefinder_35mm",
+      "archetype": "classic_35mm_slr",
+      "lookTags": [
+        "high-contrast",
+        "sharp-stopped-down",
+        "mild-purple-fringing",
+        "nostalgic"
+      ],
+      "confidenceLook": "low",
+      "confidenceSpecs": "high",
+      "sources": [
+        "https://casualphotophile.com/2015/11/25/argus-c3-camera-review/",
+        "https://mikeeckman.com/vintagecameras/argusc3/index.html",
+        "https://www.digitalcameraworld.com/uk/cameras/film-cameras/this-american-made-camera-was-known-as-the-brick-but-still-some-two-million-photographers-bought-one"
+      ],
+      "calibrationStatus": "draft",
+      "iconType": "compact_film",
+      "tuning_notes": "Si batu bata dari Amerika: lensa Cintar yang tajam dan kontras, dengan sedikit warna di tepi. Catatan audit (low): tampilan disusun dari uraian di sumber; belum ada foto contoh yang diperiksa."
+    },
+    {
+      "id": "contax_g2",
+      "brand": "Contax",
+      "model": "Contax G2",
+      "aliases": [
+        "G2"
+      ],
+      "displayName": "Contax G2",
+      "era": "1990s",
+      "category": "film_rangefinder_35mm",
+      "archetype": "premium_point_shoot_35mm",
+      "lookTags": [
+        "crisp-zeiss",
+        "warm-tone",
+        "micro-contrast",
+        "3d-pop"
+      ],
+      "confidenceLook": "low",
+      "confidenceSpecs": "high",
+      "sources": [
+        "https://www.lapseoftheshutter.com/contax-g2-vs-t2/",
+        "https://petapixel.com/2026/08/25/the-contax-g2-hype-is-warranted-this-camera-rocks/",
+        "https://lens-db.com/carl-zeiss-planar-t-45mm-f2-1994"
+      ],
+      "calibrationStatus": "draft",
+      "iconType": "compact_film",
+      "tuning_notes": "Lensa Zeiss Planar 45 mm: hangat, sangat jernih, dan benda terasa menonjol. Catatan audit (low): tampilan disusun dari uraian di sumber; belum ada foto contoh yang diperiksa."
+    },
+    {
+      "id": "olympus_trip_35",
+      "brand": "Olympus",
+      "model": "Olympus Trip 35",
+      "aliases": [
+        "Trip 35"
+      ],
+      "displayName": "Olympus Trip 35",
+      "era": "1960s",
+      "category": "film_compact_35mm",
+      "archetype": "premium_point_shoot_35mm",
+      "lookTags": [
+        "sharp-zuiko",
+        "gentle-contrast",
+        "mild-vignette",
+        "vintage-1960s"
+      ],
+      "confidenceLook": "low",
+      "confidenceSpecs": "high",
+      "sources": [
+        "https://kenrockwell.com/olympus/trip-35.htm",
+        "https://www.35mmc.com/05/05/2018/olympus-trip-35-review-2/",
+        "https://analog.cafe/r/olympus-trip-35-film-camera-review-qwrq"
+      ],
+      "calibrationStatus": "draft",
+      "iconType": "compact_film",
+      "tuning_notes": "Teman liburan tanpa baterai: tajam dengan kontras yang tertahan. Catatan audit (low): tampilan disusun dari uraian di sumber; belum ada foto contoh yang diperiksa."
+    },
+    {
+      "id": "fujifilm_natura_black",
+      "brand": "Fujifilm",
+      "model": "Fujifilm Natura Black F1.9",
+      "aliases": [
+        "Natura Black",
+        "Natura S"
+      ],
+      "displayName": "Fujifilm Natura Black F1.9",
+      "era": "2000s",
+      "category": "film_compact_35mm",
+      "archetype": "premium_point_shoot_35mm",
+      "lookTags": [
+        "no-flash-lowlight",
+        "soft-ultrawide-optics",
+        "natural-skin",
+        "clean-modern-film"
+      ],
+      "confidenceLook": "low",
+      "confidenceSpecs": "high",
+      "sources": [
+        "https://www.35mmc.com/18/01/2019/fuji-natura-black-review/",
+        "https://casualphotophile.com/2018/11/16/fujifilm-natura-s-black-f19-review/"
+      ],
+      "calibrationStatus": "draft",
+      "iconType": "compact_film",
+      "tuning_notes": "Kamera saku 24 mm f/1.9 untuk memotret di dalam ruangan tanpa kilat. Catatan audit (low): tampilan disusun dari uraian di sumber; belum ada foto contoh yang diperiksa."
+    },
+    {
+      "id": "vivitar_ultra_wide_slim",
+      "brand": "Vivitar",
+      "model": "Vivitar Ultra Wide & Slim",
+      "aliases": [
+        "UWS",
+        "Ultra Wide and Slim"
+      ],
+      "displayName": "Vivitar Ultra Wide & Slim",
+      "era": "1990s",
+      "category": "toy_camera_35mm",
+      "archetype": "toy_lomo_vignette",
+      "lookTags": [
+        "ultra-wide-lofi",
+        "punchy-high-contrast",
+        "vivid",
+        "strong-flare"
+      ],
+      "confidenceLook": "low",
+      "confidenceSpecs": "medium",
+      "sources": [
+        "https://www.35mmc.com/01/03/2016/modifying-shooting-vivitar-ultra-wide-and-slim/",
+        "https://casualphotophile.com/2017/03/04/vivitar-ultra-wide-and-slim-camera-review-the-widest-toy-camera-around/",
+        "https://www.lomography.com/magazine/138407-la-sardina-vs-vivitar-ultra-wide-and-slim-part-1"
+      ],
+      "calibrationStatus": "draft",
+      "iconType": "toy_lens",
+      "tuning_notes": "Kamera plastik 22 mm: sangat lebar, warna kuat, sudut gelap, dan suar lampu. Catatan audit (low): tampilan disusun dari uraian di sumber; belum ada foto contoh yang diperiksa."
+    },
+    {
+      "id": "lomography_fisheye_2",
+      "brand": "Lomography",
+      "model": "Lomography Fisheye No. 2",
+      "aliases": [
+        "Fisheye 2",
+        "Lomography Fisheye"
+      ],
+      "displayName": "Lomography Fisheye No. 2",
+      "era": "2000s",
+      "category": "toy_camera_35mm",
+      "archetype": "toy_lomo_vignette",
+      "lookTags": [
+        "fisheye-circle",
+        "barrel-distortion",
+        "vivid-saturation",
+        "soft-wide-edges"
+      ],
+      "confidenceLook": "low",
+      "confidenceSpecs": "medium",
+      "sources": [
+        "https://www.techradar.com/reviews/cameras-and-camcorders/cameras/compact-cameras/lomography-fisheye-no-2-1089874/review/2",
+        "https://en.wikipedia.org/wiki/Fisheye_lens"
+      ],
+      "calibrationStatus": "draft",
+      "iconType": "toy_lens",
+      "tuning_notes": "Mata ikan 170 derajat: gambar menjadi lingkaran di tengah bingkai hitam. Catatan audit (low): tampilan disusun dari uraian di sumber; belum ada foto contoh yang diperiksa."
+    },
+    {
+      "id": "superheadz_golden_half",
+      "brand": "Superheadz",
+      "model": "Golden Half",
+      "aliases": [
+        "Superheadz Golden Half"
+      ],
+      "displayName": "Golden Half",
+      "era": "2000s",
+      "category": "half_frame_35mm",
+      "archetype": "half_frame_35mm",
+      "lookTags": [
+        "vertical-diptych",
+        "plastic-flare",
+        "vivid",
+        "corner-vignette"
+      ],
+      "confidenceLook": "low",
+      "confidenceSpecs": "high",
+      "sources": [
+        "https://www.versluis.com/2009/08/my-golden-half-a-camera-review/",
+        "https://filmphotography.eu/en/golden-half/"
+      ],
+      "calibrationStatus": "draft",
+      "iconType": "half_frame",
+      "tuning_notes": "Setengah bingkai berlensa plastik: dua foto dalam satu bingkai, cerah dan bersudut gelap. Catatan audit (low): tampilan disusun dari uraian di sumber; belum ada foto contoh yang diperiksa."
+    },
+    {
+      "id": "hasselblad_xpan",
+      "brand": "Hasselblad",
+      "model": "Hasselblad XPan",
+      "aliases": [
+        "XPan",
+        "Fujifilm TX-1"
+      ],
+      "displayName": "Hasselblad XPan",
+      "era": "1990s",
+      "category": "panoramic_35mm",
+      "archetype": "panoramic_35mm",
+      "lookTags": [
+        "panoramic-frame",
+        "ultra-sharp",
+        "crisp-micro-contrast",
+        "natural-color"
+      ],
+      "confidenceLook": "low",
+      "confidenceSpecs": "high",
+      "sources": [
+        "https://www.digitalcameraworld.com/cameras/film-cameras/the-hasselblad-xpan-remembered-the-iconic-camera-that-lives-on-in-the-fujifilm-gfx100rf",
+        "https://bluemooncamera.com/museum/exhibit/361/hasselblad-xpan/4745",
+        "https://www.35mmc.com/11/02/2017/hasselblad-xpan-review-2/"
+      ],
+      "calibrationStatus": "draft",
+      "iconType": "panoramic",
+      "tuning_notes": "Panorama 24x65 mm pada film biasa: jernih dan tajam dari sisi ke sisi. Catatan audit (low): tampilan disusun dari uraian di sumber; belum ada foto contoh yang diperiksa."
+    },
+    {
+      "id": "horizon_202",
+      "brand": "Horizon",
+      "model": "Horizon 202",
+      "aliases": [
+        "Horizont",
+        "Horizon"
+      ],
+      "displayName": "Horizon 202",
+      "era": "1980s",
+      "category": "panoramic_35mm",
+      "archetype": "panoramic_35mm",
+      "lookTags": [
+        "panoramic-frame",
+        "swing-lens",
+        "vintage-flare",
+        "gentle-contrast"
+      ],
+      "confidenceLook": "low",
+      "confidenceSpecs": "high",
+      "sources": [
+        "https://en.wikipedia.org/wiki/Horizon_(camera)",
+        "https://kamerastore.com/blogs/posts/shooting-a-swing-lens-the-horizon-202",
+        "https://petapixel.com/2021/03/16/shooting-landscapes-with-the-horizon-202-panoramic-film-camera"
+      ],
+      "calibrationStatus": "draft",
+      "iconType": "panoramic",
+      "tuning_notes": "Lensanya berputar saat memotret: 120 derajat, garis datar melengkung, mudah silau. Catatan audit (low): tampilan disusun dari uraian di sumber; belum ada foto contoh yang diperiksa."
+    },
+    {
+      "id": "kodak_instamatic_104",
+      "brand": "Kodak",
+      "model": "Kodak Instamatic 104",
+      "aliases": [
+        "Instamatic"
+      ],
+      "displayName": "Kodak Instamatic 104",
+      "era": "1960s",
+      "category": "film_compact_126",
+      "archetype": "box_rollfilm",
+      "lookTags": [
+        "square-format",
+        "vintage-1960s",
+        "soft-corners",
+        "direct-flash"
+      ],
+      "confidenceLook": "low",
+      "confidenceSpecs": "high",
+      "sources": [
+        "https://petapixel.com/2016/08/13/joy-shooting-1965-kodak-instamatic-104-camera/",
+        "https://en.wikipedia.org/wiki/Instamatic",
+        "https://collection.sciencemuseumgroup.org.uk/objects/co8208742/kodak-instamatic-104-camera"
+      ],
+      "calibrationStatus": "draft",
+      "iconType": "compact_film",
+      "tuning_notes": "Kamera keluarga berfilm kotak dengan kilat kubus: foto persegi yang hangat. Catatan audit (low): tampilan disusun dari uraian di sumber; belum ada foto contoh yang diperiksa."
+    },
+    {
+      "id": "kodak_pocket_instamatic",
+      "brand": "Kodak",
+      "model": "Kodak Pocket Instamatic",
+      "aliases": [
+        "Pocket Instamatic 20",
+        "Kodak 110"
+      ],
+      "displayName": "Kodak Pocket Instamatic",
+      "era": "1970s",
+      "category": "film_compact_110",
+      "archetype": "box_rollfilm",
+      "lookTags": [
+        "prominent-grain",
+        "soft-detail",
+        "warm-nostalgic-color",
+        "lofi-analog"
+      ],
+      "confidenceLook": "low",
+      "confidenceSpecs": "high",
+      "sources": [
+        "https://en.wikipedia.org/wiki/110_film",
+        "https://www.digitalcameraworld.com/uk/features/110-cameras-the-rise-and-fall-of-little-film-format-that-made-photography-easy",
+        "https://www.35mmc.com/24/03/2026/new-adventures-in-lo-fi-with-110/"
+      ],
+      "calibrationStatus": "draft",
+      "iconType": "compact_film",
+      "tuning_notes": "Film 110 yang sangat kecil: butiran besar dan cetakan yang kurang tajam. Catatan audit (low): tampilan disusun dari uraian di sumber; belum ada foto contoh yang diperiksa."
+    },
+    {
+      "id": "kodak_brownie_hawkeye",
+      "brand": "Kodak",
+      "model": "Kodak Brownie Hawkeye",
+      "aliases": [
+        "Brownie",
+        "Brownie Hawkeye Flash"
+      ],
+      "displayName": "Kodak Brownie Hawkeye",
+      "era": "1940s",
+      "category": "box_camera_620",
+      "archetype": "box_rollfilm",
+      "lookTags": [
+        "square-format",
+        "soft-focus",
+        "sharp-center",
+        "vintage-glow",
+        "gentle-contrast"
+      ],
+      "confidenceLook": "low",
+      "confidenceSpecs": "high",
+      "sources": [
+        "https://schneidan.com/2015/04/21/kodak-brownie-hawkeye-a-cube-of-art-deco-bakelite/",
+        "https://shootitwithfilm.com/kodak-brownie-hawkeye-vintage-camera-review/",
+        "https://mikeeckman.com/kodak-brownie-hawkeye-flash-1950"
+      ],
+      "calibrationStatus": "draft",
+      "iconType": "medium_format",
+      "tuning_notes": "Kamera kotak bakelit berlensa satu keping: tengah tajam, tepi meleleh lembut. Catatan audit (low): tampilan disusun dari uraian di sumber; belum ada foto contoh yang diperiksa."
+    },
+    {
+      "id": "mamiya_rb67",
+      "brand": "Mamiya",
+      "model": "Mamiya RB67",
+      "aliases": [
+        "RB67",
+        "RB67 Pro S"
+      ],
+      "displayName": "Mamiya RB67",
+      "era": "1970s",
+      "category": "medium_format_120",
+      "archetype": "medium_format_tlr_slr",
+      "lookTags": [
+        "creamy-bokeh",
+        "3d-depth",
+        "natural-skin",
+        "gentle-contrast"
+      ],
+      "confidenceLook": "low",
+      "confidenceSpecs": "high",
+      "sources": [
+        "https://www.photrio.com/forum/threads/mamiya-rb67-portrait-lens.119846/page-2",
+        "https://fstoppers.com/film/five-times-bigger-full-frame-fraction-cost-mamiya-rb67-452510?page=1",
+        "https://lightleakss.substack.com/p/pentax-6x7-vs-mamiya-rb67"
+      ],
+      "calibrationStatus": "draft",
+      "iconType": "medium_format",
+      "tuning_notes": "Kamera studio 6x7: kulit halus, gradasi panjang, dan latar yang lumer. Catatan audit (low): tampilan disusun dari uraian di sumber; belum ada foto contoh yang diperiksa."
+    },
+    {
+      "id": "yashica_mat_124g",
+      "brand": "Yashica",
+      "model": "Yashica Mat-124G",
+      "aliases": [
+        "Yashica Mat",
+        "Yashicamat 124G"
+      ],
+      "displayName": "Yashica Mat-124G",
+      "era": "1970s",
+      "category": "medium_format_120",
+      "archetype": "medium_format_tlr_slr",
+      "lookTags": [
+        "square-format",
+        "crisp-tessar",
+        "rich-contrast",
+        "natural-rendering"
+      ],
+      "confidenceLook": "low",
+      "confidenceSpecs": "high",
+      "sources": [
+        "https://www.keh.com/shop/blog/how-the-yashica-mat-124g-started-as-a-rolleiflex-copy-but-became-great-on-its-own/",
+        "https://dustygrain.com/?p=4693"
+      ],
+      "calibrationStatus": "draft",
+      "iconType": "medium_format",
+      "tuning_notes": "Kamera dua lensa 6x6: tajam dan lebih kontras daripada Rolleiflex. Catatan audit (low): tampilan disusun dari uraian di sumber; belum ada foto contoh yang diperiksa."
+    },
+    {
+      "id": "lomo_lubitel_166",
+      "brand": "LOMO",
+      "model": "Lubitel 166",
+      "aliases": [
+        "Lubitel",
+        "Lubitel 166B",
+        "Lubitel 166+"
+      ],
+      "displayName": "Lubitel 166",
+      "era": "1970s",
+      "category": "medium_format_120",
+      "archetype": "medium_format_tlr_slr",
+      "lookTags": [
+        "swirling-background",
+        "soft-corners",
+        "corner-vignette",
+        "gentle-contrast"
+      ],
+      "confidenceLook": "low",
+      "confidenceSpecs": "medium",
+      "sources": [
+        "https://www.35mmc.com/?p=111417",
+        "https://www.lomography.com/magazine/245325-lomopedia-lubitel-166-universal",
+        "https://www.the3rs.uk/?p=4578"
+      ],
+      "calibrationStatus": "draft",
+      "iconType": "medium_format",
+      "tuning_notes": "Kamera dua lensa sederhana dari plastik: sudut lembut dan gelap, tepi sedikit berputar. Catatan audit (low): tampilan disusun dari uraian di sumber; belum ada foto contoh yang diperiksa."
+    },
+    {
+      "id": "fujifilm_gw690",
+      "brand": "Fujifilm",
+      "model": "Fujifilm GW690",
+      "aliases": [
+        "Texas Leica",
+        "GW690III"
+      ],
+      "displayName": "Fujifilm GW690",
+      "era": "1970s",
+      "category": "medium_format_120",
+      "archetype": "medium_format_tlr_slr",
+      "lookTags": [
+        "ultra-sharp",
+        "clean-modern-film",
+        "wide-latitude",
+        "crisp-street"
+      ],
+      "confidenceLook": "low",
+      "confidenceSpecs": "high",
+      "sources": [
+        "https://casualphotophile.com/2016/10/31/fuji-gw690-medium-format-camera-review/",
+        "https://www.35mmc.com/12/01/2021/fuji-gw690iii-review-of-the-texas-leica/"
+      ],
+      "calibrationStatus": "draft",
+      "iconType": "medium_format",
+      "tuning_notes": "Rangefinder 6x9 raksasa: detail sangat halus untuk pemandangan. Catatan audit (low): tampilan disusun dari uraian di sumber; belum ada foto contoh yang diperiksa."
+    },
+    {
+      "id": "graflex_speed_graphic",
+      "brand": "Graflex",
+      "model": "Graflex Speed Graphic",
+      "aliases": [
+        "Speed Graphic",
+        "Graflex 4x5"
+      ],
+      "displayName": "Graflex Speed Graphic",
+      "era": "1940s",
+      "category": "large_format_4x5",
+      "archetype": "large_format_press",
+      "lookTags": [
+        "harsh-flash",
+        "deep-shadows",
+        "sharp-stopped-down",
+        "solid-shadow-contrast"
+      ],
+      "confidenceLook": "low",
+      "confidenceSpecs": "high",
+      "sources": [
+        "https://en.wikipedia.org/wiki/Speed_Graphic",
+        "https://www.digitalcameraworld.com/au/cameras/film-cameras/this-7-pound-beast-was-once-the-press-photographers-favorite-camera-before-it-landed-a-surprising-role-in-star-wars"
+      ],
+      "calibrationStatus": "draft",
+      "iconType": "large_format",
+      "tuning_notes": "Kamera pers 4x5 inci dengan lampu kilat besar: subjek terang, latar gelap, detail sangat halus. Catatan audit (low): tampilan disusun dari uraian di sumber; belum ada foto contoh yang diperiksa."
+    },
+    {
+      "id": "polaroid_land_250",
+      "brand": "Polaroid",
+      "model": "Polaroid Land 250",
+      "aliases": [
+        "Land Camera 250",
+        "Automatic 250"
+      ],
+      "displayName": "Polaroid Land 250",
+      "era": "1960s",
+      "category": "instant_film",
+      "archetype": "instant_peel_apart",
+      "lookTags": [
+        "rich-contrast",
+        "crisp-instant",
+        "natural-skin",
+        "mild-vignette"
+      ],
+      "confidenceLook": "low",
+      "confidenceSpecs": "medium",
+      "sources": [
+        "https://www.photrio.com/forum/threads/fuji-polaroid-peel-apart-pack-film-vs-integral-film.135709/",
+        "https://filmcolors.org/timeline-entry/40127/",
+        "https://en.wikipedia.org/wiki/Instant_film"
+      ],
+      "calibrationStatus": "draft",
+      "iconType": "instant",
+      "tuning_notes": "Kamera lipat dengan film yang dikupas: tajam, kontras, dan warnanya benar. Catatan audit (low): tampilan disusun dari uraian di sumber; belum ada foto contoh yang diperiksa."
+    },
+    {
+      "id": "polaroid_go",
+      "brand": "Polaroid",
+      "model": "Polaroid Go",
+      "aliases": [
+        "Go"
+      ],
+      "displayName": "Polaroid Go",
+      "era": "2020s",
+      "category": "instant_film",
+      "archetype": "instant_integral_vintage",
+      "lookTags": [
+        "square-instant",
+        "soft-focus",
+        "low-dr",
+        "warm-reds"
+      ],
+      "confidenceLook": "low",
+      "confidenceSpecs": "high",
+      "sources": [
+        "https://www.techradar.com/reviews/polaroid-go",
+        "https://www.digitalcameraworld.com/au/reviews/polaroid-go-review"
+      ],
+      "calibrationStatus": "draft",
+      "iconType": "instant",
+      "tuning_notes": "Instan persegi yang mungil: warna lama yang tidak selalu rata. Catatan audit (low): tampilan disusun dari uraian di sumber; belum ada foto contoh yang diperiksa."
+    },
+    {
+      "id": "fujifilm_instax_mini_evo",
+      "brand": "Fujifilm",
+      "model": "Instax Mini Evo",
+      "aliases": [
+        "Mini Evo"
+      ],
+      "displayName": "Instax Mini Evo",
+      "era": "2020s",
+      "category": "instant_film",
+      "archetype": "instant_modern_instax",
+      "lookTags": [
+        "vertical-mini",
+        "lofi-digital",
+        "low-dr",
+        "vivid"
+      ],
+      "confidenceLook": "low",
+      "confidenceSpecs": "high",
+      "sources": [
+        "https://petapixel.com/2022/01/07/instax-mini-evo-review-instant-film-fun-meets-bad-digital-camera",
+        "https://amateurphotographer.com/review/fujifilm-instax-mini-evo-review/"
+      ],
+      "calibrationStatus": "draft",
+      "iconType": "instant",
+      "tuning_notes": "Kamera instan digital: warna cerah dengan detail yang sederhana. Catatan audit (low): tampilan disusun dari uraian di sumber; belum ada foto contoh yang diperiksa."
+    },
+    {
+      "id": "fujifilm_instax_mini_evo_cinema",
+      "brand": "Fujifilm",
+      "model": "Instax Mini Evo Cinema",
+      "aliases": [
+        "Evo Cinema"
+      ],
+      "displayName": "Instax Mini Evo Cinema",
+      "era": "2020s",
+      "category": "instant_film",
+      "archetype": "instant_modern_instax",
+      "lookTags": [
+        "vertical-mini",
+        "reel-motion",
+        "vintage-filter",
+        "soft-corners"
+      ],
+      "confidenceLook": "low",
+      "confidenceSpecs": "high",
+      "sources": [
+        "https://www.fujifilm.com/us/en/consumer/instax/cameras/minievocinema",
+        "https://www.fastcompany.com/91471514/fujifilm-instax-mini-evo-cinema",
+        "https://www.digitalcameraworld.com/au/cameras/instant-cameras/fujifilm-instax-mini-evo-cinema-review"
+      ],
+      "calibrationStatus": "draft",
+      "iconType": "instant",
+      "tuning_notes": "Instan yang bisa merekam, dengan putaran zaman; di sini dipakai suasana film 8 mm tahun 1960-an. Catatan audit (low): tampilan disusun dari uraian di sumber; belum ada foto contoh yang diperiksa."
+    },
+    {
+      "id": "sharp_j_sh04",
+      "brand": "Sharp",
+      "model": "Sharp J-SH04",
+      "aliases": [
+        "J-Phone J-SH04"
+      ],
+      "displayName": "Sharp J-SH04",
+      "era": "2000s",
+      "category": "camera_phone",
+      "archetype": "early_camera_phone",
+      "lookTags": [
+        "few-pixels",
+        "jpeg-artifacts",
+        "bright-color",
+        "bleached-highlights"
+      ],
+      "confidenceLook": "low",
+      "confidenceSpecs": "high",
+      "sources": [
+        "https://en.wikipedia.org/wiki/J-SH04",
+        "https://mobilephonemuseum.com/phone-detail/j-phone-j-sh04",
+        "https://www.softbank.jp/en/sbnews/entry/20211101_01"
+      ],
+      "calibrationStatus": "draft",
+      "iconType": "camera_phone",
+      "tuning_notes": "Salah satu ponsel berkamera pertama: sensornya hanya 110.000 titik gambar. Catatan audit (low): tampilan disusun dari uraian di sumber; belum ada foto contoh yang diperiksa."
+    },
+    {
+      "id": "nokia_6600",
+      "brand": "Nokia",
+      "model": "Nokia 6600",
+      "aliases": [
+        "6600"
+      ],
+      "displayName": "Nokia 6600",
+      "era": "2000s",
+      "category": "camera_phone",
+      "archetype": "early_camera_phone",
+      "lookTags": [
+        "few-pixels",
+        "soft-detail",
+        "cool-tint",
+        "noisy-lowlight"
+      ],
+      "confidenceLook": "low",
+      "confidenceSpecs": "high",
+      "sources": [
+        "https://www.trustedreviews.com/reviews/nokia-6600",
+        "https://mobile-review.com/review/nokia-6600-en.shtml"
+      ],
+      "calibrationStatus": "draft",
+      "iconType": "camera_phone",
+      "tuning_notes": "Kamera 640x480 di ponsel gembul: lembut dan agak dingin. Catatan audit (low): tampilan disusun dari uraian di sumber; belum ada foto contoh yang diperiksa."
+    },
+    {
+      "id": "motorola_razr_v3",
+      "brand": "Motorola",
+      "model": "Motorola RAZR V3",
+      "aliases": [
+        "RAZR",
+        "Razr V3"
+      ],
+      "displayName": "Motorola RAZR V3",
+      "era": "2000s",
+      "category": "camera_phone",
+      "archetype": "early_camera_phone",
+      "lookTags": [
+        "few-pixels",
+        "muted-color",
+        "smudged-lowlight",
+        "clipped-sky"
+      ],
+      "confidenceLook": "low",
+      "confidenceSpecs": "high",
+      "sources": [
+        "https://www.phonearena.com/phones/Motorola-RAZR-V3_id893/reviews",
+        "https://m.gsmarena.com/motorola_v3x-review-73p4.php",
+        "https://www.phonescoop.com/articles/article.php?a=46&p=1219"
+      ],
+      "calibrationStatus": "draft",
+      "iconType": "camera_phone",
+      "tuning_notes": "Ponsel lipat tipis: 640x480 yang kusam dengan bayangan berlumpur. Catatan audit (low): tampilan disusun dari uraian di sumber; belum ada foto contoh yang diperiksa."
+    },
+    {
+      "id": "apple_iphone_2007",
+      "brand": "Apple",
+      "model": "iPhone 2G",
+      "aliases": [
+        "iPhone (2007)",
+        "iPhone original"
+      ],
+      "displayName": "iPhone 2G",
+      "era": "2000s",
+      "category": "camera_phone",
+      "archetype": "early_camera_phone",
+      "lookTags": [
+        "gentle-softness",
+        "muted-color",
+        "low-dr",
+        "noisy-lowlight"
+      ],
+      "confidenceLook": "low",
+      "confidenceSpecs": "high",
+      "sources": [
+        "https://www.avclub.com/the-original-iphone-s-camera-has-not-aged-well-1798251840",
+        "https://petapixel.com/2026/03/30/see-how-far-iphone-camera-performance-has-come-in-19-years",
+        "https://www.gsmarena.com/apple_iphone-review-155p4.php"
+      ],
+      "calibrationStatus": "draft",
+      "iconType": "camera_phone",
+      "tuning_notes": "iPhone pertama, 2 megapiksel tanpa autofokus: lembut dan sederhana. Catatan audit (low): tampilan disusun dari uraian di sumber; belum ada foto contoh yang diperiksa."
     }
   ]
 }

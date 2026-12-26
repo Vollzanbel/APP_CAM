@@ -100,7 +100,7 @@ class LookTagMapperTest {
     }
 
     @Test
-    fun all15CatalogArchetypes_existAndDraftOnesMatchLookTagMapDerivation() {
+    fun allCameraArchetypes_existAndDraftOnesMatchLookTagMapDerivation() {
         val tagMap = LookTagMapper.parse(readAssetFile("look_tag_map.json").readText())
         val indexFile = listOf(
             File("docs/catalog/json/catalog_index.json"),
@@ -112,7 +112,7 @@ class LookTagMapperTest {
             .jsonObject["allowedArchetypes"]!!
             .jsonArray
             .map { it.jsonPrimitive.content }
-        assertEquals(15, allowedArchetypes.size)
+        assertEquals(26, allowedArchetypes.size)
 
         val catalog = RecipeCatalogLoader.loadFromRaw(
             camerasRaw = emptyMap(),
@@ -143,8 +143,21 @@ class LookTagMapperTest {
             assertEquals("Archetype $archId defaults drifted from look_tag_map.json", derived, defaults)
         }
         assertEquals(
-            "Only the camcorder still lacks usable reference photos",
-            listOf("camcorder_mini_dv_vhs"),
+            "Only these are not compared with reference photos yet",
+            listOf(
+                "camcorder_mini_dv_vhs",
+                "cine_film_small_gauge",
+                "cinema_film_35mm",
+                "digital_cinema",
+                "dslr_digital",
+                "low_pixel_digital",
+                "camcorder_tape_analog",
+                "action_cam_wide",
+                "panoramic_35mm",
+                "large_format_press",
+                "box_rollfilm",
+                "instant_peel_apart",
+            ),
             allowedArchetypes.filter { byId.getValue(it).calibrationStatus == "draft" },
         )
     }

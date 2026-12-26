@@ -7,7 +7,7 @@ import java.io.File
 
 class CameraSearchFilterTest {
 
-    private fun load100Cameras(): List<CameraSpec> {
+    private fun loadCameras(): List<CameraSpec> {
         val candidates = listOf(
             File("src/main/assets/cameras"),
             File("app/src/main/assets/cameras"),
@@ -25,20 +25,20 @@ class CameraSearchFilterTest {
             filmsRaw = emptyMap(),
             archetypesRaw = emptyMap(),
         )
-        assertEquals(100, catalog.cameras.size)
+        assertEquals(CAMERA_COUNT, catalog.cameras.size)
         return catalog.cameras
     }
 
     @Test
-    fun blankQuery_returnsAll100CamerasInOriginalOrder() {
-        val cameras = load100Cameras()
+    fun blankQuery_returnsAllCamerasInOriginalOrder() {
+        val cameras = loadCameras()
         assertEquals(cameras, CameraSearchFilter.filterCameras(cameras, ""))
         assertEquals(cameras, CameraSearchFilter.filterCameras(cameras, "   "))
     }
 
     @Test
     fun searchByNameBrandAliasAndLookTags_matchesAccurately() {
-        val cameras = load100Cameras()
+        val cameras = loadCameras()
 
         // By model/name
         val sd1000 = CameraSearchFilter.filterCameras(cameras, "SD1000")
@@ -76,7 +76,7 @@ class CameraSearchFilterTest {
 
     @Test
     fun filterCameras_preservesFavoritesFirstOrder() {
-        val cameras = load100Cameras()
+        val cameras = loadCameras()
         val favorites = FavoriteIds(cameraIds = setOf("canon_powershot_sd1000"))
         val sorted = FavoritesSorter.sortCameras(cameras, favorites)
 
@@ -87,7 +87,7 @@ class CameraSearchFilterTest {
 
     @Test
     fun topSuggestedTags_returnsFrequentLookTags() {
-        val cameras = load100Cameras()
+        val cameras = loadCameras()
         val tags = CameraSearchFilter.topSuggestedTags(cameras, limit = 8)
         assertEquals(8, tags.size)
         assertTrue(tags.all { it.isNotBlank() })

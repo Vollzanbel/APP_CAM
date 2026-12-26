@@ -5,7 +5,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
-class Catalog100ValidatorTest {
+class CatalogValidatorTest {
 
     private fun readAssetsDir(folder: String): Map<String, String> {
         val candidates = listOf(
@@ -22,7 +22,7 @@ class Catalog100ValidatorTest {
     }
 
     @Test
-    fun catalog_has100UniqueIdsValidArchetypesAndNoBlankRequiredFields() {
+    fun catalog_hasUniqueIdsValidArchetypesAndNoBlankRequiredFields() {
         val catalog = RecipeCatalogLoader.loadFromRaw(
             camerasRaw = readAssetsDir("cameras"),
             lensesRaw = readAssetsDir("lenses"),
@@ -31,10 +31,10 @@ class Catalog100ValidatorTest {
         )
 
         assertTrue("Unexpected load errors: ${catalog.loadErrors}", catalog.loadErrors.isEmpty())
-        assertEquals(100, catalog.cameras.size)
-        assertEquals(100, catalog.cameras.map { it.id }.toSet().size)
+        assertEquals(CAMERA_COUNT, catalog.cameras.size)
+        assertEquals(CAMERA_COUNT, catalog.cameras.map { it.id }.toSet().size)
 
-        val catalogErrors = RecipeValidator.validateCatalog(catalog, expectedCameraCount = 100)
+        val catalogErrors = RecipeValidator.validateCatalog(catalog, expectedCameraCount = CAMERA_COUNT)
         assertTrue("Catalog validation errors: $catalogErrors", catalogErrors.isEmpty())
 
         val lens = catalog.lenses.first()
@@ -112,7 +112,7 @@ class Catalog100ValidatorTest {
     }
 
     @Test
-    fun bundled100Cameras_loadTimeStaysFastWithoutSignificantRegression() {
+    fun bundledCameras_loadTimeStaysFastWithoutSignificantRegression() {
         val camerasRaw = readAssetsDir("cameras")
         val lensesRaw = readAssetsDir("lenses")
         val filmsRaw = readAssetsDir("films")
@@ -120,19 +120,19 @@ class Catalog100ValidatorTest {
 
         // Warm up kotlinx.serialization classloading/JIT once before measuring
         val warmup = RecipeCatalogLoader.loadFromRaw(camerasRaw, lensesRaw, filmsRaw, archetypesRaw)
-        assertEquals(100, warmup.cameras.size)
+        assertEquals(CAMERA_COUNT, warmup.cameras.size)
 
         val fullDurationsMs = LongArray(5) {
             val start = System.nanoTime()
             val c = RecipeCatalogLoader.loadFromRaw(camerasRaw, lensesRaw, filmsRaw, archetypesRaw)
-            assertEquals(100, c.cameras.size)
+            assertEquals(CAMERA_COUNT, c.cameras.size)
             assertTrue(c.loadTimeMs >= 0L)
             (System.nanoTime() - start) / 1_000_000L
         }
         fullDurationsMs.sort()
         val medianFullMs = fullDurationsMs[fullDurationsMs.size / 2]
 
-        // Baseline: loading without the 100-camera bundle (archetypes + lenses + films only)
+        // Baseline: loading without the camera bundle (archetypes + lenses + films only)
         val baseDurationsMs = LongArray(5) {
             val start = System.nanoTime()
             RecipeCatalogLoader.loadFromRaw(emptyMap(), lensesRaw, filmsRaw, archetypesRaw)
@@ -143,7 +143,7 @@ class Catalog100ValidatorTest {
 
         val addedMs = (medianFullMs - medianBaseMs).coerceAtLeast(0L)
         assertTrue(
-            "100-camera catalog load time too slow: full=${medianFullMs}ms, base=${medianBaseMs}ms, delta=${addedMs}ms",
+            "catalog load time too slow: full=${medianFullMs}ms, base=${medianBaseMs}ms, delta=${addedMs}ms",
             medianFullMs < 500L && addedMs < 250L,
         )
     }

@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 2,
+  "id": "digital_cinema",
+  "displayName": "Kamera Sinema Digital",
+  "era": "2000s-2020s",
+  "summary": "Perkiraan awal (draft) kamera sinema digital: rentang cahaya luas, derau rendah, dan warna tertahan sebelum diolah.",
+  "typicalTraits": [
+    "Bayangan dan sorotan sama-sama terbaca",
+    "Derau rendah tanpa penajaman berlebih",
+    "Warna tertahan, siap diberi suasana"
+  ],
+  "calibrationStatus": "draft",
+  "lookTags": [
+    "wide-dr",
+    "smooth-rolloff",
+    "muted-color",
+    "clean-sensor"
+  ],
+  "cameraDefaults": {
+    "aspectRatio": "16:9",
+    "whiteBalance": {
+      "temp": 0.0,
+      "tint": 0.0
+    },
+    "tone": {
+      "contrast": 1.0,
+      "highlightRolloff": 0.5,
+      "shadowLift": 0.04
+    },
+    "saturation": 0.91,
+    "sensorNoise": {
+      "amount": 0.03,
+      "chroma": 0.08
+    },
+    "sharpen": 0.15,
+    "dateStamp": {
+      "available": true,
+      "defaultOn": false,
+      "format": "yy MM dd",
+      "color": "#FF8C1A"
+    },
+    "bodyOptics": {
+      "softness": 0.0,
+      "vignetteStrength": 0.0,
+      "bloomIntensity": 0.0,
+      "chromaticAberration": 0.0,
+      "lightLeakIntensity": 0.0
+    }
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 2,
+  "id": "dslr_digital",
+  "displayName": "SLR Digital",
+  "era": "2000s",
+  "summary": "Perkiraan awal (draft) SLR digital bersensor besar: detail bersih, derau rendah, dan warna alami.",
+  "typicalTraits": [
+    "Detail bersih dari sensor besar",
+    "Peralihan warna rapi",
+    "Derau rendah pada cahaya cukup"
+  ],
+  "calibrationStatus": "draft",
+  "lookTags": [
+    "sharp",
+    "clean-sensor",
+    "micro-contrast",
+    "natural-color"
+  ],
+  "cameraDefaults": {
+    "aspectRatio": "3:2",
+    "whiteBalance": {
+      "temp": 0.01,
+      "tint": 0.0
+    },
+    "tone": {
+      "contrast": 1.04,
+      "highlightRolloff": 0.28,
+      "shadowLift": 0.02
+    },
+    "saturation": 1.0,
+    "sensorNoise": {
+      "amount": 0.03,
+      "chroma": 0.08
+    },
+    "sharpen": 0.29,
+    "dateStamp": {
+      "available": true,
+      "defaultOn": false,
+      "format": "yy MM dd",
+      "color": "#FF8C1A"
+    },
+    "bodyOptics": {
+      "softness": 0.0,
+      "vignetteStrength": 0.0,
+      "bloomIntensity": 0.0,
+      "chromaticAberration": 0.0,
+      "lightLeakIntensity": 0.0
+    }
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 2,
+  "id": "cinema_film_35mm",
+  "displayName": "Kamera Film Layar Lebar",
+  "era": "1970s-2000s",
+  "summary": "Perkiraan awal (draft) kamera film profesional: bingkai stabil, sorotan melandai, dan warna tenang untuk diolah.",
+  "typicalTraits": [
+    "Sorotan melandai sangat halus",
+    "Warna tenang dan hangat",
+    "Bingkai hampir tidak bergerak"
+  ],
+  "calibrationStatus": "draft",
+  "lookTags": [
+    "smooth-rolloff",
+    "muted-warm",
+    "film-like-grain",
+    "micro-contrast"
+  ],
+  "cameraDefaults": {
+    "aspectRatio": "12:5",
+    "whiteBalance": {
+      "temp": 0.05,
+      "tint": 0.0
+    },
+    "tone": {
+      "contrast": 1.04,
+      "highlightRolloff": 0.46,
+      "shadowLift": 0.02
+    },
+    "saturation": 0.95,
+    "sensorNoise": {
+      "amount": 0.12,
+      "chroma": 0.08
+    },
+    "sharpen": 0.21,
+    "dateStamp": {
+      "available": true,
+      "defaultOn": false,
+      "format": "yy MM dd",
+      "color": "#FF8C1A"
+    },
+    "bodyOptics": {
+      "softness": 0.0,
+      "vignetteStrength": 0.0,
+      "bloomIntensity": 0.0,
+      "chromaticAberration": 0.0,
+      "lightLeakIntensity": 0.0
+    }
+  }
+}

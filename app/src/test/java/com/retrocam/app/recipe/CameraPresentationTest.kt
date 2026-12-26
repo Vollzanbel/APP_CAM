@@ -37,7 +37,7 @@ class CameraPresentationTest {
 
     @Test
     fun everyCatalogCameraHasAUsableNameAndExactlyOneGroup() {
-        assertTrue(catalog.cameras.size >= 100)
+        assertEquals(CAMERA_COUNT, catalog.cameras.size)
         for (camera in catalog.cameras) {
             assertTrue(camera.id, CameraNames.short(camera).isNotBlank())
             assertTrue(camera.id, CameraNames.model(camera).any { it.isLetterOrDigit() })
@@ -58,8 +58,8 @@ class CameraPresentationTest {
             assertTrue(camera.id, CameraNotes.kind(camera).orEmpty().isNotBlank())
             assertTrue(camera.id, CameraNotes.traits(camera).isNotEmpty())
         }
-        // The kinds alone would give only 15 different texts for 100 cameras.
-        assertTrue(catalog.cameras.map(CameraNotes::describe).distinct().size >= 50)
+        // The kinds alone would give only as many different texts as there are archetypes.
+        assertTrue(catalog.cameras.map(CameraNotes::describe).distinct().size >= CAMERA_COUNT / 2)
     }
 
     @Test
