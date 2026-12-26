@@ -1,0 +1,996 @@
+# What the recognition of RetroCam knows. One group after the other, each with its things.
+#
+#   @id | Name in the app | weights of the purposes | names of the group in Open Images
+#   Word in the app < broader word | how an English caption would name it; another way | names in Open Images
+#
+# A picture shows a thing when people confirmed one of its names there ("A & B": both of them). It does not show
+# it when people rejected the first name. A thing also counts for its broader word and for its group. An empty
+# last part means that no labelled photos exist: the model then knows the thing from its captions alone.
+
+@person | Orang | portrait=1 | Person; Human; People; Human body; Human head; Adult; Male person
+Orang | a person; people | Person; Human; People; Human body; Human head; Adult; Adolescent; Male person; Lady
+Wajah < Orang | a human face; a close-up of a face | Human face; Human head; Forehead; Cheek; Chin; Human nose; Facial expression
+Selfie < Orang | a selfie; a selfie of a person holding the phone | Selfie
+Pria < Orang | a man | Man; Male person
+Wanita < Orang | a woman | Woman; Lady
+Anak kecil < Orang | a child; a young child playing | Child; Toddler
+Bayi < Orang | a baby; an infant | Baby
+Lansia < Orang | an elderly person; a grandparent | Senior citizen; Elder; Grandparent
+Pasangan < Orang | a couple; a romantic couple | Romance; Honeymoon; Kiss; Hug
+Keluarga < Orang | a family portrait; parents with their children | Family; Family reunion
+Foto bersama < Orang | a group photo of friends; a group of people posing together | Social group; Team; Class; Friendship
+Tangan < Orang | a hand; a human hand holding something | Hand; Finger; Thumb; Wrist; Gesture
+Jari < Tangan | fingers | Finger; Thumb
+Kaki < Orang | bare feet; a human foot | Human foot; Barefoot; Toe; Ankle
+Rambut < Orang | hair; a hairstyle | Hairstyle; Long hair; Hair; Hair coloring; Blond; Brown hair; Black hair; Layered hair; Bangs
+Mata < Orang | a close-up of an eye | Eyelash; Iris (Eye); Eyebrow
+Bibir < Orang | lips; a mouth | Lip; Lipstick
+Gigi < Orang | teeth | Tooth
+Senyum < Orang | a smiling person; a smile | Smile
+Orang tertawa < Orang | a laughing person | Laugh
+Janggut < Orang | a man with a beard | Beard; Facial hair; Moustache
+Orang berhijab < Wanita | a woman wearing a hijab; a muslim woman with a headscarf |
+Riasan wajah < Orang | face makeup; a face with makeup | Makeover; Eye liner; Eye shadow
+Kuku < Tangan | fingernails with nail polish; a manicure | Nail care; Manicure; Nail polish; Nail (Body part); Artificial nails
+Tato < Orang | a tattoo | Tattoo; Temporary tattoo
+Orang tidur < Orang | a sleeping person | Sleep & Person; Sleep & Man; Sleep & Woman; Sleep & Baby; Sleep & Child; Nap & Person; Nap & Baby; Nap & Child
+Orang duduk < Orang | a person sitting | Sitting
+Orang berdiri < Orang | a person standing | Standing
+Orang berjalan < Orang | a person walking; pedestrians | Walking; Pedestrian
+Orang makan < Orang | a person eating | Eating
+Orang dari belakang < Orang | a person seen from behind; the back of a person looking at the view |
+Pengendara motor < Orang | a person riding a motorcycle; a motorcyclist with a helmet | Motorcycling
+Orang membaca < Orang | a person reading a book | Reading
+Orang memasak < Orang | a person cooking; a chef in a kitchen | Chef; Cook
+Orang bekerja < Orang | a person working at a desk; office workers | White-collar worker
+Orang memotret < Orang | a person taking a photo; a photographer with a camera | Photographer
+Orang berdoa < Orang | a person praying |
+Pekerja < Orang | a construction worker; a worker wearing a helmet | Construction worker; Laborer; Blue-collar worker
+Petani < Orang | a farmer in a field | Farmworker; Farmer
+Penjual < Orang | a street vendor; a seller at a market stall | Hawker
+Tentara < Orang | a soldier | Soldier; Military person; Army; Troop; Infantry; Military uniform; Military camouflage; Military officer; Marines
+Polisi < Orang | a police officer | Police officer; Police & Person; Police & Man
+Dokter < Orang | a doctor; a nurse | Physician; Nurse; Surgeon; Health care provider
+Pelajar < Orang | a student in school uniform; students | Student; School uniform
+Model < Orang | a fashion model | Model; Fashion model; Supermodel; Runway (Fashion); Fashion show
+Kosplay < Orang | a cosplayer; a person in a costume | Cosplay; Costume
+Pengantin < Orang | a bride and a groom | Bride; Bridal veil
+
+@animal | Hewan | object=.9 portrait=.6 | Animal; Mammal; Fauna; Wildlife; Pet; Organism; Invertebrate; Reptile
+Hewan | an animal | Animal; Fauna; Wildlife; Pet; Mammal
+Kucing < Hewan | a cat | Cat; Small to medium-sized cats; Domestic short-haired cat; Tabby cat; Domestic long-haired cat; European shorthair; Persian; Black cat; Siamese
+Kucing oranye < Kucing | an orange tabby cat; a ginger cat |
+Kucing hitam < Kucing | a black cat | Black cat
+Kucing persia < Kucing | a fluffy persian cat | Persian
+Kucing siam < Kucing | a siamese cat | Siamese
+Anak kucing < Kucing | a kitten | Kitten
+Anjing < Hewan | a dog | Dog; Dog breed; Puppy; Hound; Terrier; Spaniel; Guard dog
+Anak anjing < Anjing | a puppy | Puppy
+Husky < Anjing | a siberian husky | Siberian husky; Alaskan malamute; Miniature siberian husky
+Golden retriever < Anjing | a golden retriever; a labrador | Golden retriever; Labrador retriever
+Pudel < Anjing | a poodle | Poodle; Miniature Poodle; Toy Poodle; Standard Poodle; Poodle crossbreed; Cockapoo; Goldendoodle; Schnoodle
+Bulldog < Anjing | a bulldog; a pug | Bulldog; English Bulldog; French bulldog; Old english bulldog; Toy bulldog; Pug
+Chihuahua < Anjing | a chihuahua | Chihuahua
+Herder < Anjing | a german shepherd dog | German shepherd; East-european shepherd
+Shih tzu < Anjing | a shih tzu; a maltese dog | Shih tzu; Maltese; Lhasa apso; Havanese; Bichon; Bichon Frise
+Corgi < Anjing | a corgi | Welsh Corgi; Pembroke welsh corgi; Cardigan welsh corgi
+Pomeranian < Anjing | a pomeranian dog | Pomeranian; German spitz; German spitz klein; German spitz mittel
+Beagle < Anjing | a beagle | Beagle
+Dachshund < Anjing | a dachshund | Dachshund
+Burung < Hewan | a bird | Bird; Perching bird; Songbird; Beak; Sparrow; Finch; Seabird; Bird of prey; Water bird
+Ayam < Burung | a hen; chickens | Chicken; Poultry; Fowl; Galliformes
+Ayam jago < Ayam | a rooster | Rooster
+Bebek < Burung | a duck | Duck; Mallard; Ducks, geese and swans
+Angsa < Burung | a swan; a goose | Swan; Goose
+Burung merpati < Burung | a pigeon | Pigeons and doves; Rock dove; Stock dove
+Burung beo < Burung | a parrot | Parrot; Macaw; Parakeet; Cockatoo; Lovebird; Budgie
+Burung hantu < Burung | an owl | Owl
+Elang < Burung | an eagle; a hawk | Eagle; Hawk; Falcon; Bald eagle; Kite (Bird); Bird of prey; Golden eagle
+Burung merak < Burung | a peacock | Peafowl
+Flamingo < Burung | a flamingo | Greater flamingo; Flamingo
+Penguin < Burung | a penguin | Penguin; King penguin
+Bangau < Burung | a heron; a stork | Heron; Stork; Egret; Crane (Bird); Great blue heron; Ibis; Pelican
+Camar < Burung | a seagull | Gull; European herring gull
+Burung pipit < Burung | a sparrow; a finch | Sparrow; House sparrow; Finch; House finch
+Burung gagak < Burung | a crow; a raven | Crow; Raven; American crow
+Kolibri < Burung | a hummingbird | Hummingbird
+Burung unta < Burung | an ostrich; an emu | Ostrich; Emu; Ratite
+Ikan < Hewan | a fish | Fish; Coral reef fish; Bony-fish
+Ikan hias < Ikan | an aquarium fish; a goldfish | Goldfish; Pomacentridae; Coral reef fish; Golden angelfish
+Ikan koi < Ikan | koi fish in a pond | Koi
+Hiu < Ikan | a shark | Shark; Great white shark; Requiem shark
+Lumba-lumba < Hewan | a dolphin | Dolphin; Common bottlenose dolphin
+Paus < Hewan | a whale | Whale; Humpback whale; Killer whale
+Ubur-ubur < Hewan | a jellyfish | Jellyfish
+Penyu < Hewan | a sea turtle | Sea turtle; Green sea turtle; Loggerhead sea turtle
+Kura-kura < Hewan | a tortoise; a turtle | Tortoise; Turtle; Box turtle
+Kepiting < Hewan | a crab | Crab; Freshwater crab; Decapoda
+Gurita < Hewan | an octopus; a squid | Octopus; Squid; Cephalopod
+Bintang laut < Hewan | a starfish | Starfish
+Anjing laut < Hewan | a seal; a sea lion | Seal; Harbor seal; Sea lion
+Kuda < Hewan | a horse | Horse; Mare; Stallion; Foal; Mustang horse; Pony
+Keledai < Hewan | a donkey; a mule | Donkey; Mule
+Sapi < Hewan | a cow; cattle | Cattle; Dairy cow; Bull; Ox (Animal); Calf (Cattle); Bovine
+Kerbau < Hewan | a water buffalo | Water buffalo; Bison
+Kambing < Hewan | a goat | Goat; Goats; Feral goat
+Domba < Hewan | a sheep | Sheep
+Babi < Hewan | a pig | Pig; Domestic pig; Suidae
+Kelinci < Hewan | a rabbit | Rabbit; Domestic rabbit; Hare; Rabbits and Hares
+Hamster < Hewan | a hamster; a guinea pig | Hamster; Guinea pig; Gerbil
+Tikus < Hewan | a mouse; a rat | Rat; Mouse; Muridae; Muroidea
+Tupai < Hewan | a squirrel | Squirrel; Chipmunk; Fox squirrel; Grey squirrel
+Monyet < Hewan | a monkey | Monkey; Macaque; Primate; Old world monkey; New World monkey; Baboon
+Orang utan < Hewan | an orangutan | Orangutan; Chimpanzee; Gorilla; Western gorilla
+Gajah < Hewan | an elephant | Elephant; Indian elephant; African elephant
+Badak < Hewan | a rhinoceros; a hippopotamus | Rhinoceros; Hippopotamus
+Harimau < Hewan | a tiger | Tiger; Bengal tiger; Siberian tiger
+Singa < Hewan | a lion | Lion; Masai lion
+Macan tutul < Hewan | a leopard; a cheetah | Leopard; Cheetah; Jaguar (Animal); African leopard
+Beruang < Hewan | a bear | Bear; Brown bear; Polar bear; American black bear; Grizzly bear
+Panda < Hewan | a panda | Panda; Red panda
+Jerapah < Hewan | a giraffe | Giraffe
+Zebra < Hewan | a zebra | Zebra
+Rusa < Hewan | a deer | Deer; White-tailed deer; Antelope; Reindeer; Elk; Moose
+Unta < Hewan | a camel | Camel; Arabian camel
+Alpaka < Hewan | an alpaca; a llama | Alpaca; Llama
+Rubah < Hewan | a fox | Fox; Red fox
+Serigala < Hewan | a wolf | Wolf; Wolfdog; Coyote; Red wolf; Canis lupus tundrarum
+Kanguru < Hewan | a kangaroo | Kangaroo; Wallaby; Red kangaroo
+Koala < Hewan | a koala | Koala
+Landak < Hewan | a hedgehog; a porcupine | Hedgehog; Porcupine; Domesticated hedgehog
+Berang-berang < Hewan | an otter | Otter; Sea otter
+Rakun < Hewan | a raccoon | Raccoon
+Ular < Hewan | a snake | Snake; Serpent; Python; Rattlesnake
+Kadal < Hewan | a lizard | Lizard; Lacerta; Scaled reptile; Iguana; Chameleon; Agama
+Cicak < Kadal | a gecko | Gecko
+Komodo < Kadal | a komodo dragon | Komodo dragon; Monitor lizard
+Buaya < Hewan | a crocodile | Crocodile; Alligator; American alligator; Nile crocodile
+Katak < Hewan | a frog | Frog; True frog; Toad; Tree frog; Bullfrog; Amphibian
+Siput < Hewan | a snail | Snail; Sea snail; Snails and slugs; Slug
+Serangga < Hewan | an insect | Insect; Pest; Pollinator
+Kupu-kupu < Serangga | a butterfly | Butterfly; Moths and butterflies; Monarch butterfly
+Lebah < Serangga | a bee; a wasp | Bee; Honeybee; Bumblebee; Wasp; Hornet; Membrane-winged insect
+Capung < Serangga | a dragonfly | Dragonfly; Dragonflies and damseflies; Damselfly
+Semut < Serangga | ants | Ant
+Laba-laba < Hewan | a spider; a spider web | Spider; Arachnid; Spider web; Wolf spider; Orb-weaver spider; Tarantula
+Belalang < Serangga | a grasshopper; a praying mantis | Grasshopper; Mantis; Cricket-like insect; Locust
+Kumbang < Serangga | a beetle; a ladybug | Beetle; Ladybug; Leaf beetle; Weevil
+Lalat < Serangga | a fly; a mosquito | Fly; House fly; Mosquito; Black fly
+Ulat < Serangga | a caterpillar; a worm | Caterpillar; Larva; Worm
+Kawanan ternak < Hewan | a herd of livestock | Herd; Livestock
+Akuarium | an aquarium | Aquarium; Freshwater aquarium
+Kebun binatang | animals in a zoo enclosure | Zoo
+Sangkar | a bird cage; an animal cage | Cage
+
+@food | Makanan & minuman | food=1 | Food; Dish; Cuisine; Drink; Meal; Ingredient; Produce; Snack
+Makanan | food; a plate of food | Food; Dish; Cuisine; Meal; Ingredient; Recipe
+Hidangan < Makanan | a table full of dishes; a meal served on the table | Meal; Buffet; Brunch; Lunch; Supper; Smörgåsbord; Full breakfast
+Sarapan < Makanan | a breakfast plate | Breakfast; Full breakfast; Brunch
+Nasi < Makanan | steamed white rice; a bowl of rice | Steamed rice; White rice; Rice; Jasmine rice
+Nasi goreng < Nasi | nasi goreng, Indonesian fried rice; fried rice | Fried rice; Nasi goreng; Yeung chow fried rice
+Nasi campur < Nasi | nasi campur, rice with side dishes; a rice plate with vegetables, egg and chicken | Nasi lemak; Nasi liwet
+Tumpeng < Nasi | nasi tumpeng, a cone of yellow rice with side dishes |
+Nasi padang < Nasi | nasi padang with rendang and curry sauce |
+Nasi bungkus < Nasi | rice wrapped in banana leaf or brown paper |
+Mi < Makanan | noodles; a bowl of noodles | Noodle; Chinese noodles; Noodle soup; Rice noodles; Udon; Soba; Hokkien mee; Pho; Lamian; Kalguksu; Bakmi; Bún bò huế
+Mi goreng < Mi | fried noodles | Fried noodles; Chow mein; Mie goreng; Lo mein; Yakisoba; Pad thai
+Mi instan < Mi | instant noodles | Instant noodles
+Ramen < Mi | a bowl of ramen | Ramen
+Pasta < Makanan | spaghetti; pasta | Pasta; Spaghetti; Carbonara; Macaroni; Penne; Fettuccine; Bucatini; Spaghetti aglio e olio; Pici; Bolognese
+Bakso < Makanan | bakso, meatball soup | Bakso; Meatball
+Soto < Makanan | soto ayam, yellow chicken soup | Soto ayam; Laksa
+Sup < Makanan | soup; a bowl of soup | Soup; Broth; Stew; Hot and sour soup; Asian soups; Gumbo; Bisque; Corn chowder
+Suki & shabu < Makanan | a hot pot with vegetables and meat; shabu-shabu | Hot pot; Nabemono; Shabu-shabu
+Kari < Makanan | curry; a bowl of curry | Curry; Gravy; Yellow curry; Red curry; Gulai
+Rendang < Makanan | beef rendang | Rendang
+Sate < Makanan | satay; grilled meat skewers | Satay; Skewer; Brochette; Yakitori; Shashlik; Kebab; Souvlaki
+Ayam goreng < Makanan | fried chicken | Fried chicken; Crispy fried chicken; Buffalo wing; Karaage; Chicken fingers
+Ayam bakar < Makanan | grilled chicken; roast chicken | Barbecue chicken; Hendl; Tandoori chicken; Chicken meat
+Ikan bakar < Makanan | grilled fish on a plate | Fried fish; Fish (Food)
+Makanan laut < Makanan | seafood; a seafood platter | Seafood; Shellfish; Seafood boil; Lobster; Oyster
+Udang < Makanan | prawns; shrimp | Shrimp; Caridean shrimp; Scampi
+Sushi < Makanan | sushi | Sushi; Sashimi; Gimbap; California roll
+Daging < Makanan | raw meat; a steak | Meat; Red meat; Beef; Pork; Roast beef; Ribs; Kobe beef; Venison; Lamb and mutton
+Steak < Daging | a grilled steak on a plate | Steak; Sirloin steak; Rib eye steak; Beef tenderloin; Pork chop; Pork steak
+Sosis < Makanan | sausages | Sausage; Bratwurst; Breakfast sausage; Frankfurter würstchen
+Telur < Makanan | eggs; an egg | Egg; Egg white; Boiled egg; Egg yolk
+Telur goreng < Telur | a fried egg; an omelette | Fried egg; Omelette; Scrambled eggs; Tortilla de patatas
+Tahu tempe < Makanan | fried tofu and tempeh | Tofu; Tempeh; Stinky tofu
+Gorengan < Makanan | deep-fried snacks; fritters | Fried food; Fritter; Deep frying; Pakora; Tempura; Croquette
+Lumpia < Makanan | spring rolls | Spring roll; Lumpia
+Kerupuk < Makanan | prawn crackers; crackers | Cracker; Papadum
+Keripik < Makanan | potato chips | Potato chip; Tortilla chip; Corn chip; Nachos
+Kentang goreng < Makanan | french fries | French fries; Home fries; Potato wedges
+Makanan cepat saji < Makanan | a fast food meal with a burger and fries | Fast food; Junk food
+Burger < Makanan | a hamburger | Hamburger; Cheeseburger; Veggie burger; Buffalo burger; Whopper
+Pizza < Makanan | a pizza | Pizza; Pizza cheese; California-style pizza; Sicilian pizza
+Hot dog < Makanan | a hot dog | Hot dog; Hot dog bun; Chili dog
+Sandwich < Makanan | a sandwich | Sandwich; Submarine sandwich; Panini; Breakfast sandwich; Blt
+Kebab < Makanan | a kebab wrap; shawarma | Shawarma; Doner kebab; Gyro; Sandwich wrap; Burrito
+Taco < Makanan | tacos; mexican food | Taco; Mexican food; Tostada; Fajita; Quesadilla; Enchilada
+Dimsum < Makanan | dim sum; dumplings | Dumpling; Dim sum; Jiaozi; Wonton; Xiaolongbao; Baozi; Shumai; Mandu; Momo
+Salad < Makanan | a salad | Salad; Garden salad; Greek salad; Caesar salad; Spinach salad; Fruit salad
+Bubur < Makanan | a bowl of porridge; chicken congee | Porridge; Congee; Oatmeal; Rice pudding
+Sereal < Makanan | a bowl of breakfast cereal | Cereal; Breakfast cereal
+Roti < Makanan | bread; a loaf of bread | Bread; Whole wheat bread; Baguette; Sourdough; White bread; Loaf; Ciabatta; Rye bread; Toast; Hard dough bread; Bread roll; Brioche; Bagel; Bun (Food)
+Croissant < Roti | a croissant; pastries | Croissant; Pastry; Viennoiserie; Danish pastry; Puff pastry; Pain au chocolat
+Donat < Makanan | doughnuts | Doughnut; Beignet
+Kue < Makanan | a cake; a slice of cake | Cake; Torte; Buttercream; Icing; Cheesecake; Chocolate cake; Sponge cake; Red velvet cake; Cake decorating; Black forest cake; Flourless chocolate cake; Chocolate brownie
+Kue ulang tahun < Kue | a birthday cake with candles | Birthday cake
+Cupcake < Kue | cupcakes; a muffin | Cupcake; Muffin; Baking cup
+Kue kering < Makanan | cookies; biscuits | Cookie; Cookies and crackers; Biscuit; Chocolate chip cookie; Gingerbread; Peanut butter cookie; Snickerdoodle; Macaroon
+Kue tradisional < Makanan | kue basah, traditional Indonesian cakes; klepon and layered rice cakes | Kue
+Pancake < Makanan | pancakes; a crepe | Pancake; Crêpe; Pannekoek; Okonomiyaki
+Martabak < Makanan | martabak, a thick folded pancake with filling | Murtabak
+Waffle < Makanan | waffles | Waffle; Belgian waffle
+Cokelat < Makanan | chocolate; a chocolate bar | Chocolate; Chocolate bar; Praline; Chocolate truffle; Bonbon; Fudge
+Permen < Makanan | candy; sweets | Candy; Confectionery; Lollipop; Gummy candy; Hard candy; Cotton candy; Marshmallow
+Es krim < Makanan | ice cream | Ice cream; Ice cream cone; Gelato; Soft Serve Ice Creams; Sundae; Frozen yogurt; Frozen dessert; Sorbet; Ice pop
+Es campur < Makanan | shaved ice dessert with fruit and syrup | Shave ice; Halo-halo; Ais kacang
+Puding < Makanan | pudding; jelly dessert | Pudding; Panna cotta; Custard; Gelatin dessert; Chocolate pudding; Mousse; Crème brûlée; Semifreddo
+Makanan penutup < Makanan | a dessert on a plate | Dessert; Sweetness; Whipped cream; Tart; Pie; Tiramisu
+Keju < Makanan | cheese | Cheese; Processed cheese; Gouda cheese; Cheddar cheese; Parmigiano-reggiano; Gruyère cheese; Limburger cheese
+Selai < Makanan | a jar of jam; honey | Fruit preserve; Honey; Peanut butter; Lingonberry jam
+Sambal < Makanan | chili sauce; sambal | Hot sauce; Sauce; Condiment; Dip; Salsa; Chutney; Ketchup; Sambal
+Kacang < Makanan | nuts; peanuts | Nuts & seeds; Nut (Food); Peanut; Almond; Cashew; Walnut; Mixed nuts; Pistachio; Hazelnut; Tree nuts
+Bumbu < Makanan | spices; seasoning | Spice; Seasoning; Spice mix; Garam masala; Paprika; Turmeric; Cinnamon
+Buah < Makanan | fruit; a bowl of fruit | Fruit; Citrus; Berry; Superfood
+Apel < Buah | an apple; apples | Apple; Granny smith; McIntosh
+Pisang < Buah | a banana; bananas | Banana; Cooking plantain; Saba banana
+Jeruk < Buah | oranges; tangerines | Orange (fruit); Mandarin orange; Tangerine; Valencia orange; Clementine; Bitter orange; Grapefruit; Tangelo; Yuzu
+Lemon < Buah | a lemon; a lime | Lemon (plant); Sweet lemon; Key lime; Citron; Meyer lemon; Lime (Fruit); Persian lime
+Stroberi < Buah | strawberries | Strawberry; Strawberries
+Anggur < Buah | grapes | Grape; Seedless fruit; Sultana; Grapevine family
+Beri < Buah | blueberries; raspberries | Blueberry; Raspberry; Blackberry (Plant); Cranberry; Boysenberry; Bilberry; Berry
+Ceri < Buah | cherries | Cherry
+Semangka < Buah | a watermelon | Watermelon; Citrullus
+Melon < Buah | a melon; a cantaloupe | Melon; Cantaloupe; Honeydew; Muskmelon; Galia
+Nanas < Buah | a pineapple | Pineapple; Ananas; Bromeliaceae
+Mangga < Buah | a mango | Mango
+Pepaya < Buah | a papaya | Papaya
+Durian < Buah | a durian | Durian
+Rambutan < Buah | rambutan; lychee | Rambutan; Lychee; Longan
+Manggis < Buah | mangosteen | Purple mangosteen
+Salak < Buah | salak, snake fruit |
+Buah naga < Buah | dragon fruit | Pitaya; Dragonfruit
+Alpukat < Buah | an avocado | Avocado; Guacamole
+Kelapa < Buah | a coconut | Coconut; Coconut water
+Nangka < Buah | jackfruit | Jackfruit; Cempedak; Artocarpus
+Jambu < Buah | guava; rose apple | Guava; Common guava
+Kiwi < Buah | a kiwi fruit | Kiwifruit; Hardy kiwi
+Persik < Buah | a peach; a plum | Peach; Nectarine (Fruit); Apricot; European plum; Plum (Fruit)
+Pir < Buah | a pear | Pear; Asian pear
+Delima < Buah | a pomegranate | Pomegranate
+Sayur < Makanan | vegetables | Vegetable; Leaf vegetable; Cruciferous vegetables; Root vegetable
+Cabai < Sayur | red chili peppers; bell peppers | Chili pepper; Bell pepper; Bird's eye chili; Malagueta pepper; Tabasco pepper; Capsicum; Bell peppers and chili peppers; Cayenne pepper; Pimiento; Habanero chili
+Tomat < Sayur | tomatoes | Tomato; Plum tomato; Bush tomato; Cherry tomato
+Wortel < Sayur | carrots | Carrot; Baby carrot
+Brokoli < Sayur | broccoli; cauliflower | Broccoli; Cauliflower; Broccoflower
+Kentang < Sayur | potatoes | Potato; Yukon gold potato; Russet burbank potato; Fingerling potato; Sweet potato
+Jagung < Sayur | corn on the cob | Corn; Corn on the cob; Sweet corn; Corn kernel
+Bawang < Sayur | onions; garlic | Onion; Garlic; Shallot; Red onion; Yellow onion; Elephant garlic; Pearl onion
+Mentimun < Sayur | a cucumber | Cucumber; Pickled cucumber; Cucumis
+Terong < Sayur | an eggplant | Eggplant
+Labu < Sayur | a pumpkin; a squash | Pumpkin; Winter squash; Squash (Plant); Calabaza; Butternut squash; Gourd
+Sayuran daun < Sayur | cabbage; lettuce; leafy green vegetables | Cabbage; Lettuce; Romaine lettuce; Red leaf lettuce; Iceberg lettuce; Wild cabbage; Chinese cabbage; Red cabbage; Spinach; Kale
+Kacang-kacangan < Sayur | beans; peas | Bean; Legume; Pea; Snap pea; Green bean; Kidney bean; Lentil; Soybean; Edamame; Common bean
+Jamur | mushrooms | Mushroom; Edible mushroom; Agaricaceae; Fungus; Champignon mushroom; Shiitake; Oyster mushroom; Agaricus; Medicinal mushroom; Matsutake; Penny bun; Bolete; Russula integra
+Minuman | a drink; a beverage in a glass | Drink; Non-alcoholic beverage; Juice; Soft drink; Alcoholic beverage
+Kopi < Minuman | a cup of coffee | Coffee (drink); Espresso; Turkish coffee; Café au lait; Cappuccino; Latte; Dandelion coffee; Caffè americano; Doppio; Cortado; Flat white; Caffè macchiato; Ristretto; Coffee milk
+Kopi susu < Kopi | a latte; a cappuccino with latte art | Latte; Cappuccino; Café au lait; Flat white; Latte macchiato; Coffee milk; White coffee; Wiener melange; Mocaccino
+Es kopi < Kopi | iced coffee; an iced latte in a plastic cup | Iced coffee; Frappé coffee; Affogato
+Teh < Minuman | a cup of tea | Tea; Earl grey tea; Assam tea; Chinese herb tea; Da hong pao; Green tea; Matcha; Roasted barley tea; Masala chai; Dianhong tea; Oolong; Mate cocido
+Es teh < Teh | a glass of iced tea | Iced tea
+Boba < Minuman | bubble tea with tapioca pearls |
+Jus < Minuman | a glass of fruit juice; a smoothie | Juice; Orange juice; Smoothie; Vegetable juice; Milkshake; Orange drink; Health shake; Lemonade; Pomegranate juice; Punch; Aguas frescas; Tomato juice; Limeade; Batida
+Susu < Minuman | a glass of milk | Milk; Raw milk; Plant milk; Soy milk
+Air minum < Minuman | a glass of water; bottled water | Bottled water; Drinking water; Mineral water
+Minuman bersoda < Minuman | a can of soda; cola | Soft drink; Carbonated soft drinks; Cola; Coca-cola; Energy drink
+Bir < Minuman | a glass of beer | Beer; Beer glass; Beer bottle; Lager; Wheat beer; Beer cocktail; Ice beer; Bia hơi
+Wine < Minuman | a glass of wine; a wine bottle | Wine; Red wine; Wine glass; Wine bottle; White wine; Champagne; Dessert wine; Champagne stemware
+Koktail < Minuman | a cocktail | Cocktail; Classic cocktail; Cocktail garnish; Martini; Mojito; Bloody mary; Daiquiri; Sea breeze; Margarita; Mai tai
+Minuman keras < Minuman | a bottle of whisky; a bottle of liquor | Distilled beverage; Liqueur; Whisky; Vodka
+Bekal < Makanan | a lunch box; a bento box | Bento; Makunouchi; Ekiben; Osechi; Tiffin; Take-out food
+Barbeku < Makanan | meat on a barbecue grill | Barbecue; Barbecue grill; Grilling; Churrasco food; Mixed grill; Grillades; Yakiniku; Samgyeopsal; Bulgogi
+Jajanan pinggir jalan < Makanan | street food; a street food stall with snacks | Street food
+
+@plant | Tanaman & bunga | object=.9 landscape=.7 | Plant; Flower; Tree; Flora; Leaf; Flowering plant; Vegetation; Houseplant
+Tanaman | a plant; green plants | Plant; Flora; Annual plant; Herb; Plant stem; Vegetation; Subshrub; Terrestrial plant
+Bunga < Tanaman | a flower; flowers | Flower; Petal; Wildflower; Flowering plant; Blossom; Bud
+Mawar < Bunga | a rose; roses | Rose; Garden roses; Hybrid tea rose; Floribunda; Rosa × centifolia
+Anggrek < Bunga | an orchid | Orchids of the philippines; Moth orchid; Orchid; Dendrobium; Cattleya; Christmas orchid
+Tulip < Bunga | tulips | Tulip
+Bunga matahari < Bunga | a sunflower | Sunflower; Common sunflower
+Bunga sakura < Bunga | cherry blossoms | Cherry blossom
+Teratai < Bunga | a lotus flower; a water lily | Sacred lotus; Lotus (Plant); Lotus family; Fragrant white water lily; Water lily (Plant)
+Kembang sepatu < Bunga | a hibiscus flower | Hibiscus; Hawaiian hibiscus; Chinese hibiscus; Swamp Rose Mallow
+Bunga aster < Bunga | daisies; a daisy | Daisy; Common Daisy; Oxeye daisy; Marguerite daisy; Chamomile; Camomile; African daisy; Barberton daisy; Aster; Gerbera; Garden cosmos
+Krisan < Bunga | chrysanthemums; a dahlia | Chrysanths; Dahlia
+Hortensia < Bunga | hydrangea flowers | Hydrangea serrata; Hydrangea; Hydrangeaceae
+Dandelion < Bunga | a dandelion | Dandelion
+Bunga liar < Bunga | wildflowers in a meadow | Wildflower; Poppy
+Bunga lili < Bunga | a lily | Lily; Stargazer lily; Tiger lily; Lily family; Orange lily; Daylily; Amaryllis belladonna
+Lavender < Bunga | lavender flowers | Lavender (Plant); English lavender; French lavender; Lavandula dentata
+Kamboja < Bunga | frangipani flowers | Frangipani
+Bugenvil < Bunga | bougainvillea | Bougainvillea
+Buket bunga < Bunga | a bouquet of flowers | Bouquet; Floral design; Flower Arranging; Floristry; Cut flowers; Centrepiece
+Daun < Tanaman | leaves; a green leaf | Leaf
+Daun gugur < Daun | autumn leaves; fallen leaves | Maple leaf; Autumn
+Pohon < Tanaman | a tree; trees | Tree; Woody plant; Evergreen; Deciduous; Oak; Old-growth forest
+Pohon kelapa < Pohon | palm trees; a coconut tree | Palm tree; Arecales; Borassus flabellifer; Date palm; Attalea speciosa; Elaeis; Sabal palmetto; Desert Palm
+Pohon pisang < Pohon | a banana plant with large leaves |
+Pohon cemara < Pohon | pine trees; conifers | Conifer; Pine; Spruce; Fir; Spruce-fir forest; Shortleaf black spruce; Larch; Temperate coniferous forest; Pine family; Conifer cone
+Bambu < Tanaman | bamboo | Bamboo
+Tanaman hias < Tanaman | a houseplant; a potted plant | Houseplant; Flowerpot
+Kaktus < Tanaman | a cactus; succulents | Cactus; Succulent plant; Saguaro; Prickly pear; Barbary fig; Hedgehog cactus; San Pedro cactus; Nopalito; Aloe; Agave; Echeveria; Stonecrop family
+Pakis < Tanaman | a fern | Ferns and horsetails; Fern; Ostrich fern
+Lumut < Tanaman | moss | Moss; Non-vascular land plant
+Semak < Tanaman | a bush; a hedge | Shrub (Plant); Hedge; Shrubland; Groundcover
+Rumput < Tanaman | grass; a green lawn | Grass; Lawn; Grass family; Artificial turf
+Ilalang < Tanaman | tall dry grass; reeds | Phragmites; Reed
+Padi & gandum < Tanaman | ears of rice; ears of wheat in a field | Wheat; Barley; Rye; Triticale
+Ranting < Tanaman | a twig; a bare branch | Twig; Branch
+Batang pohon < Pohon | a tree trunk; bark | Trunk (Tree); Tree stump
+Akar < Tanaman | tree roots | Root
+Bibit < Tanaman | a seedling; a small sprout in soil | Seedling
+Bonsai < Tanaman | a bonsai tree | Bonsai; Sageretia theezans
+Kebun bunga < Tanaman | a flower garden; a flower bed | Botanical garden; Garden
+
+@nature | Alam terbuka | landscape=1 | Nature; Landscape; Natural environment; Wilderness; Natural landscape; Terrain; Geology
+Pemandangan alam | a scenic landscape; nature scenery | Landscape; Natural landscape; Nature; Natural environment; Wilderness; Nature reserve; National park
+Gunung < Pemandangan alam | mountains; a mountain | Mountain; Mountain range; Mount scenery; Summit; Alps; Ridge; Massif; Fell; Mountain pass; Hill station
+Gunung berapi < Gunung | a volcano | Volcano; Stratovolcano; Volcanic crater; Shield volcano; Types of volcanic eruptions; Lava dome; Lava
+Bukit < Pemandangan alam | green hills; a hill | Hill; Fell; Plateau; Highland
+Lembah < Pemandangan alam | a valley | Valley; Fjord
+Tebing < Pemandangan alam | a cliff | Cliff; Escarpment; Klippe; Promontory
+Ngarai < Pemandangan alam | a canyon | Canyon; Badlands; Butte; Ravine
+Gua | a cave | Cave; Caving; Sea cave; Stalactite; Speleothem
+Hutan < Pemandangan alam | a forest; woods | Forest; Woodland; Old-growth forest; Temperate broadleaf and mixed forest; Grove; Temperate coniferous forest; Spruce-fir forest; Northern hardwood forest
+Hutan tropis < Hutan | a tropical rainforest; a jungle | Rainforest; Jungle; Valdivian temperate rain forest
+Sawah < Pemandangan alam | rice paddies; a rice terrace | Paddy field
+Ladang < Pemandangan alam | farmland; a crop field | Field; Farm; Agriculture; Plantation; Cash crop; Rapeseed; Harvest
+Kebun teh < Ladang | a tea plantation |
+Padang rumput < Pemandangan alam | a meadow; grassland | Meadow; Grassland; Prairie; Pasture; Plain; Steppe; Savanna
+Gurun < Pemandangan alam | a desert | Desert; Sahara; Erg; Aeolian landform
+Bukit pasir < Gurun | sand dunes | Dune; Singing sand; Erg
+Salju | snow; a snowy landscape | Snow; Winter; Snowflake; Blizzard; Piste; Winter storm
+Es | ice; icicles | Ice; Icicle; Glacier; Iceberg; Ice cave
+Batu | rocks; stones | Rock; Boulder; Pebble; Igneous rock; Bedrock; Outcrop; Limestone
+Kerikil < Batu | pebbles; gravel | Pebble; Gravel; Rubble
+Pasir | sand | Sand; Dune
+Tanah | soil; bare ground | Soil; Mud; Clay
+Lumpur < Tanah | mud | Mud
+Jalur setapak | a hiking trail; a forest path | Trail; Footpath; Path; Walkway
+Taman | a park with trees and grass | Park; State park; Garden; Botanical garden
+Perkemahan | a campsite; tents | Camping; Tent
+
+@water | Air & laut | landscape=1 | Water; Sea; Body of water; Water resources; Ocean; Coast; Lake; River
+Air | water; a water surface | Water; Body of water; Water resources; Watercourse
+Laut < Air | the sea; the ocean | Sea; Ocean; Wind wave; Sound
+Pantai < Laut | a beach | Beach; Shore
+Ombak < Laut | ocean waves | Wave (Noun); Wind wave
+Pulau < Air | an island | Island; Islet; Archipelago; Atoll
+Teluk < Laut | a bay with cliffs; a cove | Bay; Cove; Inlet; Cape (Geography); Fjord; Lagoon
+Sungai < Air | a river; a stream | River; Stream; Watercourse; Rapid; Riparian zone; Tributary; Bank (Geography); Creek; Fluvial landforms of streams; Floodplain
+Danau < Air | a lake | Lake; Reservoir; Loch; Lake district; Glacial lake; Crater lake; Tarn
+Air terjun < Air | a waterfall | Waterfall; Chute
+Kolam < Air | a pond | Pond; Fish pond; Reflecting pool
+Kolam renang < Air | a swimming pool | Swimming pool; Water park
+Air mancur < Air | a fountain | Fountain; Water feature
+Genangan air < Air | a puddle | Puddle
+Tetesan air < Air | water drops; dew on a leaf | Drop; Dew; Moisture
+Pantulan air < Air | a reflection in the water | Reflection & Water; Reflection & Lake; Reflection & River; Reflection & Sea; Reflection & Pond; Reflecting pool
+Bawah laut < Air | an underwater scene | Underwater; Marine biology; Coral reef; Scuba diving; Underwater diving
+Terumbu karang < Bawah laut | a coral reef | Coral reef; Coral; Reef; Stony coral; Sea anemone
+Kerang | seashells | Shell; Conch (Shell); Cockle; Clam; Molluscs; Bivalve
+Dermaga | a wooden pier; a dock | Dock; Pier; Boardwalk
+Pelabuhan | a harbor with boats | Harbor; Port; Marina
+Rawa < Air | a swamp; wetland | Wetland; Marsh; Swamp; Bog; Salt marsh; Bayou
+Bendungan | a dam | Dam
+Kanal < Air | a canal | Canal; Channel; Ditch
+Banjir < Air | a flooded street | Flood
+
+@sky | Langit & cuaca | landscape=1 | Sky; Cloud; Atmosphere; Weather; Cumulus
+Langit | the sky | Sky; Cloud; Cumulus; Atmosphere; Atmosphere of earth; Azure; Atmospheric phenomenon; Horizon
+Langit biru < Langit | a clear blue sky |
+Awan < Langit | clouds | Cloud; Cumulus
+Langit mendung < Langit | dark storm clouds; an overcast sky | Storm; Thunderstorm
+Matahari terbenam < Langit | a sunset; a sunrise over the horizon | Sunset; Sunrise; Afterglow; Red sky at morning; Dawn
+Langit senja < Langit | twilight; the blue hour | Dusk; Evening; Afterglow; Dawn
+Matahari < Langit | the sun in the sky | Sun
+Sinar matahari | sun rays; sunlight shining through trees | Sunlight; Lens flare; Backlighting
+Bulan < Langit | the moon; a full moon | Moon; Full moon; Moonlight; Crescent
+Bintang < Langit | stars in the night sky | Star & Night; Astronomy; Constellation; Star & Sky; Star & Galaxy
+Bima Sakti < Bintang | the milky way galaxy | Galaxy; Milky way; Spiral galaxy; Nebula; Outer space; Universe
+Aurora < Langit | the northern lights | Aurora
+Pelangi < Langit | a rainbow | Rainbow
+Petir < Langit | lightning | Lightning; Thunder
+Gerhana < Langit | a solar eclipse; a lunar eclipse | Eclipse; Lunar eclipse
+Kabut | fog; mist | Fog; Mist; Haze
+Hujan | rain; heavy rain | Rain; Rain and snow mixed
+Hujan di kaca < Hujan | raindrops on a window |
+Embun beku | frost | Frost; Freezing
+Asap | smoke | Smoke
+Balon udara | a hot air balloon | Hot air balloon; Hot air ballooning
+Paralayang | a paraglider in the sky; a parachute | Paragliding; Parachute; Parachuting
+Layang-layang | a kite in the sky | Kite; Sport kite; Kite sports
+
+@building | Bangunan | street=1 landscape=.3 | Building; Architecture; House; Tower; Facade; Landmark; Place of worship
+Bangunan | a building | Building; Architecture; Facade; Commercial building; Mixed-use
+Rumah < Bangunan | a house | House; Home; Cottage; Residential area; Villa; Farmhouse; Mansion; Estate; Siding; Log cabin
+Rumah mewah < Rumah | a luxurious villa; a mansion | Villa; Mansion; Manor house; Estate
+Rumah adat < Rumah | a traditional Indonesian house; a joglo house |
+Gubuk < Bangunan | a wooden hut; a shack | Hut; Shack; Shed; Log cabin; Barn; Outhouse
+Apartemen < Bangunan | an apartment building | Apartment; Condominium; Tower block
+Gedung tinggi < Bangunan | a skyscraper; tall buildings | Skyscraper; Tower block
+Gedung kantor < Bangunan | an office building | Office building; Commercial building; Corporate headquarters; Headquarters
+Pemandangan kota < Bangunan | a city skyline; a cityscape | Cityscape; Skyline; Metropolis; Metropolitan area; City; Downtown
+Desa < Bangunan | a village | Village; Rural area
+Permukiman < Bangunan | a residential neighbourhood; the houses of a town | Neighbourhood; Town; Suburb; Human settlement; Residential area
+Menara < Bangunan | a tower | Tower; Observation tower; Bell tower; Spire; Steeple; Control tower; Turret
+Menara jam < Menara | a clock tower | Clock tower
+Masjid < Bangunan | a mosque | Mosque; Khanqah
+Gereja < Bangunan | a church | Church; Cathedral; Chapel; Parish; Gothic architecture; Basilica; Steeple; Abbey; Mission
+Candi < Bangunan | an ancient stone temple like Borobudur; a Hindu temple ruin | Hindu temple; Archaeological site; Maya city; Stupa; Ancient history
+Kuil < Bangunan | a buddhist temple; a pagoda | Temple; Pagoda; Shrine; Chinese architecture; Japanese architecture; Wat (Temple); Shinto shrine; Torii
+Istana < Bangunan | a palace | Palace; Château; Stately home; Official residence
+Kastel < Bangunan | a castle | Castle; Water castle; Fortification; Turret
+Benteng < Bangunan | a fortress wall; a fort | Fortification
+Reruntuhan < Bangunan | ruins | Ruins; Archaeological site; Ancient history
+Monumen | a monument | Monument; Memorial; Obelisk; National historic landmark; Triumphal arch
+Jembatan | a bridge | Bridge (structure); Arch bridge; Suspension bridge; Cable-stayed bridge; Truss bridge; Girder bridge; Beam bridge; Rope bridge; Viaduct; Skyway; Fixed link; Concrete bridge
+Stasiun | a train station platform | Train station; Metro station
+Bandara | an airport terminal | Airport; Airport terminal; Airport apron; Runway (Aviation)
+Halte bus | a bus stop | Bus stop
+Sekolah < Bangunan | a school building | School; Campus; University; Academic institution
+Rumah sakit < Bangunan | a hospital | Hospital; Clinic
+Hotel < Bangunan | a hotel building | Hotel; Inn; Motel
+Toko | a shop; a storefront | Retail; Convenience store; Kiosk; Display window; Outlet store; Boutique
+Mal | the inside of a shopping mall | Shopping mall
+Supermarket < Toko | a supermarket; a grocery store aisle | Supermarket; Grocery store; Convenience store; Greengrocer
+Pasar | a traditional market; a market stall | Marketplace; Market; Bazaar; Flea market; Greengrocer
+Warung < Toko | a small roadside food stall in Indonesia; a warung |
+Pabrik < Bangunan | a factory | Factory; Industry; Power station
+Gudang < Bangunan | a warehouse | Warehouse; Hangar
+Proyek bangunan | a construction site | Construction; Construction equipment; Crane (Machine); Scaffolding; Demolition
+Stadion | a stadium | Stadium; Arena; Soccer-specific stadium; Baseball park
+Taman bermain | a playground | Playground; Outdoor play equipment; Playground slide; Swing (Seat)
+Taman hiburan | an amusement park | Amusement park; Amusement ride; Roller coaster; Fair; Carousel
+Bianglala < Taman hiburan | a ferris wheel | Ferris wheel
+Kincir angin | a windmill; wind turbines | Windmill; Wind turbine; Wind farm
+Mercusuar < Bangunan | a lighthouse | Lighthouse; Beacon
+Balkon | a balcony | Balcony; Baluster
+Teras | a porch; a patio with chairs | Porch; Patio; Deck (Building); Terrace; Pergola; Gazebo; Pavilion
+Atap < Bangunan | a roof; roof tiles | Roof; Chimney; Thatching
+Halaman rumah | a backyard; a yard | Yard; Backyard; Courtyard
+Gerbang | a gate | Gate; Torii; Triumphal arch
+Makam | a cemetery; gravestones | Cemetery; Grave; Headstone; Tomb
+Kubah < Bangunan | a dome | Dome (Architecture)
+Pilar | stone columns | Column; Arcade; Roman temple; Ancient greek temple
+Alun-alun | a city square; a plaza | Plaza; Town square
+
+@road | Jalan & kota | street=1 | Road; Street; Traffic; Infrastructure; Lane; Thoroughfare; Neighbourhood; Asphalt; Public space
+Jalan raya | a road; a street with cars | Road; Lane; Thoroughfare; Asphalt; Road surface; Street; Highway
+Jalan tol < Jalan raya | a highway | Highway; Freeway; Overpass; Junction
+Jalan kota < Jalan raya | a city street | Street; Downtown; Alley
+Jalan malam < Jalan raya | a city street at night | Night & Street; Night & Road; Night & Downtown; Night & Lane
+Gang | a narrow alley | Alley
+Trotoar | a sidewalk | Sidewalk; Walkway
+Zebra cross < Jalan raya | a zebra crossing; a crosswalk | Zebra crossing; Pedestrian crossing
+Persimpangan < Jalan raya | a road intersection seen from above | Intersection; Junction
+Lampu lalu lintas | a traffic light | Traffic light; Signaling device
+Rambu lalu lintas | a traffic sign; a road sign | Traffic sign; Stop sign; Street sign
+Lampu jalan | a street light | Street light
+Kemacetan < Jalan raya | a traffic jam | Traffic congestion; Traffic
+Parkiran | a parking lot | Parking; Parking lot
+Jalan tanah | a dirt road | Dirt road
+Jalan berkelok < Jalan raya | a winding mountain road | Mountain pass
+Terowongan | a tunnel | Tunnel
+Jembatan penyeberangan | a pedestrian bridge over a street | Skyway
+Rel kereta | railway tracks | Track; Railway
+SPBU | a gas station | Filling station; Fuel pump; Gasoline
+Papan nama toko | a shop sign; signage | Signage; Sign; Neon sign
+Papan iklan | a billboard | Billboard
+Tiang listrik | power lines; a utility pole | Overhead power line; Electrical supply; Transmission tower; Public utility; Electrical network
+Bangku taman | a park bench | Bench; Outdoor bench; Street furniture
+Tempat sampah | a trash can | Waste container; Waste containment; Recycling bin
+Kotak pos | a mailbox | Mailbox; Post box
+Hidran | a fire hydrant | Fire hydrant
+
+@vehicle | Kendaraan | street=.9 object=.7 | Vehicle; Land vehicle; Motor vehicle; Mode of transport; Transport; Car; Watercraft; Aircraft
+Kendaraan | a vehicle | Vehicle; Land vehicle; Motor vehicle; Mode of transport; Transport; Commercial vehicle
+Mobil < Kendaraan | a car; a parked car | Car; Luxury vehicle; Automotive exterior; Automotive design; Sedan; Compact car; City car; Family car; Mid-size car; Executive car; Full-size car; Subcompact car; Hatchback; Bumper; Personal luxury car; Coupé; Convertible; Crossover suv; Sports sedan; Supermini
+Mobil sport < Mobil | a sports car | Sports car; Supercar; Performance car; Muscle car; Concept car
+Mobil klasik < Mobil | a classic car; a vintage car | Classic car; Antique car; Vintage car; Hot rod; Custom car
+Mobil SUV < Mobil | an SUV; an off-road car | Sport utility vehicle; Off-road vehicle; Compact sport utility vehicle; Crossover suv; Jeep; Mini SUV; Range rover
+Mobil keluarga < Mobil | a van; a minivan | Van; Minivan; Compact van; Minibus; Light commercial vehicle
+Mobil bak < Mobil | a pickup truck | Pickup truck
+Mobil balap < Mobil | a racing car on a track; a formula one car | Race car; Formula one car; Formula one; Open-wheel car; Formula racing; World rally car; Touring car; Sports prototype; Indycar series; Formula libre
+Truk < Kendaraan | a truck | Truck; Trailer truck; Commercial vehicle; Garbage truck; Tow truck; Trailer; Freight transport
+Bus < Kendaraan | a bus | Bus; Tour bus service; Double-decker bus; Trolleybus
+Angkot < Kendaraan | a small public minibus in Indonesia; an angkot | Minibus
+Taksi < Mobil | a taxi | Taxi
+Ambulans < Kendaraan | an ambulance | Ambulance
+Mobil polisi < Mobil | a police car | Police car
+Mobil pemadam < Truk | a fire engine | Fire apparatus
+Motor < Kendaraan | a motorcycle | Motorcycle; Cruiser (Motorcycle); Motorcycling; Motorcycle fairing; Chopper
+Skuter < Motor | a scooter; a vespa | Scooter; Moped; Vespa; Motorized scooter
+Motor sport < Motor | a sport motorcycle | Superbike racing; Motorcycle racing; Motorcycle fairing; Isle of man tt
+Sepeda < Kendaraan | a bicycle | Bicycle; Bicycle wheel; Bicycle frame; Bicycle part; Bicycle handlebar; Road bicycle; Hybrid bicycle; Racing bicycle
+Sepeda gunung < Sepeda | a mountain bike | Mountain bike; Mountain biking; Bmx bike; Downhill mountain biking
+Skuter listrik < Kendaraan | an electric kick scooter | Kick scooter; Segway
+Becak < Kendaraan | a becak, a three-wheeled pedicab; a rickshaw | Rickshaw
+Bajaj < Kendaraan | an auto rickshaw; a tuk tuk |
+Delman < Kendaraan | a horse-drawn carriage | Carriage; Horse and buggy; Wagon; Cart
+Kereta < Kendaraan | a train | Train; Rolling stock; Railroad car; Passenger car; Bullet train; High-speed rail; Locomotive; Metro
+Kereta uap < Kereta | a steam locomotive | Steam engine
+Trem < Kereta | a tram | Tram; Cable car
+Pesawat < Kendaraan | an airplane | Airplane; Aircraft; Airliner; Fixed-wing aircraft; Wide-body aircraft; Narrow-body aircraft; Jet aircraft; Light aircraft; Propeller-driven aircraft; Monoplane; Biplane; Business jet; Cargo aircraft; Turboprop; Takeoff; Flight
+Sayap pesawat < Pesawat | an airplane wing seen from the window seat |
+Helikopter < Kendaraan | a helicopter | Helicopter; Military helicopter; Helicopter rotor; Rotorcraft
+Pesawat tempur < Pesawat | a fighter jet | Fighter aircraft; Military aircraft; Ground attack aircraft; Lockheed martin f-35 lightning ii
+Drone | a drone with propellers | Drone; Radio-controlled helicopter
+Roket | a rocket; a spacecraft | Rocket; Spacecraft; Missile; Space shuttle; Rocket-powered aircraft; Spaceplane
+Kapal < Kendaraan | a ship | Ship; Naval ship; Cargo ship; Container ship; Warship; Ferry; Motor ship; Passenger ship; Tank ship; Frigate; Battleship; Steamboat
+Kapal pesiar < Kapal | a cruise ship; a yacht | Cruise ship; Yacht; Luxury yacht; Ocean liner
+Perahu < Kendaraan | a boat | Boat; Boating; Skiff; Speedboat; Dinghy; Inflatable boat; Boats and boating--Equipment and supplies
+Perahu layar < Perahu | a sailboat | Sailboat; Sail; Sailing ship; Sailing (Sport); Mast; Sailboat racing; Tall ship; Schooner; Yacht racing
+Perahu nelayan < Perahu | a traditional fishing boat; a jukung boat | Fishing vessel; Long-tail boat
+Kayak < Perahu | a kayak; a canoe | Kayak; Canoe; Kayaking; Canoeing; Sea kayak; Canoe slalom
+Traktor < Kendaraan | a tractor | Tractor; Agricultural machinery; Harvester
+Alat berat < Kendaraan | an excavator; a bulldozer | Construction equipment; Bulldozer; Crane (Machine); Compactor; Road roller
+Tank < Kendaraan | a military tank | Tank; Combat vehicle; Armored car (Military); Self-propelled artillery
+Kereta bayi | a baby stroller | Baby carriage
+Kursi roda | a wheelchair | Wheelchair; Motorized wheelchair
+Roda < Kendaraan | a close-up of a wheel; a tire | Rim; Hubcap; Spoke; Tread
+Setir < Kendaraan | a steering wheel | Steering wheel; Steering part
+Dasbor mobil < Kendaraan | a car dashboard; a speedometer | Speedometer; Tachometer; Odometer; Gauge; Center console
+Interior mobil < Kendaraan | the inside of a car with seats | Car seat; Center console; Head restraint; Car seat cover; Steering wheel
+Mesin | an engine | Engine; Automotive engine part; Aircraft engine; Jet engine; Carburetor
+Lampu mobil < Kendaraan | a close-up of a car headlight |
+Kaca spion < Kendaraan | a car side mirror in close-up; a rear-view mirror | Rear-view mirror
+Pelat nomor < Kendaraan | a close-up of a license plate |
+
+@room | Ruangan | indoor=1 | Room; Interior design; Living room; Bedroom; Kitchen; Bathroom; Office
+Ruangan | a room; the interior of a room | Room; Interior design; Loft; Suite
+Kamar tidur < Ruangan | a bedroom | Bedroom; Suite; Nursery
+Kamar mandi < Ruangan | a bathroom | Bathroom; Shower; Bathroom cabinet; Bathroom sink; Bathtub; Toilet; Plumbing fixture
+Dapur < Ruangan | a kitchen | Kitchen; Countertop
+Ruang tamu < Ruangan | a living room | Living room; Loveseat
+Ruang makan < Ruangan | a dining room | Dining room
+Ruang kerja < Ruangan | a desk workspace with a computer; a home office | Computer desk; Desk; Office
+Kantor < Ruangan | an office with desks | Office
+Ruang kelas < Ruangan | a classroom | Classroom
+Perpustakaan < Ruangan | a library | Library; Public library
+Toko buku | a bookstore | Bookselling
+Kafe | a cafe interior; a coffee shop | Coffeehouse; Cafeteria; Barista
+Restoran | a restaurant interior | Restaurant; Fast food restaurant; Diner; Food court; Cafeteria; Buffet
+Bar | a bar with bottles | Bar; Pub; Tavern; Bartender; Liquor store
+Lobi hotel < Ruangan | a hotel lobby | Lobby
+Kamar hotel < Kamar tidur | a hotel room | Suite
+Lorong < Ruangan | a long hallway; a corridor | Hall; Aisle
+Tangga | stairs; a staircase | Stairs; Ladder
+Eskalator | an escalator | Escalator
+Lift | an elevator | Elevator
+Museum | a museum | Museum
+Galeri seni | an art gallery | Art gallery; Art exhibition; Exhibition; Vernissage
+Bioskop < Ruangan | a movie theater with seats | Movie theater; Auditorium; Theater (Building); Theatre; Projection screen
+Ruang gym < Ruangan | a gym with fitness equipment | Gym; Exercise equipment; Exercise machine; Treadmill
+Studio musik < Ruangan | a recording studio | Recording studio; Audio engineer; Mixing engineer; Mixing console; Studio
+Laboratorium < Ruangan | a laboratory | Laboratory; Laboratory equipment; Chemistry; Scientist; Research
+Bengkel | a repair workshop with tools; a garage | Automobile repair shop; Auto mechanic; Mechanic; Garage; Toolroom
+Toko baju | a clothing store | Boutique; Clothes hanger; Mannequin; Outlet store
+Aula < Ruangan | a large hall; an auditorium | Auditorium; Function hall; Ballroom; Convention center; Conference hall; Concert hall; Hall; Banquet
+Dalam masjid < Ruangan | the inside of a mosque with a carpet; people praying in a mosque |
+Dalam gereja | the inside of a church with pews | Altar; Aisle
+Salon < Ruangan | a barbershop; a hair salon | Barber; Beauty salon; Hairdresser
+Rumah kaca | a greenhouse with plants | Greenhouse
+
+@furniture | Perabot rumah | indoor=1 object=.5 | Furniture; Table; Chair; Shelf; Home appliance; Couch; Bed; Lamp
+Perabot | furniture | Furniture; Outdoor furniture
+Meja < Perabot | a table | Table; Coffee table; Outdoor table; Kitchen & dining room table; End table; Writing desk
+Meja kerja < Meja | a desk | Desk; Computer desk; Writing desk; Secretary desk
+Kursi < Perabot | a chair | Chair; Stool; Rocking chair; Windsor chair; Folding chair; Bar stool; Club chair
+Kursi kantor < Kursi | an office chair | Office chair
+Bangku < Perabot | a wooden bench | Bench; Outdoor bench
+Sofa < Perabot | a sofa | Couch; Sofa bed; Loveseat; Studio couch; Futon; Chaise longue; Recliner
+Tempat tidur < Perabot | a bed | Bed; Bed frame; Bed sheet; Bedding; Mattress; Infant bed; Four-poster; Bunk bed
+Bantal | pillows; a cushion | Pillow; Cushion; Throw pillow
+Selimut | a blanket | Blanket; Quilt; Duvet cover; Duvet; Patchwork
+Lemari < Perabot | a wardrobe; a cupboard | Cupboard; Wardrobe; Cabinetry; Closet; China cabinet; Hutch; Filing cabinet; Sideboard; Bathroom cabinet
+Rak < Perabot | shelves | Shelf; Shelving; Bookcase; Spice rack
+Rak buku < Rak | a bookshelf full of books | Bookcase
+Laci < Perabot | a chest of drawers | Chest of drawers; Drawer; Nightstand; Filing cabinet; Dresser; Chiffonier
+Peti < Perabot | a wooden chest; a treasure chest | Chest (Furniture)
+Lampu | a lamp; a light bulb | Lamp; Light bulb; Light fixture; Incandescent light bulb; Compact fluorescent lamp; Fluorescent lamp; Lighting accessory; Lampshade; Sconce; Lantern
+Lampu meja < Lampu | a desk lamp; a table lamp | Lampshade
+Lampu gantung < Lampu | a chandelier; a pendant lamp | Chandelier; Ceiling fixture
+Cermin | a mirror | Mirror
+Tirai | curtains; window blinds | Curtain; Window blind; Window treatment; Window covering; Window valance; Shower curtain
+Karpet | a carpet; a rug | Carpet; Mat; Prayer rug; Tapestry
+Jam dinding | a wall clock | Wall clock; Clock; Quartz clock
+Jam weker | an alarm clock | Alarm clock; Digital clock
+Kipas angin | an electric fan; a ceiling fan | Mechanical fan; Ceiling fan
+AC | an air conditioner | Air conditioning
+Kulkas | a refrigerator | Refrigerator; Freezer
+Mesin cuci | a washing machine | Washing machine; Clothes dryer; Laundry; Laundry room
+Setrika | a clothes iron; an ironing board | Clothes iron; Ironing board
+Kompor | a gas stove | Gas stove; Kitchen stove; Cooktop; Stove
+Oven | an oven; a microwave | Oven; Microwave oven; Toaster oven; Toaster; Masonry oven; Rotisserie
+Penanak nasi | a rice cooker | Rice cooker; Slow cooker; Pressure cooker
+Mesin kopi | an espresso machine; a coffee maker | Coffeemaker; Espresso machine; Drip coffee maker; Moka pot; French press; Portafilter
+Penyedot debu | a vacuum cleaner | Vacuum cleaner
+Wastafel | a sink | Sink; Bathroom sink; Kitchen sink
+Toilet | a toilet | Toilet; Toilet seat; Urinal; Bidet
+Bak mandi | a bathtub; a shower | Bathtub; Shower; Jacuzzi; Shower head; Shower panel
+Keran | a water tap; a faucet | Tap
+Perapian | a fireplace | Fireplace; Hearth; Wood-burning stove; Fire screen
+Keranjang | a wicker basket | Basket; Storage basket; Wicker; Picnic basket; Laundry basket; Hamper
+Ayunan | a swing; a hammock | Swing (Seat); Hammock
+
+@electronic | Elektronik | object=1 indoor=.4 | Electronics; Electronic device; Gadget; Technology; Computer; Multimedia; Output device
+Barang elektronik | electronic devices; a gadget | Electronic device; Electronics; Gadget; Technology; Output device; Peripheral; Electronics accessory; Media player; Multimedia
+Laptop < Barang elektronik | a laptop | Laptop; Netbook; Touchpad
+Komputer < Barang elektronik | a desktop computer | Personal computer; Desktop computer; Computer; Computer hardware; Computer case; Personal computer hardware; Computer component
+Layar komputer < Barang elektronik | a computer monitor | Computer monitor; Flat panel display; Led-backlit lcd display; Display device
+Keyboard < Barang elektronik | a computer keyboard | Computer keyboard; Space bar; Numeric keypad
+Mouse < Barang elektronik | a computer mouse | Computer mouse; Mousepad
+HP < Barang elektronik | a smartphone; a mobile phone | Mobile phone; Smartphone; Iphone; Feature phone; Portable communications device; Cellular network; Mobile phone case; Mobile phone accessories
+Tablet < Barang elektronik | a tablet computer | Tablet computer; Ipad; E-book readers
+Televisi < Barang elektronik | a television | Television; Television set; Lcd tv
+Kamera < Barang elektronik | a camera | Camera; Digital camera; Cameras & optics; Digital slr; Point-and-shoot camera; Single-lens reflex camera; Mirrorless interchangeable-lens camera; Film camera; Reflex camera
+Kamera analog < Kamera | a vintage film camera | Film camera; Instant camera; Disposable camera; Rangefinder
+Lensa kamera | a camera lens | Camera lens; Lens; Teleconverter; Fisheye lens
+Rol film | a roll of 35mm film; film negatives | Photographic film; Negative
+Tripod | a camera tripod | Tripod
+Headphone < Barang elektronik | headphones | Headphones; Headset
+Earphone < Barang elektronik | wireless earbuds |
+Speaker < Barang elektronik | a loudspeaker | Loudspeaker; Subwoofer; Computer speaker; Sound box; Studio monitor; Boombox
+Mikrofon < Barang elektronik | a microphone | Microphone; Microphone stand
+Radio < Barang elektronik | an old radio; a boombox | Radio; Boombox; Radio receiver
+Konsol game < Barang elektronik | a video game controller; a game console | Game controller; Video game console; Joystick; Home game console accessory; Playstation accessory; Playstation 3 accessory; Handheld game console; Game boy; Portable electronic game; Nintendo ds; Super nintendo entertainment system; Playstation portable; Xbox 360
+Video game | a screen showing a video game | Pc game; Video game software; Action-adventure game; Strategy video game; Racing video game
+Jam pintar < Barang elektronik | a smartwatch | Watch phone
+Printer < Barang elektronik | a printer | Printer; Inkjet printing; Laser printing; Photocopier; Image scanner
+Kabel | cables; electrical wires | Cable; Electrical wiring; Networking cables; Usb cable; Data transfer cable; Cable management; Wire
+Charger < Barang elektronik | a phone charger; a power bank | Battery charger; Power supply; Ac adapter; Laptop power adapter; Adapter (Electrical); Battery
+Stopkontak | an electrical outlet; a light switch | Power plugs and sockets; Switch; Light switch; Wall plate
+Papan sirkuit < Barang elektronik | a circuit board | Microcontroller; Motherboard; Printed circuit board; Computer component; Circuit component; Hardware programmer; Electronic component; Cpu; I/o card; Video card; Transistor; Electronic engineering
+Kalkulator < Barang elektronik | a calculator | Calculator
+Proyektor < Barang elektronik | a projector | Projector; Lcd projector; Video projector; Overhead projector; Multimedia projector
+Robot | a robot | Robot; Mecha
+Telepon rumah < Barang elektronik | an old corded telephone | Corded phone; Payphone; Telephone booth; Telephone
+Mesin tik | a typewriter | Typewriter
+Kamera pengawas < Barang elektronik | a security camera | Surveillance camera
+Piringan hitam | a vinyl record; a turntable | Vinyl record; Record player
+Kaset | a cassette tape | Compact cassette; Cassette deck
+CD | a compact disc; a DVD | Compact disc (CD); Dvd
+Mesin arkade < Barang elektronik | an arcade machine; a claw machine | Arcade game; Pinball; Slot machine; Video game arcade cabinet
+Mesin penjual otomatis | a vending machine | Vending machine
+
+@toy | Mainan & figur | object=1 | Toy; Action figure; Figurine; Doll; Stuffed toy; Fictional character; Playset
+Mainan | a toy; toys | Toy; Playset; Baby toys; Educational toy; Collectable
+Figur < Mainan | an action figure; a collectible figurine | Action figure; Figurine
+Figur anime < Figur | an anime figure |
+Robot mainan < Mainan | a toy robot; a gundam model kit | Mecha; Transformers
+Miniatur < Mainan | a miniature scene; a diorama | Scale model; Miniature; Dollhouse
+Mobil mainan < Mainan | a toy car; a die-cast model car | Model car; Toy vehicle; Radio-controlled car; Radio-controlled toy
+Lego < Mainan | lego bricks; a lego minifigure | Lego; Toy block & Lego
+Boneka < Mainan | a stuffed toy; a teddy bear | Stuffed toy; Teddy bear; Plush
+Boneka orang < Mainan | a doll | Doll; Barbie
+Balok susun < Mainan | wooden toy blocks | Toy block; Construction set toy
+Puzzle < Mainan | a jigsaw puzzle | Puzzle; Jigsaw puzzle; Mechanical puzzle
+Rubik < Mainan | a rubik's cube | Rubik's cube; Mechanical puzzle; Puzzle
+Papan permainan | a board game | Board game; Tabletop game
+Catur < Papan permainan | a chess board | Chess; Chessboard; Chess set
+Kartu remi | playing cards | Card game; Playing card; Poker; Collectible card game
+Dadu | dice | Dice; Dice game
+Balon | balloons | Balloon
+Dinosaurus | a dinosaur; a toy dinosaur | Dinosaur; Tyrannosaurus; Velociraptor; Triceratops
+Tokoh kartun | a cartoon character | Cartoon; Animated cartoon
+Pahlawan super | a superhero | Superhero; Batman; Spider-man; Superman; Iron man; Captain america
+Badut | a clown; a mascot costume | Clown; Jester; Mascot
+Topeng | a mask; a traditional mask | Mask; Masque
+Wayang | a wayang kulit shadow puppet; a puppet | Puppet
+
+@clothing | Pakaian & aksesori | object=.9 portrait=.4 | Clothing; Footwear; Fashion accessory; Outerwear; Dress; Fashion; Jewellery; Bag
+Pakaian | clothes | Clothing; Outerwear; Sportswear; Fashion; Formal wear
+Kaus < Pakaian | a t-shirt | T-shirt; Active shirt; Top; Jersey
+Kemeja < Pakaian | a shirt | Shirt; Dress shirt; Polo shirt; Blouse; Collar (Apparel)
+Jaket < Pakaian | a jacket; a coat | Jacket; Coat; Hoodie; Leather jacket; Overcoat; Parka; Trench coat; Sweater; Cardigan
+Jas < Pakaian | a suit | Suit; Tuxedo; Blazer
+Gaun < Pakaian | a dress | Dress; Gown; Day dress; Cocktail dress; Bridal party dress; Little black dress
+Gaun pengantin < Gaun | a wedding dress | Wedding dress; Bridal clothing; Bridal veil
+Batik < Pakaian | batik fabric; a batik shirt |
+Baju tradisional < Pakaian | people in traditional clothing; a kimono; a sari | Sari; Kimono; Hanbok
+Kebaya < Pakaian | a woman wearing a kebaya, the traditional Indonesian blouse |
+Rok < Pakaian | a skirt | Skirt; Miniskirt; Kilt
+Celana < Pakaian | trousers; jeans | Jeans; Trousers; Denim; Active pants; Leggings; Cargo pants
+Celana pendek < Pakaian | shorts | Shorts; Bermuda shorts
+Baju renang < Pakaian | a swimsuit | Swimwear; Bikini; Swimsuit top; Swimsuit bottom; One-piece swimsuit
+Seragam < Pakaian | a uniform | Uniform; Military uniform; Sports uniform; School uniform; Scrubs
+Kain | fabric; textile | Textile; Silk; Satin; Velvet; Woven fabric; Lace; Linens; Wool
+Sepatu | shoes | Footwear; Shoe; Outdoor shoe; Walking shoe; Oxford shoe; Athletic shoe; Dress shoe
+Sepatu kets < Sepatu | sneakers | Sneakers; Athletic shoe; Running shoe; Skate shoe; Basketball shoe; Tennis shoe; Nike free; Plimsoll shoe
+Sepatu hak tinggi < Sepatu | high heels | High heels; Basic pump; Court shoe
+Sepatu bot < Sepatu | boots | Boot; Steel-toe boot; Work boots; Snow boot; Rain boot; Cowboy boot; Riding boot; Hiking shoe; Hiking boot
+Sandal < Sepatu | sandals; flip-flops | Sandal; Flip-flops; Slipper
+Kaus kaki < Pakaian | socks | Sock; Stocking
+Topi | a hat; a baseball cap | Hat; Cap; Baseball cap; Headgear
+Topi lebar < Topi | a cowboy hat; a straw hat | Cowboy hat; Sun hat; Fedora; Sombrero
+Kupluk < Topi | a beanie | Beanie; Knit cap; Bonnet (Headgear)
+Helm | a helmet | Helmet; Motorcycle helmet; Bicycle helmet; Hard hat; Football helmet; Ski helmet; Batting helmet
+Syal < Pakaian | a scarf | Scarf; Shawl; Stole (Garment)
+Dasi < Pakaian | a necktie; a bow tie | Tie; Bow tie
+Sabuk | a leather belt | Belt; Belt buckle; Buckle
+Sarung tangan < Pakaian | gloves | Glove; Safety glove; Boxing glove; Baseball glove; Batting glove; Bicycle glove
+Kacamata | eyeglasses | Glasses; Eyewear; Vision care
+Kacamata hitam < Kacamata | sunglasses | Sunglasses; Aviator sunglass
+Jam tangan | a wristwatch | Watch; Analog watch; Watch accessory; Watch strap
+Tas | a handbag; a bag | Handbag; Bag; Shoulder bag; Tote bag; Messenger bag; Hobo bag; Luggage and bags
+Ransel < Tas | a backpack | Backpack
+Koper | a suitcase | Suitcase; Hand luggage; Briefcase; Luggage
+Dompet | a wallet | Wallet; Coin purse; Wristlet
+Perhiasan | jewelry | Jewellery; Body jewelry; Gemstone; Jewelry making; Brooch; Pearl; Diamond (Gemstone)
+Cincin < Perhiasan | a ring | Ring; Engagement ring; Wedding ring; Pre-engagement ring
+Kalung < Perhiasan | a necklace | Necklace; Pendant; Locket
+Gelang < Perhiasan | a bracelet | Bracelet; Bangle; Wristband
+Anting < Perhiasan | earrings | Earring
+Mahkota | a crown; a tiara | Crown; Tiara; Headpiece
+Payung | an umbrella | Umbrella
+Masker | a surgical face mask |
+Kosmetik | makeup products; lipstick | Cosmetics; Lip gloss; Face powder; Makeup brushes; Lipstick; Nail polish; Eye shadow; Mascara
+Parfum | a perfume bottle | Perfume
+
+@text | Buku & tulisan | object=.8 indoor=.6 | Text; Font; Paper; Document; Handwriting; Book; Publication; Writing
+Tulisan | printed text; words on a sign | Text; Font; Number; Signage; Writing
+Buku | a book | Book; Novel; Publication; Book cover
+Buku catatan | an open notebook | Notebook; Diary; Sketch pad
+Tulisan tangan < Tulisan | handwriting; a handwritten note | Handwriting; Calligraphy; Letter (message); Post-it note
+Dokumen < Tulisan | a document; a printed page | Document; Identity document; Letter (message)
+Kertas | sheets of paper | Paper; Paper product; Construction paper; Envelope; Post-it note
+Koran < Tulisan | a newspaper | Newspaper; Newsprint; News
+Majalah | a magazine | Magazine; Brochure
+Komik | a comic book; a manga page | Comics; Comic book; Manga
+Struk < Tulisan | a receipt | Receipt
+Uang | banknotes; money | Money; Banknote; Cash; Currency; Dollar; Money handling
+Koin | coins | Coin
+Kartu | a credit card; an id card | Credit card; Payment card; Identity document; Driver's license; Business card; Debit card
+Tiket | tickets | Ticket
+Peta | a map | Map; Atlas
+Poster | a poster | Poster; Flyer; Vintage advertisement; Album cover
+Papan tulis | a blackboard; a whiteboard | Blackboard; Whiteboard; Chalk
+Daftar menu < Tulisan | a restaurant menu | Menu
+Kalender | a calendar | Calendar
+Surat | an envelope; a letter | Envelope; Letter (message); Greeting card; Postcard; Mail; Wedding invitation
+Prangko | postage stamps | Postage stamp
+Kode QR | a qr code; a barcode | Barcode; Qr code
+Kemasan | product packaging | Packaging and labeling; Packing materials; Tin can; Cardboard packaging; Convenience food
+Kardus | cardboard boxes | Cardboard; Box; Package delivery; Cardboard packaging
+Hadiah | a gift box with a ribbon | Present; Gift wrapping; Party favor; Wedding favors; Gift basket
+Spanduk | a banner | Banner; Display advertising
+Bendera | a flag | Flag; Flag of the united states; Red flag; Flag Day (USA)
+Tayangan presentasi | a presentation slide; a chart | Presentation; Diagram; Projection screen
+Not balok | sheet music | Sheet music
+Stiker | stickers | Sticker
+Logo < Tulisan | a logo | Logo; Emblem; Trademark; Badge; Crest; Symbol
+
+@art | Seni & musik | object=.9 indoor=.5 | Art; Visual arts; Painting; Sculpture; Music; Musical instrument; Drawing; Craft; Modern art
+Karya seni | a work of art | Art; Visual arts; Modern art; Artwork; Creative arts
+Lukisan < Karya seni | a painting | Painting; Watercolor paint; Acrylic paint; Still life; Impressionist
+Sketsa < Karya seni | a pencil drawing; a sketch | Drawing; Sketch; Line art; Figure drawing; Coloring book
+Ilustrasi < Karya seni | a digital illustration; anime art | Illustration; Anime; Cartoon; Graphics; Clip art; Cg artwork; Graphic design; Manga; Animation
+Mural < Karya seni | a mural; street art | Mural; Street art
+Grafiti < Karya seni | graffiti on a wall | Graffiti; Street art
+Patung < Karya seni | a statue; a sculpture | Statue; Sculpture; Bronze sculpture; Classical sculpture; Stone carving; Gargoyle; Bust; Garden gnome
+Ukiran < Karya seni | wood carving; a stone relief | Carving; Stone carving; Relief
+Tembikar < Karya seni | pottery; ceramics | Pottery; Ceramic; Porcelain; Earthenware; Potter's wheel; Blue and white porcelain
+Vas bunga | a vase | Vase; Urn
+Bingkai foto | a picture frame | Picture frame
+Foto lama | an old printed photograph; a photo album | Photograph album; Scrapbooking
+Foto Polaroid | polaroid photos |
+Lampion | paper lanterns | Paper lantern; Mid-autumn festival; Lantern
+Origami < Karya seni | origami | Origami; Origami paper; Art paper
+Kerajinan tangan < Karya seni | a handmade craft | Craft; Needlework; Embroidery; Cross-stitch; Woodworking
+Rajutan | knitting; crochet | Knitting; Crochet; Woolen
+Anyaman | a woven rattan craft; wicker | Wicker; Weaving
+Mozaik < Karya seni | a mosaic | Mosaic
+Kaca patri < Karya seni | a stained glass window | Stained glass
+Bola dunia | a globe | Globe
+Tengkorak | a skull; a skeleton | Skull; Skeleton
+Salib | a cross; a crucifix | Cross; Crucifix; Christian cross
+Bentuk hati | a heart shape | Heart (Shape)
+Alat musik | a musical instrument | Musical instrument; String instrument; Wind instrument; Electronic instrument; Chordophone; Plucked string instrument; Folk instrument
+Gitar < Alat musik | a guitar | Guitar; Acoustic guitar; Electric guitar; Bass guitar; Acoustic-electric guitar; Tiple; Ukulele; Cuatro
+Piano < Alat musik | a piano; a music keyboard | Piano; Musical keyboard; Fortepiano; Player piano; Electronic keyboard; Digital piano; Spinet; Electric piano; Synthesizer
+Drum < Alat musik | a drum kit | Drum; Drums (Music); Percussion; Snare drum; Bass drum; Tom-tom drum; Membranophone; Timbales; Drummer; Cymbal; Djembe; Bongo
+Biola < Alat musik | a violin; a cello | Violin; Cello; Viola (Musical Instrument); Bowed string instrument; Violist; Violin family; Double bass; Fiddle; Tololoche
+Gamelan < Alat musik | gamelan instruments; bronze gongs | Gamelan; Gong; Gong bass drum
+Alat musik tiup < Alat musik | a trumpet; a saxophone | Brass instrument; Trumpet; Saxophone; Trombone; Wind instrument; Tuba; Euphonium; Mellophone; Cornet; Bugle; French horn; Woodwind instrument; Saxophonist; Flute; Clarinet; Types of trombone
+Akordeon < Alat musik | an accordion | Accordion
+
+@tool | Alat & barang rumah | object=1 | Tool; Bottle; Tableware; Cookware and bakeware; Kitchen utensil; Office supplies; Household supply; Drinkware; Product
+Barang | an object on a table; household items | Household supply; Product; Kitchen utensil; Home accessories; Tool; Office supplies
+Botol < Barang | a bottle | Bottle; Glass bottle; Plastic bottle; Wine bottle; Beer bottle
+Botol minum < Botol | a water bottle; a tumbler | Water bottle; Vacuum flask; Plastic bottle; Bottled water
+Gelas < Barang | a drinking glass | Drinkware; Tumbler; Highball glass; Stemware; Old fashioned glass; Barware; Pint glass; Mason jar; Wine glass
+Cangkir < Barang | a mug; a cup | Mug; Cup; Coffee cup; Teacup; Cup (container)
+Piring < Barang | an empty plate | Plate; Platter; Dishware; Tableware; Serveware
+Nampan < Barang | a serving tray | Tray; Serving tray
+Mangkuk < Barang | a bowl | Bowl; Mixing bowl; Punch bowl
+Alat makan < Barang | a spoon and a fork; cutlery | Silverware; Fork; Spoon; Table knife; Wooden spoon
+Sendok < Alat makan | a spoon | Spoon; Wooden spoon; Ladle
+Garpu < Alat makan | a fork | Fork
+Pisau < Barang | a knife | Knife; Kitchen knife; Blade; Hunting knife; Utility knife; Bowie knife; Dagger; Throwing knife
+Sumpit < Alat makan | chopsticks | Chopsticks
+Panci < Barang | a cooking pot | Stock pot; Cookware and bakeware; Dutch oven; Saucepan; Cauldron; Crock
+Wajan < Barang | a frying pan; a wok | Frying pan; Wok; Sauté pan; Griddle; Karahi
+Teko < Barang | a teapot; a kettle | Teapot; Kettle; Pitcher (Container); Jug; Stovetop kettle; Electric kettle
+Pengocok < Barang | a blender; a mixer | Blender; Mixer; Food processor; Juicer; Kitchen appliance
+Talenan < Barang | a cutting board | Cutting board
+Stoples < Barang | a glass jar | Jar; Mason jar; Food storage containers; Canning; Pickling; Cookie jar
+Alat tulis < Barang | pens and pencils; stationery | Office supplies; Writing implement; Pencil; Pen; Stationery; Pencil case; Ball pen; Fountain pen; Marker pen; Crayon; Eraser; Stapler; Office instrument
+Pulpen < Alat tulis | a pen | Pen; Ball pen; Fountain pen; Marker pen
+Pensil < Alat tulis | pencils; colored pencils | Pencil; Crayon; Pencil sharpener
+Kuas < Barang | paint brushes | Paint brush; Brush
+Penggaris < Barang | a ruler; a measuring tape | Ruler; Tape measure; Office ruler
+Gunting < Barang | scissors | Scissors; Hair shear; Pruning shears
+Kunci < Barang | a key; a bunch of keys | Key; Keychain
+Gembok < Barang | a padlock | Padlock; Lock; Combination lock; Latch
+Perkakas < Barang | tools; a toolbox | Tool; Hand tool; Power tool; Toolbox; Metalworking hand tool; Pliers; Hardware
+Palu < Perkakas | a hammer | Hammer; Sledgehammer; Claw hammer; Mallet; Splitting maul; Stonemason's hammer
+Obeng < Perkakas | a screwdriver | Screwdriver; Screw
+Kunci pas < Perkakas | a wrench; pliers | Wrench; Pliers; Adjustable spanner; Diagonal pliers; Lineman's pliers; Metalworking hand tool; Pipe wrench; Socket wrench
+Bor < Perkakas | an electric drill | Drill (Tool); Hammer drill; Drill presses; Impact driver; Handheld power drill; Angle grinder; Power tool
+Gergaji < Perkakas | a saw; a chainsaw | Chainsaw; Saw; Hand saw; Miter saw; Crosscut saw; Circular saw; Backsaw; Bow saw; Radial arm saw; Saw chain; Jigsaw
+Kapak < Perkakas | an axe | Axe; Hatchet; Tomahawk; Splitting maul; Throwing axe
+Sekop < Perkakas | a shovel; a hoe | Shovel; Snow shovel; Garden tool; Rake; Pitchfork; Trowel; Hoe (Tool)
+Sapu < Barang | a broom; a mop | Broom; Household cleaning supply; Mop; Dustpan
+Ember < Barang | a bucket | Bucket; Watering can
+Tali < Barang | a rope; a knot | Rope; Knot; Twine
+Rantai < Barang | a metal chain | Chain; Bicycle chain
+Benang < Barang | sewing thread; yarn | Thread; Wool
+Mesin jahit < Barang | a sewing machine | Sewing machine; Sewing
+Kancing < Barang | buttons | Button
+Senter < Barang | a flashlight | Flashlight
+Korek api < Barang | a lighter; matches | Lighter (Device)
+Rokok < Barang | a cigarette; a person smoking | Cigarette; Smoking; Tobacco products; Cigar; Ashtray; Tobacco pipe; Tobacco
+Sabun < Barang | soap; a soap bottle | Bar soap; Soap dispenser; Soap; Shampoo; Lotion
+Sikat gigi < Barang | a toothbrush | Toothbrush; Toothpaste
+Handuk < Barang | a towel | Towel
+Tisu < Barang | a tissue box; a roll of toilet paper | Toilet paper; Facial tissue; Paper towel; Paper towel holder
+Obat < Barang | medicine; pills | Pill; Medicine; Capsule; Pharmaceutical drug; Prescription drug; Dietary supplement; Vitamin
+Suntikan < Barang | a syringe | Syringe; Hypodermic needle; Injection
+Timbangan < Barang | a weighing scale | Scale; Kitchen scale; Postal scale
+Teropong < Barang | binoculars; a telescope | Binoculars; Telescope; Spotting scope
+Mikroskop < Barang | a microscope | Microscope
+Tong < Barang | a wooden barrel | Barrel; Keg
+Tas belanja < Barang | a plastic bag; a shopping bag | Plastic bag; Shopping bag; Paper bag
+Sampah < Barang | garbage; litter | Waste; Litter; Pollution; Scrap
+Kayu bakar < Barang | firewood; a pile of logs | Lumber; Logging
+Pistol < Barang | a gun | Gun; Firearm; Handgun; Rifle; Shotgun; Weapon; Revolver; Air gun; Assault rifle; Machine gun; Airsoft gun; Trigger
+Pedang < Barang | a sword | Sword; Sabre; Épée; Cold weapon
+Keris < Pedang | a kris dagger with a wavy blade |
+
+@sport | Olahraga | street=.7 party=.6 | Sports; Sports equipment; Player; Athlete; Team sport; Ball game; Individual sport; Competition event; Championship
+Kegiatan olahraga | people playing sports | Sports; Player; Athlete; Team sport; Ball game; Tournament; Competition event; Championship; Sports training; Individual sport; Sports equipment; Sports uniform
+Sepak bola < Kegiatan olahraga | a soccer match; people playing football | Soccer; Football player; Soccer player; Football; Soccer kick; Kick; International rules football; Women's football; Soccer ball; Futsal
+Bola | a ball | Ball (Object); Football; Soccer ball; Tennis ball; Volleyball (Ball); Rugby ball; Golf ball; Basketball (Ball); Cricket ball; Medicine ball
+Bola basket < Kegiatan olahraga | a basketball game | Basketball (Sport); Basketball player; Basketball moves; Basketball court; Slam dunk; Streetball; Basketball hoop; Wheelchair basketball
+Bola voli < Kegiatan olahraga | a volleyball game | Volleyball (Sport); Volleyball player; Beach volleyball; Volleyball net
+Bulu tangkis < Kegiatan olahraga | badminton | Badminton; Shuttlecock
+Tenis < Kegiatan olahraga | tennis | Tennis; Tennis player; Tennis racket; Tennis court; Tennis ball; Soft tennis
+Tenis meja < Kegiatan olahraga | table tennis | Table tennis racket; Para table tennis; Ping pong
+Bisbol < Kegiatan olahraga | a baseball game | Baseball (sport); Baseball player; Baseball uniform; Baseball field; Baseball bat; Baseball positions; Pitcher (Baseball); Bat-and-ball games; College baseball; Infielder; Softball; College softball
+Golf < Kegiatan olahraga | golf; a golf course | Golf; Golf course; Golfer; Golf club; Golf equipment; Professional golfer; Fourball; Foursome (golf); Pitch and putt
+Berenang < Kegiatan olahraga | people swimming | Swimming; Swimmer; Freestyle swimming; Medley swimming; Swim cap; Breaststroke; Butterfly stroke
+Menyelam < Kegiatan olahraga | scuba diving; snorkeling | Scuba diving; Underwater diving; Divemaster; Snorkeling; Diving equipment; Freediving; Aquanaut
+Selancar < Kegiatan olahraga | a surfer on a wave | Surfing; Surfing Equipment; Surfboard; Surface water sports; Skimboarding; Bodyboarding; Wakeboarding; Wakesurfing; Windsurfing; Kitesurfing; Stand up paddle surfing
+Lari < Kegiatan olahraga | people running; a marathon | Running; Marathon; Long-distance running; Half marathon; Athletics; Jogging; Ultramarathon; Middle-distance running; Sprint; Track and field athletics; Cross country running; Racewalking; Duathlon
+Bersepeda < Kegiatan olahraga | a cyclist riding a bicycle | Cycling; Cycle sport; Road cycling; Bicycle racing; Road bicycle racing; Mountain biking; Track cycling; Cyclo-cross
+Yoga < Kegiatan olahraga | a yoga pose | Yoga; Pilates; Stretching
+Angkat beban < Kegiatan olahraga | weightlifting; dumbbells | Weight training; Dumbbell; Barbell; Bodybuilding; Bodybuilder; Weightlifting; Deadlift; Squat; Strength training; Kettlebell; Powerlifting; Overhead press; Weights; Crossfit; Strength athletics
+Tinju < Kegiatan olahraga | a boxing match | Boxing; Professional boxer; Professional boxing; Boxing glove; Boxing ring; Combat sport; Striking combat sports; Muay thai; Kickboxing; Pradal serey; Boxing equipment; Sanshou; Mixed martial arts; Shoot boxing; Amateur boxing
+Bela diri < Kegiatan olahraga | martial arts; karate | Martial arts; Karate; Judo; Kung fu; Taekwondo; Japanese martial arts; Jujutsu; Kenjutsu; Combat sport; Aikido; Brazilian jiu-jitsu; Grappling; Martial arts uniform; Kendo; Dobok; Hapkido; Capoeira; Wrestling
+Panahan < Kegiatan olahraga | archery; a bow and arrow | Archery; Target archery; Bow and arrow; Field archery; Bow; Compound bow; Longbow; Arrow
+Mendaki < Kegiatan olahraga | hikers on a mountain | Hiking; Mountaineering; Mountaineer; Backpacking; Hiking equipment
+Panjat tebing < Kegiatan olahraga | rock climbing | Rock climbing; Climbing; Bouldering; Sport climbing; Rock-climbing equipment; Free solo climbing; Climbing harness; Abseiling; Belay device
+Memancing | a person fishing | Fishing; Recreational fishing; Fisherman; Fishing rod; Angling; Fly fishing; Casting (fishing); Jigging
+Berkuda < Kegiatan olahraga | a person riding a horse | Equestrianism; Equestrian sport; Trail riding; Jockey; Horse racing; Dressage; Rodeo; Western riding; Show jumping; English riding; Polo; Barrel racing; Eventing; Equitation; Hunt seat
+Papan luncur < Kegiatan olahraga | a skateboarder; a skateboard | Skateboarding; Skateboard; Skateboarder; Skateboarding Equipment; Skatepark; Longboard; Longboarding; Kickflip
+Sepatu roda < Kegiatan olahraga | roller skates; inline skating | Roller skating; Roller skates; Inline skates; Inline skating; Roller sport; Artistic roller skating; Aggressive inline skating; Roller derby; Quad skates
+Seluncur es < Kegiatan olahraga | ice skating; an ice hockey game | Ice skating; Ice skate; Figure skating; Ice hockey; Ice rink; Hockey
+Ski < Kegiatan olahraga | skiing; snowboarding | Skiing; Snowboarding; Ski; Skier; Winter sport; Snowboard; Ski Equipment; Ski touring; Ski mountaineering; Alpine skiing; Freestyle skiing; Downhill; Nordic skiing; Ski jumping; Ski cross; Ski resort; Ski pole
+Senam < Kegiatan olahraga | gymnastics | Gymnastics; Artistic gymnastics; Gymnast; Acrobatics; Rhythmic gymnastics; Balance beam; Flip (acrobatic); Uneven bars; Tumbling (gymnastics)
+Biliar < Kegiatan olahraga | a pool table; billiards | Billiards; Billiard table; Billiard ball; Cue stick; Billiard room; Snooker; English billiards; Carom billiards; Eight-ball; Nine-ball; Pool player; Blackball (pool)
+Boling < Kegiatan olahraga | bowling | Bowling; Ten-pin bowling; Bowling pin; Bowling equipment; Bowling ball; Duckpin bowling; Skittles (sport)
+Balap motor < Kegiatan olahraga | motorcycle racing | Motorcycle racing; Superbike racing; Grand prix motorcycle racing; Motocross; Supermoto; Enduro (Motorcycle); Motorcycle speedway; Freestyle motocross; Isle of man tt; Endurocross
+Balap mobil < Kegiatan olahraga | car racing on a race track | Auto racing; Race track; Rallying; Rallycross; Stock car racing; Touring car racing; Formula one; Kart racing; Endurance racing (motorsport); Drifting; World rally championship; Drag racing; Sports car racing; Autocross; Regularity rally; Go-kart; Dirt track racing; Motorsport
+Lapangan olahraga | a sports field; a basketball court | Sports venue; Soccer-specific stadium; Baseball field; Stadium; Tennis court; Basketball court; Artificial turf; Field house
+Piala | a trophy; a medal | Trophy; Medal; Award; Gold medal; Bronze medal; Silver medal; Award ceremony
+
+@event | Acara & keramaian | party=1 night=.4 | Event; Party; Crowd; Performance; Ceremony; Festival; Audience; Performing arts; Wedding
+Acara | an event with many guests | Event; Party; Ceremony; Banquet
+Keramaian | a crowd of people | Crowd; Audience
+Pesta < Acara | a party | Party; Nightclub; Bachelorette party; Birthday; Disco
+Ulang tahun < Acara | a birthday party with a cake and balloons | Birthday; Birthday cake; Party hat; Party supply; Baby shower
+Pernikahan < Acara | a wedding; a bride and groom | Wedding; Marriage; Bride; Wedding reception; Bridal clothing; Wedding dress; Wedding ceremony supply
+Wisuda < Acara | a graduation ceremony; students in graduation gowns | Graduation; Academic dress; Mortarboard; Diploma; Scholar
+Konser < Acara | a concert | Concert; Rock concert; Music venue; Musical ensemble
+Panggung | a stage with performers | Stage; Performance; Performing arts; Musical theatre; Theatre; Drama; Talent show; Stage equipment; Opera
+Penyanyi | a singer with a microphone | Singer; Singing; Singer-songwriter; Karaoke; Music artist; Pop music
+Musisi | musicians playing instruments | Musician; Musical ensemble; Guitarist; Bassist; Orchestra; Drummer; Violinist; Pianist; Marching band; Saxophonist; Jazz
+Penari | dancers; a dance performance | Dance; Dancer; Choreography; Modern dance; Ballet; Ballet dancer; Salsa dance; Street dance; Folk dance; Belly dance; Tango (Dance); Hip-hop dance; Ballroom dance; Concert dance; Latin dance
+Tari tradisional < Penari | a traditional Balinese or Javanese dance | Folk dance
+Festival < Acara | a street festival | Festival; Carnival; Fair; Parade; Fête
+Karnaval < Acara | a parade; a carnival | Parade; Carnival; Marching band; Samba; Mardi gras
+Upacara < Acara | a formal ceremony | Ceremony; Ritual; Blessing; Rite; Funeral
+Upacara bendera < Upacara | a flag raising ceremony with people in rows |
+Rapat < Acara | a business meeting; people talking at a conference table | Meeting; Convention; Seminar; Collaboration
+Seminar < Acara | a speaker giving a talk; a lecture | Public speaking; Seminar; Lecture; Academic conference; Speech; Orator; Presentation; News conference; Spokesperson
+Pameran < Acara | an exhibition; a trade fair | Exhibition; Auto show; Convention; Art exhibition; Display case
+Piknik < Acara | a picnic | Picnic; Picnic table
+Makan bersama < Acara | people eating together at a restaurant table | Dinner; Supper; Banquet; Rehearsal dinner; Brunch; Lunch & Person; Eating
+Natal < Acara | christmas decorations | Christmas; Christmas decoration; Christmas ornament; Christmas tree; Christmas lights; Santa claus; Christmas eve; Holiday ornament; Nativity scene; Christmas stocking; Snowman
+Pohon Natal < Natal | a christmas tree | Christmas tree; Christmas ornament; Christmas decoration
+Lebaran < Acara | ketupat, woven rice cakes for eid; an eid celebration |
+Halloween < Acara | halloween decorations; a jack-o'-lantern | Halloween; Jack-o'-lantern; Halloween costume; Trick-or-treat; Zombie; Vampire
+Imlek < Acara | chinese new year decorations; a lion dance | Chinese new year; Lion dance; Dragon dance; Mid-autumn festival; Dragon
+Unjuk rasa < Acara | a protest march with signs | Protest; Demonstration; Rebellion; Riot
+Sirkus < Acara | a circus; an acrobat | Circus; Trapeze; Juggling; Performance art
+
+@surface | Tembok & permukaan | object=.5 indoor=.5 street=.5 | Wall; Floor; Wood; Metal; Pattern; Flooring; Tile; Brick; Concrete
+Tembok | a wall | Wall; Brick; Concrete; Plaster; Stone wall
+Tembok bata < Tembok | a brick wall | Brickwork; Brick; Bricklayer
+Tembok beton < Tembok | a concrete wall | Concrete; Cement; Plaster
+Tembok batu < Tembok | a stone wall | Stone wall
+Cat mengelupas < Tembok | peeling paint; a weathered wall |
+Latar polos < Tembok | a plain empty background; a blank white wall |
+Lantai | the floor | Floor; Flooring; Tile flooring; Wood flooring; Laminate flooring
+Ubin < Lantai | ceramic tiles; a tiled floor | Tile; Tile flooring
+Lantai kayu < Lantai | a wooden floor | Wood flooring; Laminate flooring; Hardwood
+Kayu | a wooden surface; wood grain | Wood; Hardwood; Wood stain; Plank; Plywood; Lumber; Varnish; Driftwood
+Marmer | marble | Marble (Material); Granite
+Logam | a metal surface; steel | Metal; Steel; Iron (Material); Aluminium; Brass; Nickel; Copper; Bronze; Pipe; Tin; Titanium
+Karat < Logam | rust; a rusty metal surface | Rust
+Kaca | glass; a glass surface | Glass; Transparent material; Crystal; Transparency
+Plastik | plastic | Plastic; Plastic wrap
+Kulit | leather | Leather; Suede
+Bulu | fur; feathers | Fur; Feather; Fur clothing; Quill
+Jendela | a window | Window; Daylighting; Sash window; Window screen; Display window; Window shutter
+Pintu | a door | Door; Home door; Door handle; Garage door; Sliding door; Screen door
+Pagar | a fence | Fence; Picket fence; Home fencing; Split-rail fence; Wire fencing; Chain-link fencing; Guard rail; Barbed wire
+Langit-langit | a ceiling | Ceiling; Vault
+Aspal | asphalt | Asphalt; Tarmac; Tar
+Pola | a repeating pattern; a texture | Pattern; Motif; Symmetry; Fractal art; Polka dot; Wallpaper; Psychedelic art; Paisley (Pattern)
+Bayangan | a shadow on a wall | Shadow
+Jaring | a net; wire mesh | Net; Mesh; Chain-link fencing; Fishing net
+
+@light | Malam & cahaya | night=1 party=.4 | Night; Darkness; Fire; Neon; Flame; Fireworks; Midnight; Visual effect lighting; Lighting; Light
+Malam hari | a night scene | Night; Midnight; Darkness; Moonlight
+Lampu kota < Malam hari | city lights at night | Night & Cityscape; Night & City; Night & Skyline; Night & Metropolis; Night & Building; Night & Street light
+Lampu neon | a neon sign; neon lights | Neon; Neon sign; Electronic signage; Laser
+Bokeh | bokeh; blurred lights in the background |
+Cahaya | a beam of light; bright light | Light; Lens flare; Visual effect lighting; Backlighting; Laser
+Lampu hias | string lights; fairy lights | Christmas lights
+Lampu panggung | stage lights | Stage & Visual effect lighting; Stage & Light; Stage & Lighting; Rock concert; Nightclub; Disco
+Jejak cahaya < Malam hari | light trails; a long exposure of car lights |
+Api | fire; flames | Fire; Flame; Heat; Bonfire; Campfire; Wildfire; Torch; Explosion
+Api unggun < Api | a campfire; a bonfire | Bonfire; Campfire
+Lilin | a candle; burning candles | Candle; Wax; Candle holder; Birthday candle; Flameless candle; Advent candle
+Kembang api | fireworks in the sky | Fireworks
+Kembang api tangan < Kembang api | a person holding a sparkler | Sparkler
+Pasar malam < Malam hari | a night market; a fairground at night | Night & Fair; Night & Marketplace; Night & Market; Night & Amusement park; Night & Festival
+
+@shot | Jenis foto | object=.4 | Photography; Photograph; Still life photography; Macro photography; Stock photography; Portrait photography
+Jarak dekat | an extreme close-up; a macro photo | Close-up; Macro photography
+Potret setengah badan | a portrait photo of a person looking at the camera | Portrait; Portrait photography; Photo shoot
+Siluet | a silhouette against a bright sky | Silhouette
+Foto hitam putih | a black and white photograph | Black-and-white; Monochrome photography; Monochrome; Film noir
+Foto udara | an aerial photo from a drone | Aerial photography; Bird's-eye view
+Foto dari atas | a flat lay photo of objects on a table |
+Foto produk | a product photo on a plain background |
+Foto buram | a blurry out-of-focus photo |
+Foto gelap | an almost completely black photo |
+Tangkapan layar | a screenshot of a phone or computer screen | Screenshot; Software; Web page; Computer program; Computer icon; Operating system; Multimedia software
+Kolase | a photo collage | Collage; Photomontage
