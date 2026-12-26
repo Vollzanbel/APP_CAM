@@ -17,6 +17,21 @@ object AppUpdateLog {
 
     val entries: List<AppUpdate> = listOf(
         AppUpdate(
+            version = "0.16.0",
+            date = "27 Desember 2026",
+            added = listOf(
+                "Paparan ganda: dua sampai empat foto di satu film. Foto sebelumnya terlihat samar di layar saat Anda membidik yang berikutnya, dan ada empat cara mencampurnya.",
+                "Foto beruntun: RetroCam memotret sendiri 3 sampai 50 kali, dengan jeda 3 detik sampai 1 menit.",
+                "Bilik foto: di mode Susunan, semua kotaknya bisa terisi sendiri satu demi satu.",
+                "Potong dan putar di Edit foto: tarik bingkainya, pilih bentuknya, luruskan kemiringannya, putar 90 derajat, atau cerminkan.",
+                "Luruskan otomatis: RetroCam mencari tembok atau cakrawala yang miring. Bila tidak ada garis yang jelas, ia mengatakannya dan tidak menebak.",
+                "Simpan potongannya saja: foto yang sudah jadi bisa dipotong tanpa mengubah warnanya. Foto aslinya tetap ada.",
+            ),
+            changed = listOf(
+                "Timer punya panel sendiri, dengan pilihan 3, 5, atau 10 detik.",
+            ),
+        ),
+        AppUpdate(
             version = "0.15.0",
             date = "26 Desember 2026",
             added = listOf(

@@ -6,7 +6,7 @@
 
 **Kamera foto dan video bergaya retro untuk Android: pilih kamera, lensa, dan film, lalu lihat hasilnya langsung di layar.**
 
-![Versi](https://img.shields.io/badge/versi-0.15.0-FF5B2E)
+![Versi](https://img.shields.io/badge/versi-0.16.0-FF5B2E)
 ![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.0-7F52FF?logo=kotlin&logoColor=white)
 ![Tanpa internet](https://img.shields.io/badge/internet-tidak%20perlu-2F4858)
@@ -45,7 +45,9 @@ Hasilnya adalah simulasi dan bisa berbeda dari kamera atau film aslinya.
 | **Pilihan hasil foto** | Detail kamera, persis seperti layar, atau bandingkan setelah memotret |
 | **138 susunan foto** | Dari dua foto di kertas putih sampai sampul majalah, strip bilik foto, dan buku tempel; diisi dari kamera atau dari foto di HP |
 | **Tulisan dan keterangan** | Tulisan sendiri dalam 16 bentuk huruf, lalu nama kamera, lensa, dan film di bawahnya dalam 11 gaya |
-| **Edit foto lama** | Beri gaya dan racikan warna pada foto dari HP; foto asli tidak diubah |
+| **Edit foto lama** | Potong, luruskan, putar, lalu beri gaya dan racikan warna pada foto dari HP; foto asli tidak diubah |
+| **Paparan ganda** | Dua sampai empat foto di satu film, dengan foto sebelumnya terlihat di layar saat membidik |
+| **Foto beruntun** | Memotret sendiri 3 sampai 50 kali, atau mengisi semua kotak sebuah susunan seperti di bilik foto |
 | **Kontrol kamera** | Satu cincin besar untuk zoom, kecerahan, dan semua pengaturan lain, dengan takik, getaran, dan suara; fokus sentuh, lampu kilat, timer, garis bantu, dan tombol volume |
 | **Lima warna badan** | Hitam, Perak, Titanium, Zaitun, dan Biru malam |
 | **Rasio bebas** | 1:1, 5:4, 4:3, 3:2, 16:9, 21:9, atau atur sendiri |
@@ -84,7 +86,8 @@ app/src/main/
 ├── assets/          Data kamera, lensa, film, paket, susunan, tema video, daftar kata AI, dan shader
 └── java/com/retrocam/app/
     ├── assistant/   Pengenalan gambar dan asisten pemilih gaya
-    ├── camera/      CameraX, zoom, mode Pro, rencana pengambilan foto
+    ├── camera/      CameraX, zoom, mode Pro, timer, rencana pengambilan foto
+    ├── edit/        Perhitungan potong, putar, dan luruskan
     ├── effects/     Mesin efek OpenGL untuk layar, foto, dan video
     ├── recipe/      Pembacaan dan penggabungan kamera + lensa + film
     ├── storage/     Penyimpanan, galeri, dan impor foto

@@ -4,6 +4,18 @@ Semua perubahan penting pada proyek ini akan dicatat di file ini.
 
 Format mengacu pada [Keep a Changelog](https://keepachangelog.com/id-ID/1.0.0/).
 
+## [0.16.0] - 2026-12-27
+
+Tiga hal yang akrab dari kamera film: beberapa paparan di satu bingkai, kamera yang memotret sendiri, dan memotong hasilnya.
+
+- **Paparan ganda** (`ui/DoubleExposure`, `ExposureMix`, `ExposurePainter`): dua sampai empat foto di satu film, di mode Foto dan Pro. Foto sebelumnya terlihat di layar saat membidik yang berikutnya. Empat cara mencampur: `Rata`, `Tumpuk`, `Terang`, dan `Gelap`. Fotonya dicampur sebelum gaya dipasang, seperti cahaya yang jatuh dua kali ke film yang sama, dan layar memakai hitungan yang sama dengan fotonya.
+- **Timer dan foto beruntun** (`SelfTimer`, `PhotoSeries`, `TimerDrawer`): tunda 3, 5, atau 10 detik, lalu 3 sampai 50 foto dengan jeda 3 detik sampai 1 menit. HP tetap menyala selama itu. Di mode Susunan semua kotak bisa terisi sendiri seperti di bilik foto.
+- **Potong dan putar** di layar edit (`edit/Framing`, `FramingBench`, `FramingPage`, `FramingPad`): bingkai yang bisa ditarik, sebelas bentuk selain bebas dan asli, kemiringan per sepersepuluh derajat, putar 90 derajat, dan cermin. Potongan tanpa kemiringan menyalin setiap titik apa adanya, dan foto miring tidak pernah meninggalkan sudut kosong. Potongan dibuat sebelum gaya, jadi bingkai, debu, dan sudut gelap mengikuti bentuk barunya.
+- **Luruskan otomatis** (`edit/PhotoLean`, `edit/StraightLines`): mencari garis panjang yang hampir tegak atau hampir mendatar, dan memperhitungkan dinding yang tampak menyempit ke atas. Diukur pada 436 foto yang masing-masing diputar ke enam posisi: 97 dari 100 jawaban meleset paling banyak setengah derajat dan 2 dari 100 salah. Dua pertiga foto tidak mendapat jawaban, karena garisnya tidak cukup jelas; itu disengaja.
+- **Simpan potongannya saja** menyimpan potongan tanpa mengubah warna dan mempertahankan catatan gayanya.
+- Catatan di dalam foto (`RecipeExifMetadata`, `schemaVersion: 4`) menyebut jumlah paparannya, dan galeri menampilkannya.
+- `DeviceCheck` membuat foto dengan dua paparan, menjalankan foto beruntun, lalu memutar dan memotong foto dari galeri.
+
 ## [0.15.0] - 2026-12-26
 
 Koleksi yang jauh lebih besar, dan paket yang menjelaskan cara memakainya.
