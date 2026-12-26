@@ -41,10 +41,12 @@ import com.retrocam.app.assistant.SharedRecognizer
 import com.retrocam.app.assistant.Spot
 import com.retrocam.app.assistant.StyleAssistant
 import com.retrocam.app.camera.ProMath
+import com.retrocam.app.edit.Framing
 import com.retrocam.app.effects.CaptureProcessor
 import com.retrocam.app.recipe.ColorGrade
 import com.retrocam.app.recipe.FinalRecipe
 import com.retrocam.app.recipe.RecipeRepository
+import com.retrocam.app.storage.BitmapScaler
 import com.retrocam.app.storage.GalleryItem
 import com.retrocam.app.storage.GalleryRepository
 import com.retrocam.app.storage.PhotoSaver
@@ -95,6 +97,7 @@ class DeviceCheck : Instrumentation() {
             checkOffline()
             if (runs("pictures")) {
                 checkDeveloping()
+                checkCutting()
                 checkRecognition()
                 checkAssistant()
             }
@@ -138,6 +141,33 @@ class DeviceCheck : Instrumentation() {
             }
             painted.recycle()
         }
+    }
+
+    /** Cuts and turns a picture with another colour in every corner, as the edit screen does. */
+    private fun checkCutting() {
+        val colours = linkedMapOf("red" to Color.RED, "green" to Color.GREEN, "blue" to Color.BLUE, "white" to Color.WHITE)
+        val painted = Bitmap.createBitmap(400, 300, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(painted)
+        colours.values.forEachIndexed { place, colour ->
+            canvas.drawRect((place % 2) * 200f, (place / 2) * 150f, (place % 2 + 1) * 200f, (place / 2 + 1) * 150f, Paint().apply { color = colour })
+        }
+
+        /** From the upper left corner clockwise; the very last pixels must be covered as well. */
+        fun Bitmap.corners() = listOf(0 to 0, width - 1 to 0, width - 1 to height - 1, 0 to height - 1).map { (x, y) -> colours.entries.firstOrNull { it.value == getPixel(x, y) }?.key }
+        val cuts = listOf(
+            Triple("turned", Framing.WHOLE.quarterTurned(), listOf("blue", "red", "green", "white")),
+            Triple("mirrored", Framing.WHOLE.turnedOver(), listOf("green", "red", "blue", "white")),
+            Triple("tilted", Framing.WHOLE.tilted(8f), listOf("red", "green", "white", "blue")),
+            Triple("cut", Framing(x = 0.2f, y = 0.2f, shape = 1f, zoom = 4f), listOf("red", "red", "red", "red")),
+        )
+        for ((name, framing, wanted) in cuts) {
+            val kept = BitmapScaler.framed(painted, framing)
+            val seen = kept.corners()
+            say("cutting $name: ${kept.width} x ${kept.height}, corners $seen")
+            val size = framing.size(painted.width, painted.height)
+            if (seen != wanted || kept.width != size.width || kept.height != size.height) problems += "A $name picture has the corners $seen instead of $wanted"
+        }
+        if (BitmapScaler.framed(painted, Framing.WHOLE) !== painted) problems += "A photo that is not cut is copied"
     }
 
     /** The pictures that are part of the app, against the answers the same model gave where it was made. */
@@ -296,6 +326,8 @@ class DeviceCheck : Instrumentation() {
         val activity = open()
         takePhoto("right after the start")
         keep("kamera")
+        checkExposures()
+        checkSeries()
         press("Kamera,")
         press("Kamera,")
         see("Tutup pilihan", 10)
@@ -345,6 +377,7 @@ class DeviceCheck : Instrumentation() {
         see("Susun foto dari HP", 20)
         SystemClock.sleep(1_500)
         keep("galeri")
+        checkFraming()
         newest()?.let { press(it.recipeLabel) }
         press("Susun foto ini")
         see("Atur susunan", 20)
@@ -359,6 +392,66 @@ class DeviceCheck : Instrumentation() {
         see("Badan kamera", 20)
         keep("pengaturan")
         if (activity.isDestroyed) problems += "The app closed while it was used"
+    }
+
+    /** Two photos on one piece of film. */
+    private fun checkExposures() {
+        press("Nyalakan paparan ganda")
+        shoot("Ambil foto 1/2", next = "Ambil foto 2/2")
+        SystemClock.sleep(1_500)
+        keep("ganda")
+        val before = newest()?.mediaId
+        val started = SystemClock.elapsedRealtime()
+        press("Ambil foto 2/2")
+        val photo = awaitNew(before, 60) ?: stopHere("A photo with two exposures")
+        val picture = gallery.loadPreviewBitmap(photo.uri, 1600) ?: stopHere("The picture with two exposures")
+        picture("ganda-hasil").outputStream().use { picture.compress(Bitmap.CompressFormat.JPEG, 90, it) }
+        say("   two exposures after ${SystemClock.elapsedRealtime() - started} ms: light ${picture.lights()}, noted ${photo.metadata?.exposures}")
+        if (photo.metadata?.exposures != 2 || picture.lights().isEven) problems += "Two exposures did not become one photo"
+        press("Matikan paparan ganda")
+        see("Ambil foto", 10)
+    }
+
+    /** The phone takes three photos by itself. */
+    private fun checkSeries() {
+        press("Timer dan foto beruntun")
+        press("Jumlah 3")
+        press("Jeda 3 dtk")
+        keep("timer")
+        press("Tutup timer")
+        val before = newest()?.mediaId ?: 0L
+        val started = SystemClock.elapsedRealtime()
+        press("Ambil foto")
+        fun taken() = gallery.loadPage(offset = 0, pageSize = 6, catalog = catalog).items.count { it.mediaId > before }
+        while (taken() < 3 && SystemClock.elapsedRealtime() - started < 90_000L) SystemClock.sleep(500)
+        // Nothing more may come after the last one.
+        see("Ambil foto", 20)
+        SystemClock.sleep(4_000)
+        say("   series: ${taken()} photos after ${SystemClock.elapsedRealtime() - started} ms")
+        if (taken() != 3) problems += "A series of 3 has ${taken()} photos"
+        press("Timer dan foto beruntun")
+        press("Jumlah 1")
+        press("Tutup timer")
+    }
+
+    /** Opens the newest photo for editing, turns it, cuts it to a square, and saves only that. */
+    private fun checkFraming() {
+        val whole = newest() ?: return
+        press(whole.recipeLabel)
+        press("Edit foto")
+        gone("Menerapkan gaya", 60)
+        press("Potong dan putar")
+        press("Putar,")
+        turn("Bentuk bingkai", FRAME_SQUARE)
+        SystemClock.sleep(1_500)
+        keep("potong")
+        press("Simpan potongannya saja")
+        val cut = awaitNew(whole.mediaId, 60) ?: stopHere("The cut photo")
+        val picture = gallery.loadPreviewBitmap(cut.uri, 640) ?: stopHere("The picture of the cut photo")
+        say("   cut photo ${picture.width} x ${picture.height}, light ${picture.lights()}, look ${cut.recipeLabel}")
+        if (picture.width != picture.height || picture.lights().isEven || cut.recipeLabel != whole.recipeLabel) problems += "The cut photo is wrong"
+        if (!gallery.exists(whole.uri)) problems += "The original of a cut photo is gone"
+        see("Susun foto dari HP", 20)
     }
 
     /** Two photos on white paper, with words of its own and the names of the equipment, from the list to the gallery. */
@@ -895,6 +988,9 @@ class DeviceCheck : Instrumentation() {
         const val TAG = "DeviceCheck"
         const val SPOTS = 48
         const val LESSON = "Ajaran percobaan"
+
+        /** Place on the ring with the shapes of a frame. */
+        const val FRAME_SQUARE = 2
 
         /** Places on the mode ring. */
         const val MODE_AI = 0
