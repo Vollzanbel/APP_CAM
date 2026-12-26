@@ -64,6 +64,7 @@ import com.retrocam.app.assistant.SharedRecognizer
 import com.retrocam.app.assistant.Spot
 import com.retrocam.app.camera.CameraController
 import com.retrocam.app.camera.CaptureStage
+import com.retrocam.app.camera.Exposure
 import com.retrocam.app.camera.ExposureCompensationMath
 import com.retrocam.app.camera.FilmOrder
 import com.retrocam.app.camera.FlashSetting
@@ -161,6 +162,8 @@ fun CameraScreen(
     /** How videos are recorded, and the recording that runs. */
     studio: FilmStudio,
     filming: FilmSession,
+    /** Several exposures on the same film, while that is on. */
+    exposures: DoubleExposure,
     /** The desks of the two professional modes, and what lies on both of them. */
     photoDesk: DeskState,
     filmDesk: DeskState,
@@ -285,6 +288,9 @@ fun CameraScreen(
         layout.notes(look.catalog, look.shelf.combos, live = if (layoutFull) null else look.credit())
     }
     val pickPhotos = rememberLayoutPicker(layoutSession, onPicked = { arranging = true })
+
+    // In the other modes the film waits with what it has seen.
+    val doubling = exposures.isOn && (mode == CameraMode.PHOTO || mode == CameraMode.PRO)
 
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions(),
@@ -450,6 +456,27 @@ fun CameraScreen(
         if (next == CameraMode.TEMPLATE && layout.template == null) showLayouts = true
     }
 
+    /** Puts several exposures onto the same film, or lets every photo stand alone again. */
+    fun toggleExposures() {
+        if (isCapturing) return
+        secondsLeft = 0
+        if (doubling) {
+            touch.feel(Feel.SWITCH)
+            statusMessage = if (exposures.shots.isEmpty()) "Paparan ganda mati" else "Paparan ganda mati, foto di film dilepas"
+            exposures.end()
+        } else {
+            if (mode != CameraMode.PHOTO && mode != CameraMode.PRO) changeMode(CameraMode.PHOTO) else touch.feel(Feel.SWITCH)
+            if (!exposures.isOn) exposures.start()
+            statusMessage = "Paparan ganda nyala. Ambil foto ${exposures.shots.size + 1} dari ${exposures.count}."
+        }
+    }
+
+    fun undoExposure() {
+        exposures.undo()
+        touch.feel(Feel.SWITCH)
+        statusMessage = "Foto terakhir dilepas dari film"
+    }
+
     /** Holds the value that the camera has chosen right now, or gives it back to the camera. */
     fun toggleAutomatic(value: ProDial) {
         val next = pro.toggled(value, proReading, controls.proLimits)
@@ -500,6 +527,7 @@ fun CameraScreen(
     BackHandler(enabled = mode != CameraMode.PHOTO) { changeMode(CameraMode.PHOTO) }
     BackHandler(enabled = filming.stage != FilmStage.READY) { statusMessage = "Tekan tombol merah untuk mengakhiri rekaman" }
     BackHandler(enabled = mode == CameraMode.AI && liveSpot != null) { liveSpot = null }
+    BackHandler(enabled = doubling) { if (isCapturing || exposures.shots.isEmpty()) toggleExposures() else undoExposure() }
     BackHandler(enabled = magnifier != Magnifier.OFF) { magnifier = Magnifier.OFF }
     BackHandler(enabled = page != null && layoutProgress.aimed != null) {
         layout.aim(null)
@@ -522,6 +550,7 @@ fun CameraScreen(
         showLayouts -> FeatureTip.TEMPLATE
         pickerTab == PickerTab.COMBO -> FeatureTip.COMBO
         arranging && page != null -> FeatureTip.LAYOUT
+        doubling -> FeatureTip.EXPOSURES
         mode == CameraMode.AI -> FeatureTip.SEEING
         mode == CameraMode.PRO -> FeatureTip.DESK
         mode == CameraMode.VIDEO -> FeatureTip.VIDEO
@@ -597,6 +626,9 @@ fun CameraScreen(
     }
 
     LaunchedEffect(effectEngine, assist) { effectEngine.setAssist(assist) }
+    LaunchedEffect(effectEngine, doubling, exposures.shots, exposures.mix) {
+        effectEngine.setEarlier(if (doubling) exposures.shots.map(Exposure::small) else emptyList(), exposures.mix)
+    }
     LaunchedEffect(mode, desk.tab) {
         if (!mode.hasDesk) return@LaunchedEffect
         // The strength ring belongs to the page with the equipment.
@@ -639,7 +671,7 @@ fun CameraScreen(
         meterStops = null
         while (metering) {
             if (!currentlyCapturing && cameraOpening == null) {
-                val brightness = effectEngine.screenPicture(FinalRecipe.NEUTRAL, METER_SHORT_SIDE)?.let { picture ->
+                val brightness = effectEngine.screenPicture(FinalRecipe.NEUTRAL, METER_SHORT_SIDE, alone = true)?.let { picture ->
                     withContext(Dispatchers.Default) { ProMeter.brightness(picture.pixels(), picture.width, picture.height).also { picture.recycle() } }
                 }
                 if (brightness != null && !currentlyCapturing) {
@@ -793,7 +825,17 @@ fun CameraScreen(
         keepOriginal = settings.keepOriginal,
         inTemplate = inTemplate,
         longExposure = exposingNs > 0L,
+        single = inTemplate || doubling,
     )
+
+    fun captureFailed(t: Throwable) {
+        if (t is CameraController.ExposureStopped) {
+            finishCapture(message = "Foto dibatalkan")
+        } else {
+            cameraError = t.localizedMessage ?: "Gagal menyimpan foto"
+            finishCapture(message = null)
+        }
+    }
 
     fun takeLayoutPhoto(place: Int) {
         val metadata = recipeMetadata()
@@ -815,6 +857,25 @@ fun CameraScreen(
         }
     }
 
+    /** The film sees this photo and stays in the camera; only after the last one a picture is made of all of them. */
+    fun takeExposure() {
+        cameraController.expose(
+            effectEngine = effectEngine,
+            plan = photoPlan(inTemplate = false),
+            saveOriginal = { jpeg, rotation -> photoSaver.saveOriginal(jpeg, rotation).getOrThrow() },
+            onStage = { captureStage = it },
+        ) { result ->
+            result.fold(
+                onSuccess = {
+                    exposures.add(it)
+                    val next = "Sekarang foto ${exposures.shots.size + 1} dari ${exposures.count}."
+                    finishCapture(message = if (it.originalFailed) "Foto asli gagal disimpan. $next" else next)
+                },
+                onFailure = ::captureFailed,
+            )
+        }
+    }
+
     fun takePhoto() {
         if (isCapturing || layoutFull || photoChoice != null) return
         startCapture()
@@ -822,39 +883,40 @@ fun CameraScreen(
             takeLayoutPhoto(liveSlot)
             return
         }
+        if (doubling && !exposures.isLast) {
+            takeExposure()
+            return
+        }
         val long = exposingNs > 0L
         val plan = photoPlan(inTemplate = false)
-        val metadata = recipeMetadata()
+        val metadata = recipeMetadata()?.copy(exposures = exposures.count.takeIf { doubling })
         cameraController.capture(
             effectEngine = effectEngine,
             captureProcessor = captureProcessor,
             plan = plan,
             finish = { photo, _, shot -> photoSaver.saveJpeg(bitmap = photo, metadata = metadata, shot = shot).getOrThrow() },
             saveOriginal = { jpeg, rotation -> photoSaver.saveOriginal(jpeg, rotation).getOrThrow() },
+            earlier = if (doubling) exposures.shots else emptyList(),
+            mix = exposures.mix,
             onStage = { captureStage = it },
         ) { result ->
             result.fold(
                 onSuccess = { captured ->
                     savedPhotoCount++
+                    if (doubling) exposures.windOn()
                     if (captured.pictures.size > 1) photoChoice = captured.pictures
                     finishCapture(
                         message = when {
                             captured.originalFailed -> "Foto tersimpan, tetapi foto asli gagal disimpan"
                             captured.pictures.size > 1 -> null
+                            doubling -> "Paparan ganda tersimpan"
                             photoResultKnown && settings.photoResult != PhotoResult.CAMERA && PhotoSource.SCREEN !in plan.sources ->
                                 if (long) "Foto tersimpan. Bukaan panjang memakai hasil kamera." else "Foto tersimpan. Lampu kilat memakai hasil kamera."
                             else -> "Foto tersimpan"
                         },
                     )
                 },
-                onFailure = { t ->
-                    if (t is CameraController.ExposureStopped) {
-                        finishCapture(message = "Foto dibatalkan")
-                    } else {
-                        cameraError = t.localizedMessage ?: "Gagal menyimpan foto"
-                        finishCapture(message = null)
-                    }
-                },
+                onFailure = ::captureFailed,
             )
         }
     }
@@ -1049,6 +1111,8 @@ fun CameraScreen(
                     onOpenSettings = { navigateWhenSaved(onOpenSettings) },
                     vertical = landscape,
                     films = mode.films,
+                    exposures = if (mode.films) null else if (doubling) exposures.count else 0,
+                    onToggleExposures = { toggleExposures() },
                 )
             },
             viewfinder = {
@@ -1095,11 +1159,27 @@ fun CameraScreen(
                         LevelGauge(displayDegrees = displayRotation * 90, owner = lifecycleOwner, modifier = liveArea)
                     }
                     if (mode.hasDesk && cameraOpening == null) {
-                        val room = if (mode.films) CounterRoom else 0.dp
+                        val room = if (mode.films) CounterRoom else if (doubling) PlateRoom else 0.dp
                         ProFinder(effectEngine, desk, bench, plate = settings.histogram, pads = undisturbed, meter = meterStops, modifier = liveArea.padding(bottom = room))
                     }
                     film.values?.takeIf { cameraOpening == null && secondsLeft == 0 }?.let {
                         FilmCounter(filming, it, Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp))
+                    }
+                    if (doubling && cameraOpening == null && secondsLeft == 0) {
+                        ExposurePlate(
+                            taken = exposures.shots.size,
+                            count = exposures.count,
+                            mix = exposures.mix,
+                            onCount = exposures::nextCount,
+                            onMix = {
+                                exposures.nextMix()
+                                statusMessage = exposures.mix.about
+                            },
+                            onUndo = { undoExposure() },
+                            onClose = { toggleExposures() },
+                            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp),
+                            enabled = !isCapturing,
+                        )
                     }
                     if (mode == CameraMode.AI && !effectShown) AiFinder(reading = liveReading, failed = liveFailed, asking = liveSpot != null && liveReading?.spot == null, modifier = Modifier.fillMaxSize())
                     AnimatedVisibility(visible = effectShown, enter = fadeIn(tween(140)), exit = fadeOut(tween(300))) {
@@ -1231,7 +1311,11 @@ fun CameraScreen(
                         mode == CameraMode.PRO -> ShutterMode.PRO
                         else -> ShutterMode.PHOTO
                     },
-                    progress = if (page != null && !layoutFull) "${liveSlot + 1}/${layoutProgress.slotCount}" else null,
+                    progress = when {
+                        page != null && !layoutFull -> "${liveSlot + 1}/${layoutProgress.slotCount}"
+                        doubling -> "${exposures.shots.size + 1}/${exposures.count}"
+                        else -> null
+                    },
                     size = size.shutter,
                     stoppable = captureStage == CaptureStage.EXPOSING,
                     onOpenGallery = { navigateWhenSaved(onOpenGallery) },
@@ -1352,8 +1436,9 @@ private const val FILM_METER_PAUSE_MS = 110L
 /** The shape of all sessions for videos. */
 private val FilmFrame = IntSize(16, 9)
 
-/** Keeps the counter of a video free. */
+/** Keeps the counter of a video free, or the plate about several exposures. */
 private val CounterRoom = 44.dp
+private val PlateRoom = 54.dp
 
 /** From here on the seconds of an exposure are counted down. */
 private const val COUNTED_NS = 2_000_000_000L

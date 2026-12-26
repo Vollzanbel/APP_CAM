@@ -534,6 +534,7 @@ private fun photoCaption(item: GalleryItem, catalog: RecipeCatalog, themes: List
         strength = metadata.strength?.let(LookStrength::decode)?.describe(),
         colours = metadata.grade?.let { "Racikan sendiri" },
         exposure = exposure,
+        layers = metadata.exposures?.let { "$it foto di satu film" }.orEmpty(),
         theme = themes.firstOrNull { it.id == item.clip?.theme }?.displayName.orEmpty(),
         format = format,
         date = date,

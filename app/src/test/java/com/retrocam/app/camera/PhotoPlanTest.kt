@@ -43,6 +43,14 @@ class PhotoPlanTest {
     }
 
     @Test
+    fun photosThatBelongTogetherAreNotComparedButKeepTheirOriginals() {
+        val plan = PhotoPlan.of(PhotoResult.ASK, FlashSetting.OFF, keepOriginal = true, inTemplate = false, single = true)
+        assertEquals(setOf(PhotoSource.CAMERA), plan.sources)
+        assertTrue(plan.keepOriginal)
+        assertEquals(setOf(PhotoSource.SCREEN), PhotoPlan.of(PhotoResult.SCREEN, FlashSetting.OFF, keepOriginal = false, inTemplate = false, single = true).sources)
+    }
+
+    @Test
     fun originalAlsoWorksWithTheScreenCopy() {
         val plan = plan(PhotoResult.SCREEN, original = true)
         assertTrue(plan.needsStill)

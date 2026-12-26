@@ -32,7 +32,9 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.Observer
 import com.retrocam.app.effects.CaptureProcessor
+import com.retrocam.app.effects.EarlierPhoto
 import com.retrocam.app.effects.EffectEngine
+import com.retrocam.app.effects.ExposureMix
 import com.retrocam.app.video.VideoAbilities
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -375,7 +377,7 @@ class CameraController(context: Context) {
     /**
      * Makes the pictures of [plan] with the active look. Each one is handed to [finish] on a background
      * thread and recycled right after, so [finish] must not keep it. [saveOriginal] gets the untouched
-     * camera JPEG and the clockwise rotation that turns it upright.
+     * camera JPEG and the clockwise rotation that turns it upright. The film may have seen [earlier] exposures.
      */
     fun <T> capture(
         effectEngine: EffectEngine,
@@ -383,14 +385,14 @@ class CameraController(context: Context) {
         plan: PhotoPlan,
         finish: (Bitmap, PhotoSource, ShotInfo) -> T,
         saveOriginal: (ByteArray, Int) -> Unit = { _, _ -> },
+        earlier: List<EarlierPhoto> = emptyList(),
+        mix: ExposureMix = ExposureMix.EVEN,
         onStage: (CaptureStage) -> Unit = {},
         onComplete: (Result<Captured<T>>) -> Unit,
     ) {
         val still = imageCapture
         if (still == null && plan.needsStill || boundCamera == null) {
-            mainExecutor.execute {
-                onComplete(Result.failure(IllegalStateException("Kamera belum siap")))
-            }
+            mainExecutor.execute { onComplete(Result.failure(notReady())) }
             return
         }
 
@@ -446,6 +448,8 @@ class CameraController(context: Context) {
                         viewportWidth = viewport.width,
                         viewportHeight = viewport.height,
                         recipe = recipe,
+                        earlier = earlier,
+                        mix = mix,
                     )
                     stage(CaptureStage.SAVING)
                     pictures[PhotoSource.CAMERA] = finish(processedBitmap, PhotoSource.CAMERA, shotInfoOf(jpeg).takeIf { !it.isEmpty } ?: onScreen)
@@ -479,10 +483,52 @@ class CameraController(context: Context) {
             }
         }
         if (!plan.needsStill || still == null) return
+        takeStill(still, onOpen = { stage(CaptureStage.EXPOSING) }, onPicture = ::develop, onLost = ::lost)
+    }
 
+    /**
+     * Takes one of several exposures on the same film. Nothing is developed yet, see the last ones of [capture]. Also
+     * here [saveOriginal] gets the untouched photo when the [plan] wants that.
+     */
+    fun expose(
+        effectEngine: EffectEngine,
+        plan: PhotoPlan,
+        saveOriginal: (ByteArray, Int) -> Unit,
+        onStage: (CaptureStage) -> Unit,
+        onComplete: (Result<Exposure>) -> Unit,
+    ) {
+        val still = imageCapture
+        if (still == null && plan.needsStill || boundCamera == null) {
+            mainExecutor.execute { onComplete(Result.failure(notReady())) }
+            return
+        }
+        val mirrorHorizontal = isFrontCamera()
+        fun done(result: Result<Exposure>) = mainExecutor.execute { onComplete(result.onFailure { Log.e(TAG, "An exposure failed", it) }) }
+
+        onStage(CaptureStage.TAKING)
+        if (!plan.needsStill || still == null) {
+            effectEngine.copyCameraPicture { picture -> done(runCatching { Exposure.of(checkNotNull(picture) { "Gambar layar belum siap" }) }) }
+            return
+        }
+        takeStill(
+            still = still,
+            onOpen = { mainExecutor.execute { onStage(CaptureStage.EXPOSING) } },
+            onPicture = { jpeg, rotationDegrees ->
+                val rotation = FrameTransform.normalizeRotation(rotationDegrees)
+                val kept = !plan.keepOriginal || runCatching { saveOriginal(jpeg, rotation) }.onFailure { Log.e(TAG, "Saving the original failed", it) }.isSuccess
+                done(runCatching { Exposure.of(jpeg, rotation, mirrorHorizontal, originalFailed = !kept) })
+            },
+            onLost = { done(Result.failure(it)) },
+        )
+    }
+
+    private fun notReady() = IllegalStateException("Kamera belum siap")
+
+    /** Lets the camera take a photo in full size. [onPicture] gets the JPEG and the clockwise rotation that turns it upright. */
+    private fun takeStill(still: ImageCapture, onOpen: () -> Unit, onPicture: (ByteArray, Int) -> Unit, onLost: (Throwable) -> Unit) {
         val long = manual?.longExposure
         if (long != null) {
-            takeLong(long, still, onOpen = { stage(CaptureStage.EXPOSING) }, onPicture = ::develop, onError = ::lost)
+            takeLong(long, still, onOpen, onPicture, onLost)
             return
         }
         still.takePicture(
@@ -495,10 +541,10 @@ class CameraController(context: Context) {
                     }
                     val rotation = image.imageInfo.rotationDegrees
                     image.close()
-                    jpeg.fold({ develop(it, rotation) }, ::lost)
+                    jpeg.fold({ onPicture(it, rotation) }, onLost)
                 }
 
-                override fun onError(exception: ImageCaptureException) = lost(exception)
+                override fun onError(exception: ImageCaptureException) = onLost(exception)
             },
         )
     }
@@ -518,7 +564,7 @@ class CameraController(context: Context) {
         val camera = boundCamera
         val order = still.resolutionInfo?.resolution?.let { manual?.longOrder(exposure, it) }
         if (provider == null || camera == null || order == null) {
-            captureExecutor.execute { onError(IllegalStateException("Kamera belum siap")) }
+            captureExecutor.execute { onError(notReady()) }
             return
         }
         val rotation = camera.cameraInfo.getSensorRotationDegrees(boundTargetRotation)

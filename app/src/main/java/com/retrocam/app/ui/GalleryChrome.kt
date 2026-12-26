@@ -91,6 +91,8 @@ data class PhotoCaption(
     val colours: String? = null,
     /** Time, aperture, ISO, and focal length, as far as they are known. */
     val exposure: String = "",
+    /** Only when the film was exposed several times. */
+    val layers: String = "",
     /** Only for videos: what they were made with, and what kind of file they are. */
     val theme: String = "",
     val format: String = "",
@@ -416,6 +418,7 @@ private fun PhotoData(caption: PhotoCaption, onReuse: () -> Unit) {
             caption.colours?.let { DataLine("Warna", it) }
             DataLine("Tema", caption.theme)
             DataLine("Format", caption.format)
+            DataLine("Ganda", caption.layers)
             DataLine("Paparan", caption.exposure)
             DataLine("Tanggal", caption.date)
         }

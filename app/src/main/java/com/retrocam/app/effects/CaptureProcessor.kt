@@ -18,7 +18,10 @@ class CaptureProcessor(context: Context, private val colourTables: (String) -> C
         viewportHeight: Int = source.height,
         /** Decides where dust lies on this photo; the same number always leaves the same marks. */
         marks: Int = 0,
-    ) = PhotoSession(assets, colourTables, source, rotationDegrees, mirrorHorizontal, viewportWidth, viewportHeight, marks)
+        /** What the same film has seen before this photo, and how all of it comes together. */
+        earlier: List<EarlierPhoto> = emptyList(),
+        mix: ExposureMix = ExposureMix.EVEN,
+    ) = PhotoSession(assets, colourTables, source, rotationDegrees, mirrorHorizontal, viewportWidth, viewportHeight, marks, earlier, mix)
 
     /** One photo, one look. */
     fun process(
@@ -31,5 +34,7 @@ class CaptureProcessor(context: Context, private val colourTables: (String) -> C
         /** What the date stamp shows; null stands for this moment. */
         taken: StampTime? = null,
         marks: Int = System.nanoTime().toInt(),
-    ): Bitmap = open(sourceBitmap, rotationDegrees, mirrorHorizontal, viewportWidth, viewportHeight, marks).use { it.render(recipe, taken = taken) }
+        earlier: List<EarlierPhoto> = emptyList(),
+        mix: ExposureMix = ExposureMix.EVEN,
+    ): Bitmap = open(sourceBitmap, rotationDegrees, mirrorHorizontal, viewportWidth, viewportHeight, marks, earlier, mix).use { it.render(recipe, taken = taken) }
 }

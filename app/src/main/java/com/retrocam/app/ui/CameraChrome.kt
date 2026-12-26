@@ -146,8 +146,11 @@ fun CameraQuickActions(
     vertical: Boolean = false,
     /** For a video: themes take the place of packages, and the flash is a light that stays on. */
     films: Boolean = false,
+    /** How many exposures go onto one piece of film; 0 while every photo stands alone. Null when there is no choice. */
+    exposures: Int? = null,
+    onToggleExposures: () -> Unit = {},
 ) {
-    val items = listOf(
+    val items = listOfNotNull(
         if (films) {
             WheelItem(AppIcon.VIDEO, "Tema", "Daftar tema video", onOpenCombos, active = comboActive)
         } else {
@@ -169,6 +172,16 @@ fun CameraQuickActions(
             active = gridEnabled,
         ),
         WheelItem(AppIcon.SETTINGS, "Atur", "Pengaturan", onOpenSettings),
+        exposures?.let {
+            WheelItem(
+                icon = AppIcon.LAYERS,
+                label = "Ganda",
+                description = if (it > 0) "Matikan paparan ganda" else "Nyalakan paparan ganda",
+                onClick = onToggleExposures,
+                active = it > 0,
+                badge = it.takeIf { count -> count > 0 }?.toString(),
+            )
+        },
         WheelItem(
             icon = AppIcon.TIMER,
             label = "Timer",

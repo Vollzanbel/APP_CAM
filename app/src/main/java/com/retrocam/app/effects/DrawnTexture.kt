@@ -57,6 +57,12 @@ internal class DrawnTexture(val width: Int, val height: Int) {
     }
 
     companion object {
+        fun unbind(unit: Int) {
+            GLES30.glActiveTexture(GLES30.GL_TEXTURE0 + unit)
+            GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, 0)
+            GLES30.glActiveTexture(GLES30.GL_TEXTURE0)
+        }
+
         /** For the bound picture: soft when enlarged, and its edge goes on beyond the border. */
         fun smooth() {
             GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MIN_FILTER, GLES30.GL_LINEAR)

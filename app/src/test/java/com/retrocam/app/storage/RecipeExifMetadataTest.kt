@@ -17,6 +17,7 @@ import com.retrocam.app.recipe.ToneSpec
 import com.retrocam.app.recipe.VignetteSpec
 import com.retrocam.app.recipe.WhiteBalanceSpec
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -39,7 +40,7 @@ class RecipeExifMetadataTest {
         )
 
         val encoded = RecipeExifMetadata.encode(original)
-        assertTrue(encoded.contains("\"schemaVersion\":3"))
+        assertTrue(encoded.contains("\"schemaVersion\":4"))
         assertTrue(encoded.contains("\"recipeVersion\":\"c3.l1.f2\""))
 
         val decoded = RecipeExifMetadata.decode(encoded)
@@ -113,6 +114,15 @@ class RecipeExifMetadataTest {
         )
         assertNotNull(old)
         assertEquals(LookStrength.FULL, LookStrength.decode(old!!.strength))
+        assertNull(old.exposures)
+    }
+
+    @Test
+    fun theNumberOfExposuresTravelsWithThePhotoOnlyWhenThereAreSeveral() {
+        val catalog = sampleCatalog()
+        val single = RecipeExifMetadata.fromSpecs(catalog.cameras.first(), catalog.lenses.first(), catalog.films.first())!!
+        assertFalse(RecipeExifMetadata.encode(single).contains("exposures"))
+        assertEquals(3, RecipeExifMetadata.decode(RecipeExifMetadata.encode(single.copy(exposures = 3)))?.exposures)
     }
 
     @Test

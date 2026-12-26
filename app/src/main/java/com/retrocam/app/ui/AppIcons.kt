@@ -29,6 +29,7 @@ enum class AppIcon {
     DATE,
     TIMER,
     RATIO,
+    LAYERS,
     TURN,
     PLUS,
     MINUS,
@@ -123,6 +124,11 @@ private class IconPen(private val scope: DrawScope, private val tint: Color) {
                 poly(3.5f, 9.5f, 3.5f, 4.5f, 8.5f, 4.5f)
                 poly(20.5f, 14.5f, 20.5f, 19.5f, 15.5f, 19.5f)
                 box(7.5f, 8f, 9f, 8f, 1.2f)
+            }
+            // Two frames on the same piece of film.
+            AppIcon.LAYERS -> {
+                box(2.8f, 4.5f, 12.4f, 10f, 1.4f)
+                box(8.8f, 9.5f, 12.4f, 10f, 1.4f)
             }
             AppIcon.TURN -> {
                 box(3.5f, 11.5f, 12f, 8.5f, 1.5f)

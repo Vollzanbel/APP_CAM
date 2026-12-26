@@ -6,8 +6,6 @@ import com.retrocam.app.recipe.FinalRecipe
 import com.retrocam.app.recipe.HexColorParser
 import com.retrocam.app.recipe.RgbColor
 import com.retrocam.app.recipe.SignalSpec
-import java.nio.ByteBuffer
-import java.nio.ByteOrder
 
 /**
  * Draws a look, in the same way for the live picture, a video and a photo. Most looks are one step. Some need a soft
@@ -45,39 +43,12 @@ internal class LookPainter(private val assets: AssetManager, private val camera:
     private var lampLight: ShaderProgram? = null
     private var signalSteps: ShaderProgram? = null
     private val canvases = Canvases()
-
-    private val vertexArray = IntArray(1)
-    private val vertexBuffer = IntArray(1)
+    private val sheet = WholeSheet()
 
     private var soft: DrawnTexture? = null
     private var glow: DrawnTexture? = null
     private var points: DrawnTexture? = null
     private var plan: CanvasPlan? = null
-
-    init {
-        // Two triangles over everything: place, and part of the picture.
-        val corners = floatArrayOf(
-            -1f, -1f, 0f, 0f,
-            1f, -1f, 1f, 0f,
-            -1f, 1f, 0f, 1f,
-            1f, 1f, 1f, 1f,
-        )
-        val buffer = ByteBuffer.allocateDirect(corners.size * 4).order(ByteOrder.nativeOrder()).asFloatBuffer().apply {
-            put(corners)
-            position(0)
-        }
-        GLES30.glGenVertexArrays(1, vertexArray, 0)
-        GLES30.glGenBuffers(1, vertexBuffer, 0)
-        GLES30.glBindVertexArray(vertexArray[0])
-        GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, vertexBuffer[0])
-        GLES30.glBufferData(GLES30.GL_ARRAY_BUFFER, corners.size * 4, buffer, GLES30.GL_STATIC_DRAW)
-        GLES30.glEnableVertexAttribArray(0)
-        GLES30.glVertexAttribPointer(0, 2, GLES30.GL_FLOAT, false, 16, 0)
-        GLES30.glEnableVertexAttribArray(1)
-        GLES30.glVertexAttribPointer(1, 2, GLES30.GL_FLOAT, false, 16, 8)
-        GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, 0)
-        GLES30.glBindVertexArray(0)
-    }
 
     /**
      * Everything that has to be there before [draw]. Afterwards the default framebuffer is bound. With [samePicture] the
@@ -113,8 +84,7 @@ internal class LookPainter(private val assets: AssetManager, private val camera:
     fun release() {
         listOfNotNull(main, softReader, softBlur, lampReader, lampLight, signalSteps).distinct().forEach(ShaderProgram::delete)
         canvases.release()
-        GLES30.glDeleteBuffers(1, vertexBuffer, 0)
-        GLES30.glDeleteVertexArrays(1, vertexArray, 0)
+        sheet.release()
     }
 
     private fun paint(job: Job, canvas: CanvasPlan?, part: FloatArray, bottomUp: Boolean) {
@@ -132,11 +102,7 @@ internal class LookPainter(private val assets: AssetManager, private val camera:
         fill()
     }
 
-    private fun fill() {
-        GLES30.glBindVertexArray(vertexArray[0])
-        GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, 4)
-        GLES30.glBindVertexArray(0)
-    }
+    private fun fill() = sheet.fill()
 
     /** A tiny, very soft copy of the picture. */
     private fun softCopy(job: Job): DrawnTexture {

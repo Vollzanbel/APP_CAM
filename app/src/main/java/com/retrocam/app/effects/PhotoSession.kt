@@ -10,7 +10,6 @@ import android.opengl.EGLDisplay
 import android.opengl.EGLExt
 import android.opengl.EGLSurface
 import android.opengl.GLES30
-import android.opengl.GLUtils
 import com.retrocam.app.camera.FrameTransform
 import com.retrocam.app.recipe.FinalRecipe
 
@@ -28,6 +27,9 @@ class PhotoSession internal constructor(
     viewportWidth: Int,
     viewportHeight: Int,
     private val marks: Int,
+    /** What the same film has seen before this photo, and how all of it comes together. */
+    earlier: List<EarlierPhoto> = emptyList(),
+    mix: ExposureMix = ExposureMix.EVEN,
 ) : AutoCloseable {
 
     private var display: EGLDisplay = EGL14.EGL_NO_DISPLAY
@@ -35,7 +37,10 @@ class PhotoSession internal constructor(
     private var surface: EGLSurface = EGL14.EGL_NO_SURFACE
 
     private var painter: LookPainter? = null
-    private val photo = IntArray(1)
+
+    /** The photo as it was opened, or all exposures of the film in one picture. */
+    private var photo: LoadedTexture? = null
+    private var film: DrawnTexture? = null
     private val table = GradeTexture()
 
     /** Where finished parts are drawn; kept, because photos of the same size need the same ones again. */
@@ -54,7 +59,7 @@ class PhotoSession internal constructor(
         try {
             openChip()
             claimed {
-                setUp(source, rotationDegrees, mirrorHorizontal, viewportWidth, viewportHeight)
+                setUp(source, rotationDegrees, mirrorHorizontal, viewportWidth, viewportHeight, earlier, mix)
                 painter = LookPainter(assets, camera = false)
             }
         } catch (t: Throwable) {
@@ -81,7 +86,7 @@ class PhotoSession internal constructor(
         return claimed {
             if (values != null) table.fill(colours, values, steps)
             val job = LookPainter.Job(
-                picture = photo[0],
+                picture = film?.id ?: checkNotNull(photo) { "The photo is closed" }.id,
                 matrix = texMatrix,
                 finest = minOf(width, height),
                 width = width,
@@ -127,22 +132,20 @@ class PhotoSession internal constructor(
         return picture
     }
 
-    private fun setUp(source: Bitmap, rotationDegrees: Int, mirrorHorizontal: Boolean, viewportWidth: Int, viewportHeight: Int) {
+    private fun setUp(
+        source: Bitmap,
+        rotationDegrees: Int,
+        mirrorHorizontal: Boolean,
+        viewportWidth: Int,
+        viewportHeight: Int,
+        earlier: List<EarlierPhoto>,
+        mix: ExposureMix,
+    ) {
         val limit = IntArray(1)
         GLES30.glGetIntegerv(GLES30.GL_MAX_TEXTURE_SIZE, limit, 0)
         largest = limit[0].coerceAtLeast(2048)
 
-        var safe = source
-        if (safe.config != Bitmap.Config.ARGB_8888) {
-            safe = checkNotNull(source.copy(Bitmap.Config.ARGB_8888, false)) { "Copying the photo to ARGB_8888 failed" }
-        }
-        // Some sensors make photos larger than a texture may be.
-        val scale = largest.toFloat() / maxOf(safe.width, safe.height)
-        if (scale < 1f) {
-            val smaller = Bitmap.createScaledBitmap(safe, (safe.width * scale).toInt().coerceAtLeast(1), (safe.height * scale).toInt().coerceAtLeast(1), true)
-            if (safe !== source) safe.recycle()
-            safe = smaller
-        }
+        val safe = fitting(source)
         val upright = FrameTransform.uprightDimensions(safe.width, safe.height, rotationDegrees)
         val output = FrameTransform.computeCroppedOutputDimensions(
             uprightWidth = upright.width,
@@ -161,15 +164,58 @@ class PhotoSession internal constructor(
             viewportHeight = viewportHeight,
         )
 
-        GLES30.glPixelStorei(GLES30.GL_UNPACK_ALIGNMENT, 1)
-        GLES30.glGenTextures(1, photo, 0)
-        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, photo[0])
-        DrawnTexture.smooth()
-        forgetErrors()
-        GLUtils.texImage2D(GLES30.GL_TEXTURE_2D, 0, safe, 0)
+        val exposures = if (earlier.isEmpty()) null else ExposurePainter(assets)
+        val below = exposures?.let { layers(it, earlier, mix, viewportWidth, viewportHeight) }
+        val opened = load(safe)
+        photo = opened
         if (safe !== source) safe.recycle()
-        // Otherwise a photo that did not arrive on the chip would be saved as a black picture.
+        if (exposures == null) return
+        val whole = DrawnTexture(width, height)
+        exposures.lay(opened.id, texMatrix, into = whole, below = below, before = earlier.size, mix = mix)
         expectNoError()
+        film = whole
+        texMatrix = FrameTransform.identity()
+        // One picture is left of all of them.
+        opened.delete()
+        photo = null
+        below?.delete()
+        exposures.release()
+    }
+
+    /** The exposures before this one, lying over each other in the shape of the photo. */
+    private fun layers(exposures: ExposurePainter, earlier: List<EarlierPhoto>, mix: ExposureMix, viewportWidth: Int, viewportHeight: Int): DrawnTexture? {
+        var below: DrawnTexture? = null
+        earlier.forEachIndexed { place, exposure ->
+            exposure.open { picture ->
+                val safe = fitting(picture)
+                val matrix = FrameTransform.buildPhotoTexMatrix(safe.width, safe.height, exposure.rotationDegrees, exposure.mirrorHorizontal, viewportWidth, viewportHeight)
+                val loaded = load(safe)
+                if (safe !== picture) safe.recycle()
+                val into = DrawnTexture(width, height)
+                exposures.lay(loaded.id, matrix, into, below, place, mix)
+                expectNoError()
+                loaded.delete()
+                below?.delete()
+                below = into
+            }
+        }
+        return below
+    }
+
+    /** [picture] itself, or a copy that the graphics chip can take. Some sensors make photos larger than a texture may be. */
+    private fun fitting(picture: Bitmap): Bitmap {
+        val plain = if (picture.config == Bitmap.Config.ARGB_8888) picture else checkNotNull(picture.copy(Bitmap.Config.ARGB_8888, false)) { "Copying the photo to ARGB_8888 failed" }
+        val scale = largest.toFloat() / maxOf(plain.width, plain.height)
+        if (scale >= 1f) return plain
+        val smaller = Bitmap.createScaledBitmap(plain, (plain.width * scale).toInt().coerceAtLeast(1), (plain.height * scale).toInt().coerceAtLeast(1), true)
+        if (plain !== picture) plain.recycle()
+        return smaller
+    }
+
+    /** A photo that did not arrive on the chip would be saved as a black picture, so that is an error. */
+    private fun load(picture: Bitmap): LoadedTexture {
+        forgetErrors()
+        return LoadedTexture(picture).also { expectNoError() }
     }
 
     /** The chip keeps old complaints until somebody asks; a lost chip complains forever. */
@@ -221,7 +267,8 @@ class PhotoSession internal constructor(
         if (display == EGL14.EGL_NO_DISPLAY) return
         if (surface != EGL14.EGL_NO_SURFACE && context != EGL14.EGL_NO_CONTEXT && EGL14.eglMakeCurrent(display, surface, surface, context)) {
             tiles.release()
-            GLES30.glDeleteTextures(1, photo, 0)
+            photo?.delete()
+            film?.delete()
             table.release()
             painter?.release()
             painter = null

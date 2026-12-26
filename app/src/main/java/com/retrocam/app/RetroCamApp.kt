@@ -54,6 +54,7 @@ import com.retrocam.app.ui.CalibrationDebugScreen
 import com.retrocam.app.ui.CameraMode
 import com.retrocam.app.ui.CameraScreen
 import com.retrocam.app.ui.ComboShelf
+import com.retrocam.app.ui.DoubleExposure
 import com.retrocam.app.ui.EditScreen
 import com.retrocam.app.ui.FeatureTip
 import com.retrocam.app.ui.GalleryScreen
@@ -97,6 +98,7 @@ class AppHost(
     val layouts: LayoutSessions,
     val assistant: AssistantSession,
     val filming: FilmSession,
+    val exposures: DoubleExposure,
     val touch: PhoneTouch,
     /** Emits once for every press of a volume key. */
     val shutterKeys: Flow<Unit>,
@@ -263,6 +265,7 @@ fun RetroCamApp(host: AppHost) {
                     onSettings = { change(it) },
                     studio = studio,
                     filming = host.filming,
+                    exposures = host.exposures,
                     photoDesk = desk,
                     filmDesk = filmDesk,
                     bench = looks.bench,

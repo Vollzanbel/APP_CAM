@@ -38,13 +38,20 @@ data class PhotoPlan(val sources: Set<PhotoSource>, val keepOriginal: Boolean = 
         /**
          * The flash only fires for a real photo, so a screen copy would stay dark; then the camera photo
          * is used. The same goes for a [longExposure], which the screen cannot show. Photos of a template
-         * are not compared one by one either.
+         * are not compared one by one, and neither are others that belong together, which are [single] as well.
          */
-        fun of(result: PhotoResult, flash: FlashSetting, keepOriginal: Boolean, inTemplate: Boolean, longExposure: Boolean = false): PhotoPlan {
+        fun of(
+            result: PhotoResult,
+            flash: FlashSetting,
+            keepOriginal: Boolean,
+            inTemplate: Boolean,
+            longExposure: Boolean = false,
+            single: Boolean = inTemplate,
+        ): PhotoPlan {
             val sources = when {
                 flash.needsAutoExposure || longExposure || result == PhotoResult.CAMERA -> setOf(PhotoSource.CAMERA)
                 result == PhotoResult.SCREEN -> setOf(PhotoSource.SCREEN)
-                inTemplate -> setOf(PhotoSource.CAMERA)
+                single -> setOf(PhotoSource.CAMERA)
                 else -> setOf(PhotoSource.CAMERA, PhotoSource.SCREEN)
             }
             return PhotoPlan(sources, keepOriginal = keepOriginal && !inTemplate)

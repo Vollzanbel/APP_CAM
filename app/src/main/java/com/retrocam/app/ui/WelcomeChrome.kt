@@ -285,6 +285,16 @@ enum class FeatureTip(val icon: AppIcon, val title: String, val points: List<Str
             "AI bisa keliru. Di layar sarannya Anda bisa mengajari nama yang benar, dan AI mengingatnya.",
         ),
     ),
+    EXPOSURES(
+        icon = AppIcon.LAYERS,
+        title = "Paparan ganda",
+        points = listOf(
+            "Dua foto atau lebih dipotret di satu lembar film, lalu menyatu jadi satu gambar.",
+            "Tekan tombol rana untuk foto pertama. Bayangannya tetap terlihat, jadi foto berikutnya mudah dipaskan.",
+            "Papan kecil di bawah gambar mengatur jumlah foto dan cara menyatunya. Panah melepas foto terakhir.",
+            "Coba wajah lalu ranting pohon atau langit, dengan campuran Gelap atau Terang. Kamera depan dan belakang boleh digabung.",
+        ),
+    ),
     TEMPLATE(
         icon = AppIcon.TEMPLATE,
         title = "Susunan foto",

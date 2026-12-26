@@ -104,6 +104,15 @@ class EffectEngine(context: Context, private val colourTables: (String) -> CubeL
     /** Null until the graphics chip is ready. */
     private var painter: LookPainter? = null
 
+    /** What the film has seen before, for photos of several exposures. */
+    private var earlier: List<Pair<Bitmap, LoadedTexture>> = emptyList()
+    private var mix = ExposureMix.EVEN
+    private val layers = Canvases()
+    private var exposures: ExposurePainter? = null
+
+    /** Draws looks for pictures that do not come from the camera directly. */
+    private var picturePainter: LookPainter? = null
+
     private val streams = PreviewStreams()
     private val cameraTextures = mutableMapOf<Int, CameraTexture>()
 
@@ -188,6 +197,23 @@ class EffectEngine(context: Context, private val colourTables: (String) -> CubeL
         grainSeedOverride = seed
     }
 
+    /**
+     * Lays whatever the camera shows over [pictures], like a film that is exposed again. They have to be upright and
+     * whole, and nobody may recycle them as long as they are in use. Without any the camera is alone again.
+     */
+    fun setEarlier(pictures: List<Bitmap>, mix: ExposureMix) {
+        glHandler.post {
+            if (released || painter == null || !makeCurrent(pbufferSurface)) return@post
+            this.mix = mix
+            val known = earlier.associate { it.first to it.second }
+            val next = pictures.map { it to (known[it] ?: LoadedTexture(it)) }
+            known.filterKeys { it !in pictures }.values.forEach(LoadedTexture::delete)
+            earlier = next
+            if (next.isEmpty()) layers.release()
+            drawCurrentFrame()
+        }
+    }
+
     fun setTargetOrientation(orientation: FrameTransform.CameraOrientation, isFrontCamera: Boolean) {
         glHandler.post {
             if (released) return@post
@@ -198,22 +224,30 @@ class EffectEngine(context: Context, private val colourTables: (String) -> CubeL
 
     /**
      * Copies the picture that is on screen right now, with the same look and the same sampling as the
-     * preview; [recipe] replaces the look for this copy only and [shortSide] its size. [onResult] runs on the GL thread and gets
-     * null when there is no picture yet.
+     * preview; [recipe] replaces the look for this copy only and [shortSide] its size. With [alone] it shows only what the
+     * camera sees now, without earlier exposures. [onResult] runs on the GL thread and gets null when there is no picture yet.
      */
     fun copyScreenPicture(
         recipe: FinalRecipe? = null,
         shortSide: Int = FrameTransform.SCREEN_COPY_SHORT_SIDE,
+        alone: Boolean = false,
         onResult: (Bitmap?) -> Unit,
     ) {
         val size = FrameTransform.screenCopySize(getPreviewViewportSize(), shortSide)
-        val posted = !released && glHandler.post {
-            onResult(
-                runCatching { renderToBitmap(size.width, size.height, recipe ?: currentRecipe) }
-                    .onFailure { Log.e(TAG, "Copying the screen picture failed", it) }
-                    .getOrNull(),
-            )
-        }
+        copy(onResult) { renderToBitmap(size.width, size.height, recipe ?: currentRecipe, alone) }
+    }
+
+    /** Copies everything the camera sees right now, upright and without any look. [onResult] works as in [copyScreenPicture]. */
+    fun copyCameraPicture(onResult: (Bitmap?) -> Unit) = copy(onResult) {
+        val stream = streams.shown ?: return@copy null
+        val camera = cameraTextures[stream.id] ?: return@copy null
+        if (!makeCurrent(pbufferSurface)) return@copy null
+        val size = FrameTransform.uprightDimensions(stream.width, stream.height, stream.orientation.rotationDegrees)
+        readBack(size.width, size.height) { exposing().lay(camera.textureId, previewTexMatrix(stream, size.width, size.height), into = it, camera = true) }
+    }
+
+    private fun copy(onResult: (Bitmap?) -> Unit, draw: () -> Bitmap?) {
+        val posted = !released && glHandler.post { onResult(runCatching(draw).onFailure { Log.e(TAG, "Copying the picture failed", it) }.getOrNull()) }
         if (!posted) onResult(null)
     }
 
@@ -527,7 +561,6 @@ class EffectEngine(context: Context, private val colourTables: (String) -> CubeL
     private fun drawCurrentFrame(stamp: Long? = null) {
         val stream = streams.shown ?: return
         val camera = cameraTextures[stream.id] ?: return
-        val painter = painter
         if (outputTargets.isEmpty() || painter == null) return
 
         val elapsedSec = ((System.nanoTime() - startTimeNanos).coerceAtLeast(0L)) / 1_000_000_000f
@@ -546,7 +579,6 @@ class EffectEngine(context: Context, private val colourTables: (String) -> CubeL
             if (gate == null && screenRests && stamp != null) continue
             val viewW = (gate?.pictureWidth ?: target.width).coerceAtLeast(1)
             val viewH = (gate?.pictureHeight ?: target.height).coerceAtLeast(1)
-            val texMatrix = previewTexMatrix(stream, viewW, viewH, gate?.heldDegrees ?: 0)
             val effectiveQuality = perfController.effectiveQuality(target.quality)
             val frameParams = FrameRenderParams.forStreamFrame(
                 frameIndex = frameCounter,
@@ -557,7 +589,7 @@ class EffectEngine(context: Context, private val colourTables: (String) -> CubeL
             ).copy(taken = stamped)
             val frameStartNs = if (target.id == PREVIEW_TARGET_ID) System.nanoTime() else 0L
             val help = if (target.id == PREVIEW_TARGET_ID) assist else PreviewAssist.OFF
-            drawInto(target, painter, job(stream, camera, texMatrix, viewW, viewH, recipe, frameParams, help), place)
+            drawInto(target, work(stream, camera, viewW, viewH, recipe, frameParams, help, gate?.heldDegrees ?: 0) ?: return, place)
             if (target.id == PREVIEW_TARGET_ID && frameStartNs > 0L) {
                 val durationMs = ((System.nanoTime() - frameStartNs).coerceAtLeast(0L)) / 1_000_000f
                 val snap = perfController.recordFrame(
@@ -585,45 +617,73 @@ class EffectEngine(context: Context, private val colourTables: (String) -> CubeL
         }
     }
 
-    private fun job(
+    /** What is to be drawn, and who can do it. */
+    private class Work(val painter: LookPainter, val job: LookPainter.Job)
+
+    /** The picture of the camera, over what the film has seen before unless that is left out. Null while the chip is not ready. */
+    private fun work(
         stream: PreviewStream,
         camera: CameraTexture,
-        texMatrix: FloatArray,
         width: Int,
         height: Int,
         recipe: FinalRecipe,
         frame: FrameRenderParams,
         help: PreviewAssist = PreviewAssist.OFF,
-    ) = LookPainter.Job(
-        picture = camera.textureId,
-        matrix = texMatrix,
-        finest = minOf(stream.width, stream.height).coerceAtLeast(1),
-        width = width,
-        height = height,
-        recipe = recipe,
-        frame = frame,
-        table = tableFor(recipe),
-        help = help,
-    )
+        heldDegrees: Int = 0,
+        alone: Boolean = false,
+    ): Work? {
+        val live = painter ?: return null
+        val matrix = previewTexMatrix(stream, width, height, heldDegrees)
+        val film = if (alone || earlier.isEmpty()) null else layered(camera, matrix, width, height)
+        val job = LookPainter.Job(
+            picture = film?.id ?: camera.textureId,
+            matrix = if (film == null) matrix else FrameTransform.identity(),
+            finest = minOf(stream.width, stream.height).coerceAtLeast(1),
+            width = width,
+            height = height,
+            recipe = recipe,
+            frame = frame,
+            table = tableFor(recipe),
+            help = help,
+        )
+        return Work(if (film == null) live else picturePainter ?: LookPainter(assets, camera = false).also { picturePainter = it }, job)
+    }
+
+    private fun exposing(): ExposurePainter = exposures ?: ExposurePainter(assets).also { exposures = it }
+
+    /** All exposures of the film as one picture, the one of the camera on top. */
+    private fun layered(camera: CameraTexture, matrix: FloatArray, width: Int, height: Int): DrawnTexture? {
+        if (!makeCurrent(pbufferSurface)) return null
+        val painter = exposing()
+        var below: DrawnTexture? = null
+        earlier.forEachIndexed { place, (_, picture) ->
+            val into = layers.get("layer ${place % 2}", width, height)
+            painter.lay(picture.id, FrameTransform.buildPhotoTexMatrix(picture.width, picture.height, 0, false, width, height), into, below, place, mix)
+            below = into
+        }
+        val into = layers.get("layer ${earlier.size % 2}", width, height)
+        painter.lay(camera.textureId, matrix, into, below, earlier.size, mix, camera = true)
+        return into
+    }
 
     /** Shows a picture in the middle of a surface; what is left around it stays black. */
-    private fun drawInto(target: OutputSurfaceTarget, painter: LookPainter, job: LookPainter.Job, place: Long?) {
+    private fun drawInto(target: OutputSurfaceTarget, work: Work, place: Long?) {
+        val job = work.job
         if (target.eglSurface == EGL14.EGL_NO_SURFACE) return
         if (!makeCurrent(target.eglSurface)) return
-        painter.prepare(job)
+        work.painter.prepare(job)
         GLES30.glViewport((target.width - job.width) / 2, (target.height - job.height) / 2, job.width, job.height)
         GLES30.glClearColor(0f, 0f, 0f, 1f)
         GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT)
-        painter.draw(job, job.help.part(), bottomUp = true)
+        work.painter.draw(job, job.help.part(), bottomUp = true)
         if (place != null) EGLExt.eglPresentationTimeANDROID(eglDisplay, target.eglSurface, place)
         EGL14.eglSwapBuffers(eglDisplay, target.eglSurface)
     }
 
-    private fun renderToBitmap(width: Int, height: Int, recipe: FinalRecipe): Bitmap? {
+    private fun renderToBitmap(width: Int, height: Int, recipe: FinalRecipe, alone: Boolean): Bitmap? {
         val stream = streams.shown ?: return null
         val camera = cameraTextures[stream.id] ?: return null
-        val painter = painter
-        if (painter == null || !makeCurrent(pbufferSurface)) return null
+        if (!makeCurrent(pbufferSurface)) return null
 
         val frame = FrameRenderParams.forStreamFrame(
             frameIndex = frameCounter,
@@ -631,12 +691,19 @@ class EffectEngine(context: Context, private val colourTables: (String) -> CubeL
             quality = RenderQuality.PREVIEW,
             fixedSeedOverride = grainSeedOverride,
         ).copy(taken = stamped)
-        val job = job(stream, camera, previewTexMatrix(stream, width, height), width, height, recipe, frame)
-        painter.prepare(job)
+        val work = work(stream, camera, width, height, recipe, frame, alone = alone) ?: return null
+        work.painter.prepare(work.job)
+        return readBack(width, height) {
+            it.open()
+            work.painter.draw(work.job)
+        }
+    }
+
+    /** A new picture of what [draw] puts into it. */
+    private fun readBack(width: Int, height: Int, draw: (DrawnTexture) -> Unit): Bitmap {
         val copy = DrawnTexture(width, height)
         try {
-            copy.open()
-            painter.draw(job)
+            draw(copy)
             return copy.read()
         } finally {
             copy.delete()
@@ -679,6 +746,10 @@ class EffectEngine(context: Context, private val colourTables: (String) -> CubeL
             copyTable.release()
             painter?.release()
             painter = null
+            picturePainter?.release()
+            exposures?.release()
+            layers.release()
+            earlier.forEach { it.second.delete() }
 
             EGL14.eglMakeCurrent(
                 eglDisplay,
@@ -710,8 +781,8 @@ class EffectEngine(context: Context, private val colourTables: (String) -> CubeL
 }
 
 /** [EffectEngine.copyScreenPicture] for coroutines. */
-suspend fun EffectEngine.screenPicture(recipe: FinalRecipe? = null, shortSide: Int = FrameTransform.SCREEN_COPY_SHORT_SIDE): Bitmap? =
-    suspendCancellableCoroutine { waiting -> copyScreenPicture(recipe, shortSide) { if (waiting.isActive) waiting.resume(it) } }
+suspend fun EffectEngine.screenPicture(recipe: FinalRecipe? = null, shortSide: Int = FrameTransform.SCREEN_COPY_SHORT_SIDE, alone: Boolean = false): Bitmap? =
+    suspendCancellableCoroutine { waiting -> copyScreenPicture(recipe, shortSide, alone) { if (waiting.isActive) waiting.resume(it) } }
 
 /** [EffectEngine.startFilming] for coroutines. */
 suspend fun EffectEngine.film(gate: FilmGate): Boolean = suspendCancellableCoroutine { waiting -> startFilming(gate) { if (waiting.isActive) waiting.resume(it) } }

@@ -30,9 +30,11 @@ data class RecipeExifMetadata(
     val strength: String? = null,
     /** Colours worked on by hand; null when there were none. */
     val grade: ColorGrade? = null,
+    /** How many exposures lie over each other in the photo; null for one, as almost always. */
+    val exposures: Int? = null,
 ) {
     companion object {
-        const val CURRENT_SCHEMA_VERSION: Int = 3
+        const val CURRENT_SCHEMA_VERSION: Int = 4
         const val FALLBACK_NO_METADATA_LABEL: String = "Tanpa metadata resep"
 
         private val json = Json {
