@@ -41,11 +41,16 @@ enum class Dial(val label: String) {
     EFFECT("Efek"),
     COMBO("Paket"),
     TEMPLATE("Susunan"),
+    FILL("Isi"),
+    ARRANGE("Atur"),
     ISO("ISO"),
     SHUTTER("S"),
     WHITE_BALANCE("WB"),
     FOCUS("AF"),
     ;
+
+    /** These do something at once and never take the ring. */
+    val acts: Boolean get() = this == FILL || this == ARRANGE
 
     /** The list with pictures and explanations that belongs to this value. */
     val list: PickerTab?
@@ -71,7 +76,7 @@ enum class Dial(val label: String) {
     fun fits(mode: CameraMode): Boolean = when (this) {
         CAMERA, LENS, FILM, ZOOM, LIGHT, EFFECT -> true
         COMBO -> mode == CameraMode.PHOTO || mode == CameraMode.AI
-        TEMPLATE -> mode == CameraMode.TEMPLATE
+        TEMPLATE, FILL, ARRANGE -> mode == CameraMode.TEMPLATE
         ISO, SHUTTER, WHITE_BALANCE, FOCUS -> mode == CameraMode.PRO
     }
 }

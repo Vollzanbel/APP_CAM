@@ -1,5 +1,6 @@
 package com.retrocam.app.template
 
+import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
@@ -47,7 +48,16 @@ object TemplateSeams {
         return shift.coerceIn(across * MIN_SHARE - min(seam.from, seam.to), across * (1f - MIN_SHARE) - max(seam.from, seam.to)) + 0f
     }
 
-    /** The template with its two photos placed as [edits] asks; templates without a seam stay the same. */
+    /** Whether a finger at a place of the arranged [page] is on the line between its two photos. */
+    fun isOn(page: PhotoTemplate, px: Float, py: Float, reach: Float): Boolean {
+        val seam = page.seam ?: return false
+        // Both photos reach from one end of the line to the other.
+        val slot = page.slots.first()
+        val along = if (seam.vertical) (py - slot.y) / slot.height else (px - slot.x) / slot.width
+        return along in 0f..1f && abs((if (seam.vertical) px else py) - (seam.from + (seam.to - seam.from) * along)) <= reach
+    }
+
+    /** The template with its two photos and their line placed as [edits] asks; templates without a seam stay the same. */
     fun arrange(template: PhotoTemplate, edits: TemplateEdits): PhotoTemplate {
         val seam = template.seam ?: return template
         val shift = clampShift(template, edits.seamShift)
@@ -60,7 +70,8 @@ object TemplateSeams {
         val first = part(template, seam, shift + firstReach, first = true)
         val second = part(template, seam, shift - reach, first = false)
         val fade = if (edits.seam == SeamStyle.SOFT) fade(template, seam, shift, reach, second) else null
-        return template.copy(slots = listOf(first, second.copy(fade = fade)))
+        val line = seam.copy(from = (seam.from + shift).roundToInt(), to = (seam.to + shift).roundToInt())
+        return template.copy(slots = listOf(first, second.copy(fade = fade)), seam = line)
     }
 
     /** Everything on one side of the seam after moving it by [offset]. */

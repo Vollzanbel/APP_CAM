@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -39,10 +38,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.retrocam.app.camera.PhotoResult
 import com.retrocam.app.recipe.RecipeCatalog
-import com.retrocam.app.template.PhotoTemplate
-import com.retrocam.app.template.SeamStyle
-import com.retrocam.app.template.TemplateEdits
-import com.retrocam.app.template.TemplateSeams
 import com.retrocam.app.ui.kit.Corners
 import com.retrocam.app.ui.kit.Cover
 import com.retrocam.app.ui.kit.EngravedLabel
@@ -53,6 +48,8 @@ import com.retrocam.app.ui.kit.ReadoutRow
 import com.retrocam.app.ui.kit.TextKey
 import com.retrocam.app.ui.kit.engraved
 import com.retrocam.app.ui.kit.plate
+import com.retrocam.app.ui.layout.LayoutShelf
+import com.retrocam.app.ui.layout.LayoutThumb
 import com.retrocam.app.ui.theme.Engraving
 import com.retrocam.app.ui.theme.RetroAccent
 import com.retrocam.app.ui.theme.RetroSurface
@@ -97,7 +94,7 @@ enum class WelcomePage(val title: String, val text: String, val points: List<Pai
         title = "Empat mode",
         text = "Cincin kecil di atas tombol rana mengganti mode.",
         points = listOf(
-            AppIcon.TEMPLATE to "Susunan: potret beberapa foto ke dalam satu tata letak, lalu atur posisinya.",
+            AppIcon.TEMPLATE to "Susunan: gabungkan foto dalam lebih dari seratus bentuk, dengan tulisan sendiri dan nama kamera di bawahnya.",
             AppIcon.PRO to "Pro: ISO, kecepatan, dan fokus diatur sendiri, ditambah meja warna lengkap dengan roda dan kurva.",
             AppIcon.EDIT to "Di galeri, Edit foto memberi gaya pada foto lama. Foto aslinya tidak berubah.",
         ),
@@ -115,7 +112,7 @@ enum class WelcomePage(val title: String, val text: String, val points: List<Pai
 @Composable
 fun WelcomeLayout(
     catalog: RecipeCatalog,
-    templates: List<PhotoTemplate>,
+    layouts: LayoutShelf,
     pager: PagerState,
     onDone: () -> Unit,
     modifier: Modifier = Modifier,
@@ -129,7 +126,7 @@ fun WelcomeLayout(
         }
         Hairline()
         HorizontalPager(state = pager, modifier = Modifier.weight(1f)) { index ->
-            Page(WelcomePage.entries[index], catalog, templates)
+            Page(WelcomePage.entries[index], catalog, layouts)
         }
         Hairline()
         Row(
@@ -160,7 +157,7 @@ private fun FrameCounter(page: Int, count: Int) {
 }
 
 @Composable
-private fun Page(page: WelcomePage, catalog: RecipeCatalog, templates: List<PhotoTemplate>) {
+private fun Page(page: WelcomePage, catalog: RecipeCatalog, layouts: LayoutShelf) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val words = @Composable { modifier: Modifier ->
             Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(13.dp)) {
@@ -171,7 +168,7 @@ private fun Page(page: WelcomePage, catalog: RecipeCatalog, templates: List<Phot
             }
         }
         val picture = @Composable { modifier: Modifier ->
-            Box(modifier = modifier.background(RetroSurface), contentAlignment = Alignment.Center) { PagePicture(page, catalog, templates) }
+            Box(modifier = modifier.background(RetroSurface), contentAlignment = Alignment.Center) { PagePicture(page, catalog, layouts) }
         }
         if (maxWidth > maxHeight) {
             Row(modifier = Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
@@ -189,7 +186,7 @@ private fun Page(page: WelcomePage, catalog: RecipeCatalog, templates: List<Phot
 }
 
 @Composable
-private fun PagePicture(page: WelcomePage, catalog: RecipeCatalog, templates: List<PhotoTemplate>) {
+private fun PagePicture(page: WelcomePage, catalog: RecipeCatalog, layouts: LayoutShelf) {
     when (page) {
         WelcomePage.LOOK -> Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp),
@@ -216,13 +213,8 @@ private fun PagePicture(page: WelcomePage, catalog: RecipeCatalog, templates: Li
             horizontalArrangement = Arrangement.spacedBy(14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            for (template in templates.filter { it.id in ShownTemplates }) {
-                TemplateView(
-                    // The line shows how the photos are divided.
-                    template = TemplateSeams.arrange(template, TemplateEdits(seam = SeamStyle.LINE)),
-                    photos = emptyMap(),
-                    modifier = Modifier.weight(1f).aspectRatio(template.aspect),
-                )
+            for (id in ShownLayouts) layouts.templates.firstOrNull { it.id == id }?.let { template ->
+                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { LayoutThumb(template, layouts, photos = emptyList()) }
             }
         }
         WelcomePage.RESULT -> Row(horizontalArrangement = Arrangement.spacedBy(44.dp)) {
@@ -281,9 +273,20 @@ enum class FeatureTip(val icon: AppIcon, val title: String, val points: List<Str
         icon = AppIcon.TEMPLATE,
         title = "Susunan foto",
         points = listOf(
-            "Pilih tata letak, lalu potret satu per satu sesuai nomornya.",
+            "Ada lebih dari seratus bentuk dalam beberapa kelompok. Baris Jumlah foto di bawah menyaring daftarnya.",
+            "Ketuk satu bentuk, lalu potret satu per satu sesuai nomornya. Isi dari galeri mengambil foto yang sudah ada.",
+            "Nama kamera, lensa, dan film di bawah foto mengikuti pilihan Anda. Semua tulisannya bisa diganti di meja Atur.",
             "Bingkai yang miring tampil tegak saat dipotret, lalu miring setelah terisi.",
-            "Setelah penuh, Anda bisa menggeser, memperbesar, menukar, atau mengambil ulang fotonya.",
+        ),
+    ),
+    LAYOUT(
+        icon = AppIcon.TEMPLATE,
+        title = "Meja susunan",
+        points = listOf(
+            "Ketuk apa saja di gambar untuk mengaturnya: foto, tulisan, atau nama kamera. Geser dengan satu jari, cubit dan putar dengan dua jari.",
+            "Ketuk tulisan dua kali untuk menulis sendiri. Tulisan pucat hanya contoh dan tidak ikut dicetak.",
+            "Lima halaman di bawah gambar mengatur sisanya: Susunan, Foto, Tulisan, Keterangan, dan Latar. Sentuh satu kolom, lalu putar cincinnya.",
+            "Ganti bentuk kapan saja, foto dan tulisan ikut pindah. Panah mengurungkan, dan susunan yang belum selesai tetap tersimpan.",
         ),
     ),
     DESK(
@@ -342,4 +345,4 @@ private val DemoItems = listOf(
     WheelItem(AppIcon.FLASH_ON, "Flash", "Flash", {}),
 )
 
-private val ShownTemplates = setOf("atas_bawah", "polaroid_tumpuk", "bentuk_abstrak")
+private val ShownLayouts = listOf("sedang_bersantai", "polaroid_tumpuk", "bentuk_abstrak")

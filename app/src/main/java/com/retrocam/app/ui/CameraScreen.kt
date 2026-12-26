@@ -9,7 +9,6 @@ import android.net.Uri
 import android.os.Build
 import android.os.SystemClock
 import android.view.Surface
-import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -47,7 +46,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
@@ -86,17 +84,24 @@ import com.retrocam.app.effects.screenPicture
 import com.retrocam.app.recipe.FinalRecipe
 import com.retrocam.app.recipe.LookIds
 import com.retrocam.app.settings.AppSettings
-import com.retrocam.app.storage.BitmapScaler
 import com.retrocam.app.storage.GalleryRepository
 import com.retrocam.app.storage.PhotoSaver
 import com.retrocam.app.storage.RecipeExifMetadata
+import com.retrocam.app.template.PagePick
 import com.retrocam.app.template.PhotoTemplate
-import com.retrocam.app.template.TemplateSession
-import com.retrocam.app.template.TemplateSlot
-import com.retrocam.app.ui.kit.AskDialog
 import com.retrocam.app.ui.kit.Feel
 import com.retrocam.app.ui.kit.LocalTouch
 import com.retrocam.app.ui.kit.bodyPaint
+import com.retrocam.app.ui.layout.LayoutBackHandler
+import com.retrocam.app.ui.layout.LayoutDrawer
+import com.retrocam.app.ui.layout.LayoutEditor
+import com.retrocam.app.ui.layout.LayoutSession
+import com.retrocam.app.ui.layout.LayoutShelf
+import com.retrocam.app.ui.layout.LayoutWriting
+import com.retrocam.app.ui.layout.LiveLayout
+import com.retrocam.app.ui.layout.credit
+import com.retrocam.app.ui.layout.layoutGridHeight
+import com.retrocam.app.ui.layout.rememberLayoutPicker
 import com.retrocam.app.ui.pro.DeskCamera
 import com.retrocam.app.ui.pro.DeskPanel
 import com.retrocam.app.ui.pro.DeskState
@@ -143,8 +148,9 @@ fun CameraScreen(
     onToggleDateStamp: () -> Unit,
     frameRatio: FrameRatio?,
     onFrameRatio: (FrameRatio?) -> Unit,
-    templates: List<PhotoTemplate>,
-    templateSession: TemplateSession,
+    /** All layouts for several photos, and the one that is being filled. */
+    layouts: LayoutShelf,
+    layoutSession: LayoutSession,
     /** False until the user has compared both photo results; the first photos then show both. */
     photoResultKnown: Boolean,
     onChoosePhotoResult: (PhotoResult) -> Unit,
@@ -201,7 +207,7 @@ fun CameraScreen(
     var simpleMode by rememberSaveable { mutableStateOf(if (mode == CameraMode.PRO) CameraMode.PHOTO else mode) }
     var pickerTab by rememberSaveable { mutableStateOf<PickerTab?>(null) }
     var showRatio by rememberSaveable { mutableStateOf(false) }
-    var showTemplates by rememberSaveable { mutableStateOf(false) }
+    var showLayouts by rememberSaveable { mutableStateOf(false) }
     var effectDial by remember { mutableStateOf(EffectDialPlace.AWAY) }
     var effectHeld by remember { mutableStateOf(false) }
 
@@ -234,13 +240,21 @@ fun CameraScreen(
     val shownRecipe = if (desk.comparing) plainRecipe else recipe
 
     // A layout only takes part in its own mode; in the others it waits with its photos.
-    val template = templateSession.template.takeIf { mode == CameraMode.TEMPLATE }
-    val templateProgress = templateSession.progress
-    // Stays on the last slot while the result is shown, so the camera surface does not jump around.
-    val liveSlot = templateProgress.active ?: (templateProgress.slotCount - 1).coerceAtLeast(0)
-    val templateDone = template != null && templateProgress.isComplete
-    // Runs once the user agrees to lose the photos already taken for the template.
-    var confirmDiscard by remember { mutableStateOf<(() -> Unit)?>(null) }
+    val layout = layoutSession.bench
+    val page = layout.page.takeIf { mode == CameraMode.TEMPLATE }
+    val layoutProgress = layout.progress
+    val layoutFull = page != null && layoutProgress.isComplete
+    // Stays in the last place while the finished layout covers it, so the camera surface does not jump around.
+    val liveSlot = layoutProgress.active ?: (layoutProgress.slotCount - 1).coerceAtLeast(0)
+    // The desk of the layout lies over the camera.
+    var arranging by rememberSaveable { mutableStateOf(false) }
+    // The number of the words on the layout that are being written.
+    var writing by rememberSaveable { mutableStateOf<Int?>(null) }
+    // While the camera fills a place, the line about the equipment follows the rings.
+    val layoutNotes = remember(look.ids, look.grade.isNeutral, layout.photos, layout.palette, layoutFull) {
+        layout.notes(look.catalog, live = if (layoutFull) null else look.credit())
+    }
+    val pickPhotos = rememberLayoutPicker(layoutSession, onPicked = { arranging = true })
 
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions(),
@@ -290,15 +304,35 @@ fun CameraScreen(
         }
     }
 
-    fun discardTemplatePhotos(then: () -> Unit) {
-        if (templateSession.photos.isEmpty()) then() else confirmDiscard = then
+    /** Photos that were taken already move on to the new layout. */
+    fun chooseLayout(choice: PhotoTemplate) {
+        if (choice.id == layout.template?.id || isCapturing) return
+        layout.choose(choice)
+        focusMark = null
     }
 
-    fun chooseTemplate(choice: PhotoTemplate) {
-        if (choice.id == templateSession.template?.id || isCapturing) return
-        discardTemplatePhotos {
-            templateSession.start(choice)
-            focusMark = null
+    /** The camera fills this place next, or takes its photo again. */
+    fun shootInto(place: Int) {
+        val again = place in layout.progress.filled
+        layout.aim(place)
+        statusMessage = if (again) "Ambil ulang foto ${place + 1}. Tombol kembali untuk batal." else "Foto ${place + 1} diambil berikutnya"
+    }
+
+    /** A finger on the layout beside the picture of the camera. */
+    fun touchLayout(pick: PagePick?) {
+        when {
+            isCapturing -> Unit
+            // Nothing is left to photograph, so everything is about the desk.
+            layoutFull -> {
+                pick?.let(layoutSession.desk::pick)
+                arranging = true
+            }
+            pick is PagePick.Photo -> shootInto(pick.slot)
+            pick is PagePick.Words -> writing = pick.index
+            pick == PagePick.Info -> {
+                layoutSession.desk.pick(pick)
+                arranging = true
+            }
         }
     }
 
@@ -335,8 +369,10 @@ fun CameraScreen(
         touch.feel(Feel.SWITCH)
         dial = next.firstDial
         if (next != CameraMode.PRO) simpleMode = next
+        arranging = false
+        layout.aim(null)
         onMode(next)
-        if (next == CameraMode.TEMPLATE && templateSession.template == null) showTemplates = true
+        if (next == CameraMode.TEMPLATE && layout.template == null) showLayouts = true
     }
 
     /** Holds the value that the camera has chosen right now, or gives it back to the camera. */
@@ -370,7 +406,9 @@ fun CameraScreen(
         when {
             list != null -> pickerTab = list
             value != null -> toggleAutomatic(value)
-            choice == Dial.TEMPLATE -> showTemplates = true
+            choice == Dial.TEMPLATE -> showLayouts = true
+            choice == Dial.FILL -> if (!isCapturing) pickPhotos(null)
+            choice == Dial.ARRANGE -> if (!isCapturing) arranging = true
             choice == Dial.EFFECT -> effectDial = if (effectDial == EffectDialPlace.AWAY) EffectDialPlace.KEPT else EffectDialPlace.AWAY
             choice == Dial.LIGHT && pro.fullyManual -> followMeter()
             choice == Dial.LIGHT -> statusMessage = "Ketuk cincinnya dua kali untuk kembali ke 0"
@@ -381,20 +419,25 @@ fun CameraScreen(
     // The later handler wins, so an open drawer closes before anything else happens.
     BackHandler(enabled = mode != CameraMode.PHOTO) { changeMode(CameraMode.PHOTO) }
     BackHandler(enabled = magnifier != Magnifier.OFF) { magnifier = Magnifier.OFF }
-    BackHandler(enabled = templateDone) { discardTemplatePhotos { templateSession.clear() } }
-    BackHandler(enabled = template != null && templateProgress.retake != null) { templateSession.cancelRetake() }
+    BackHandler(enabled = page != null && layoutProgress.aimed != null) {
+        layout.aim(null)
+        // Whoever wanted to take a photo of a full layout again came from the desk.
+        if (layout.progress.isComplete) arranging = true
+    }
     BackHandler(enabled = effectDial != EffectDialPlace.AWAY) { effectDial = EffectDialPlace.AWAY }
-    BackHandler(enabled = pickerTab != null || showRatio || showTemplates) {
+    BackHandler(enabled = pickerTab != null || showRatio || showLayouts) {
         pickerTab = null
         showRatio = false
-        showTemplates = false
+        showLayouts = false
     }
+    if (arranging && page != null) LayoutBackHandler(layoutSession) { arranging = false }
     // Both photos are already in the gallery, so leaving the comparison keeps them.
     BackHandler(enabled = photoChoice != null) { photoChoice = null }
 
     val tip = when {
         !hasCameraPermission || cameraOpening != null -> null
-        showTemplates -> FeatureTip.TEMPLATE
+        showLayouts -> FeatureTip.TEMPLATE
+        arranging && page != null -> FeatureTip.LAYOUT
         mode == CameraMode.AI -> FeatureTip.AI
         mode == CameraMode.PRO -> FeatureTip.DESK
         else -> FeatureTip.RINGS
@@ -407,6 +450,22 @@ fun CameraScreen(
                 ?.let { galleryRepository.loadThumbnail(it.uri, LATEST_PHOTO_PX) }
                 ?.asImageBitmap()
         }
+    }
+
+    LaunchedEffect(layoutSession.message, arranging) {
+        // The desk shows it by itself.
+        if (!arranging && mode == CameraMode.TEMPLATE) layoutSession.message?.let {
+            statusMessage = it
+            layoutSession.message = null
+        }
+    }
+    LaunchedEffect(layoutSession.saved) {
+        if (!layoutSession.saved) return@LaunchedEffect
+        layoutSession.saved = false
+        arranging = false
+        savedPhotoCount++
+        touch.feel(Feel.DONE)
+        statusMessage = "Susunan foto tersimpan"
     }
 
     var appliedLook by remember { mutableStateOf<LookIds?>(null) }
@@ -542,10 +601,10 @@ fun CameraScreen(
     }
 
     var cameraOpened by remember { mutableStateOf(false) }
-    // Inside a template the camera keeps one full frame: reopening it for every slot would cost a second each.
+    // Inside a layout the camera keeps one full frame: reopening it for every place would cost a second each.
     val sidewaysDisplay = displayRotation == Surface.ROTATION_90 || displayRotation == Surface.ROTATION_270
     val cameraShape = when {
-        template == null -> viewportSize
+        page == null -> viewportSize
         sidewaysDisplay -> IntSize(4, 3)
         else -> IntSize(3, 4)
     }
@@ -621,22 +680,20 @@ fun CameraScreen(
         longExposure = exposingNs > 0L,
     )
 
-    fun takeTemplatePhoto(slotIndex: Int, slot: TemplateSlot) {
+    fun takeLayoutPhoto(place: Int) {
+        val metadata = recipeMetadata()
         cameraController.capture(
             effectEngine = effectEngine,
             captureProcessor = captureProcessor,
             plan = photoPlan(inTemplate = true),
-            finish = { photo, _, _ ->
-                BitmapScaler.cropTo(
-                    source = photo,
-                    width = slot.width * TEMPLATE_OUTPUT_SCALE,
-                    height = slot.height * TEMPLATE_OUTPUT_SCALE,
-                ).asImageBitmap()
-            },
+            finish = { photo, _, shot -> layoutSession.keep(photo, metadata, shot) },
             onStage = { captureStage = it },
         ) { result ->
             result.fold(
-                onSuccess = { templateSession.add(slotIndex, it.pictures.values.first()) },
+                onSuccess = {
+                    layoutSession.take(place, it.pictures.values.first())
+                    if (layout.progress.isComplete) arranging = true
+                },
                 onFailure = { t -> cameraError = t.localizedMessage ?: "Gagal mengambil foto" },
             )
             finishCapture(message = null)
@@ -644,11 +701,10 @@ fun CameraScreen(
     }
 
     fun takePhoto() {
-        if (isCapturing || templateDone || photoChoice != null) return
+        if (isCapturing || layoutFull || photoChoice != null) return
         startCapture()
-        val slot = template?.slots?.getOrNull(liveSlot)
-        if (slot != null) {
-            takeTemplatePhoto(liveSlot, slot)
+        if (page != null) {
+            takeLayoutPhoto(liveSlot)
             return
         }
         val long = exposingNs > 0L
@@ -708,33 +764,6 @@ fun CameraScreen(
         }
     }
 
-    fun saveTemplate(template: PhotoTemplate) {
-        if (isCapturing) return
-        isCapturing = true
-        val photos = templateSession.photos.toMap()
-        val edits = templateSession.edits
-        scope.launch {
-            val result = withContext(Dispatchers.Default) {
-                runCatching {
-                    val picture = composeTemplate(template, photos, edits).asAndroidBitmap()
-                    photoSaver.saveJpeg(bitmap = picture, metadata = recipeMetadata()).getOrThrow()
-                }
-            }
-            isCapturing = false
-            result.fold(
-                onSuccess = {
-                    templateSession.clear()
-                    savedPhotoCount++
-                    touch.feel(Feel.DONE)
-                    statusMessage = "Susunan foto tersimpan"
-                },
-                onFailure = { t ->
-                    Toast.makeText(context, t.localizedMessage ?: "Gagal menyimpan susunan", Toast.LENGTH_LONG).show()
-                },
-            )
-        }
-    }
-
     /** Chooses the family of colours that lies at [spot], seen without the colour work. */
     fun pickColour(spot: Offset) {
         scope.launch {
@@ -786,11 +815,12 @@ fun CameraScreen(
     fun pressShutter() {
         when {
             captureStage == CaptureStage.EXPOSING -> cameraController.stopExposure()
-            templateDone || photoChoice != null || confirmDiscard != null || tip != null -> Unit
+            (arranging && page != null) || writing != null || photoChoice != null || tip != null -> Unit
             secondsLeft > 0 -> secondsLeft = 0
+            layoutFull -> arranging = true
             cameraOpening != null -> statusMessage = STILL_OPENING
             mode == CameraMode.AI -> askAssistant()
-            mode == CameraMode.TEMPLATE && template == null -> showTemplates = true
+            mode == CameraMode.TEMPLATE && page == null -> showLayouts = true
             timer.seconds > 0 -> if (!isCapturing) {
                 effectDial = EffectDialPlace.AWAY
                 secondsLeft = timer.seconds
@@ -835,9 +865,10 @@ fun CameraScreen(
         reading = proReading,
         stops = meterStops,
         onPro = { changePro(it) },
-        templates = templates,
-        template = template,
-        onTemplate = { chooseTemplate(it) },
+        // The ring stays within one kind of layout; the list shows all of them.
+        templates = remember(layouts.templates, layout.template?.group) { layouts.templates.filter { it.group == (layout.template ?: layouts.templates.firstOrNull())?.group } },
+        template = page?.let { layout.template },
+        onTemplate = { chooseLayout(it) },
     )
 
     Box(modifier = Modifier.fillMaxSize().bodyPaint().systemBarsPadding().displayCutoutPadding()) {
@@ -849,7 +880,7 @@ fun CameraScreen(
                     hasFlash = controls.hasFlash,
                     flash = controls.flash,
                     timer = timer,
-                    customRatio = frameRatio != null && template == null,
+                    customRatio = frameRatio != null && page == null,
                     comboActive = look.combo != null,
                     gridEnabled = settings.grid,
                     dateStampEnabled = recipe.dateStampEnabled,
@@ -871,7 +902,7 @@ fun CameraScreen(
                     },
                     onOpenRatio = {
                         secondsLeft = 0
-                        if (template == null) showRatio = true else statusMessage = "Rasio mengikuti susunan foto"
+                        if (page == null) showRatio = true else statusMessage = "Rasio mengikuti susunan foto. Bentuk gambarnya ada di Atur, halaman Susunan."
                     },
                     onOpenCombos = { open(Dial.COMBO) },
                     onToggleGrid = { onSettings(settings.copy(grid = !settings.grid)) },
@@ -885,40 +916,22 @@ fun CameraScreen(
             },
             viewfinder = {
                 val landscapeDisplay = landscape || sidewaysDisplay
-                val viewfinderAspect = template?.aspect
+                val viewfinderAspect = page?.aspect
                     ?: frameRatio?.displayAspect(landscapeDisplay)
                     ?: FrameTransform.resolveDisplayAspectRatio(aspectRatio = recipe.aspectRatio, isLandscapeDisplay = landscapeDisplay)
                 Box(modifier = Modifier.aspectRatio(viewfinderAspect, matchHeightConstraintsFirst = true)) {
-                    // The camera picture fills the frame, or only the slot of the next photo.
-                    val liveArea = Modifier.fillMaxSize().slotBounds(template, liveSlot)
+                    // The camera picture fills the frame, or only the place of the next photo.
+                    val liveArea = Modifier.fillMaxSize().slotBounds(page, liveSlot)
                     PreviewSurface(
                         effectEngine = effectEngine,
                         modifier = liveArea.onSizeChanged { if (it.width > 0 && it.height > 0) viewportSize = it },
                     )
 
-                    if (template != null) {
-                        TemplateView(
-                            template = template,
-                            photos = templateSession.photos,
-                            edits = templateSession.edits,
-                            liveSlot = liveSlot,
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .pointerInput(template) {
-                                    detectTapGestures { at ->
-                                        val slot = template.slotAt(at.x / this.size.width, at.y / this.size.height, templateSession.edits)
-                                        if (slot != null && !currentlyCapturing && slot in templateSession.progress.filled) {
-                                            templateSession.retake(slot)
-                                            statusMessage = "Ambil ulang foto ${slot + 1}. Tombol kembali untuk batal."
-                                        }
-                                    }
-                                },
-                        )
-                    }
+                    if (page != null) LiveLayout(layout, layoutNotes, onTap = { touchLayout(it) }, modifier = Modifier.fillMaxSize())
 
-                    if (settings.grid) GridOverlay(modifier = liveArea, kind = settings.gridKind)
+                    if (settings.grid && !layoutFull) GridOverlay(modifier = liveArea, kind = settings.gridKind)
 
-                    Box(
+                    if (!layoutFull) Box(
                         modifier = liveArea
                             .pointerInput(cameraController) {
                                 detectTransformGestures { _, _, zoom, _ -> if (zoom != 1f) cameraController.zoomBy(zoom) }
@@ -939,7 +952,7 @@ fun CameraScreen(
                     }
 
                     val effectShown = effectDial != EffectDialPlace.AWAY && secondsLeft == 0 && !isCapturing && cameraOpening == null
-                    val undisturbed = !effectShown && secondsLeft == 0 && cameraOpening == null
+                    val undisturbed = !effectShown && secondsLeft == 0 && cameraOpening == null && !layoutFull
                     if (settings.level && undisturbed) {
                         LevelGauge(displayDegrees = displayRotation * 90, owner = lifecycleOwner, modifier = liveArea)
                     }
@@ -951,8 +964,8 @@ fun CameraScreen(
                         EffectDial(strength = look.strength, onStrength = look.onStrength, onHeld = { effectHeld = it })
                     }
 
-                    cameraOpening?.let { CameraOpening(text = it, modifier = liveArea) }
-                    if (template == null) FinderCornersMask(Modifier.fillMaxSize())
+                    cameraOpening?.takeIf { !layoutFull }?.let { CameraOpening(text = it, modifier = liveArea) }
+                    if (page == null) FinderCornersMask(Modifier.fillMaxSize())
 
                     if (secondsLeft > 0) {
                         Box(
@@ -1032,12 +1045,13 @@ fun CameraScreen(
                     latestPhoto = latestPhoto,
                     isCapturing = isCapturing,
                     countingDown = secondsLeft > 0,
-                    mode = when (mode) {
-                        CameraMode.AI -> ShutterMode.AI
-                        CameraMode.PRO -> ShutterMode.PRO
+                    mode = when {
+                        layoutFull -> ShutterMode.ARRANGE
+                        mode == CameraMode.AI -> ShutterMode.AI
+                        mode == CameraMode.PRO -> ShutterMode.PRO
                         else -> ShutterMode.PHOTO
                     },
-                    progress = if (template != null) "${liveSlot + 1}/${templateProgress.slotCount}" else null,
+                    progress = if (page != null && !layoutFull) "${liveSlot + 1}/${layoutProgress.slotCount}" else null,
                     size = size.shutter,
                     stoppable = captureStage == CaptureStage.EXPOSING,
                     onOpenGallery = { navigateWhenSaved(onOpenGallery) },
@@ -1072,36 +1086,52 @@ fun CameraScreen(
             onDismiss = { showRatio = false },
             side = landscape,
         )
-        TemplateDrawer(
-            visible = showTemplates,
-            templates = templates,
-            chosen = templateSession.template,
+        LayoutDrawer(
+            visible = showLayouts,
+            shelf = layouts,
+            chosen = layout.template,
+            photos = remember(layout.pictures) { layout.pictures.toSortedMap().values.toList() },
             onChoose = { choice ->
-                chooseTemplate(choice)
+                chooseLayout(choice)
                 if (mode != CameraMode.TEMPLATE) changeMode(CameraMode.TEMPLATE)
             },
-            onDismiss = { showTemplates = false },
+            onFill = {
+                showLayouts = false
+                pickPhotos(null)
+            },
+            onDismiss = { showLayouts = false },
             side = landscape,
+            gridHeight = layoutGridHeight(configuration.screenHeightDp),
         )
         PickerDrawer(tab = pickerTab, onTabChange = { pickerTab = it }, look = look, onDismiss = { pickerTab = null }, side = landscape)
 
-        if (template != null && templateDone) {
-            TemplateEditor(
-                template = template,
-                photos = templateSession.photos,
-                edits = templateSession.edits,
-                saving = isCapturing,
-                onEdit = { templateSession.edits = it },
-                onSwap = templateSession::swap,
-                onRetake = { slot ->
-                    templateSession.retake(slot)
-                    statusMessage = "Ambil ulang foto ${slot + 1}. Tombol kembali untuk batal."
+        if (arranging && page != null) {
+            LayoutEditor(
+                bench = layout,
+                desk = layoutSession.desk,
+                notes = layoutNotes,
+                shelf = layouts,
+                busy = layoutSession.busy,
+                message = layoutSession.message,
+                onMessage = { layoutSession.message = it },
+                onSave = { layoutSession.save(look.catalog, layouts.memory) },
+                onStartOver = {
+                    layoutSession.startOver()
+                    arranging = false
                 },
-                onDiscard = { discardTemplatePhotos { templateSession.clear() } },
-                onSave = { saveTemplate(template) },
+                onPick = pickPhotos,
+                onBack = { arranging = false },
+                onShoot = { place ->
+                    arranging = false
+                    if (place != null) shootInto(place)
+                },
+                onKeep = layoutSession::saveSingle,
                 landscape = landscape,
+                size = size,
+                gridHeight = layoutGridHeight(configuration.screenHeightDp),
             )
         }
+        writing?.let { LayoutWriting(layout, layoutSession.desk, layoutNotes, layouts.memory.captions, it, onClose = { writing = null }) }
 
         if (photoChoice != null && !isCapturing) {
             PhotoChoice(
@@ -1120,19 +1150,6 @@ fun CameraScreen(
         }
 
         if (tip != null) FeatureTipCard(tip = tip, onDone = { onTipSeen(tip) })
-
-        confirmDiscard?.let { discard ->
-            AskDialog(
-                title = "Buang foto yang sudah diambil?",
-                text = "${templateSession.photos.size} foto di susunan ini belum disimpan dan akan hilang.",
-                confirm = "Buang",
-                onConfirm = {
-                    confirmDiscard = null
-                    discard()
-                },
-                onDismiss = { confirmDiscard = null },
-            )
-        }
     }
 }
 

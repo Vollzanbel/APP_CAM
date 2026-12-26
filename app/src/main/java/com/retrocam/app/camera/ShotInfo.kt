@@ -4,8 +4,10 @@ import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.roundToInt
+import kotlinx.serialization.Serializable
 
 /** How the phone took a photo: the numbers photographers write next to a picture. Null for what is not known. */
+@Serializable
 data class ShotInfo(
     val iso: Int? = null,
     val shutterNs: Long? = null,

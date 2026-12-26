@@ -20,6 +20,12 @@ object BitmapScaler {
         return if (current === source) source.copy(Bitmap.Config.ARGB_8888, false) else current
     }
 
+    /** [source] with a longer side of at most [edge]. Always a new bitmap; [source] stays untouched. */
+    fun within(source: Bitmap, edge: Int): Bitmap {
+        val scale = minOf(1f, edge.toFloat() / maxOf(source.width, source.height))
+        return cropTo(source, (source.width * scale).roundToInt().coerceAtLeast(1), (source.height * scale).roundToInt().coerceAtLeast(1))
+    }
+
     /** [source] turned upright according to its EXIF orientation; [source] is recycled when a copy was needed. */
     fun upright(source: Bitmap, orientation: ExifOrientation): Bitmap {
         if (orientation == ExifOrientation.NORMAL) return source

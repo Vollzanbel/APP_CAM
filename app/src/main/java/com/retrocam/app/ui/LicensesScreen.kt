@@ -34,6 +34,13 @@ private enum class ForeignWork(val title: String, val author: String, val licenc
         "licenses/CaptionFontsApache.txt",
         "github.com/google/fonts",
     ),
+    SAMPLES(
+        "Foto contoh di daftar susunan",
+        "Jack Delano, John Collier Jr., Russell Lee, Andreas Feininger, John Vachon, Marion Post Wolcott",
+        "Milik umum (public domain)",
+        "licenses/SamplePhotos.txt",
+        "loc.gov/collections/fsa-owi-color-photographs",
+    ),
     ANDROIDX("AndroidX, Jetpack Compose, CameraX", "The Android Open Source Project", "Apache License 2.0", link = "apache.org/licenses/LICENSE-2.0"),
     KOTLIN("Kotlin, kotlinx.coroutines, kotlinx.serialization", "JetBrains", "Apache License 2.0", link = "apache.org/licenses/LICENSE-2.0"),
     ML_KIT("ML Kit Image Labeling", "Google", "Ketentuan ML Kit", link = "developers.google.com/ml-kit/terms"),
@@ -47,7 +54,7 @@ fun LicensesScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
         ScreenHeader(title = "Lisensi", onBack = onBack)
         LazyColumn(modifier = Modifier.weight(1f).fillMaxWidth(), flingBehavior = rememberHeavyFling()) {
             item(key = "intro") {
-                Note("RetroCam dibuat dengan bantuan huruf dan komponen berikut. Pembuatnya mengizinkan pemakaian ini, dan inilah tanda terima kasihnya.")
+                Note("RetroCam dibuat dengan bantuan huruf, foto, dan komponen berikut. Pembuatnya mengizinkan pemakaian ini, dan inilah tanda terima kasihnya.")
             }
             items(ForeignWork.entries, key = { it.name }) { work ->
                 IndexRow(

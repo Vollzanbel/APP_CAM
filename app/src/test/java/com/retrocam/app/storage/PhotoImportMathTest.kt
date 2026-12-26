@@ -1,5 +1,6 @@
 package com.retrocam.app.storage
 
+import java.time.ZoneOffset
 import java.util.Calendar
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -28,6 +29,40 @@ class PhotoImportMathTest {
         for (bad in listOf(null, "", "0000:00:00 00:00:00", "2019-07-04", "2019:13:04 10:00:00")) {
             assertNull(PhotoImportMath.parseExifDate(bad))
         }
+    }
+
+    @Test
+    fun coverSample_reducesByHalvesAndNeverTooMuch() {
+        assertEquals(1, PhotoImportMath.coverSample(4000, 3000, 3000, 2000))
+        assertEquals(2, PhotoImportMath.coverSample(4000, 3000, 1000, 1000))
+        assertEquals(8, PhotoImportMath.coverSample(4000, 3000, 300, 300))
+        assertEquals("a small photo stays as it is", 1, PhotoImportMath.coverSample(200, 100, 1000, 1000))
+        assertEquals("a huge one always fits into the memory", 4, PhotoImportMath.coverSample(16320, 12240, 16320, 12240))
+        for (need in listOf(90, 333, 700, 1500, 2999)) {
+            val n = PhotoImportMath.coverSample(4000, 3000, need, need)
+            assertTrue("$need: $n", 3000 / n >= need && Integer.bitCount(n) == 1)
+        }
+    }
+
+    @Test
+    fun exifTime_isTheMomentOnTheClockOfTheCamera() {
+        assertEquals(1_562_264_530_000L, PhotoImportMath.parseExifTime("2019:07:04 18:22:10", ZoneOffset.UTC))
+        assertEquals("some cameras add more", 1_562_264_530_000L, PhotoImportMath.parseExifTime("2019:07:04 18:22:10.123", ZoneOffset.UTC))
+        for (bad in listOf(null, "", "0000:00:00 00:00:00", "2019-07-04 18:22:10", "2019:07:04")) {
+            assertNull(PhotoImportMath.parseExifTime(bad, ZoneOffset.UTC))
+        }
+    }
+
+    @Test
+    fun cameras_areNamedTheWayPeopleSayIt() {
+        assertEquals("Nikon D750", PhotoImportMath.deviceName("NIKON CORPORATION", "D750"))
+        assertEquals("NIKON D750", PhotoImportMath.deviceName("NIKON CORPORATION", "NIKON D750"))
+        assertEquals("Canon EOS 600D", PhotoImportMath.deviceName("Canon", "Canon EOS 600D"))
+        assertEquals("Xiaomi 24053PY09C", PhotoImportMath.deviceName("Xiaomi", "24053PY09C"))
+        assertEquals("Samsung SM-S921B", PhotoImportMath.deviceName("samsung", "SM-S921B"))
+        assertEquals("SONY is written out, HTC is not", "HTC One", PhotoImportMath.deviceName("HTC", "One"))
+        assertEquals("X100", PhotoImportMath.deviceName(null, " X100 "))
+        assertNull(PhotoImportMath.deviceName("Canon", " "))
     }
 
     @Test

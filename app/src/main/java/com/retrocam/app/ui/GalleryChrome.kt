@@ -9,9 +9,11 @@ import androidx.compose.foundation.gestures.transformable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -54,6 +56,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.retrocam.app.ui.kit.AskDialog
 import com.retrocam.app.ui.kit.Cover
+import com.retrocam.app.ui.kit.DeskLine
 import com.retrocam.app.ui.kit.EngravedLabel
 import com.retrocam.app.ui.kit.EngravedText
 import com.retrocam.app.ui.kit.Feel
@@ -216,30 +219,33 @@ fun GalleryEmpty(onTakePhoto: () -> Unit, modifier: Modifier = Modifier) {
     }
 }
 
-/** Entry to editing any photo of the phone, not only the ones taken here. */
+/** What can be done with any photo of the phone, not only the ones taken here: a new look, or a layout of several. */
 @Composable
-fun EditPhotoRow(onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun PhonePhotoKeys(onEdit: () -> Unit, onArrange: () -> Unit, modifier: Modifier = Modifier) {
     Column(modifier) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .pushKey(depth = 0.012f, onClick = onClick)
-                .padding(horizontal = 18.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            LineIcon(icon = AppIcon.EDIT, tint = RetroAccent, modifier = Modifier.size(20.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(text = "Edit foto dari HP", style = MaterialTheme.typography.titleSmall, color = RetroTextPrimary)
-                Text(
-                    text = "Beri gaya kamera, lensa, dan film pada foto lama.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = RetroTextSecondary,
-                )
-            }
-            LineIcon(icon = AppIcon.CHEVRON, tint = RetroTextSecondary, modifier = Modifier.size(16.dp))
+        Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+            PhonePhotoKey(AppIcon.EDIT, "Edit foto dari HP", "Beri gaya kamera pada foto lama", onEdit, Modifier.weight(1f))
+            DeskLine()
+            PhonePhotoKey(AppIcon.TEMPLATE, "Susun foto dari HP", "Gabungkan jadi satu gambar", onArrange, Modifier.weight(1f))
         }
         Hairline()
+    }
+}
+
+@Composable
+private fun PhonePhotoKey(icon: AppIcon, title: String, text: String, onClick: () -> Unit, modifier: Modifier) {
+    Row(
+        modifier = modifier
+            .fillMaxHeight()
+            .pushKey(depth = 0.02f, onClick = onClick)
+            .padding(start = 16.dp, end = 10.dp, top = 11.dp, bottom = 11.dp),
+        horizontalArrangement = Arrangement.spacedBy(11.dp),
+    ) {
+        LineIcon(icon = icon, tint = RetroAccent, modifier = Modifier.padding(top = 1.dp).size(18.dp))
+        Column {
+            Text(text = title, style = MaterialTheme.typography.titleSmall, color = RetroTextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(text = text, style = MaterialTheme.typography.bodySmall, color = RetroTextSecondary)
+        }
     }
 }
 
@@ -293,6 +299,7 @@ fun PhotoViewer(
     onShare: (Int) -> Unit,
     onReuse: (Int) -> Unit,
     onEdit: (Int) -> Unit,
+    onArrange: (Int) -> Unit,
     onDelete: (Int) -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
@@ -319,6 +326,7 @@ fun PhotoViewer(
                 onBack = onClose,
                 actions = {
                     IconAction(icon = AppIcon.EDIT, label = "Edit foto", onClick = { onEdit(current) })
+                    IconAction(icon = AppIcon.TEMPLATE, label = "Susun foto ini", onClick = { onArrange(current) })
                     IconAction(icon = AppIcon.SHARE, label = "Bagikan foto", onClick = { onShare(current) })
                     IconAction(icon = AppIcon.TRASH, label = "Hapus foto", onClick = { onDelete(current) })
                 },

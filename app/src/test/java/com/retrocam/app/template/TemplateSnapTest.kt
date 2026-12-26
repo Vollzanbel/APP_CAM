@@ -6,45 +6,42 @@ import org.junit.Test
 
 class TemplateSnapTest {
 
-    private val template = PhotoTemplate(
-        "a", "a", "a", 1000, 1000, "#FFFFFF",
-        listOf(TemplateSlot(100, 100, 300, 300, rotation = 8f), TemplateSlot(600, 620, 200, 240)),
-    )
+    private val template = Layouts.page(TemplateSlot(100, 100, 300, 300, rotation = 8f), TemplateSlot(600, 620, 200, 240))
 
-    private fun frame(edit: SlotEdit, index: Int = 0) = TemplateSnap.frame(template, TemplateEdits().with(index, edit), index)
+    private fun frame(move: PageMove, index: Int = 0) = TemplateSnap.frame(template, TemplateEdits().with(index, SlotEdit(move = move)), index)
 
     @Test
     fun aFrameNearTheMiddleGoesExactlyThere() {
-        val snapped = frame(SlotEdit(moveX = 243f, moveY = 259f))
-        val edit = snapped.edits.of(0)
-        assertEquals(250f, edit.moveX, 0.01f)
-        assertEquals(250f, edit.moveY, 0.01f)
+        val snapped = frame(PageMove(x = 243f, y = 259f))
+        val move = snapped.edits.of(0).move
+        assertEquals(250f, move.x, 0.01f)
+        assertEquals(250f, move.y, 0.01f)
         assertEquals(listOf(SnapGuide(true, 500f), SnapGuide(false, 500f)), snapped.guides)
     }
 
     @Test
     fun aFrameFarFromEverythingStaysWhereItIs() {
-        val edit = SlotEdit(moveX = 180f, moveY = 160f, turn = 20f, size = 1.3f)
-        val snapped = frame(edit)
-        assertEquals(edit, snapped.edits.of(0))
+        val move = PageMove(x = 180f, y = 160f, turn = 20f, size = 1.3f)
+        val snapped = frame(move)
+        assertEquals(move, snapped.edits.of(0).move)
         assertTrue(snapped.guides.isEmpty())
     }
 
     @Test
     fun aFrameLinesUpWithAnotherPhotoAndWithTheMargin() {
         val slot = template.slots[1]
-        val upright = SlotEdit(turn = -8f)
+        val upright = PageMove(turn = -8f)
         val other = TemplateSnap.bounds(slot, SlotEdit())
-        val near = frame(upright.copy(moveX = other.left - 100f + 9f, moveY = 200f))
+        val near = frame(upright.copy(x = other.left - 100f + 9f, y = 200f))
         assertEquals(other.left, TemplateSnap.bounds(template.slots[0], near.edits.of(0)).left, 0.01f)
-        val margin = frame(upright.copy(moveX = -52f, moveY = 200f))
+        val margin = frame(upright.copy(x = -52f, y = 200f))
         assertEquals(40f, TemplateSnap.bounds(template.slots[0], margin.edits.of(0)).left, 0.01f)
     }
 
     @Test
     fun almostUprightBecomesUpright_andTheDesignedTiltAndSizeReturn() {
-        assertEquals(-8f, frame(SlotEdit(moveX = 180f, moveY = 160f, turn = -6.2f)).edits.of(0).turn, 0.001f)
-        val back = frame(SlotEdit(moveX = 180f, moveY = 160f, turn = 1.5f, size = 1.02f)).edits.of(0)
+        assertEquals(-8f, frame(PageMove(x = 180f, y = 160f, turn = -6.2f)).edits.of(0).move.turn, 0.001f)
+        val back = frame(PageMove(x = 180f, y = 160f, turn = 1.5f, size = 1.02f)).edits.of(0).move
         assertEquals(0f, back.turn, 0f)
         assertEquals(1f, back.size, 0f)
     }
@@ -64,12 +61,42 @@ class TemplateSnapTest {
     }
 
     @Test
+    fun wordsLineUpOnTheSideTheyAreWrittenFrom() {
+        val words = TemplateText(100, 900, 300, 50, text = "Halo", align = TextSide.LEFT)
+        val page = template.copy(texts = listOf(words))
+        fun snapped(move: PageMove, align: TextSide) = TemplateSnap.words(page.copy(texts = listOf(words.copy(align = align))), TemplateEdits().withText(0, TextEdit(move = move)), 0)
+        val left = snapped(PageMove(x = -54f), TextSide.LEFT)
+        assertEquals("the margin", -60f, left.edits.text(0).move.x, 0.01f)
+        assertEquals("nobody sees where the box ends on the right", 254f, snapped(PageMove(x = 254f), TextSide.LEFT).edits.text(0).move.x, 0.01f)
+        assertEquals("the same place for words in the middle", 250f, snapped(PageMove(x = 254f), TextSide.CENTER).edits.text(0).move.x, 0.01f)
+        assertEquals(SnapGuide(true, 500f), snapped(PageMove(x = 254f), TextSide.CENTER).guides.first())
+    }
+
+    @Test
+    fun theEquipmentLinesUpToo() {
+        val page = template.copy(info = TemplateInfo(300, 900, 300, 40))
+        val snapped = TemplateSnap.info(page, TemplateEdits(info = InfoEdit(move = PageMove(x = 45f, turn = 2f))))
+        assertEquals(50f, snapped.edits.info.move.x, 0.01f)
+        assertEquals(0f, snapped.edits.info.move.turn, 0f)
+        assertEquals("a page without it", TemplateEdits(), TemplateSnap.info(template, TemplateEdits()).edits)
+    }
+
+    @Test
     fun theSeamStopsAtHalvesAndThirds() {
-        val joined = template.copy(slots = template.slots, seam = TemplateSeam(500))
+        val joined = template.copy(seam = TemplateSeam(500))
         fun shift(value: Float) = TemplateSnap.seam(joined, TemplateEdits(seamShift = value)).edits.seamShift
         assertEquals(0f, shift(11f), 0f)
         assertEquals(1000f / 6f, shift(160f), 0.01f)
         assertEquals(-1000f / 6f, shift(-175f), 0.01f)
         assertEquals(80f, shift(80f), 0f)
+    }
+
+    @Test
+    fun theGuideOfTheSeamLiesOnTheLargerPage() {
+        val joined = template.copy(seam = TemplateSeam(500))
+        val snapped = TemplateSnap.seam(joined, TemplateEdits(seamShift = 8f, format = PageFormat.STORY))
+        val added = (TemplatePage.arrange(joined, snapped.edits).height - 1000) / 2f
+        assertTrue(added > 0f)
+        assertEquals(listOf(SnapGuide(false, 500f + added)), snapped.guides)
     }
 }

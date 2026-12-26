@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import com.retrocam.app.effects.ColorGradeMath
@@ -47,6 +48,14 @@ fun FilmArt(film: FilmSpec, modifier: Modifier = Modifier.size(54.dp, 39.dp)) {
     val look = remember(film) { FilmLook.of(film, filmSwatchColors(film)) }
     Canvas(modifier = modifier.graphicsLayer()) { FilmPainter(StudioPen(this), look).paint() }
 }
+
+// The same pictures for places that draw everything themselves, such as a layout.
+
+internal fun DrawScope.drawCamera(camera: CameraSpec) = CameraPainter(StudioPen(this), CameraLooks.of(camera)).paint()
+
+internal fun DrawScope.drawLens(lens: LensSpec) = LensPainter(StudioPen(this), LensLook.of(lens)).paint()
+
+internal fun DrawScope.drawFilm(film: FilmSpec) = FilmPainter(StudioPen(this), FilmLook.of(film, filmSwatchColors(film))).paint()
 
 private val swatchScene = listOf(
     RgbColor(0.45f, 0.66f, 0.88f), // sky

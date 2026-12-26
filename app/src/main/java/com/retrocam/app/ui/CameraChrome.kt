@@ -223,7 +223,14 @@ fun valueReadouts(mode: CameraMode, look: LookChoice, camera: CameraValues): Lis
     }
     return when (mode) {
         CameraMode.PRO -> proReadouts(camera) + light + zoom + effectReadout(look.strength)
-        CameraMode.TEMPLATE -> listOf(zoom, light, effectReadout(look.strength), Readout(Dial.TEMPLATE, Dial.TEMPLATE.label, camera.template?.displayName ?: "Pilih", weight = 1.35f, opens = true))
+        CameraMode.TEMPLATE -> listOf(
+            Readout(Dial.TEMPLATE, Dial.TEMPLATE.label, camera.template?.displayName ?: "Pilih", weight = 1.7f, opens = true),
+            Readout(Dial.FILL, Dial.FILL.label, "Galeri", enabled = camera.template != null),
+            Readout(Dial.ARRANGE, Dial.ARRANGE.label, "Meja", enabled = camera.template != null),
+            zoom,
+            light,
+            effectReadout(look.strength),
+        )
         else -> listOf(zoom, light, effectReadout(look.strength), comboReadout(look))
     }
 }
@@ -247,7 +254,10 @@ private fun proReadouts(camera: CameraValues): List<Readout<Dial>> {
     )
 }
 
-/** Two rows that show the values and the ring that turns the chosen one. Touching the chosen value again calls [onOpen]. */
+/**
+ * Two rows that show the values and the ring that turns the chosen one. Touching the chosen value again calls
+ * [onOpen], and so does the first touch on one that does something at once.
+ */
 @Composable
 fun ControlPanel(
     upper: List<Readout<Dial>>,
@@ -259,7 +269,7 @@ fun ControlPanel(
     modifier: Modifier = Modifier,
     size: PanelSize = PanelSize.NORMAL,
 ) {
-    val choose = { choice: Dial -> if (choice == dial) onOpen(choice) else onDial(choice) }
+    val choose = { choice: Dial -> if (choice == dial || choice.acts) onOpen(choice) else onDial(choice) }
     Column(modifier = modifier.fillMaxWidth()) {
         Hairline()
         ReadoutRow(items = upper, selected = dial, onSelect = choose, height = size.upperRow)
@@ -291,6 +301,9 @@ enum class ShutterMode(val label: String?) {
     PHOTO(null),
     AI("AI"),
     PRO("PRO"),
+
+    /** Every place of a layout has its photo; the button opens the desk. */
+    ARRANGE("ATUR"),
 }
 
 /**
@@ -322,6 +335,7 @@ fun ShutterRow(
                 isCapturing -> "Menyimpan foto"
                 countingDown -> "Batalkan timer"
                 scanning -> "Minta saran AI untuk gambar ini"
+                mode == ShutterMode.ARRANGE -> "Atur dan simpan susunan"
                 progress != null -> "Ambil foto $progress"
                 else -> "Ambil foto"
             },

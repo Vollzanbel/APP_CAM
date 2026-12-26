@@ -72,6 +72,8 @@ fun GalleryScreen(
     catalog: RecipeCatalog,
     onReuseRecipe: (RecipeExifMetadata) -> Unit,
     onEditPhoto: (uri: Uri, galleryTimeMillis: Long?) -> Unit,
+    /** Opens the layouts with this photo, or with photos that are chosen there. */
+    onArrange: (Uri?) -> Unit,
     onBack: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -282,10 +284,9 @@ fun GalleryScreen(
                 },
             )
 
-            EditPhotoRow(
-                onClick = {
-                    photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                },
+            PhonePhotoKeys(
+                onEdit = { photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                onArrange = { onArrange(null) },
             )
 
             if (access != GalleryAccess.FULL) {
@@ -386,6 +387,7 @@ fun GalleryScreen(
                 },
                 onReuse = { index -> photos.getOrNull(index)?.metadata?.let(onReuseRecipe) },
                 onEdit = { index -> photos.getOrNull(index)?.let { onEditPhoto(it.uri, it.dateAddedSeconds * 1000L) } },
+                onArrange = { index -> photos.getOrNull(index)?.let { onArrange(it.uri) } },
                 onDelete = { index -> askDelete = photos.getOrNull(index) },
                 onClose = { selectedPhoto = null },
             )

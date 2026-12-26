@@ -1,43 +1,58 @@
 package com.retrocam.app.template
 
-import java.io.File
+import kotlin.math.abs
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PhotoTemplateTest {
 
-    private val raw = listOf(File("src/main/assets"), File("app/src/main/assets")).first { it.isDirectory }
-        .resolve(TemplateCatalog.PATH).readText()
-    private val errors = mutableListOf<String>()
-    private val templates = TemplateCatalog.parse(raw) { errors += it }
+    private val templates = Layouts.all
 
     @Test
-    fun allTemplatesLoadWithoutProblemsAndDiffer() {
-        assertEquals(emptyList<String>(), errors)
-        assertEquals(20, templates.size)
-        assertEquals(20, templates.map { it.displayName }.toSet().size)
-        assertEquals(20, templates.map { it.slots }.toSet().size)
+    fun allLayoutsLoadWithoutProblemsAndDiffer() {
+        assertEquals(emptyList<String>(), Layouts.errors)
+        val written = Json.parseToJsonElement(Layouts.raw).jsonObject.getValue("templates").jsonArray.size
+        assertEquals("a repeated id would hide a layout", written, templates.size)
+        assertTrue("only $written layouts", written >= 100)
+        assertEquals(written, templates.map { it.displayName }.toSet().size)
+        assertEquals(written, templates.map { it.copy(id = "", displayName = "", description = "") }.toSet().size)
     }
 
     @Test
-    fun theTwoPartTemplateComesFirst() {
+    fun everyGroupOffersEnough_andLiesInOnePiece() {
+        assertEquals(TemplateGroup.entries.toList(), templates.map { it.group }.distinct())
+        assertEquals("a group is not torn apart", TemplateGroup.entries.size, 1 + templates.zipWithNext().count { (a, b) -> a.group != b.group })
+        for (group in TemplateGroup.entries) assertTrue(group.name, templates.count { it.group == group } >= 9)
+        for (count in 1..4) assertTrue("$count photos", templates.count { it.slots.size == count } >= 10)
+    }
+
+    @Test
+    fun theFirstLayoutHasOwnWordsAndTheEquipmentBelowThem() {
         val first = templates.first()
-        assertEquals(2, first.slots.size)
-        assertEquals("both parts are equally large", first.slots[0].height, first.slots[1].height)
-        assertTrue("one above the other", first.slots[1].y >= first.slots[0].y + first.slots[0].height)
+        assertEquals("#FFFFFF", first.background)
+        val (upper, lower) = first.slots
+        assertTrue("one photo above the other", lower.y >= upper.y + upper.height)
+        val caption = first.texts[first.captions.single()]
+        assertTrue("words below the photos", caption.y >= lower.y + lower.height)
+        val info = first.info
+        assertNotNull(info)
+        assertTrue("equipment below the words", info!!.y >= caption.y + caption.height)
     }
 
     @Test
     fun everyPhotoIsLargeEnoughToAimWith() {
         for (template in templates) {
-            assertTrue(template.id, template.aspect in 0.42f..1f)
-            assertTrue(template.id, template.slots.size in 2..6)
+            assertTrue(template.id, template.aspect in 0.42f..1.12f)
             for (slot in template.slots) {
-                assertTrue(template.id, minOf(slot.width, slot.height) >= 200)
-                assertTrue(template.id, slot.aspect in 0.45f..2.4f)
+                assertTrue(template.id, minOf(slot.width, slot.height) >= template.width * 0.18f)
+                assertTrue(template.id, slot.aspect in 0.2f..3.2f)
             }
         }
     }
@@ -48,20 +63,50 @@ class PhotoTemplateTest {
             var visible = 0
             var all = 0
             for (u in 0..60) for (v in 0..60) {
-                val x = u / 60f
-                val y = v / 60f
-                if (TemplateGeometry.contains(template.slots[index], SlotEdit(), x * template.width, y * template.height)) {
-                    all++
-                    if (template.slotAt(x, y) == index) visible++
-                }
+                val x = u / 60f * template.width
+                val y = v / 60f * template.height
+                fun lies(slot: TemplateSlot) = TemplateGeometry.contains(slot, SlotEdit(), x, y)
+                if (!lies(template.slots[index])) continue
+                all++
+                // Light that adds up hides nothing.
+                if (template.slots.drop(index + 1).none { it.blend == SlotBlend.COVER && lies(it) }) visible++
             }
-            assertTrue("${template.id} photo $index", visible >= all * 0.6f)
+            // The photos of a fan lie on each other like cards in a hand.
+            val least = if (template.id == "kipas_foto") 0.3f else 0.55f
+            assertTrue("${template.id} photo $index: $visible of $all", visible >= all * least)
         }
     }
 
     @Test
+    fun wordsUseOnlyWhatCanBeFilledIn() {
+        val known = setOf("kamera", "lensa", "film", "paket", "paparan", "tanggal", "angka", "hari", "tgl", "bulan", "tahun", "jam")
+        for (template in templates) for (text in template.texts) for (words in listOfNotNull(text.text, text.hint)) {
+            for (place in Regex("\\{([^|}]*)").findAll(words)) assertTrue("${template.id}: ${place.value}", place.groupValues[1] in known)
+            assertEquals(template.id, words.count { it == '{' }, words.count { it == '}' })
+        }
+    }
+
+    @Test
+    fun wordsAndEquipmentCanBeReadOnTheirPage() {
+        for (template in templates) {
+            fun onPaper(x: Float, y: Float) = template.backgroundEnd == null && template.backdrop == null && template.slots.none { TemplateGeometry.contains(it, SlotEdit(), x, y) } &&
+                template.shapes.none { shape -> repeatsOver(shape, x, y) }
+            for (text in template.texts.filter { it.alpha > 0.6f && onPaper(it.centerX, it.centerY) }) {
+                assertTrue("${template.id}: ${text.hint ?: text.text}", TemplatePage.contrast(text.color, template.background) >= 1.6)
+            }
+            val info = template.info ?: continue
+            if (onPaper(info.centerX, info.centerY)) assertTrue(template.id, TemplatePage.contrast(info.color, template.background) >= 2.4)
+        }
+    }
+
+    private fun repeatsOver(shape: TemplateShape, x: Float, y: Float) = (0 until shape.count).any { i ->
+        val (dx, dy) = TemplateGeometry.turn(x - (shape.x + i * shape.stepX + shape.width / 2f), y - (shape.y + i * shape.stepY + shape.height / 2f), -shape.rotation)
+        abs(dx) <= shape.width / 2f && abs(dy) <= shape.height / 2f
+    }
+
+    @Test
     fun slotAt_findsThePhotoUnderAFinger() {
-        val template = templates.first { it.id == "sorotan" }
+        val template = Layouts.named("sorotan")
         assertEquals(0, template.slotAt(0.5f, 0.3f))
         assertEquals(1, template.slotAt(0.2f, 0.8f))
         assertEquals(2, template.slotAt(0.8f, 0.8f))
@@ -69,9 +114,9 @@ class PhotoTemplateTest {
     }
 
     @Test
-    fun brokenTemplatesAreLeftOutAndReported() {
+    fun brokenLayoutsAreLeftOutAndReported() {
         val problems = mutableListOf<String>()
-        val left = TemplateCatalog.parse(raw.replaceFirst("\"width\": 1000", "\"width\": 1100")) { problems += it }
+        val left = TemplateCatalog.parse(Layouts.raw.replaceFirst("\"height\": 560", "\"height\": 9560")) { problems += it }
         assertEquals(templates.size - 1, left.size)
         assertEquals(1, problems.size)
         assertTrue(TemplateCatalog.parse("{ rusak") { problems += it }.isEmpty())
@@ -79,36 +124,57 @@ class PhotoTemplateTest {
     }
 
     @Test
+    fun mistakesInALayoutAreNamed() {
+        val slot = TemplateSlot(100, 100, 300, 300)
+        val good = Layouts.page(slot)
+        val words = TemplateText(100, 500, 300, 60, text = "Halo")
+        fun problems(template: PhotoTemplate) = TemplateCatalog.validate(template)
+        assertEquals(emptyList<String>(), problems(good.copy(texts = listOf(words))))
+        val bad = listOf(
+            good.copy(slots = emptyList()),
+            good.copy(slots = List(10) { slot }),
+            good.copy(slots = listOf(slot.copy(x = 800))),
+            good.copy(slots = listOf(slot.copy(form = TemplateForm.POLYGON))),
+            good.copy(slots = listOf(slot.copy(form = TemplateForm.ARROW))),
+            good.copy(backdrop = 1),
+            good.copy(background = "putih"),
+            good.copy(texts = listOf(words.copy(hint = "dua-duanya"))),
+            good.copy(texts = listOf(words.copy(text = ""))),
+            good.copy(texts = listOf(words.copy(x = 800))),
+            good.copy(texts = listOf(words.copy(on = 3))),
+            good.copy(info = TemplateInfo(100, 500, 300, 10)),
+            good.copy(shapes = listOf(TemplateShape(0, 0, 10, 10, "#000000", form = TemplateForm.CLIP))),
+        )
+        for (template in bad) assertEquals("$template", 1, problems(template).size)
+    }
+
+    @Test
     fun progress_fillsInOrderAndIsCompleteOnlyAtTheEnd() {
-        var progress = TemplateProgress(3)
-        for (slot in 0..2) {
-            assertEquals(slot, progress.active)
+        for (filled in 0..2) {
+            val progress = TemplateProgress(3, (0 until filled).toSet())
+            assertEquals(filled, progress.active)
             assertFalse(progress.isComplete)
-            progress = progress.taken(slot)
         }
-        assertTrue(progress.isComplete)
+        assertTrue(TemplateProgress(3, setOf(0, 1, 2)).isComplete)
         assertFalse(TemplateProgress(0).isComplete)
     }
 
     @Test
-    fun retake_keepsTheOldPhotoUntilReplaced() {
-        val full = TemplateProgress(2, setOf(0, 1))
-        val again = full.retaking(0)
+    fun progress_goesWhereTheUserPoints() {
+        val again = TemplateProgress(2, setOf(0, 1), aimed = 0)
         assertEquals(0, again.active)
-        assertFalse(again.isComplete)
-        assertTrue(0 in again.filled)
-        assertTrue(again.cancelRetake().isComplete)
-        assertTrue(again.taken(0).isComplete)
-
-        // An empty slot cannot be retaken, and a retake in between returns to the next empty one.
-        val half = TemplateProgress(3, setOf(0))
-        assertEquals(half, half.retaking(2))
-        assertEquals(1, half.retaking(0).taken(0).active)
+        assertTrue(again.retaking)
+        assertFalse("the photo is about to be taken again", again.isComplete)
+        assertTrue("nothing is lost before that", 0 in again.filled)
+        val next = TemplateProgress(3, setOf(0), aimed = 2)
+        assertEquals(2, next.active)
+        assertFalse(next.retaking)
+        assertEquals("then the empty one between", 1, TemplateProgress(3, setOf(0, 2)).active)
     }
 
     @Test
     fun outlines_fillTheirSlotWithoutLeavingIt() {
-        for (form in TemplateForm.entries - TemplateForm.POLYGON) {
+        for (form in TemplateForm.entries.filter { !it.open && it != TemplateForm.POLYGON }) {
             val outline = TemplateGeometry.outline(form, 600f, 800f)
             val xs = outline.filterIndexed { i, _ -> i % 2 == 0 }
             val ys = outline.filterIndexed { i, _ -> i % 2 == 1 }
@@ -120,41 +186,11 @@ class PhotoTemplateTest {
     @Test
     fun slotAt_followsMovedAndLiftedPhotos() {
         val slot = TemplateSlot(100, 100, 300, 300, rotation = 10f)
-        val template = PhotoTemplate("a", "a", "a", 1000, 1000, "#FFFFFF", listOf(slot, slot.copy(x = 300)))
+        val template = Layouts.page(slot, slot.copy(x = 300))
         assertEquals("the later photo lies on top", 1, template.slotAt(0.35f, 0.25f))
         assertEquals(0, template.slotAt(0.35f, 0.25f, TemplateEdits().onTop(0)))
-        val moved = TemplateEdits().with(0, SlotEdit(moveX = 0f, moveY = 500f))
+        val moved = TemplateEdits().with(0, SlotEdit(move = PageMove(y = 500f)))
         assertNull(template.slotAt(0.2f, 0.25f, moved))
         assertEquals(0, template.slotAt(0.25f, 0.75f, moved))
-    }
-
-    @Test
-    fun shifted_neverUncoversTheFrame() {
-        var edit = SlotEdit()
-        val steps = listOf(Triple(0.2f, 0f, 1f), Triple(-0.5f, 0.3f, 1f), Triple(0f, 0.9f, 1.5f), Triple(0f, 0f, 0.7f), Triple(0.1f, 0f, 0.1f))
-        for ((dx, dy, zoom) in steps) {
-            edit = edit.shifted(dx, dy, zoom)
-            val room = (edit.zoom - 1f) / 2f + 1e-4f
-            assertTrue("$edit", kotlin.math.abs(edit.shiftX) <= room && kotlin.math.abs(edit.shiftY) <= room)
-        }
-        assertEquals("pinching all the way back restores the photo", SlotEdit(), edit)
-    }
-
-    @Test
-    fun moved_keepsTheMiddleOfThePhotoOnThePicture() {
-        val template = templates.first { it.loose }
-        val slot = template.slots[0]
-        val edit = SlotEdit().moved(slot, template, 9999f, -9999f, 9f, 5f)
-        assertEquals(template.width.toFloat(), slot.centerX + edit.moveX, 1e-3f)
-        assertEquals(0f, slot.centerY + edit.moveY, 1e-3f)
-        assertEquals(SlotEdit.MAX_SIZE, edit.size, 1e-6f)
-        assertEquals(5f, edit.turn, 1e-6f)
-    }
-
-    @Test
-    fun drawOrder_putsPickedUpPhotosOnTop() {
-        val edits = TemplateEdits().onTop(0).onTop(2).onTop(0)
-        assertEquals(listOf(1, 3, 2, 0), edits.drawOrder(4))
-        assertEquals(listOf(0, 1, 2), TemplateEdits().drawOrder(3))
     }
 }

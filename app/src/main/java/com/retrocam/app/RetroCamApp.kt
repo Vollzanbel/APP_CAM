@@ -40,7 +40,6 @@ import com.retrocam.app.settings.SettingsStore
 import com.retrocam.app.storage.LutStore
 import com.retrocam.app.template.PhotoTemplate
 import com.retrocam.app.template.TemplateCatalog
-import com.retrocam.app.template.TemplateSession
 import com.retrocam.app.touch.PhoneTouch
 import com.retrocam.app.ui.AboutApp
 import com.retrocam.app.ui.AssistantScreen
@@ -59,6 +58,13 @@ import com.retrocam.app.ui.UpdateLogScreen
 import com.retrocam.app.ui.WelcomeScreen
 import com.retrocam.app.ui.kit.LocalTouch
 import com.retrocam.app.ui.kit.bodyPaint
+import com.retrocam.app.ui.layout.LayoutMemory
+import com.retrocam.app.ui.layout.LayoutNotes
+import com.retrocam.app.ui.layout.LayoutScreen
+import com.retrocam.app.ui.layout.LayoutSessions
+import com.retrocam.app.ui.layout.LayoutShelf
+import com.retrocam.app.ui.layout.credit
+import com.retrocam.app.ui.layout.rememberLayoutSamples
 import com.retrocam.app.ui.pro.DeskState
 import com.retrocam.app.ui.pro.rememberGradeShelf
 import com.retrocam.app.ui.recipe
@@ -68,13 +74,13 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
 
-private enum class AppScreen { CAMERA, GALLERY, EDIT, SETTINGS, UPDATE_LOG, LICENSES, CALIBRATION, ASSISTANT }
+private enum class AppScreen { CAMERA, GALLERY, EDIT, LAYOUT, SETTINGS, UPDATE_LOG, LICENSES, CALIBRATION, ASSISTANT }
 
 /** What belongs to the activity and outlives a single screen. */
 class AppHost(
     val owner: LifecycleOwner,
     val store: SettingsStore,
-    val templates: TemplateSession,
+    val layouts: LayoutSessions,
     val assistant: AssistantSession,
     val touch: PhoneTouch,
     /** Emits once for every press of a volume key. */
@@ -99,6 +105,8 @@ fun RetroCamApp(host: AppHost) {
     val looks = rememberSaveable(saver = LookState.saver(catalog)) { LookState(catalog, saved.look) }
     val desk = rememberSaveable(saver = DeskState.saver) { DeskState() }
     val shelf = rememberGradeShelf(saved.ownGrades, host.store::saveOwnGrades, lutStore)
+    val layoutMemory = remember { LayoutMemory(saved.layouts, saved.captions) { host.store.saveLayoutMemory(it.layouts, it.captions) } }
+    val layoutSamples = rememberLayoutSamples()
     var favorites by remember { mutableStateOf(favoritesStore.load()) }
     var settings by remember { mutableStateOf(saved.settings) }
     var mode by rememberSaveable { mutableStateOf(CameraMode.PHOTO) }
@@ -117,6 +125,8 @@ fun RetroCamApp(host: AppHost) {
     // Look the assistant suggested for the photo being edited; null starts with the camera's look.
     var editComboId by rememberSaveable { mutableStateOf<String?>(null) }
     var editPhotoTime by rememberSaveable { mutableStateOf<Long?>(null) }
+    // The photo a layout is started with; null when photos are chosen there.
+    var layoutPhoto by rememberSaveable { mutableStateOf<Uri?>(null) }
 
     fun change(next: AppSettings) {
         settings = next
@@ -143,6 +153,9 @@ fun RetroCamApp(host: AppHost) {
         ownStamp?.let { composed.copy(dateStampEnabled = it) } ?: composed
     }
     val recipe = testRecipe ?: baseRecipe
+    val layouts = remember(templates, layoutSamples, looks.ids, look.grade.isNeutral) {
+        LayoutShelf(templates, layoutMemory, layoutSamples, LayoutNotes.of(listOfNotNull(look.credit()), catalog))
+    }
 
     // A turning ring changes the look many times a second; what it ends at is kept.
     LaunchedEffect(looks) {
@@ -157,6 +170,11 @@ fun RetroCamApp(host: AppHost) {
         host.touch.vibration = settings.vibration
         host.onVolumeKeys(settings.volumeShutter && screen == AppScreen.CAMERA && !showWelcome)
     }
+    // A layout that was not finished before the app was closed is still there.
+    LaunchedEffect(host) {
+        host.layouts.camera.restore(templates)
+        host.layouts.gallery.restore(templates)
+    }
     // The camera and the assistant would otherwise share the graphics chip for results nobody sees.
     LaunchedEffect(screen) { if (screen == AppScreen.CAMERA) host.assistant.stop() }
 
@@ -165,6 +183,7 @@ fun RetroCamApp(host: AppHost) {
         screen = when (screen) {
             AppScreen.CALIBRATION, AppScreen.UPDATE_LOG, AppScreen.LICENSES -> AppScreen.SETTINGS
             AppScreen.EDIT -> if (editComboId == null) AppScreen.GALLERY else AppScreen.ASSISTANT
+            AppScreen.LAYOUT -> AppScreen.GALLERY
             else -> AppScreen.CAMERA
         }
     }
@@ -175,7 +194,7 @@ fun RetroCamApp(host: AppHost) {
             if (showWelcome) {
                 WelcomeScreen(
                     catalog = catalog,
-                    templates = templates,
+                    layouts = layouts,
                     onDone = {
                         showWelcome = false
                         host.store.saveWelcomeSeen()
@@ -208,8 +227,8 @@ fun RetroCamApp(host: AppHost) {
                         frameRatio = it
                         host.store.saveFrameRatio(it)
                     },
-                    templates = templates,
-                    templateSession = host.templates,
+                    layouts = layouts,
+                    layoutSession = host.layouts.camera,
                     photoResultKnown = photoResultKnown,
                     onChoosePhotoResult = { choosePhotoResult(it) },
                     tipsSeen = tipsSeen,
@@ -236,7 +255,22 @@ fun RetroCamApp(host: AppHost) {
                         editComboId = null
                         screen = AppScreen.EDIT
                     },
+                    onArrange = { uri ->
+                        layoutPhoto = uri
+                        screen = AppScreen.LAYOUT
+                    },
                     onBack = { screen = AppScreen.CAMERA },
+                )
+
+                AppScreen.LAYOUT -> LayoutScreen(
+                    session = host.layouts.gallery,
+                    shelf = layouts,
+                    catalog = catalog,
+                    photo = layoutPhoto,
+                    tipsSeen = tipsSeen,
+                    onTipSeen = { tipSeen(it) },
+                    onSaved = { screen = AppScreen.GALLERY },
+                    onBack = { screen = AppScreen.GALLERY },
                 )
 
                 AppScreen.EDIT -> editPhoto?.let { uri ->

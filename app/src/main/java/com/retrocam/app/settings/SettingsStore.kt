@@ -13,6 +13,9 @@ import com.retrocam.app.ui.pro.GridKind
 import com.retrocam.app.ui.pro.PeakingMode
 import com.retrocam.app.ui.pro.ZebraLevel
 import com.retrocam.app.ui.theme.Finish
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.json.Json
 
 /** Everything the settings screen changes. */
 data class AppSettings(
@@ -51,6 +54,9 @@ class SettingsStore(context: Context) {
         val photoResultKnown: Boolean,
         /** Names of the features whose one-time explanation was read. */
         val tipsSeen: Set<String>,
+        /** Ids of the layouts used last, and what was written on them. */
+        val layouts: List<String>,
+        val captions: List<String>,
     )
 
     // The file keeps its first name, so an update of the app does not lose the choices made before.
@@ -90,6 +96,8 @@ class SettingsStore(context: Context) {
             welcomeSeen = prefs.getBoolean(WELCOME_SEEN, false),
             photoResultKnown = resultKnown,
             tipsSeen = prefs.getStringSet(TIPS_SEEN, null).orEmpty().toSet(),
+            layouts = words(LAYOUTS),
+            captions = words(CAPTIONS),
         )
     }
 
@@ -144,6 +152,14 @@ class SettingsStore(context: Context) {
         prefs.edit().putStringSet(TIPS_SEEN, tips).apply()
     }
 
+    fun saveLayoutMemory(layouts: List<String>, captions: List<String>) {
+        prefs.edit().putString(LAYOUTS, Json.encodeToString(words, layouts)).putString(CAPTIONS, Json.encodeToString(words, captions)).apply()
+    }
+
+    /** Captions may have several lines and any sign in them, so a list of words is kept as JSON. */
+    private fun words(key: String): List<String> =
+        prefs.getString(key, null)?.let { runCatching { Json.decodeFromString(words, it) }.getOrNull() }.orEmpty()
+
     /** The guide, the first comparison, and the explanations appear again; all choices stay. */
     fun restartGuide() {
         prefs.edit()
@@ -182,5 +198,9 @@ class SettingsStore(context: Context) {
         const val FRAME_RATIO = "frame_ratio"
         const val WELCOME_SEEN = "welcome_seen"
         const val TIPS_SEEN = "tips_seen"
+        const val LAYOUTS = "layouts"
+        const val CAPTIONS = "captions"
+
+        val words = ListSerializer(String.serializer())
     }
 }

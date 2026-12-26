@@ -10,15 +10,15 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import com.retrocam.app.assistant.AssistantSession
 import com.retrocam.app.settings.SettingsStore
-import com.retrocam.app.template.TemplateSession
 import com.retrocam.app.touch.PhoneTouch
+import com.retrocam.app.ui.layout.LayoutSessions
 import com.retrocam.app.ui.theme.Finish
 import com.retrocam.app.ui.theme.RetroCamTheme
 import kotlinx.coroutines.flow.MutableSharedFlow
 
 class MainActivity : ComponentActivity() {
 
-    private val templateSession: TemplateSession by viewModels()
+    private val layoutSessions: LayoutSessions by viewModels()
     private val assistantSession: AssistantSession by viewModels()
     private val touch by lazy { PhoneTouch(applicationContext) }
     private val shutterKeys = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
@@ -39,7 +39,7 @@ class MainActivity : ComponentActivity() {
         val host = AppHost(
             owner = this,
             store = store,
-            templates = templateSession,
+            layouts = layoutSessions,
             assistant = assistantSession,
             touch = touch,
             shutterKeys = shutterKeys,

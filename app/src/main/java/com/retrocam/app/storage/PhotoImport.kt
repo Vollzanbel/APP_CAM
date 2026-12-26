@@ -12,6 +12,10 @@ import android.util.Log
 import com.retrocam.app.camera.ShotInfo
 import com.retrocam.app.camera.shotInfo
 import com.retrocam.app.effects.OverlayMath
+import java.time.DateTimeException
+import java.time.LocalDateTime
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import java.util.Calendar
 import kotlin.math.ceil
 import kotlin.math.sqrt
@@ -22,10 +26,16 @@ class PhotoImporter(context: Context) {
     private val resolver = context.applicationContext.contentResolver
 
     /** Null when the file is gone, damaged, or not a picture this phone can read. */
-    fun load(uri: Uri, maxPixels: Long): Bitmap? = try {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) decodeModern(uri, maxPixels) else decodeLegacy(uri, maxPixels)
+    fun load(uri: Uri, maxPixels: Long): Bitmap? = decode(uri) { width, height -> PhotoImportMath.sampleSize(width, height, maxPixels) }
+
+    /** Large enough to fill [width] x [height] without becoming soft, as far as the photo itself is, and hardly larger. */
+    fun loadCovering(uri: Uri, width: Int, height: Int): Bitmap? = decode(uri) { w, h -> PhotoImportMath.coverSample(w, h, width, height) }
+
+    /** [sample] gets the size of the upright photo and tells by how much to reduce it. */
+    private fun decode(uri: Uri, sample: (width: Int, height: Int) -> Int): Bitmap? = try {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) decodeModern(uri, sample) else decodeLegacy(uri, sample)
     } catch (t: Throwable) {
-        Log.w(TAG, "Failed opening photo for editing", t)
+        Log.w(TAG, "Failed opening a photo", t)
         null
     }
 
@@ -33,47 +43,56 @@ class PhotoImporter(context: Context) {
     class Notes(
         /** Day it was taken as yymmdd, for the date stamp; null when the file does not say. */
         val takenOn: Int? = null,
-        /** True for photos that RetroCam already gave a look. */
-        val hasLook: Boolean = false,
+        /** The same moment in milliseconds since 1970. */
+        val takenAt: Long? = null,
+        /** The look RetroCam gave the photo; null for photos made elsewhere. */
+        val metadata: RecipeExifMetadata? = null,
+        /** The camera the file names, such as "Canon EOS 600D". */
+        val device: String? = null,
         val shot: ShotInfo = ShotInfo(),
-    )
+    ) {
+        val hasLook: Boolean get() = metadata != null
+    }
 
     fun notes(uri: Uri): Notes = runCatching {
         resolver.openInputStream(uri)?.use { stream ->
             val exif = ExifInterface(stream)
+            val time = exif.getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL)
             Notes(
-                takenOn = PhotoImportMath.parseExifDate(exif.getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL)),
-                hasLook = RecipeExifMetadata.decode(exif.getAttribute(ExifInterface.TAG_USER_COMMENT)) != null,
+                takenOn = PhotoImportMath.parseExifDate(time),
+                takenAt = PhotoImportMath.parseExifTime(time),
+                metadata = RecipeExifMetadata.decode(exif.getAttribute(ExifInterface.TAG_USER_COMMENT)),
+                device = PhotoImportMath.deviceName(exif.getAttribute(ExifInterface.TAG_MAKE), exif.getAttribute(ExifInterface.TAG_MODEL)),
                 shot = exif.shotInfo(),
             )
         }
     }.getOrNull() ?: Notes()
 
-    private fun decodeModern(uri: Uri, maxPixels: Long): Bitmap {
+    private fun decodeModern(uri: Uri, sample: (Int, Int) -> Int): Bitmap {
         val source = ImageDecoder.createSource(resolver, uri)
         // ImageDecoder already turns the photo upright.
         return ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
             decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
             decoder.setTargetColorSpace(ColorSpace.get(ColorSpace.Named.SRGB))
-            decoder.setTargetSampleSize(PhotoImportMath.sampleSize(info.size.width, info.size.height, maxPixels))
+            decoder.setTargetSampleSize(sample(info.size.width, info.size.height))
         }
     }
 
-    private fun decodeLegacy(uri: Uri, maxPixels: Long): Bitmap? {
+    private fun decodeLegacy(uri: Uri, sample: (Int, Int) -> Int): Bitmap? {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+        val orientation = resolver.openInputStream(uri)?.use { stream ->
+            ExifInterface(stream).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
+        }.let { ExifOrientation.of(it ?: ExifInterface.ORIENTATION_NORMAL) }
+        val lying = orientation.degrees % 180 != 0
+        val reduction = if (lying) sample(bounds.outHeight, bounds.outWidth) else sample(bounds.outWidth, bounds.outHeight)
         val options = BitmapFactory.Options().apply {
-            inSampleSize = Integer.highestOneBit(
-                PhotoImportMath.sampleSize(bounds.outWidth, bounds.outHeight, maxPixels) * 2 - 1,
-            )
+            inSampleSize = Integer.highestOneBit(reduction * 2 - 1)
             inPreferredConfig = Bitmap.Config.ARGB_8888
         }
         val bitmap = resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) } ?: return null
-        val orientation = resolver.openInputStream(uri)?.use { stream ->
-            ExifInterface(stream).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
-        } ?: ExifInterface.ORIENTATION_NORMAL
-        return BitmapScaler.upright(bitmap, ExifOrientation.of(orientation))
+        return BitmapScaler.upright(bitmap, orientation)
     }
 
     companion object {
@@ -94,6 +113,15 @@ object PhotoImportMath {
         return ceil(sqrt(pixels.toDouble() / maxPixels)).toInt()
     }
 
+    /**
+     * Strongest reduction by halves that leaves enough of a picture to fill [needWidth] x [needHeight]. Only halves
+     * keep fine detail clean; the rest of the way is left to whoever draws it.
+     */
+    fun coverSample(width: Int, height: Int, needWidth: Int, needHeight: Int, maxPixels: Long = PhotoImporter.FULL_PIXELS): Int {
+        val spare = minOf(width / needWidth.coerceAtLeast(1), height / needHeight.coerceAtLeast(1)).coerceAtLeast(1)
+        return maxOf(Integer.highestOneBit(spare), sampleSize(width, height, maxPixels))
+    }
+
     /** "2019:07:04 18:22:10" -> 190704. Cameras without a set clock write zeros, which count as unknown. */
     fun parseExifDate(text: String?): Int? {
         val parts = text?.trim()?.substringBefore(' ')?.split(':')?.mapNotNull { it.toIntOrNull() } ?: return null
@@ -101,6 +129,23 @@ object PhotoImportMath {
         val (year, month, day) = parts
         if (year !in 1900..2199 || month !in 1..12 || day !in 1..31) return null
         return OverlayMath.encodeDateYmd(year, month, day)
+    }
+
+    /** The moment of "2019:07:04 18:22:10". The file does not say where on earth, so it is taken as a time in [zone]. */
+    fun parseExifTime(text: String?, zone: ZoneId = ZoneId.systemDefault()): Long? = try {
+        text?.let { LocalDateTime.parse(it.trim().take(19), EXIF_TIME).atZone(zone).toInstant().toEpochMilli() }?.takeIf { it > 0L }
+    } catch (_: DateTimeException) {
+        null
+    }
+
+    /** Maker and model as people say them: files write "NIKON CORPORATION" and "NIKON D750", or only a code. */
+    fun deviceName(make: String?, model: String?): String? {
+        val name = model?.trim().orEmpty()
+        val maker = make?.trim().orEmpty().substringBefore(' ')
+        if (name.isEmpty()) return null
+        if (maker.isEmpty() || name.startsWith(maker, ignoreCase = true)) return name
+        val plain = maker.length > 3 && (maker == maker.uppercase() || maker == maker.lowercase())
+        return "${if (plain) maker.lowercase().replaceFirstChar(Char::uppercase) else maker} $name"
     }
 
     fun dateYmd(epochMillis: Long): Int {
@@ -111,4 +156,6 @@ object PhotoImportMath {
             day = calendar.get(Calendar.DAY_OF_MONTH),
         )
     }
+
+    private val EXIF_TIME = DateTimeFormatter.ofPattern("yyyy:MM:dd HH:mm:ss")
 }
