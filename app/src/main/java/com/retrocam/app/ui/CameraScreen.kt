@@ -88,6 +88,7 @@ import com.retrocam.app.effects.PreviewPerformanceController
 import com.retrocam.app.effects.screenPicture
 import com.retrocam.app.recipe.FinalRecipe
 import com.retrocam.app.recipe.LookIds
+import com.retrocam.app.recipe.ShootingSetup
 import com.retrocam.app.settings.AppSettings
 import com.retrocam.app.storage.GalleryRepository
 import com.retrocam.app.storage.PhotoSaver
@@ -183,6 +184,9 @@ fun CameraScreen(
     onOpenSettings: () -> Unit,
     /** Gets what the camera sees without any look, or null when there is no picture yet. */
     onOpenAssistant: (Bitmap?) -> Unit,
+    /** Settings that came along with a package from another screen, until the camera has them. */
+    wantedSetup: ShootingSetup? = null,
+    onSetupTaken: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -277,8 +281,8 @@ fun CameraScreen(
     // The number of the words on the layout that are being written.
     var writing by rememberSaveable { mutableStateOf<Int?>(null) }
     // While the camera fills a place, the line about the equipment follows the rings.
-    val layoutNotes = remember(look.ids, look.grade.isNeutral, layout.photos, layout.palette, layoutFull) {
-        layout.notes(look.catalog, live = if (layoutFull) null else look.credit())
+    val layoutNotes = remember(look.ids, look.named.name, look.shelf.combos, layout.photos, layout.palette, layoutFull) {
+        layout.notes(look.catalog, look.shelf.combos, live = if (layoutFull) null else look.credit())
     }
     val pickPhotos = rememberLayoutPicker(layoutSession, onPicked = { arranging = true })
 
@@ -374,6 +378,25 @@ fun CameraScreen(
         applyPro(next)
         // The opening of the shutter belongs to the way videos are recorded, so it is kept like the rest of that.
         if (mode.films) studio.change(mode, studio.setup(mode).copy(angle = next.angle))
+    }
+
+    /** Sets the camera to what a package suggests; every ring and key can change it again. */
+    fun setUp(setup: ShootingSetup) {
+        secondsLeft = 0
+        cameraController.setUp(FlashSetting.valueOf(setup.flash.name), setup.zoom)
+        exposureEv = cameraController.setExposureCompensationEv(setup.light)
+        timer = SelfTimer.entries.firstOrNull { it.seconds == setup.timer } ?: SelfTimer.OFF
+        if (setup.stamp != null && setup.stamp != recipe.dateStampEnabled) onToggleDateStamp()
+        touch.feel(Feel.DONE)
+        // Whether there is a flash is only known once the camera is open.
+        val words = setup.words(mode.films).drop(if (controls.hasFlash || cameraOpening != null) 0 else 1)
+        statusMessage = "Setelan terpasang: ${words.joinToString(", ").lowercase()}"
+    }
+    LaunchedEffect(wantedSetup) {
+        wantedSetup?.let {
+            setUp(it)
+            onSetupTaken()
+        }
     }
 
     val screenUpright = configuration.orientation == Configuration.ORIENTATION_PORTRAIT
@@ -497,6 +520,7 @@ fun CameraScreen(
     val tip = when {
         !hasCameraPermission || cameraOpening != null -> null
         showLayouts -> FeatureTip.TEMPLATE
+        pickerTab == PickerTab.COMBO -> FeatureTip.COMBO
         arranging && page != null -> FeatureTip.LAYOUT
         mode == CameraMode.AI -> FeatureTip.SEEING
         mode == CameraMode.PRO -> FeatureTip.DESK
@@ -991,7 +1015,7 @@ fun CameraScreen(
                     flash = controls.flash,
                     timer = timer,
                     customRatio = film.values?.let { it.order.shape != VideoShape.WIDE } ?: (frameRatio != null && page == null),
-                    comboActive = film.values?.let { it.theme != null } ?: (look.combo != null),
+                    comboActive = film.values?.let { it.theme != null } ?: !look.named.byHand,
                     gridEnabled = settings.grid,
                     dateStampEnabled = recipe.dateStampEnabled,
                     onCycleFlash = {
@@ -1254,7 +1278,7 @@ fun CameraScreen(
             side = landscape,
             gridHeight = layoutGridHeight(configuration.screenHeightDp),
         )
-        PickerDrawer(tab = pickerTab, onTabChange = { pickerTab = it }, look = look, onDismiss = { pickerTab = null }, side = landscape)
+        PickerDrawer(tab = pickerTab, onTabChange = { pickerTab = it }, look = look, onDismiss = { pickerTab = null }, side = landscape, onSetUp = { setUp(it) })
 
         if (arranging && page != null) {
             LayoutEditor(
@@ -1265,7 +1289,7 @@ fun CameraScreen(
                 busy = layoutSession.busy,
                 message = layoutSession.message,
                 onMessage = { layoutSession.message = it },
-                onSave = { layoutSession.save(look.catalog, layouts.memory) },
+                onSave = { layoutSession.save(look.catalog, look.shelf.combos, layouts.memory) },
                 onStartOver = {
                     layoutSession.startOver()
                     arranging = false

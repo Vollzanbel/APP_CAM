@@ -28,7 +28,7 @@ fun RecipeCatalog.available(ids: LookIds?): LookIds = LookIds(
 )
 
 /** The package that consists of exactly this equipment, if there is one. */
-fun RecipeCatalog.comboOf(ids: LookIds): ComboSpec? = combos.firstOrNull { it.look == ids }
+fun RecipeCatalog.comboOf(ids: LookIds): ComboSpec? = combos.firstOrNull { it.cameraId == ids.camera && it.lensId == ids.lens && it.filmId == ids.film }
 
 /** What this equipment comes down to at its strength, with the colours worked on by hand on top. Null when a part of it is not in the collection. */
 fun RecipeCatalog.recipe(ids: LookIds, strength: LookStrength = LookStrength.FULL, grade: ColorGrade = ColorGrade.NEUTRAL): FinalRecipe? {
@@ -51,4 +51,6 @@ data class SavedLook(
     /** The last look put together by hand; trying a package does not replace it. */
     val ownIds: LookIds? = ids,
     val ownGrade: ColorGrade = grade,
+    /** The strength that comes back after a look that brought its own; null when [strength] is the usual one. */
+    val usualStrength: LookStrength? = null,
 )

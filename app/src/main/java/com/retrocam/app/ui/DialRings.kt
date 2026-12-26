@@ -117,14 +117,30 @@ private fun LookRing(dial: Dial, look: LookChoice, onOpen: (Dial) -> Unit, heigh
             )
         }
 
-        Dial.COMBO -> NameRing(
-            label = "Paket",
-            names = remember(catalog.combos) { listOf(OWN_LOOK) + catalog.combos.map { it.displayName } },
-            selected = catalog.combos.indexOf(look.combo) + 1,
-            onSelect = { index -> if (index == 0) look.onOwn() else look.onCombo(catalog.combos[index - 1]) },
-            height = height,
-            onOpen = { onOpen(dial) },
-        )
+        // First what was put together by hand, then the packages of the user, then those of the app.
+        Dial.COMBO -> {
+            val own = look.shelf.combos
+            val combos = remember(catalog.combos, look.favorites.comboIds) { FavoritesSorter.sortCombos(catalog.combos, look.favorites) }
+            val named = look.named
+            NameRing(
+                label = "Paket",
+                names = remember(own, combos) { listOf(OWN_LOOK) + own.map { it.name } + combos.map { it.displayName } },
+                selected = when {
+                    named.own != null -> 1 + own.indexOf(named.own)
+                    named.combo != null -> 1 + own.size + combos.indexOf(named.combo)
+                    else -> 0
+                },
+                onSelect = { index ->
+                    when {
+                        index == 0 -> look.onOwn()
+                        index <= own.size -> look.onOwnCombo(own[index - 1])
+                        else -> look.onCombo(combos[index - 1 - own.size])
+                    }
+                },
+                height = height,
+                onOpen = { onOpen(dial) },
+            )
+        }
 
         else -> EffectRing(look.strength, look.onStrength, height)
     }

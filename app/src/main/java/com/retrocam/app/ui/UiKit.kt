@@ -150,11 +150,11 @@ fun WordTab(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modi
 
 /** "All" plus one word per group; touching the chosen group shows everything again. */
 @Composable
-fun <T : Enum<T>> GroupTabs(groups: List<T>, selected: T?, label: (T) -> String, onSelect: (T?) -> Unit, modifier: Modifier = Modifier) {
+fun <T : Any> GroupTabs(groups: List<T>, selected: T?, label: (T) -> String, onSelect: (T?) -> Unit, modifier: Modifier = Modifier) {
     Column(modifier) {
         LazyRow(contentPadding = PaddingValues(horizontal = 9.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             item(key = "all") { WordTab(text = "Semua", selected = selected == null, onClick = { onSelect(null) }) }
-            items(groups, key = { it.name }) { group ->
+            items(groups, key = { "group " + label(it) }) { group ->
                 WordTab(text = label(group), selected = group == selected, onClick = { onSelect(if (group == selected) null else group) })
             }
         }
@@ -173,7 +173,7 @@ fun BlockTitle(text: String, modifier: Modifier = Modifier) {
 
 /**
  * One line of an index: picture, name, explanation, and [trailing] at the end. Lines are ruled, not boxed;
- * the chosen one is lit and marked at its edge.
+ * the chosen one is lit and marked at its edge, and so is everything that opens [below] it.
  */
 @Composable
 fun IndexRow(
@@ -186,44 +186,49 @@ fun IndexRow(
     art: (@Composable () -> Unit)? = null,
     descriptionLines: Int = 4,
     trailing: @Composable () -> Unit = { Spacer(Modifier.width(14.dp)) },
+    below: (@Composable () -> Unit)? = null,
 ) {
     val finish = Finish.current
     val source = remember { MutableInteractionSource() }
     val push = pushOf(source)
     Column(modifier = modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .drawBehind {
-                    if (!selected) return@drawBehind
-                    drawRect(finish.plateHigh)
-                    drawRect(finish.accent, size = Size(3.dp.toPx(), size.height))
-                }
-                .selectable(selected = selected, interactionSource = source, indication = null, role = Role.RadioButton, onClick = onClick)
-                .sinking(push, depth = 0.015f)
-                .padding(start = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        Column(
+            modifier = Modifier.fillMaxWidth().drawBehind {
+                if (!selected) return@drawBehind
+                drawRect(finish.plateHigh)
+                drawRect(finish.accent, size = Size(3.dp.toPx(), size.height))
+            },
         ) {
-            art?.invoke()
-            Column(
-                modifier = Modifier.weight(1f).padding(start = if (art == null) 4.dp else 13.dp, top = 11.dp, bottom = 11.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .selectable(selected = selected, interactionSource = source, indication = null, role = Role.RadioButton, onClick = onClick)
+                    .sinking(push, depth = 0.015f)
+                    .padding(start = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleSmall,
-                    color = if (selected) finish.accent else finish.ink,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                if (!subtitle.isNullOrEmpty()) {
-                    Text(text = subtitle, style = MaterialTheme.typography.labelMedium, color = finish.ink.copy(alpha = 0.82f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                art?.invoke()
+                Column(
+                    modifier = Modifier.weight(1f).padding(start = if (art == null) 4.dp else 13.dp, top = 11.dp, bottom = 11.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = if (selected) finish.accent else finish.ink,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (!subtitle.isNullOrEmpty()) {
+                        Text(text = subtitle, style = MaterialTheme.typography.labelMedium, color = finish.ink.copy(alpha = 0.82f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    }
+                    if (!description.isNullOrEmpty()) {
+                        Text(text = description, style = MaterialTheme.typography.bodySmall, color = finish.inkSoft, maxLines = descriptionLines, overflow = TextOverflow.Ellipsis)
+                    }
                 }
-                if (!description.isNullOrEmpty()) {
-                    Text(text = description, style = MaterialTheme.typography.bodySmall, color = finish.inkSoft, maxLines = descriptionLines, overflow = TextOverflow.Ellipsis)
-                }
+                trailing()
             }
-            trailing()
+            below?.invoke()
         }
         Hairline()
     }

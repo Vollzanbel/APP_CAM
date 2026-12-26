@@ -87,6 +87,18 @@ class PictureReadingTest {
     }
 
     @Test
+    fun everyWordForThePictureCounts_theBroadOnesLess() {
+        val words = reader.read(Readings.of("Kucing persia" to 0.9f, "Sofa" to 0.8f, "Jarak dekat" to 0.9f, areas = ::cat)).words
+        assertEquals(0.9f, words.getValue("Kucing persia"), 1e-4f)
+        assertEquals("one step broader", 0.9f * 0.75f, words.getValue("Kucing"), 1e-4f)
+        assertEquals("two steps broader", 0.9f * 0.75f * 0.75f, words.getValue("Hewan"), 1e-4f)
+        assertEquals("what is said second counts less", 0.8f * 0.88f, words.getValue("Sofa"), 1e-4f)
+        assertEquals("and so does the way the photo is taken", 0.9f * 0.8f, words.getValue("Jarak dekat"), 1e-4f)
+        assertFalse("Anjing" in words)
+        assertTrue("nothing is clear, so nothing is claimed", reader.read(Readings.of("Gelas" to 0.3f)).words.isEmpty())
+    }
+
+    @Test
     fun areas_addUpToTheWholePicture() {
         val map = AreaMap(Readings.vocabulary, Readings.of(sure = 1f, areas = { _, y -> if (y < 7) "Langit" else if (y < 11) "Air" else "Tanah & batu" }).areas)
         assertEquals(listOf("Langit", "Air", "Tanah & batu"), map.shares.map { it.word })

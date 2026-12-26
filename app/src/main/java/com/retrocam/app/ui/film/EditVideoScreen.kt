@@ -51,6 +51,7 @@ import com.retrocam.app.storage.RecipeExifMetadata
 import com.retrocam.app.storage.VideoStore
 import com.retrocam.app.ui.COMPARE_AFTER_MS
 import com.retrocam.app.ui.CameraOpening
+import com.retrocam.app.ui.ComboShelf
 import com.retrocam.app.ui.Dial
 import com.retrocam.app.ui.EditLayout
 import com.retrocam.app.ui.EffectDial
@@ -115,6 +116,7 @@ fun EditVideoScreen(
     themes: List<VideoTheme>,
     favorites: FavoriteIds,
     onToggleFavorite: (FavoriteCategory, String) -> Unit,
+    combos: ComboShelf,
     shelf: GradeShelf,
     colourTables: (String) -> CubeLut?,
     onSaved: () -> Unit,
@@ -126,7 +128,7 @@ fun EditVideoScreen(
     val configuration = LocalConfiguration.current
     val landscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
-    val looks = rememberSaveable(saver = LookState.saver(catalog)) { LookState(catalog, start) }
+    val looks = rememberSaveable(saver = LookState.saver(catalog, combos)) { LookState(catalog, start, combos) }
     val desk = rememberSaveable(saver = DeskState.saver) { DeskState(DeskTab.LOOK) }
     var dateStamp by rememberSaveable { mutableStateOf(false) }
     var setup by rememberSaveable(stateSaver = SetupSaver) { mutableStateOf<VideoSetup?>(null) }

@@ -17,7 +17,7 @@ import com.retrocam.app.ui.kit.bodyPaint
 fun AssistantScreen(
     session: AssistantSession,
     catalog: RecipeCatalog,
-    onUseCombo: (ComboSpec) -> Unit,
+    onUseCombo: (ComboSpec, withSetup: Boolean) -> Unit,
     onEditPhoto: (Uri, ComboSpec) -> Unit,
     onBack: () -> Unit,
 ) {

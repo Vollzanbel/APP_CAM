@@ -39,6 +39,7 @@ import com.retrocam.app.assistant.OwnThings
 import com.retrocam.app.assistant.Pixels
 import com.retrocam.app.assistant.SharedRecognizer
 import com.retrocam.app.assistant.Spot
+import com.retrocam.app.assistant.StyleAssistant
 import com.retrocam.app.camera.ProMath
 import com.retrocam.app.effects.CaptureProcessor
 import com.retrocam.app.recipe.ColorGrade
@@ -202,7 +203,7 @@ class DeviceCheck : Instrumentation() {
             say("   areas: ${reading.areas.joinToString { "${it.word} ${it.percent}" }} | main ${reading.main?.let { "${it.thing.word} ${it.thing.percent}, ${(it.share * 100).toInt()}% of the picture" }}")
             say("   looks: ${first.suggestions.take(3).joinToString { it.combo.displayName }} after $firstMillis ms, waiting ${first.waiting}")
             if (live != null) {
-                checkRemaining(session, catalog.combos.size)
+                checkRemaining(session)
                 checkLessons(session)
                 checkLive(live)
             }
@@ -210,13 +211,19 @@ class DeviceCheck : Instrumentation() {
         say("purpose right: $right of ${files.size}")
     }
 
-    /** Every look has to be tried in the end, by itself or after the user asked for it. */
-    private fun checkRemaining(session: AssistantSession, count: Int) {
-        val paused = waitFor(session) { it.step == null }
-        if (paused.waiting != null) runOnMainSync { session.tryRemaining() }
-        val done = waitFor(session) { it.step == null && it.waiting == null && it.pictures.size == count }
-        say("   all looks: ${done.pictures.size} of $count, suggestions ${done.suggestions.size}")
-        if (done.suggestions.size != count) problems += "Only ${done.suggestions.size} of $count looks were tried"
+    /** The promising looks are tried by themselves, or once the user asks for them. After that there are a few more to ask for. */
+    private fun checkRemaining(session: AssistantSession) {
+        var state = waitFor(session) { it.step == null }
+        if (state.pictures.size < StyleAssistant.LOOKS) {
+            runOnMainSync { session.tryRemaining() }
+            state = waitFor(session) { it.step == null && it.pictures.size >= StyleAssistant.LOOKS }
+        }
+        val more = state.waiting?.count ?: 0
+        val wanted = state.pictures.size + more
+        runOnMainSync { session.tryRemaining() }
+        state = waitFor(session) { it.step == null && it.pictures.size >= wanted }
+        say("   looks tried: ${state.pictures.size} of ${state.lookCount}, the last $more on request, suggestions ${state.suggestions.size}")
+        if (more == 0 || state.suggestions.size != wanted) problems += "Only ${state.suggestions.size} of $wanted looks were tried"
     }
 
     private fun List<FoundThing>.named() = joinToString { "${it.word} ${it.percent}" }

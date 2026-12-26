@@ -89,6 +89,7 @@ class FavoritesTest {
         repo.toggle(FavoriteCategory.CAMERA, "compact_2003_ccd")
         repo.toggle(FavoriteCategory.LENS, "lens_50_f14")
         repo.toggle(FavoriteCategory.FILM, "film_mono_400")
+        repo.toggle(FavoriteCategory.COMBO, "potret_lembut")
 
         // Verify storage contains strictly raw IDs (never display names or JSON payloads).
         assertEquals(setOf("compact_2003_ccd"), backing.data[FavoritesRepository.KEY_CAMERA_IDS])
@@ -101,6 +102,7 @@ class FavoritesTest {
         assertTrue(loaded.isFavorite(FavoriteCategory.CAMERA, "compact_2003_ccd"))
         assertTrue(loaded.isFavorite(FavoriteCategory.LENS, "lens_50_f14"))
         assertTrue(loaded.isFavorite(FavoriteCategory.FILM, "film_mono_400"))
+        assertTrue(loaded.isFavorite(FavoriteCategory.COMBO, "potret_lembut"))
 
         // Toggle off removes only the targeted ID.
         reloadedRepo.toggle(FavoriteCategory.LENS, "lens_50_f14")

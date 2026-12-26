@@ -80,6 +80,12 @@ data class ShootingAdvice(val topic: AdviceTopic, val text: String)
  */
 object StyleAssistant {
 
+    /** So many looks are tried on a picture. All of them would take long and leave nobody a better choice. */
+    const val LOOKS = 16
+
+    /** Looks with the same film resemble each other, so a short list holds no more of them than this. */
+    private const val SAME_FILM = 2
+
     private const val PURPOSE_WEIGHT = 0.42f
     private const val LIGHT_WEIGHT = 0.20f
     private const val PICTURE_WEIGHT = 0.38f
@@ -90,6 +96,15 @@ object StyleAssistant {
 
     /** More for a purpose the user chose: then a look made for it goes before one that also suits it. */
     private const val CHOSEN_SIDE_PURPOSE_LOSS = 0.30f
+
+    /** The part of its purpose that a look only fulfils with the things it was made for. */
+    private const val SUBJECT_SHARE = 0.35f
+
+    /** A second thing of a look's list says a little more than one alone. */
+    private const val SECOND_SUBJECT = 0.25f
+
+    /** From here on a thing in the picture is given as the reason. */
+    private const val CLEAR_SUBJECT = 0.5f
 
     /** How much each purpose fits the scene, from 0 to 1; the strongest one always has 1. */
     fun guessGoals(scene: SceneReading): Map<StyleGoal, Float> {
@@ -149,9 +164,20 @@ object StyleAssistant {
         val goals = goalWeights(scene, goal)
         return combos.sortedByDescending { combo ->
             val unsuited = if (combo.avoidFaces && scene.faces.isNotEmpty()) 0.35f else 0f
-            PURPOSE_WEIGHT * purposeFit(goals, combo, goal != null).second + LIGHT_WEIGHT * lightFit(scene.stats.brightness, combo.light) -
+            PURPOSE_WEIGHT * purposeOf(combo, goals, goal != null, scene.reading).fit + LIGHT_WEIGHT * lightFit(scene.stats.brightness, combo.light) -
                 PICTURE_WEIGHT * unsuited
         }
+    }
+
+    /** The [size] looks worth trying on the picture, the most promising first. */
+    fun shortlist(scene: SceneReading, goal: StyleGoal?, combos: List<ComboSpec>, size: Int = LOOKS): List<ComboSpec> {
+        val seen = HashMap<String, Int>()
+        val (varied, others) = promising(scene, goal, combos).partition { combo ->
+            val before = seen[combo.filmId] ?: 0
+            seen[combo.filmId] = before + 1
+            before < SAME_FILM
+        }
+        return (varied + others).take(size)
     }
 
     /** Best look first. [results] holds every look with the measurements of the picture it produced. */
@@ -174,8 +200,8 @@ object StyleAssistant {
         val good = ArrayList<Remark>()
         val bad = ArrayList<Remark>()
 
-        val (goal, purpose) = purposeFit(goals, combo, chosen)
-        if (purpose > 0.45f) good += Remark("dibuat untuk ${purposeText(goal)}", purpose)
+        val purpose = purposeOf(combo, goals, chosen, scene.reading)
+        if (purpose.fit > 0.45f) good += Remark("dibuat untuk ${purpose.subject?.lowercase() ?: purposeText(purpose.goal)}", purpose.fit)
 
         val light = lightFit(scene.stats.brightness, combo.light)
         if (light > 0.95f) {
@@ -190,18 +216,27 @@ object StyleAssistant {
         val picture = judgePicture(scene, combo, result, good, bad)
         return StyleSuggestion(
             combo = combo,
-            score = PURPOSE_WEIGHT * purpose + LIGHT_WEIGHT * light + PICTURE_WEIGHT * picture,
+            score = PURPOSE_WEIGHT * purpose.fit + LIGHT_WEIGHT * light + PICTURE_WEIGHT * picture,
             fit = StyleFit.TRY,
             reasons = good.sortedByDescending { it.weight }.take(3).map { it.text },
             caution = bad.maxByOrNull { it.weight }?.text,
         )
     }
 
-    private fun purposeFit(goals: Map<StyleGoal, Float>, combo: ComboSpec, chosen: Boolean): Pair<StyleGoal, Float> {
+    /** What a look is good for in a scene, how good from 0 to 1, and the thing in the picture it was made for. */
+    private class Purpose(val goal: StyleGoal, val fit: Float, val subject: String?)
+
+    private fun purposeOf(combo: ComboSpec, goals: Map<StyleGoal, Float>, chosen: Boolean, reading: PictureReading?): Purpose {
         val loss = if (chosen) CHOSEN_SIDE_PURPOSE_LOSS else SIDE_PURPOSE_LOSS
-        return combo.goals
+        val (goal, fit) = combo.goals
             .mapIndexed { rank, goal -> goal to (goals[goal] ?: 0f) * (1f - loss * rank).coerceAtLeast(0f) }
             .maxBy { it.second }
+        val words = reading?.words.orEmpty()
+        if (words.isEmpty()) return Purpose(goal, fit, null)
+        // A purpose somebody chose must not lose against the things in the picture, so these only ever take away from it.
+        val subjects = combo.subjects.mapNotNull { word -> words[word]?.let { word to it } }.sortedByDescending { it.second }
+        val match = ((subjects.getOrNull(0)?.second ?: 0f) + SECOND_SUBJECT * (subjects.getOrNull(1)?.second ?: 0f)).coerceAtMost(1f)
+        return Purpose(goal, fit * (1f - SUBJECT_SHARE + SUBJECT_SHARE * match), subjects.firstOrNull()?.takeIf { it.second >= CLEAR_SUBJECT }?.first)
     }
 
     /** Quality of the rendered picture from 0 to 1; compared with the scene, which may itself be dark or flat. */

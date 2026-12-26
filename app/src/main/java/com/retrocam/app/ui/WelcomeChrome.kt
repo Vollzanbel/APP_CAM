@@ -72,7 +72,7 @@ enum class WelcomePage(val title: String, val text: String, val points: List<Pai
         title = "Tidak perlu hafal kamera",
         text = "Dua jalan pintas ini memilihkan gaya untuk Anda.",
         points = listOf(
-            AppIcon.COMBO to "Paket: gabungan kamera, lensa, dan film yang sudah dipasangkan. Tinggal pilih.",
+            AppIcon.COMBO to "Paket: kamera, lensa, dan film yang sudah dipasangkan, lengkap dengan cara memotretnya.",
             AppIcon.ASSISTANT to "Mode AI: mengenali isi dan cahaya foto, lalu menyarankan paket beserta alasannya. AI bisa keliru, jadi tetap nilai dengan mata Anda.",
         ),
     ),
@@ -263,6 +263,16 @@ enum class FeatureTip(val icon: AppIcon, val title: String, val points: List<Str
             "Sentuh kolom yang sama sekali lagi untuk membuka daftar dengan gambar dan penjelasan.",
             "Cincin kecil di atas tombol rana mengganti mode: AI, Susunan, Foto, Pro, Video, dan Video Pro.",
             "Setelah memilih gaya, cincin di tengah gambar mengatur seberapa kuat efeknya.",
+        ),
+    ),
+    COMBO(
+        icon = AppIcon.COMBO,
+        title = "Paket dan petunjuknya",
+        points = listOf(
+            "Sentuh satu paket. Di bawahnya terbaca seperti apa hasilnya, dan cara memotretnya langkah demi langkah.",
+            "Tombol Pasang mengatur flash, zoom, dan cahaya untuk paket itu. Semuanya tetap bisa Anda ubah sendiri.",
+            "Cari dengan kata apa saja, misalnya kucing, kopi, atau malam. Sentuh bintang supaya paketnya naik ke atas.",
+            "Alat yang Anda pilih sendiri bisa disimpan jadi paket, termasuk kekuatan efek dan racikan warnanya.",
         ),
     ),
     SEEING(

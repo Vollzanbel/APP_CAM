@@ -54,10 +54,26 @@ class AssistantSession(application: Application) : AndroidViewModel(application)
     private var work: Work? = null
     private var bestBeforeChoice: String? = null
 
-    /** One picture with the looks that were not tried on it yet. Changed on the main thread only. */
+    /** One picture and the looks that were tried on it. Changed on the main thread only. */
     private class Work(val picture: Bitmap, var scene: SceneReading, val catalog: RecipeCatalog, val seen: Seen?) {
         val pace = WorkPace()
-        val untried = catalog.combos.toMutableList()
+        val tried = HashSet<String>()
+
+        /** How many looks are tried for one purpose. */
+        var reach = StyleAssistant.LOOKS
+
+        /** The looks worth trying for [goal], the most promising first. */
+        fun plan(goal: StyleGoal?): List<ComboSpec> = StyleAssistant.shortlist(scene, goal, catalog.combos, reach)
+
+        fun left(goal: StyleGoal?): Int = plan(goal).count { it.id !in tried }
+
+        /** What can still be offered after the plan is done. The pictures of all looks stay in memory, so it ends somewhere. */
+        val more: Int get() = minOf(MORE_LOOKS, MOST_LOOKS - tried.size, catalog.combos.size - tried.size).coerceAtLeast(0)
+
+        /** Makes the plan longer by [count] looks that are new. */
+        fun widen(goal: StyleGoal?, count: Int) {
+            while (reach < catalog.combos.size && left(goal) < count) reach++
+        }
     }
 
     /** What the recognition saw, kept for questions about parts of the picture and for lessons. */
@@ -106,6 +122,7 @@ class AssistantSession(application: Application) : AndroidViewModel(application)
     /** Orders the finished looks anew; those that suit the new purpose best are tried next. */
     fun chooseGoal(goal: StyleGoal?) {
         bestBeforeChoice = state.suggestions.firstOrNull()?.combo?.displayName
+        work?.reach = StyleAssistant.LOOKS
         state = state.copy(goal = goal, goalNote = null)
         if (state.suggestions.isNotEmpty()) showRanking()
         if (job?.isActive != true) tryMore(all = false)
@@ -215,13 +232,16 @@ class AssistantSession(application: Application) : AndroidViewModel(application)
     /** A purpose chosen for the last picture says nothing about the next one. */
     private fun keptGoal(): StyleGoal? = state.goal.takeIf { state.picture == null }
 
-    /** Tries the looks that were left out on a slow phone. */
+    /** Tries the looks that were left out on a slow phone, or a few more when all of the list are done. */
     fun tryRemaining() {
-        if (job?.isActive != true) tryMore(all = true)
+        val open = work ?: return
+        if (job?.isActive == true) return
+        if (open.left(state.goal) == 0) open.widen(state.goal, open.more)
+        tryMore(all = true)
     }
 
     private fun tryMore(all: Boolean) {
-        val open = work?.takeIf { it.untried.isNotEmpty() } ?: return
+        val open = work?.takeIf { it.tried.size < MOST_LOOKS && it.left(state.goal) > 0 } ?: return
         state = state.copy(waiting = null)
         job = viewModelScope.launch {
             runCatching { withContext(Dispatchers.Default) { tryLooks(open, all) } }
@@ -294,15 +314,14 @@ class AssistantSession(application: Application) : AndroidViewModel(application)
     private suspend fun tryLooks(work: Work, all: Boolean) = CaptureProcessor(getApplication()).open(work.picture).use { photo -> tryLooks(photo, work, all) }
 
     private suspend fun tryLooks(photo: PhotoSession, work: Work, all: Boolean) {
-        val total = work.catalog.combos.size
-        while (true) {
+        while (work.tried.size < MOST_LOOKS) {
             currentCoroutineContext().ensureActive()
-            // The user may choose another purpose in the meantime, so the order is looked up every time.
-            val goal = withContext(Dispatchers.Main) { state.goal }
-            val order = StyleAssistant.promising(work.scene, goal, work.catalog.combos)
-            val combo = order.firstOrNull { it in work.untried } ?: break
-            val first = order.indexOf(combo) < FIRST_LOOKS
-            val left = work.untried.size
+            // The user may choose another purpose in the meantime, so the plan is made anew every time.
+            val plan = withContext(Dispatchers.Main) { work.plan(state.goal) }
+            val untried = plan.filter { it.id !in work.tried }
+            val combo = untried.firstOrNull() ?: break
+            val first = plan.indexOf(combo) < FIRST_LOOKS
+            val left = untried.size
             if (!first && !all && work.pace.seconds(left) > PATIENCE_SECONDS) {
                 publish { copy(step = null, waiting = WaitingLooks(left, WorkPace.describe(work.pace.seconds(left)))) }
                 return
@@ -310,8 +329,8 @@ class AssistantSession(application: Application) : AndroidViewModel(application)
             publish {
                 copy(
                     step = AssistantStep(
-                        text = "Mencoba ${combo.displayName} (${total - left + 1} dari $total)",
-                        progress = 0.1f + 0.9f * (total - left) / total,
+                        text = "Mencoba ${combo.displayName} (${plan.size - left + 1} dari ${plan.size})",
+                        progress = 0.1f + 0.9f * (plan.size - left) / plan.size,
                         remaining = work.pace.remaining(left),
                     ),
                 )
@@ -322,17 +341,18 @@ class AssistantSession(application: Application) : AndroidViewModel(application)
             val stats = picture?.measure(work.scene.faces)
             work.pace.record(SystemClock.elapsedRealtime() - started)
             withContext(Dispatchers.Main) {
-                work.untried -= combo
+                work.tried += combo.id
                 if (picture != null && stats != null) {
                     results = results + (combo to stats)
                     state = state.copy(pictures = state.pictures + (combo.id to picture.asImageBitmap()))
                 }
                 // Once for the first few and once at the end, so the list does not jump while it is read.
-                val firstDone = first && order.take(FIRST_LOOKS).none { it in work.untried }
-                if (firstDone || work.untried.isEmpty()) showRanking()
+                val firstDone = first && plan.take(FIRST_LOOKS).all { it.id in work.tried }
+                if (firstDone || left == 1) showRanking()
             }
             delay(work.pace.breakMillis)
         }
+        if (work.more > 0) publish { copy(waiting = WaitingLooks(work.more, WorkPace.describe(work.pace.seconds(work.more)))) }
     }
 
     private suspend fun publish(change: AssistantState.() -> AssistantState) =
@@ -410,6 +430,10 @@ class AssistantSession(application: Application) : AndroidViewModel(application)
         const val SOURCE_PIXELS = 1_600_000L
         const val MAX_FACES = 6
         const val FIRST_LOOKS = 3
+
+        /** How many more looks the user can ask for at a time, and how many are tried on one picture at most. */
+        const val MORE_LOOKS = 8
+        const val MOST_LOOKS = 72
         const val LONGEST_NAME = 40
         const val MOST_SUGGESTIONS = 8
         const val SHOWN_EXAMPLES = 3

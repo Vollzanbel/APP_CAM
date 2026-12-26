@@ -17,7 +17,7 @@ data class SpotQuestion(val part: PicturePart, val answer: PictureReading? = nul
 /** A name the user has taught, with the pictures it was taught with. */
 data class OwnName(val word: String, val examples: List<ImageBitmap>)
 
-/** Looks that were left out for now because this phone needs long for them. */
+/** Looks that are tried once the user asks for them: the rest of the list on a slow phone, or a few more after it. */
 data class WaitingLooks(val count: Int, val duration: String)
 
 /** Everything the assistant screen shows. */

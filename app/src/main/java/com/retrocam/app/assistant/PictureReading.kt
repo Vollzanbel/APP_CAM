@@ -55,6 +55,8 @@ data class PictureReading(
     val kinds: List<SeenKind> = emptyList(),
     /** How sure the words are that tell what a photo is taken for, see [PurposeGuess]. */
     val signs: Map<String, Float> = emptyMap(),
+    /** Everything the picture can be called, also by broader words, and how much each word counts from 0 to 1. */
+    val words: Map<String, Float> = emptyMap(),
 ) {
     /**
      * What to say first. When no word is sure, the kind of subject is, or what most of the picture consists of,
@@ -105,20 +107,45 @@ class PictureReader(val vocabulary: Vocabulary) {
         val things = taught.map { it.thing } + words.clear.filter { vocabulary.things[it].group != manner && !words.isTaught(it) }
             .sortedByDescending { words.rank(it) + if (vocabulary.things[it].group in preferred) bonus else 0f }
             .map { words.found(it) }
+            .take(MOST_THINGS)
+        val ways = words.clear.filter { vocabulary.things[it].group == manner }.sortedByDescending { words.chance[it] }.take(MOST_GUESSES).map { words.found(it) }
         val firstKind = things.firstOrNull()?.let { first -> vocabulary.things.firstOrNull { it.word == first.word }?.group }
         return PictureReading(
-            things = things.take(MOST_THINGS),
+            things = things,
             maybe = words.maybe.filter { vocabulary.things[it].group != manner }.take(MOST_GUESSES).map { words.found(it) },
             groups = kinds.indices.filter { it != manner && kinds[it] >= CLEAR_GROUP }
                 .sortedByDescending { kinds[it] + if (it == firstKind) MAIN_BONUS else 0f }
                 .take(MOST_GROUPS)
                 .map { FoundGroup(vocabulary.groups[it], kinds[it]) },
-            manner = words.clear.filter { vocabulary.things[it].group == manner }.sortedByDescending { words.chance[it] }.take(MOST_GUESSES).map { words.found(it) },
+            manner = ways,
             areas = map.shares,
             main = main?.let { part -> MarkedThing(part.part, nameOf(part, words, preferred, taught), part.share) },
             kinds = vocabulary.groups.mapIndexed { place, group -> SeenKind(group, kinds[place], map.cover(place)) },
             signs = signs.associate { vocabulary.things[it].word to words.chance[it] },
+            words = callings(things, ways),
         )
+    }
+
+    /**
+     * All words for a picture, to look up what suits it. What is said first counts most, a broader word says the same
+     * less exactly, and how a photo is taken matters less than what it shows.
+     */
+    private fun callings(things: List<FoundThing>, manner: List<FoundThing>): Map<String, Float> {
+        val found = HashMap<String, Float>()
+        fun add(thing: FoundThing, weight: Float) {
+            found[thing.word] = max(found[thing.word] ?: 0f, weight)
+            val place = vocabulary.things.indexOfFirst { it.word == thing.word }
+            if (place < 0) return
+            var share = weight
+            for (broader in vocabulary.above[place]) {
+                share *= BROADER
+                val word = vocabulary.things[broader].word
+                found[word] = max(found[word] ?: 0f, share)
+            }
+        }
+        things.forEachIndexed { rank, thing -> add(thing, thing.confidence * (1f - LATER * rank)) }
+        for (way in manner) add(way, way.confidence * WAY)
+        return found
     }
 
     /** What lies in one [part] of the picture that the user pointed at, seen by itself. [map] belongs to the whole picture. */
@@ -205,6 +232,11 @@ class PictureReader(val vocabulary: Vocabulary) {
         private const val MOST_THINGS = 6
         private const val MOST_GUESSES = 3
         private const val MOST_GROUPS = 4
+
+        /** What a word counts in [PictureReading.words]: every step to a broader one, every place further back, and one for the way a photo is taken. */
+        private const val BROADER = 0.75f
+        private const val LATER = 0.12f
+        private const val WAY = 0.8f
 
         /** Things keep their name when only they are in the picture; landscapes, rooms, and events do not. */
         internal val SEEN_CLOSER = setOf("person", "animal", "food", "plant", "vehicle", "furniture", "electronic", "toy", "clothing", "text", "art", "tool")

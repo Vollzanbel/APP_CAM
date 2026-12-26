@@ -6,6 +6,7 @@ enum class FavoriteCategory {
     CAMERA,
     LENS,
     FILM,
+    COMBO,
 }
 
 /**
@@ -16,11 +17,13 @@ data class FavoriteIds(
     val cameraIds: Set<String> = emptySet(),
     val lensIds: Set<String> = emptySet(),
     val filmIds: Set<String> = emptySet(),
+    val comboIds: Set<String> = emptySet(),
 ) {
     fun idsFor(category: FavoriteCategory): Set<String> = when (category) {
         FavoriteCategory.CAMERA -> cameraIds
         FavoriteCategory.LENS -> lensIds
         FavoriteCategory.FILM -> filmIds
+        FavoriteCategory.COMBO -> comboIds
     }
 
     fun isFavorite(category: FavoriteCategory, id: String): Boolean {
@@ -43,6 +46,7 @@ data class FavoriteIds(
             FavoriteCategory.CAMERA -> copy(cameraIds = updated)
             FavoriteCategory.LENS -> copy(lensIds = updated)
             FavoriteCategory.FILM -> copy(filmIds = updated)
+            FavoriteCategory.COMBO -> copy(comboIds = updated)
         }
     }
 
@@ -92,6 +96,9 @@ object FavoritesSorter {
 
     fun sortFilms(films: List<FilmSpec>, favorites: FavoriteIds): List<FilmSpec> =
         sortWithFavoritesFirst(films, favorites.filmIds) { it.id }
+
+    fun sortCombos(combos: List<ComboSpec>, favorites: FavoriteIds): List<ComboSpec> =
+        sortWithFavoritesFirst(combos, favorites.comboIds) { it.id }
 }
 
 /**
@@ -103,7 +110,7 @@ interface StringSetKeyValueStore {
 }
 
 /**
- * Pure-Kotlin repository persisting ONLY camera, lens, and film IDs.
+ * Pure-Kotlin repository persisting ONLY the IDs of cameras, lenses, films, and packages.
  */
 class FavoritesRepository(
     private val store: StringSetKeyValueStore,
@@ -112,12 +119,14 @@ class FavoritesRepository(
         cameraIds = FavoriteIds.normalizeIds(store.getStringSet(KEY_CAMERA_IDS)),
         lensIds = FavoriteIds.normalizeIds(store.getStringSet(KEY_LENS_IDS)),
         filmIds = FavoriteIds.normalizeIds(store.getStringSet(KEY_FILM_IDS)),
+        comboIds = FavoriteIds.normalizeIds(store.getStringSet(KEY_COMBO_IDS)),
     )
 
     fun save(favorites: FavoriteIds) {
         store.putStringSet(KEY_CAMERA_IDS, FavoriteIds.normalizeIds(favorites.cameraIds))
         store.putStringSet(KEY_LENS_IDS, FavoriteIds.normalizeIds(favorites.lensIds))
         store.putStringSet(KEY_FILM_IDS, FavoriteIds.normalizeIds(favorites.filmIds))
+        store.putStringSet(KEY_COMBO_IDS, FavoriteIds.normalizeIds(favorites.comboIds))
     }
 
     fun toggle(category: FavoriteCategory, id: String): FavoriteIds {
@@ -139,11 +148,12 @@ class FavoritesRepository(
         const val KEY_CAMERA_IDS = "favorite_camera_ids"
         const val KEY_LENS_IDS = "favorite_lens_ids"
         const val KEY_FILM_IDS = "favorite_film_ids"
+        const val KEY_COMBO_IDS = "favorite_combo_ids"
     }
 }
 
 /**
- * Android SharedPreferences-backed store for favorite camera, lens, and film IDs.
+ * Android SharedPreferences-backed store for the IDs of favorite cameras, lenses, films, and packages.
  */
 class FavoritesStore(context: Context) {
 

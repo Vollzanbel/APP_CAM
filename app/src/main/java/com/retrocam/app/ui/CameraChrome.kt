@@ -215,7 +215,7 @@ fun effectReadout(strength: LookStrength): Readout<Dial> =
     Readout(Dial.EFFECT, Dial.EFFECT.label, "${strength.percent(LookPart.ALL)}%", changed = strength != LookStrength.FULL, opens = true)
 
 fun comboReadout(look: LookChoice): Readout<Dial> =
-    Readout(Dial.COMBO, Dial.COMBO.label, look.combo?.displayName ?: "Bebas", weight = 1.35f, opens = true)
+    Readout(Dial.COMBO, Dial.COMBO.label, look.named.name ?: "Bebas", weight = 1.35f, opens = true)
 
 /** The values of the second row; which ones depends on the [mode]. */
 fun valueReadouts(mode: CameraMode, look: LookChoice, camera: CameraValues): List<Readout<Dial>> {

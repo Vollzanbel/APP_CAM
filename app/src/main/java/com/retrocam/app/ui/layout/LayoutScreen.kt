@@ -24,6 +24,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.retrocam.app.recipe.OwnCombo
 import com.retrocam.app.recipe.RecipeCatalog
 import com.retrocam.app.template.PhotoTemplate
 import com.retrocam.app.ui.AppIcon
@@ -81,6 +82,8 @@ fun LayoutScreen(
     session: LayoutSession,
     shelf: LayoutShelf,
     catalog: RecipeCatalog,
+    /** The packages of the user, whose names can stand under the photos. */
+    own: List<OwnCombo>,
     photo: Uri?,
     tipsSeen: Set<String>,
     onTipSeen: (FeatureTip) -> Unit,
@@ -93,7 +96,7 @@ fun LayoutScreen(
     val landscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
     val bench = session.bench
     val pick = rememberLayoutPicker(session, onNothing = { if (bench.photos.isEmpty()) onBack() }, layout = shelf::startFor)
-    val notes = remember(bench.photos, bench.palette) { bench.notes(catalog) }
+    val notes = remember(bench.photos, bench.palette, own) { bench.notes(catalog, own) }
 
     // What the screen was opened with is dealt with once.
     var begun by rememberSaveable { mutableStateOf(false) }
@@ -134,7 +137,7 @@ fun LayoutScreen(
                 busy = session.busy,
                 message = session.message,
                 onMessage = { session.message = it },
-                onSave = { session.save(catalog, shelf.memory) },
+                onSave = { session.save(catalog, own, shelf.memory) },
                 onStartOver = {
                     session.clear()
                     pick(null)

@@ -11,6 +11,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.retrocam.app.camera.ShotInfo
+import com.retrocam.app.recipe.OwnCombo
 import com.retrocam.app.recipe.RecipeCatalog
 import com.retrocam.app.storage.PhotoSaver
 import com.retrocam.app.storage.RecipeExifMetadata
@@ -114,11 +115,11 @@ class LayoutSession(application: Application, private val scope: CoroutineScope,
     }
 
     /** Makes the finished picture. The bench is then clear for the next photos on the same layout. */
-    fun save(catalog: RecipeCatalog, memory: LayoutMemory) {
+    fun save(catalog: RecipeCatalog, own: List<OwnCombo>, memory: LayoutMemory) {
         val work = bench.work ?: return
         if (busy != null) return
         busy = "Menyimpan susunan"
-        val notes = bench.notes(catalog)
+        val notes = bench.notes(catalog, own)
         scope.launch {
             val result = withContext(Dispatchers.Default) { printer.print(work, notes) }
             busy = null

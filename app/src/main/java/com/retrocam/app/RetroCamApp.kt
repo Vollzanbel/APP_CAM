@@ -38,6 +38,7 @@ import com.retrocam.app.recipe.LookStrength
 import com.retrocam.app.recipe.RecipeCatalog
 import com.retrocam.app.recipe.RecipeRepository
 import com.retrocam.app.recipe.SavedLook
+import com.retrocam.app.recipe.ShootingSetup
 import com.retrocam.app.recipe.look
 import com.retrocam.app.settings.AppSettings
 import com.retrocam.app.settings.SettingsStore
@@ -52,6 +53,7 @@ import com.retrocam.app.ui.AssistantScreen
 import com.retrocam.app.ui.CalibrationDebugScreen
 import com.retrocam.app.ui.CameraMode
 import com.retrocam.app.ui.CameraScreen
+import com.retrocam.app.ui.ComboShelf
 import com.retrocam.app.ui.EditScreen
 import com.retrocam.app.ui.FeatureTip
 import com.retrocam.app.ui.GalleryScreen
@@ -115,7 +117,8 @@ fun RetroCamApp(host: AppHost) {
     val lutStore = remember { LutStore(context) }
     val colourTables = remember(lutStore) { lutStore::load }
 
-    val looks = rememberSaveable(saver = LookState.saver(catalog)) { LookState(catalog, saved.look) }
+    val comboShelf = remember { ComboShelf(saved.ownCombos, host.store::saveOwnCombos) }
+    val looks = rememberSaveable(saver = LookState.saver(catalog, comboShelf)) { LookState(catalog, saved.look, comboShelf) }
     val desk = rememberSaveable(saver = DeskState.saver) { DeskState() }
     val filmDesk = rememberSaveable(saver = DeskState.saver) { DeskState(DeskTab.FORMAT) }
     val studio = remember { FilmStudio(loadThemes(context.assets, catalog), saved.video, saved.videoPro, host.store::saveVideo) }
@@ -141,6 +144,8 @@ fun RetroCamApp(host: AppHost) {
     var editedTime by rememberSaveable { mutableStateOf<Long?>(null) }
     // Look the assistant suggested for the photo being edited; null starts with the camera's look.
     var editComboId by rememberSaveable { mutableStateOf<String?>(null) }
+    // What a package from the assistant wants the camera to be set to.
+    var wantedSetup by remember { mutableStateOf<ShootingSetup?>(null) }
     // The photo a layout is started with; null when photos are chosen there.
     var layoutPhoto by rememberSaveable { mutableStateOf<Uri?>(null) }
 
@@ -170,8 +175,7 @@ fun RetroCamApp(host: AppHost) {
 
     /** Continues with the look of a photo or a video. How a video was filmed is part of what it looks like. */
     fun reuse(metadata: RecipeExifMetadata, clip: ClipInfo?) {
-        looks.take(LookIds(metadata.cameraId, metadata.lensId, metadata.filmId), metadata.grade ?: ColorGrade.NEUTRAL)
-        looks.strength = LookStrength.decode(metadata.strength)
+        looks.take(LookIds(metadata.cameraId, metadata.lensId, metadata.filmId), metadata.grade ?: ColorGrade.NEUTRAL, LookStrength.decode(metadata.strength))
         val filmed = clip?.order
         if (filmed != null) {
             if (!mode.films) mode = CameraMode.VIDEO
@@ -195,7 +199,7 @@ fun RetroCamApp(host: AppHost) {
         ownStamp?.let { composed.copy(dateStampEnabled = it) } ?: composed
     }
     val recipe = testRecipe ?: baseRecipe
-    val layouts = remember(templates, layoutSamples, looks.ids, look.grade.isNeutral) {
+    val layouts = remember(templates, layoutSamples, looks.ids, look.named.name) {
         LayoutShelf(templates, layoutMemory, layoutSamples, LayoutNotes.of(listOfNotNull(look.credit()), catalog))
     }
 
@@ -287,6 +291,8 @@ fun RetroCamApp(host: AppHost) {
                         host.assistant.startWithCamera(picture, catalog)
                         screen = AppScreen.ASSISTANT
                     },
+                    wantedSetup = wantedSetup,
+                    onSetupTaken = { wantedSetup = null },
                 )
 
                 AppScreen.GALLERY -> GalleryScreen(
@@ -308,6 +314,7 @@ fun RetroCamApp(host: AppHost) {
                     session = host.layouts.gallery,
                     shelf = layouts,
                     catalog = catalog,
+                    own = comboShelf.combos,
                     photo = layoutPhoto,
                     tipsSeen = tipsSeen,
                     onTipSeen = { tipSeen(it) },
@@ -325,6 +332,7 @@ fun RetroCamApp(host: AppHost) {
                         themes = studio.themes,
                         favorites = favorites,
                         onToggleFavorite = toggleFavorite,
+                        combos = comboShelf,
                         shelf = shelf,
                         colourTables = colourTables,
                         onSaved = { screen = AppScreen.GALLERY },
@@ -341,6 +349,7 @@ fun RetroCamApp(host: AppHost) {
                         start = combo?.let { SavedLook(it.look) } ?: looks.saved(),
                         favorites = favorites,
                         onToggleFavorite = toggleFavorite,
+                        combos = comboShelf,
                         shelf = shelf,
                         colourTables = colourTables,
                         onSaved = { screen = AppScreen.GALLERY },
@@ -379,8 +388,9 @@ fun RetroCamApp(host: AppHost) {
                 AppScreen.ASSISTANT -> AssistantScreen(
                     session = host.assistant,
                     catalog = catalog,
-                    onUseCombo = { combo ->
+                    onUseCombo = { combo, withSetup ->
                         looks.take(combo.look)
+                        wantedSetup = combo.setup.takeIf { withSetup }
                         // The suggestion is there to be photographed with.
                         mode = CameraMode.PHOTO
                         screen = AppScreen.CAMERA

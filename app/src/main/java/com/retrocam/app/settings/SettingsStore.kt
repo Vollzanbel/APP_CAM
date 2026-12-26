@@ -7,6 +7,8 @@ import com.retrocam.app.recipe.GradePreset
 import com.retrocam.app.recipe.GradePresets
 import com.retrocam.app.recipe.LookIds
 import com.retrocam.app.recipe.LookStrength
+import com.retrocam.app.recipe.OwnCombo
+import com.retrocam.app.recipe.OwnCombos
 import com.retrocam.app.recipe.SavedLook
 import com.retrocam.app.ui.kit.VibrationLevel
 import com.retrocam.app.ui.pro.GridKind
@@ -46,6 +48,8 @@ class SettingsStore(context: Context) {
         val look: SavedLook,
         /** Colour work the user saved under a name. */
         val ownGrades: List<GradePreset>,
+        /** Whole looks the user saved under a name. */
+        val ownCombos: List<OwnCombo>,
         val settings: AppSettings,
         /** Null means every camera uses its own ratio. */
         val frameRatio: FrameRatio?,
@@ -78,8 +82,10 @@ class SettingsStore(context: Context) {
                 grade = GradePresets.decodeGrade(prefs.getString(GRADE, null)),
                 ownIds = LookIds.decode(prefs.getString(OWN_LOOK, null)) ?: ids,
                 ownGrade = GradePresets.decodeGrade(prefs.getString(OWN_LOOK_GRADE, null)),
+                usualStrength = prefs.getString(USUAL_STRENGTH, null)?.let(LookStrength::decode),
             ),
             ownGrades = GradePresets.decode(prefs.getString(OWN_GRADES, null)),
+            ownCombos = OwnCombos.decode(prefs.getString(OWN_COMBOS, null)),
             settings = AppSettings(
                 finish = Finish.named(prefs.getString(FINISH, null)),
                 vibration = VibrationLevel.decode(prefs.getString(VIBRATION, null)),
@@ -116,7 +122,12 @@ class SettingsStore(context: Context) {
             .putString(GRADE, GradePresets.encodeGrade(look.grade))
             .putString(OWN_LOOK, look.ownIds?.encode())
             .putString(OWN_LOOK_GRADE, GradePresets.encodeGrade(look.ownGrade))
+            .putString(USUAL_STRENGTH, look.usualStrength?.encode())
             .apply()
+    }
+
+    fun saveOwnCombos(combos: List<OwnCombo>) {
+        prefs.edit().putString(OWN_COMBOS, OwnCombos.encode(combos)).apply()
     }
 
     fun saveOwnGrades(grades: List<GradePreset>) {
@@ -187,9 +198,11 @@ class SettingsStore(context: Context) {
         const val FILM = "film_id"
         const val OWN_LOOK = "own_look"
         const val STRENGTH = "strength"
+        const val USUAL_STRENGTH = "usual_strength"
         const val GRADE = "grade"
         const val OWN_LOOK_GRADE = "own_look_grade"
         const val OWN_GRADES = "own_grades"
+        const val OWN_COMBOS = "own_combos"
         const val FINISH = "finish"
         const val VIBRATION = "vibration"
         const val SOUNDS = "sounds"

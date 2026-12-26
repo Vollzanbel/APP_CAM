@@ -35,14 +35,13 @@ import com.retrocam.app.recipe.CameraNames
 import com.retrocam.app.recipe.CameraNotes
 import com.retrocam.app.recipe.CameraSearchFilter
 import com.retrocam.app.recipe.CameraSpec
-import com.retrocam.app.recipe.ComboSpec
 import com.retrocam.app.recipe.FavoriteCategory
 import com.retrocam.app.recipe.FavoritesSorter
 import com.retrocam.app.recipe.FilmGroup
 import com.retrocam.app.recipe.FilmSpec
 import com.retrocam.app.recipe.LensGroup
 import com.retrocam.app.recipe.LensSpec
-import com.retrocam.app.recipe.RecipeCatalog
+import com.retrocam.app.recipe.ShootingSetup
 import com.retrocam.app.ui.kit.Drawer
 import com.retrocam.app.ui.kit.KeyTone
 import com.retrocam.app.ui.kit.TextKey
@@ -71,6 +70,8 @@ fun BoxScope.PickerDrawer(
     onDismiss: () -> Unit,
     side: Boolean = false,
     listHeight: Dp = 312.dp,
+    /** Sets the camera to what a package suggests; null where nothing is photographed. */
+    onSetUp: ((ShootingSetup) -> Unit)? = null,
 ) {
     // Keeps the drawer filled while it goes back.
     var last by remember { mutableStateOf(PickerTab.CAMERA) }
@@ -88,9 +89,7 @@ fun BoxScope.PickerDrawer(
     ) {
         val listSize = if (side) Modifier.weight(1f) else Modifier.height(listHeight)
         when (shown) {
-            PickerTab.COMBO -> PickerList(listSize, items = look.catalog.combos, key = { it.id }, selectedKey = look.combo?.id) { combo ->
-                ComboRow(combo = combo, catalog = look.catalog, selected = combo == look.combo, onClick = { look.onCombo(combo) })
-            }
+            PickerTab.COMBO -> ComboPicker(look, listSize, onSetUp)
 
             PickerTab.CAMERA -> CameraPicker(look, listSize)
 
@@ -153,16 +152,9 @@ private fun ColumnScope.CameraPicker(look: LookChoice, listSize: Modifier) {
     )
     GroupTabs(groups = CameraGroup.entries, selected = group, label = { it.label }, onSelect = { group = it })
     if (cameras.isEmpty()) {
-        Column(modifier = listSize.fillMaxWidth(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(text = "Tidak ada kamera yang cocok.", style = MaterialTheme.typography.bodyMedium, color = RetroTextSecondary)
-            TextKey(
-                text = "Tampilkan semua",
-                tone = KeyTone.QUIET,
-                onClick = {
-                    query = ""
-                    group = null
-                },
-            )
+        NothingFound("Tidak ada kamera yang cocok.", listSize) {
+            query = ""
+            group = null
         }
     } else {
         PickerList(listSize, items = cameras, key = { it.id }, selectedKey = look.camera?.id) { camera ->
@@ -193,8 +185,17 @@ private fun <T : Any> PickerList(listSize: Modifier, items: List<T>, key: (T) ->
     }
 }
 
+/** Stands where the list would be. */
 @Composable
-private fun Star(title: String, look: LookChoice, category: FavoriteCategory, id: String) {
+internal fun NothingFound(text: String, listSize: Modifier, onShowAll: () -> Unit) {
+    Column(modifier = listSize.fillMaxWidth(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(text = text, style = MaterialTheme.typography.bodyMedium, color = RetroTextSecondary)
+        TextKey(text = "Tampilkan semua", tone = KeyTone.QUIET, onClick = onShowAll)
+    }
+}
+
+@Composable
+internal fun Star(title: String, look: LookChoice, category: FavoriteCategory, id: String) {
     val favorite = look.favorites.isFavorite(category, id)
     Box(
         modifier = Modifier
@@ -209,21 +210,6 @@ private fun Star(title: String, look: LookChoice, category: FavoriteCategory, id
             modifier = Modifier.size(17.dp),
         )
     }
-}
-
-@Composable
-internal fun ComboRow(combo: ComboSpec, catalog: RecipeCatalog, selected: Boolean, onClick: () -> Unit) {
-    val camera = catalog.cameras.firstOrNull { it.id == combo.cameraId }
-    val lens = catalog.lenses.firstOrNull { it.id == combo.lensId }
-    val film = catalog.films.firstOrNull { it.id == combo.filmId }
-    IndexRow(
-        title = combo.displayName,
-        subtitle = combo.suitedFor,
-        description = listOfNotNull(camera?.let(CameraNames::short), lens?.displayName, film?.displayName).joinToString(" · ") + "\n" + combo.tip,
-        selected = selected,
-        onClick = onClick,
-        art = { EquipmentArt(camera, lens, film) },
-    )
 }
 
 /** A camera with its lens and its film, for a list of whole looks. */

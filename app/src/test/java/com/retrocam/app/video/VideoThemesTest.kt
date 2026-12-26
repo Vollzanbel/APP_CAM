@@ -15,7 +15,7 @@ class VideoThemesTest {
     private val shipped = File(assets, VideoThemes.PATH).readText()
     private val catalog: RecipeCatalog by lazy {
         fun raw(folder: String) = File(assets, folder).listFiles().orEmpty().filter { it.extension == "json" }.associate { "$folder/${it.name}" to it.readText() }
-        RecipeCatalogLoader.loadFromRaw(raw("cameras"), raw("lenses"), raw("films"), raw("archetypes"), combosRaw = """{"schemaVersion":1,"combos":[]}""")
+        RecipeCatalogLoader.loadFromRaw(raw("cameras"), raw("lenses"), raw("films"), raw("archetypes"), combosRaw = """{"schemaVersion":2,"combos":[]}""")
     }
     private val everything = VideoAbilities(
         fastest = VideoSize.entries.associateWith { 60 },

@@ -1,8 +1,12 @@
 package com.retrocam.app.template
 
 import com.retrocam.app.camera.ShotInfo
+import com.retrocam.app.recipe.ColorGrade
 import com.retrocam.app.recipe.LookIds
+import com.retrocam.app.recipe.LookStrength
+import com.retrocam.app.recipe.OwnCombo
 import com.retrocam.app.recipe.RecipeCatalog
+import com.retrocam.app.recipe.named
 import com.retrocam.app.storage.RecipeExifMetadata
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -20,11 +24,12 @@ data class PhotoFacts(
     /** Milliseconds since 1970; 0 when nobody knows. */
     val takenAt: Long = 0L,
 ) {
-    fun credit(catalog: RecipeCatalog): PhotoCredit {
+    /** [own] are the packages of the user, whose names count as much as those of the app. */
+    fun credit(catalog: RecipeCatalog, own: List<OwnCombo> = emptyList()): PhotoCredit {
         val look = look ?: return PhotoCredit(camera = device, exposure = shot.describe().ifEmpty { null }, takenAt = takenAt)
-        val credit = PhotoCredit.of(catalog, LookIds(look.cameraId, look.lensId, look.filmId), shot, takenAt)
-        // Colours worked on by hand are no longer those of the package.
-        return if (look.grade == null) credit else credit.copy(combo = null)
+        val ids = LookIds(look.cameraId, look.lensId, look.filmId)
+        val named = catalog.named(ids, LookStrength.decode(look.strength), look.grade ?: ColorGrade.NEUTRAL, own)
+        return PhotoCredit.of(catalog, ids, shot, takenAt, combo = named.name)
     }
 }
 

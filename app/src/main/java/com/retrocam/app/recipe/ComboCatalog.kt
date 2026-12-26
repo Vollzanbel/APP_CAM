@@ -19,6 +19,59 @@ enum class StyleGoal(val label: String) {
     @SerialName("retro") RETRO("Kenangan lama"),
 }
 
+/** The chapters of the list of packages, in the order in which they are shown. */
+@Serializable
+enum class ComboGroup(val label: String) {
+    @SerialName("people") PEOPLE("Potret"),
+    @SerialName("family") FAMILY("Keluarga"),
+    @SerialName("animals") ANIMALS("Hewan"),
+    @SerialName("food") FOOD("Makanan"),
+    @SerialName("street") STREET("Jalanan"),
+    @SerialName("night") NIGHT("Malam"),
+    @SerialName("nature") NATURE("Alam"),
+    @SerialName("travel") TRAVEL("Perjalanan"),
+    @SerialName("party") PARTY("Acara"),
+    @SerialName("objects") OBJECTS("Benda"),
+    @SerialName("buildings") BUILDINGS("Bangunan"),
+    @SerialName("mono") MONO("Hitam putih"),
+    @SerialName("cinema") CINEMA("Sinema"),
+    @SerialName("era") ERA("Zaman"),
+    @SerialName("experiment") EXPERIMENT("Eksperimen"),
+}
+
+/** What the flash does for a package. */
+@Serializable
+enum class FlashUse(val label: String) {
+    @SerialName("off") OFF("Flash mati"),
+    @SerialName("auto") AUTO("Flash otomatis"),
+    @SerialName("on") ON("Flash nyala"),
+}
+
+/** How the camera is best set for a package. It is offered, never forced on anybody. */
+@Serializable
+data class ShootingSetup(
+    val flash: FlashUse = FlashUse.OFF,
+    val zoom: Float = 1f,
+    /** By how many stops the photo gets brighter or darker. */
+    val light: Float = 0f,
+    /** Whether the date is stamped on the photo; null leaves that as it is. */
+    val stamp: Boolean? = null,
+    /** Seconds between the shutter and the photo, one of [TIMERS]. */
+    val timer: Int = 0,
+) {
+    internal val problem: String?
+        get() = when {
+            zoom !in 0.5f..10f -> "combo.setup.zoom must be within 0.5..10"
+            light !in -3f..3f -> "combo.setup.light must be within -3..3"
+            timer !in TIMERS -> "combo.setup.timer must be one of $TIMERS"
+            else -> null
+        }
+
+    companion object {
+        val TIMERS = listOf(0, 3, 10)
+    }
+}
+
 /** Average brightness of a scene, from 0 (black) to 1 (white), that a look was made for. */
 @Serializable
 data class LightRange(val from: Float, val to: Float)
@@ -28,21 +81,27 @@ data class LightRange(val from: Float, val to: Float)
 data class ComboSpec(
     val id: String,
     val displayName: String,
+    val group: ComboGroup,
     /** Situations it is good for, in plain words. */
     val suitedFor: String,
+    /** What the photo comes to look like. */
+    val result: String,
     val cameraId: String,
     val lensId: String,
     val filmId: String,
-    val tip: String,
+    /** How to photograph with it, in the order of doing it. */
+    val steps: List<String>,
+    /** Where it does not turn out well. */
+    val avoid: String? = null,
+    val setup: ShootingSetup = ShootingSetup(),
     /** What it is made for, the most important one first. */
     val goals: List<StyleGoal>,
+    /** Words of the recognition for what it is made to photograph. */
+    val subjects: List<String> = emptyList(),
     val light: LightRange,
     /** Strong colours or contrast that do not flatter skin. */
     val avoidFaces: Boolean = false,
-) {
-    fun matches(cameraId: String?, lensId: String?, filmId: String?): Boolean =
-        this.cameraId == cameraId && this.lensId == lensId && this.filmId == filmId
-}
+)
 
 @Serializable
 data class ComboBundle(val schemaVersion: Int, val combos: List<ComboSpec>)
@@ -50,7 +109,7 @@ data class ComboBundle(val schemaVersion: Int, val combos: List<ComboSpec>)
 object ComboCatalog {
 
     const val PATH = "combos.json"
-    const val CURRENT_SCHEMA_VERSION = 1
+    const val CURRENT_SCHEMA_VERSION = 2
 
     private val json = Json { ignoreUnknownKeys = false }
 
@@ -76,7 +135,10 @@ object ComboCatalog {
         for (combo in bundle.combos) {
             val problems = buildList {
                 if (combo.id.isBlank() || combo.id in valid) add("combo.id must be unique and not blank")
-                if (combo.displayName.isBlank() || combo.suitedFor.isBlank()) add("combo texts must not be blank")
+                val texts = listOf(combo.displayName, combo.suitedFor, combo.result) + combo.steps + listOfNotNull(combo.avoid) + combo.subjects
+                if (texts.any { it.isBlank() }) add("combo texts must not be blank")
+                if (combo.steps.isEmpty()) add("combo.steps must not be empty")
+                combo.setup.problem?.let(::add)
                 if (combo.goals.isEmpty() || combo.goals.distinct() != combo.goals) add("combo.goals must be different and not empty")
                 if (combo.light.from !in 0f..1f || combo.light.to !in 0f..1f || combo.light.from >= combo.light.to) {
                     add("combo.light must be a range within 0..1")

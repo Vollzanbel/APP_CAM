@@ -1,6 +1,7 @@
 package com.retrocam.app.assistant
 
 import com.retrocam.app.recipe.ComboCatalog
+import com.retrocam.app.recipe.ComboGroup
 import com.retrocam.app.recipe.ComboSpec
 import com.retrocam.app.recipe.RecipeCatalogLoader
 import com.retrocam.app.recipe.StyleGoal
@@ -137,6 +138,59 @@ class StyleAssistantTest {
             val order = StyleAssistant.promising(scene, goal, combos)
             assertEquals(combos.toSet(), order.toSet())
             assertTrue("$goal", best(scene, goal) in order.take(3))
+        }
+    }
+
+    /** A picture full of one thing, read the way the app reads it. */
+    private fun pictureOf(word: String, group: String, area: String, light: Float = 0.5f): SceneReading {
+        val reading = PictureReader(Readings.vocabulary).read(Readings.of(word to 0.95f, groups = mapOf(group to 0.95f), areas = { x, y -> if (x in 3..10 && y in 3..11) area else "Tembok" }))
+        return SceneReading(stats(brightness = light), emptyList(), reading)
+    }
+
+    @Test
+    fun looksMadeForWhatIsInThePicture_goFirst() {
+        for ((word, scene, group) in listOf(
+            Triple("Kucing", pictureOf("Kucing", "animal", "Hewan"), ComboGroup.ANIMALS),
+            Triple("Kopi", pictureOf("Kopi", "food", "Makanan"), ComboGroup.FOOD),
+            Triple("Figur", pictureOf("Figur", "toy", "Benda"), ComboGroup.OBJECTS),
+            Triple("Bunga", pictureOf("Bunga", "plant", "Tanaman", light = 0.55f), ComboGroup.NATURE),
+        )) {
+            val best = StyleAssistant.rank(scene, null, combos.map { it to scene.stats }).first()
+            assertEquals("$word: ${best.combo.displayName}", group, best.combo.group)
+            assertTrue("$word: ${best.combo.subjects}", word in best.combo.subjects)
+            assertEquals("dibuat untuk ${word.lowercase()}", best.reasons.first())
+            assertEquals(best.combo, StyleAssistant.promising(scene, null, combos).first())
+        }
+    }
+
+    @Test
+    fun broaderWord_helpsWhenTheExactOneIsOnNoList() {
+        val listed = combos.flatMap { it.subjects }.toSet()
+        val vocabulary = Readings.vocabulary
+        val animals = vocabulary.groupOf("animal")
+        // Nobody made a package for exactly this animal, but there are some for animals in general.
+        val rare = vocabulary.things.indices.first { place -> vocabulary.things[place].group == animals && vocabulary.things[place].word !in listed && vocabulary.above[place].any { vocabulary.things[it].word in listed } }
+        val scene = pictureOf(vocabulary.things[rare].word, "animal", "Hewan")
+        val best = best(scene)
+        assertTrue("${vocabulary.things[rare].word}: ${best.displayName}", best.subjects.any { it in scene.reading!!.words })
+    }
+
+    @Test
+    fun chosenPurpose_winsOverTheThingsInThePicture() {
+        val cat = pictureOf("Kucing", "animal", "Hewan")
+        for (goal in StyleGoal.entries) assertTrue(goal.name, goal in best(cat, goal).goals)
+    }
+
+    @Test
+    fun shortList_isVariedAndStartsWithTheBest() {
+        for (scene in listOf(pictureOf("Kucing", "animal", "Hewan"), SceneReading(stats(brightness = 0.12f), emptyList()), SceneReading(stats(), listOf(face)))) {
+            val order = StyleAssistant.promising(scene, null, combos)
+            val short = StyleAssistant.shortlist(scene, null, combos)
+            assertEquals(StyleAssistant.LOOKS, short.toSet().size)
+            assertEquals(order.first(), short.first())
+            assertTrue(short.groupingBy { it.filmId }.eachCount().values.all { it <= 2 })
+            assertEquals("a longer list only adds to it", short, StyleAssistant.shortlist(scene, null, combos, 40).take(StyleAssistant.LOOKS))
+            assertEquals(combos.toSet(), StyleAssistant.shortlist(scene, null, combos, combos.size).toSet())
         }
     }
 

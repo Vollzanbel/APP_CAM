@@ -9,6 +9,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.structuralEqualityPolicy
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import com.retrocam.app.recipe.OwnCombo
 import com.retrocam.app.recipe.RecipeCatalog
 import com.retrocam.app.template.KeptLayout
 import com.retrocam.app.template.LayoutWork
@@ -109,9 +110,9 @@ class LayoutBench(clock: () -> Long = { System.nanoTime() / 1_000_000 }) {
         aimed = place?.takeIf { it in 0 until progress.slotCount }
     }
 
-    /** What the layout can tell about its photos; [live] is the one the camera is about to take. */
-    fun notes(catalog: RecipeCatalog, live: PhotoCredit? = null): LayoutNotes {
-        val credits = photos.toSortedMap().values.map { it.facts.credit(catalog) }
+    /** What the layout can tell about its photos. [own] are the packages of the user; [live] is the photo the camera is about to take. */
+    fun notes(catalog: RecipeCatalog, own: List<OwnCombo>, live: PhotoCredit? = null): LayoutNotes {
+        val credits = photos.toSortedMap().values.map { it.facts.credit(catalog, own) }
         return LayoutNotes.of(if (live == null) credits else credits + live, catalog, palette.map { Color(it) })
     }
 }

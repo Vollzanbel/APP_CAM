@@ -28,11 +28,17 @@ data class PhotoCredit(
         private const val OWN_LENS = "lens_bawaan"
         private const val NO_FILM = "film_netral"
 
-        fun of(catalog: RecipeCatalog, look: LookIds, shot: ShotInfo = ShotInfo(), takenAt: Long = 0L) = PhotoCredit(
+        fun of(
+            catalog: RecipeCatalog,
+            look: LookIds,
+            shot: ShotInfo = ShotInfo(),
+            takenAt: Long = 0L,
+            combo: String? = catalog.comboOf(look)?.displayName,
+        ) = PhotoCredit(
             camera = catalog.cameras.firstOrNull { it.id == look.camera }?.let(CameraNames::short),
             lens = catalog.lenses.firstOrNull { it.id == look.lens && it.id != OWN_LENS }?.displayName,
             film = catalog.films.firstOrNull { it.id == look.film && it.id != NO_FILM }?.displayName,
-            combo = catalog.comboOf(look)?.displayName,
+            combo = combo,
             exposure = shot.describe().ifEmpty { null },
             takenAt = takenAt,
             look = look,

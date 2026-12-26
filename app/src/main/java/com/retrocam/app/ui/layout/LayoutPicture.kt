@@ -48,11 +48,7 @@ private fun LayoutBench.hold(desk: LayoutDesk, pick: PagePick?): PageHold? = whe
 internal fun LayoutBench.framed(desk: LayoutDesk): Boolean = template?.let { it.seam == null && (desk.framed ?: it.loose) } ?: false
 
 /** What a photo taken now would tell about its equipment. */
-fun LookChoice.credit(): PhotoCredit? {
-    val credit = PhotoCredit.of(catalog, ids ?: return null, takenAt = System.currentTimeMillis())
-    // Colours worked on by hand are no longer those of the package.
-    return if (grade.isNeutral) credit else credit.copy(combo = null)
-}
+fun LookChoice.credit(): PhotoCredit? = ids?.let { PhotoCredit.of(catalog, it, takenAt = System.currentTimeMillis(), combo = named.name) }
 
 /** The layout over the picture of the camera, which shows through the place of the next photo. */
 @Composable

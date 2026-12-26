@@ -218,6 +218,20 @@ class CameraController(context: Context) {
         publishControls(controlsState.copy(zoomRatio = target))
     }
 
+    /** Sets what a package suggests. A camera that is still being opened takes it over as soon as it is there. */
+    fun setUp(flash: FlashSetting, zoom: Float) {
+        // A video has no moment to flash at, only a light that stays on.
+        if (boundFilm == null) requestedFlash = flash else requestedTorch = flash == FlashSetting.ON
+        requestedZoom = zoom
+        if (boundCamera == null) return
+        if (controlsState.hasFlash) {
+            val now = if (boundFilm == null) flash else if (requestedTorch) FlashSetting.TORCH else FlashSetting.OFF
+            applyFlash(now)
+            publishControls(controlsState.copy(flash = now))
+        }
+        setZoomRatio(zoom)
+    }
+
     /**
      * Focuses and meters at a viewfinder position ((0,0) = top-left, (1,1) = bottom-right).
      * With [lock] the result is held until the next tap; otherwise it resets after a few seconds.

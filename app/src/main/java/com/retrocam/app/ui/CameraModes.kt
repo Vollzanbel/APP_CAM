@@ -11,8 +11,11 @@ import com.retrocam.app.recipe.FilmSpec
 import com.retrocam.app.recipe.LensSpec
 import com.retrocam.app.recipe.LookIds
 import com.retrocam.app.recipe.LookStrength
+import com.retrocam.app.recipe.NamedLook
+import com.retrocam.app.recipe.OwnCombo
+import com.retrocam.app.recipe.OwnCombos
 import com.retrocam.app.recipe.RecipeCatalog
-import com.retrocam.app.recipe.comboOf
+import com.retrocam.app.recipe.named
 
 /** What the camera screen is used for; the words stand on the ring above the shutter. */
 enum class CameraMode(val label: String) {
@@ -107,11 +110,16 @@ class LookChoice(
     val strength: LookStrength = LookStrength.FULL,
     /** Colours worked on by hand; part of the look in every mode. */
     val grade: ColorGrade = ColorGrade.NEUTRAL,
+    /** The packages of the user. */
+    val shelf: ComboShelf = ComboShelf(),
+    /** The equipment that was put together by hand last. */
+    val ownLook: LookIds? = null,
     val favorites: FavoriteIds = FavoriteIds(),
     val onCamera: (CameraSpec) -> Unit = {},
     val onLens: (LensSpec) -> Unit = {},
     val onFilm: (FilmSpec) -> Unit = {},
     val onCombo: (ComboSpec) -> Unit = {},
+    val onOwnCombo: (OwnCombo) -> Unit = {},
     /** A whole look at once, with its colour work. */
     val onTake: (LookIds, ColorGrade) -> Unit = { _, _ -> },
     /** Brings back what was put together by hand before a package was chosen. */
@@ -121,6 +129,21 @@ class LookChoice(
 ) {
     val ids: LookIds? = LookIds.of(camera?.id, lens?.id, film?.id)
 
-    /** The package that consists of exactly this equipment, with nothing changed by hand. */
-    val combo: ComboSpec? = if (grade.isNeutral) ids?.let(catalog::comboOf) else null
+    /** The package this is, of the app or of the user. */
+    val named: NamedLook = if (ids == null) NamedLook() else catalog.named(ids, strength, grade, shelf.combos)
+
+    /** What to call this look when it is kept. A package that was only turned up or down keeps its own name. */
+    val suggestedName: String
+        get() = named.own?.name
+            ?: named.combo?.displayName?.let { it.take(OwnCombos.NAME_LENGTH - MINE.length).trimEnd() + MINE }
+            ?: OwnCombos.nextName(shelf.combos)
+
+    /** Puts everything that is chosen now on the shelf. */
+    fun keep(name: String) {
+        if (ids != null) shelf.keep(OwnCombo(name, ids, strength, grade))
+    }
+
+    private companion object {
+        const val MINE = " saya"
+    }
 }

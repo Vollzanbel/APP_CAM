@@ -1,184 +1,2558 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "combos": [
     {
       "id": "potret_lembut",
       "displayName": "Potret Lembut",
+      "group": "people",
       "suitedFor": "Wajah, pasangan, dan foto keluarga di sore hari",
+      "result": "Kulit krem yang halus, sorotan hangat, dan latar yang kalem.",
       "cameraId": "pentax_67",
       "lensId": "lens_85_lembut",
       "filmId": "film_linen_400",
-      "tip": "Paling bagus dengan cahaya dari samping atau belakang.",
+      "steps": [
+        "Cari cahaya lembut dari samping atau dari belakang orangnya.",
+        "Mundur selangkah, lalu zoom 2x supaya bentuk wajahnya wajar.",
+        "Ketuk matanya untuk fokus sebelum memotret."
+      ],
+      "avoid": "Matahari siang tepat di atas kepala.",
+      "setup": { "zoom": 2.0 },
       "goals": ["portrait"],
+      "subjects": ["Wajah", "Wanita", "Pasangan", "Keluarga", "Orang berhijab", "Potret setengah badan"],
       "light": { "from": 0.28, "to": 0.68 }
     },
     {
-      "id": "jalanan_hitam_putih",
-      "displayName": "Jalanan Hitam Putih",
-      "suitedFor": "Suasana jalan, pasar, dan orang beraktivitas",
-      "cameraId": "leica_m6",
-      "lensId": "lens_35_f2",
-      "filmId": "film_monokrom_400",
-      "tip": "Cari bayangan tegas dan latar yang sederhana.",
-      "goals": ["street", "monochrome"],
-      "light": { "from": 0.22, "to": 0.7 }
+      "id": "merona_pagi",
+      "displayName": "Merona Pagi",
+      "group": "people",
+      "suitedFor": "Potret dekat, riasan wajah, dan senyum pagi hari",
+      "result": "Rona persik, kulit lembut, dan sorotan yang tidak menyilaukan.",
+      "cameraId": "mamiya_rb67",
+      "lensId": "lens_105_f25",
+      "filmId": "film_melati_160",
+      "steps": [
+        "Dudukkan orangnya dekat jendela yang tidak terkena matahari langsung.",
+        "Minta wajahnya miring sedikit ke arah cahaya.",
+        "Zoom 2x dari jarak satu langkah."
+      ],
+      "avoid": "Lampu ruangan yang kuning.",
+      "setup": { "zoom": 2.0, "light": 0.3 },
+      "goals": ["portrait"],
+      "subjects": ["Riasan wajah", "Senyum", "Wanita", "Bibir", "Wajah"],
+      "light": { "from": 0.4, "to": 0.75 }
     },
     {
-      "id": "emas_sore",
-      "displayName": "Emas Sore",
-      "suitedFor": "Matahari sore, jalan-jalan, dan foto santai",
-      "cameraId": "canon_ae_1",
-      "lensId": "lens_50_f14",
-      "filmId": "film_surya_200",
-      "tip": "Potret satu jam sebelum matahari terbenam.",
-      "goals": ["street", "retro", "portrait"],
-      "light": { "from": 0.35, "to": 0.75 }
+      "id": "cahaya_jendela",
+      "displayName": "Cahaya Jendela",
+      "group": "people",
+      "suitedFor": "Potret di rumah, kamar, dan kafe siang hari",
+      "result": "Cahaya jendela berpendar halus dan bayangannya tetap terbaca.",
+      "cameraId": "canon_eos_5d",
+      "lensId": "lens_35_f14",
+      "filmId": "film_layar_250",
+      "steps": [
+        "Matikan lampu ruangan supaya warnanya tidak bercampur.",
+        "Dudukkan orangnya di samping jendela, bukan membelakanginya.",
+        "Ketuk pipi yang terkena cahaya supaya tidak terlalu terang."
+      ],
+      "avoid": "Flash: cahaya jendelanya akan hilang.",
+      "goals": ["portrait", "indoor"],
+      "subjects": ["Orang duduk", "Orang membaca", "Jendela", "Tirai", "Kafe"],
+      "light": { "from": 0.22, "to": 0.6 }
     },
     {
-      "id": "liburan_pantai",
-      "displayName": "Liburan Pantai",
-      "suitedFor": "Laut, langit cerah, dan foto liburan",
-      "cameraId": "nikon_fm2",
-      "lensId": "lens_28_f28",
-      "filmId": "film_pesisir_200",
-      "tip": "Butuh cahaya siang yang terang.",
-      "goals": ["landscape", "street"],
-      "light": { "from": 0.45, "to": 0.85 }
+      "id": "latar_berputar",
+      "displayName": "Latar Berputar",
+      "group": "people",
+      "suitedFor": "Potret di depan daun, bunga, atau lampu hias",
+      "result": "Tokohnya tajam di tengah, sedangkan latarnya seolah berputar.",
+      "cameraId": "zenit_e",
+      "lensId": "lens_58_vintage",
+      "filmId": "film_kenanga_64",
+      "steps": [
+        "Letakkan orangnya tepat di tengah bingkai.",
+        "Pilih latar penuh daun atau lampu kecil, tiga meter di belakangnya.",
+        "Biarkan matahari datang dari belakangnya."
+      ],
+      "avoid": "Latar polos: putarannya tidak terlihat.",
+      "setup": { "zoom": 2.0 },
+      "goals": ["portrait", "retro"],
+      "subjects": ["Orang berdiri", "Model", "Taman", "Bokeh", "Daun"],
+      "light": { "from": 0.3, "to": 0.7 }
     },
     {
-      "id": "neon_malam",
-      "displayName": "Neon Malam",
-      "suitedFor": "Kota malam, papan lampu, dan jalan basah",
-      "cameraId": "olympus_om_1",
-      "lensId": "lens_50_f14",
-      "filmId": "film_neon_500",
-      "tip": "Matikan flash dan tahan HP dengan stabil.",
-      "goals": ["night", "street"],
-      "light": { "from": 0.05, "to": 0.35 }
-    },
-    {
-      "id": "pesta_flash",
-      "displayName": "Pesta Flash",
-      "suitedFor": "Pesta, ulang tahun, dan foto bareng teman",
-      "cameraId": "contax_t2",
-      "lensId": "lens_bawaan",
-      "filmId": "film_linen_400",
-      "tip": "Nyalakan flash dan ambil dari jarak dekat.",
-      "goals": ["party", "portrait"],
-      "light": { "from": 0.05, "to": 0.55 }
-    },
-    {
-      "id": "digicam_2000an",
-      "displayName": "Digicam 2000-an",
-      "suitedFor": "Nongkrong, konser kecil, dan gaya Y2K",
-      "cameraId": "canon_powershot_sd1000",
+      "id": "swafoto_cerah",
+      "displayName": "Swafoto Cerah",
+      "group": "people",
+      "suitedFor": "Selfie, foto di cermin, dan foto berdua",
+      "result": "Kulit cerah dan lembut, khas kamera saku untuk selfie.",
+      "cameraId": "nikon_coolpix_s6900",
       "lensId": "lens_bawaan",
       "filmId": "film_netral",
-      "tip": "Nyalakan flash, terutama di malam hari.",
-      "goals": ["party", "object", "retro", "night"],
-      "light": { "from": 0.1, "to": 0.6 }
+      "steps": [
+        "Hadapkan wajah ke jendela atau ke tempat teduh yang terang.",
+        "Pegang HP sedikit di atas mata.",
+        "Pakai Timer 3 detik supaya tangan tidak goyang."
+      ],
+      "avoid": "Cahaya kuat dari belakang kepala.",
+      "setup": { "light": 0.3, "timer": 3 },
+      "goals": ["portrait", "party"],
+      "subjects": ["Selfie", "Cermin", "Senyum", "Pasangan"],
+      "light": { "from": 0.35, "to": 0.8 }
     },
     {
-      "id": "pemandangan_pekat",
-      "displayName": "Pemandangan Pekat",
-      "suitedFor": "Gunung, hutan, dan langit senja",
-      "cameraId": "mamiya_7",
-      "lensId": "lens_35_f2",
-      "filmId": "film_zamrud_50",
-      "tip": "Kurang cocok untuk wajah.",
-      "goals": ["landscape"],
-      "light": { "from": 0.35, "to": 0.8 },
-      "avoidFaces": true
-    },
-    {
-      "id": "kafe_terang",
-      "displayName": "Kafe Terang",
-      "suitedFor": "Makanan, minuman, dan sudut kafe",
-      "cameraId": "fujifilm_x100v",
-      "lensId": "lens_50_f15",
-      "filmId": "film_jernih_100",
-      "tip": "Duduk di dekat jendela agar cahayanya lembut.",
-      "goals": ["food", "indoor", "object", "portrait"],
+      "id": "foto_profil",
+      "displayName": "Foto Profil",
+      "group": "people",
+      "suitedFor": "Foto resmi, lamaran kerja, dan kartu nama",
+      "result": "Bersih, tajam, dan berwarna wajar.",
+      "cameraId": "nikon_f3",
+      "lensId": "lens_105_f25",
+      "filmId": "film_netral",
+      "steps": [
+        "Pilih dinding polos dan beri jarak satu meter dari dinding itu.",
+        "Cari cahaya dari depan yang agak menyamping.",
+        "Zoom 2x dan pegang HP setinggi matanya."
+      ],
+      "avoid": "Latar ramai dan bayangan tajam di dinding.",
+      "setup": { "zoom": 2.0 },
+      "goals": ["portrait"],
+      "subjects": ["Potret setengah badan", "Jas", "Kemeja", "Seragam", "Latar polos", "Dasi"],
       "light": { "from": 0.4, "to": 0.8 }
     },
     {
       "id": "majalah_mode",
       "displayName": "Majalah Mode",
+      "group": "people",
       "suitedFor": "Pakaian, gaya, dan foto seluruh badan",
+      "result": "Warna kaya dalam bingkai persegi, seperti halaman majalah lama.",
       "cameraId": "hasselblad_500c_m",
       "lensId": "lens_50_f15",
       "filmId": "film_kenanga_64",
-      "tip": "Gunakan latar polos agar pakaian menonjol.",
+      "steps": [
+        "Gunakan latar polos agar pakaiannya menonjol.",
+        "Pegang HP setinggi pinggang supaya badannya tampak jenjang.",
+        "Sisakan ruang di atas kepala dan di bawah kaki."
+      ],
+      "avoid": "Latar yang penuh barang.",
       "goals": ["portrait", "object", "retro"],
+      "subjects": ["Model", "Gaun", "Jaket", "Kebaya", "Batik", "Rok", "Jas"],
       "light": { "from": 0.35, "to": 0.7 }
     },
     {
-      "id": "sekali_pakai",
-      "displayName": "Kenangan Acara",
-      "suitedFor": "Wisuda, piknik, dan acara sekolah",
-      "cameraId": "kodak_funsaver",
-      "lensId": "lens_bawaan",
-      "filmId": "film_surya_200",
-      "tip": "Nyalakan flash bila di dalam ruangan.",
-      "goals": ["retro", "party"],
-      "light": { "from": 0.35, "to": 0.75 }
+      "id": "wajah_bercerita",
+      "displayName": "Wajah Bercerita",
+      "group": "people",
+      "suitedFor": "Pedagang, petani, dan pengrajin di tempatnya",
+      "result": "Orang dan tempat kerjanya tampil bersama, rinci sampai ke bayangan.",
+      "cameraId": "canon_eos_5d_mark_ii",
+      "lensId": "lens_35_f2",
+      "filmId": "film_layar_250",
+      "steps": [
+        "Minta izin dulu, lalu ajak bicara supaya ekspresinya wajar.",
+        "Sertakan tempat atau alat kerjanya di dalam bingkai.",
+        "Ajak ke tempat teduh supaya matanya tidak menyipit."
+      ],
+      "avoid": "Memotret dari jauh tanpa menyapa.",
+      "goals": ["portrait", "street"],
+      "subjects": ["Penjual", "Petani", "Pekerja", "Lansia", "Orang bekerja"],
+      "light": { "from": 0.22, "to": 0.65 }
+    },
+    {
+      "id": "potret_malam",
+      "displayName": "Potret Malam",
+      "group": "people",
+      "suitedFor": "Potret di depan lampu kota atau lampu hias",
+      "result": "Wajah terang lembut, sedangkan lampu di belakangnya berpendar.",
+      "cameraId": "fujifilm_finepix_z5fd",
+      "lensId": "lens_50_f14",
+      "filmId": "film_bioskop_83",
+      "steps": [
+        "Berdirikan orangnya di dekat etalase atau lampu jalan.",
+        "Sisakan lampu-lampu kecil yang jauh di belakangnya.",
+        "Tahan HP dengan dua tangan dan minta ia diam sejenak."
+      ],
+      "avoid": "Lampu tepat di atas kepala.",
+      "setup": { "zoom": 2.0 },
+      "goals": ["portrait", "night"],
+      "subjects": ["Bokeh", "Lampu kota", "Orang berdiri", "Malam hari", "Lampu hias"],
+      "light": { "from": 0.05, "to": 0.36 }
     },
     {
       "id": "instan_manis",
       "displayName": "Instan Manis",
+      "group": "family",
       "suitedFor": "Kenang-kenangan dan foto berdua",
+      "result": "Cerah dan tegak, seperti foto instan yang baru tercetak.",
       "cameraId": "fujifilm_instax_mini_11",
       "lensId": "lens_bawaan",
       "filmId": "film_netral",
-      "tip": "Dekati orangnya agar wajah memenuhi foto.",
+      "steps": [
+        "Dekati orangnya agar wajah memenuhi foto.",
+        "Nyalakan flash; latar yang gelap membuat wajahnya menonjol.",
+        "Gabungkan dua foto di Susunan Dua Instan."
+      ],
+      "avoid": "Flash dari jarak lebih dari dua meter.",
+      "setup": { "flash": "on" },
       "goals": ["party", "food", "portrait"],
+      "subjects": ["Pasangan", "Senyum", "Foto bersama", "Anak kecil"],
       "light": { "from": 0.3, "to": 0.68 }
-    },
-    {
-      "id": "panggung_redup",
-      "displayName": "Panggung Redup",
-      "suitedFor": "Konser, kafe malam, dan ruangan gelap",
-      "cameraId": "ricoh_gr1v",
-      "lensId": "lens_28_f28",
-      "filmId": "film_kabut_3200",
-      "tip": "Butiran kasar memang bagian dari gayanya.",
-      "goals": ["night", "indoor", "monochrome", "party"],
-      "light": { "from": 0.03, "to": 0.35 }
-    },
-    {
-      "id": "garis_kota",
-      "displayName": "Garis Kota",
-      "suitedFor": "Gedung, tangga, dan bentuk tegas",
-      "cameraId": "sigma_dp1_merrill",
-      "lensId": "lens_28_f28",
-      "filmId": "film_grafit_50",
-      "tip": "Nyalakan garis bantu agar bangunan lurus.",
-      "goals": ["monochrome", "street"],
-      "light": { "from": 0.4, "to": 0.8 },
-      "avoidFaces": true
-    },
-    {
-      "id": "plastik_artistik",
-      "displayName": "Plastik Artistik",
-      "suitedFor": "Benda tunggal, pohon, dan foto eksperimen",
-      "cameraId": "holga_120n",
-      "lensId": "lens_bawaan",
-      "filmId": "film_arang_400",
-      "tip": "Pakai di luar ruangan yang terang.",
-      "goals": ["monochrome", "object", "retro"],
-      "light": { "from": 0.4, "to": 0.8 },
-      "avoidFaces": true
     },
     {
       "id": "kaset_keluarga",
       "displayName": "Kaset Keluarga",
+      "group": "family",
       "suitedFor": "Momen di rumah dan nuansa video 90-an",
+      "result": "Gambar kaset rumahan: garis halus, warna lembut, dan cap tanggal.",
       "cameraId": "sony_handycam_dcr_trv900",
       "lensId": "lens_bawaan",
       "filmId": "film_netral",
-      "tip": "Nyalakan cap tanggal untuk nuansa lawas.",
+      "steps": [
+        "Nyalakan cap tanggal untuk nuansa lawas.",
+        "Biarkan orang bergerak seperti biasa, tanpa berpose.",
+        "Coba juga di mode Video: garis kasetnya ikut bergerak."
+      ],
+      "avoid": "Benda kecil yang perlu terlihat rinci.",
+      "setup": { "stamp": true },
       "goals": ["retro", "indoor", "party"],
+      "subjects": ["Keluarga", "Ruang tamu", "Anak kecil", "Makan bersama"],
       "light": { "from": 0.2, "to": 0.62 }
+    },
+    {
+      "id": "anak_bermain",
+      "displayName": "Anak Bermain",
+      "group": "family",
+      "suitedFor": "Anak di taman, halaman, dan sekolah",
+      "result": "Hangat dan riang, seperti foto di album keluarga.",
+      "cameraId": "olympus_trip_35",
+      "lensId": "lens_bawaan",
+      "filmId": "film_harian_200",
+      "steps": [
+        "Jongkok sampai HP setinggi mata anak.",
+        "Pilih tempat terang supaya gerakannya tidak buram.",
+        "Biarkan ia sibuk bermain, lalu ambil beberapa foto berturut-turut."
+      ],
+      "avoid": "Memotret dari atas sambil berdiri.",
+      "goals": ["portrait", "street", "party"],
+      "subjects": ["Anak kecil", "Taman bermain", "Ayunan", "Orang tertawa", "Balon"],
+      "light": { "from": 0.4, "to": 0.8 }
+    },
+    {
+      "id": "si_kecil",
+      "displayName": "Si Kecil",
+      "group": "family",
+      "suitedFor": "Bayi, selimut, dan tidur siang",
+      "result": "Pastel yang lembut dan ringan, tanpa bayangan keras.",
+      "cameraId": "casio_exilim_ex_z75",
+      "lensId": "lens_85_lembut",
+      "filmId": "film_melati_160",
+      "steps": [
+        "Potret di dekat jendela bertirai.",
+        "Ambil dari atas, atau dekati jari dan kakinya.",
+        "Naikkan cahaya sedikit supaya selimut putih tetap putih."
+      ],
+      "avoid": "Flash di dekat mata bayi.",
+      "setup": { "light": 0.7 },
+      "goals": ["portrait", "indoor"],
+      "subjects": ["Bayi", "Selimut", "Orang tidur", "Bantal", "Kereta bayi"],
+      "light": { "from": 0.4, "to": 0.85 }
+    },
+    {
+      "id": "malam_di_rumah",
+      "displayName": "Malam di Rumah",
+      "group": "family",
+      "suitedFor": "Makan malam, ruang keluarga, dan lampu kuning",
+      "result": "Suasana lampu rumah tetap terasa, dengan bayangan yang lembut.",
+      "cameraId": "fujifilm_natura_black",
+      "lensId": "lens_bawaan",
+      "filmId": "film_embun_1600",
+      "steps": [
+        "Biarkan flash mati supaya cahaya lampunya tetap ada.",
+        "Sandarkan siku ke meja saat memotret.",
+        "Minta semua orang diam sejenak."
+      ],
+      "avoid": "Ruangan yang gelap sama sekali.",
+      "goals": ["indoor", "night", "party"],
+      "subjects": ["Makan bersama", "Ruang makan", "Ruang tamu", "Lampu", "Televisi"],
+      "light": { "from": 0.08, "to": 0.42 }
+    },
+    {
+      "id": "film_piknik",
+      "displayName": "Film Piknik",
+      "group": "family",
+      "suitedFor": "Piknik, halaman rumah, dan ulang tahun anak",
+      "result": "Kuning keemasan dan berbutir besar, seperti film di layar proyektor.",
+      "cameraId": "canon_814_xl_s",
+      "lensId": "lens_bawaan",
+      "filmId": "film_proyektor_40",
+      "steps": [
+        "Potret saat matahari mulai rendah.",
+        "Sertakan tangan, tikar, dan makanan di dalam bingkai.",
+        "Coba di mode Video: bingkainya bergoyang seperti film tua."
+      ],
+      "avoid": "Ruangan gelap.",
+      "goals": ["retro", "party"],
+      "subjects": ["Piknik", "Halaman rumah", "Keranjang", "Ulang tahun", "Rumput"],
+      "light": { "from": 0.4, "to": 0.8 }
+    },
+    {
+      "id": "foto_bersama",
+      "displayName": "Foto Bersama",
+      "group": "family",
+      "suitedFor": "Lebaran, reuni, dan foto beramai-ramai",
+      "result": "Semua wajah jelas, dengan warna yang bersih dan wajar.",
+      "cameraId": "nikon_d40",
+      "lensId": "lens_35_f2",
+      "filmId": "film_jernih_100",
+      "steps": [
+        "Susun dua baris: yang tinggi di belakang, yang lain duduk di depan.",
+        "Cari tempat teduh supaya terangnya merata di semua wajah.",
+        "Sandarkan HP setinggi mata, lalu pakai Timer 10 detik."
+      ],
+      "avoid": "Matahari dari depan: mata menjadi sipit.",
+      "setup": { "timer": 10 },
+      "goals": ["portrait", "party"],
+      "subjects": ["Foto bersama", "Keluarga", "Lebaran", "Natal", "Orang berdiri"],
+      "light": { "from": 0.3, "to": 0.75 }
+    },
+    {
+      "id": "teman_berbulu",
+      "displayName": "Teman Berbulu",
+      "group": "animals",
+      "suitedFor": "Kucing dan anjing di rumah",
+      "result": "Bulu tampak halus, warnanya wajar, dan latarnya tenang.",
+      "cameraId": "nikon_d700",
+      "lensId": "lens_50_f14",
+      "filmId": "film_linen_400",
+      "steps": [
+        "Turunkan HP sampai setinggi matanya.",
+        "Ketuk matanya untuk fokus.",
+        "Goyangkan camilan di dekat lensa supaya ia menoleh."
+      ],
+      "avoid": "Flash: matanya akan menyala.",
+      "setup": { "zoom": 2.0 },
+      "goals": ["object", "portrait", "indoor"],
+      "subjects": ["Kucing", "Anjing", "Kelinci", "Hamster"],
+      "light": { "from": 0.25, "to": 0.7 }
+    },
+    {
+      "id": "potret_bulu",
+      "displayName": "Potret Bulu",
+      "group": "animals",
+      "suitedFor": "Potret hewan yang tenang dan tekstur bulunya",
+      "result": "Hitam putih persegi yang menonjolkan helai bulu dan tatapannya.",
+      "cameraId": "rollei_rolleiflex_2_8f",
+      "lensId": "lens_105_f25",
+      "filmId": "film_monokrom_400",
+      "steps": [
+        "Ajak hewannya ke samping jendela.",
+        "Isi bingkai dengan wajahnya.",
+        "Pilih latar gelap untuk bulu terang, dan sebaliknya."
+      ],
+      "avoid": "Latar yang sama terang dengan bulunya.",
+      "setup": { "zoom": 2.0 },
+      "goals": ["monochrome", "object", "portrait"],
+      "subjects": ["Kucing", "Anjing", "Kuda", "Burung hantu", "Bulu"],
+      "light": { "from": 0.22, "to": 0.65 }
+    },
+    {
+      "id": "kebun_binatang",
+      "displayName": "Kebun Binatang",
+      "group": "animals",
+      "suitedFor": "Satwa di kebun binatang dan taman safari",
+      "result": "Satwanya terasa dekat, dengan hijau dan langit yang wajar.",
+      "cameraId": "kodak_easyshare_dx6490",
+      "lensId": "lens_135_f28",
+      "filmId": "film_langit_100",
+      "steps": [
+        "Tempelkan HP ke pagar atau kaca supaya penghalangnya tidak terlihat.",
+        "Zoom 3x, lalu sandarkan tangan supaya stabil.",
+        "Tunggu kepalanya menghadap ke cahaya."
+      ],
+      "avoid": "Flash ke arah satwa atau kaca.",
+      "setup": { "zoom": 3.0 },
+      "goals": ["object", "landscape"],
+      "subjects": ["Kebun binatang", "Gajah", "Harimau", "Singa", "Monyet", "Jerapah", "Burung", "Rusa", "Beruang", "Hewan"],
+      "light": { "from": 0.3, "to": 0.75 }
+    },
+    {
+      "id": "dunia_air",
+      "displayName": "Dunia Air",
+      "group": "animals",
+      "suitedFor": "Akuarium, ikan hias, dan ubur-ubur",
+      "result": "Biru air yang dalam, dengan warna ikan yang tetap menyala.",
+      "cameraId": "pentax_optio_w60",
+      "lensId": "lens_bawaan",
+      "filmId": "film_jernih_100",
+      "steps": [
+        "Tempelkan HP lurus ke kaca supaya pantulannya hilang.",
+        "Tunggu ikannya menyamping.",
+        "Ambil beberapa foto, lalu simpan yang paling tajam."
+      ],
+      "avoid": "Flash dan sudut miring: kacanya memantul.",
+      "goals": ["object", "indoor", "landscape"],
+      "subjects": ["Ikan", "Akuarium", "Ubur-ubur", "Penyu", "Terumbu karang", "Bawah laut"],
+      "light": { "from": 0.08, "to": 0.5 }
+    },
+    {
+      "id": "kupu_kupu",
+      "displayName": "Kupu-kupu & Serangga",
+      "group": "animals",
+      "suitedFor": "Kupu-kupu, capung, lebah, dan kumbang",
+      "result": "Warna sayap menyala dan detailnya tajam.",
+      "cameraId": "olympus_camedia_c_5050_zoom",
+      "lensId": "lens_bawaan",
+      "filmId": "film_kirana_100",
+      "steps": [
+        "Datang pagi hari, saat serangga masih lamban.",
+        "Dekati pelan dari samping tanpa membayanginya.",
+        "Ketuk kepalanya untuk fokus, lalu tahan napas."
+      ],
+      "avoid": "Gerakan mendadak.",
+      "setup": { "zoom": 2.0 },
+      "goals": ["object", "landscape"],
+      "subjects": ["Serangga", "Kupu-kupu", "Lebah", "Capung", "Laba-laba", "Ulat"],
+      "light": { "from": 0.3, "to": 0.78 }
+    },
+    {
+      "id": "kafe_terang",
+      "displayName": "Kafe Terang",
+      "group": "food",
+      "suitedFor": "Makanan, minuman, dan sudut kafe",
+      "result": "Bersih, terang, dan warnanya wajar.",
+      "cameraId": "fujifilm_x100v",
+      "lensId": "lens_50_f15",
+      "filmId": "film_jernih_100",
+      "steps": [
+        "Duduk di dekat jendela agar cahayanya lembut.",
+        "Miringkan HP 45 derajat, seperti sudut mata saat makan.",
+        "Singkirkan tisu, struk, dan barang lain dari meja."
+      ],
+      "avoid": "Bayangan tangan di atas piring.",
+      "goals": ["food", "indoor", "object", "portrait"],
+      "subjects": ["Kafe", "Minuman", "Sarapan", "Roti", "Es kopi", "Salad"],
+      "light": { "from": 0.4, "to": 0.8 }
+    },
+    {
+      "id": "meja_makan",
+      "displayName": "Meja Makan",
+      "group": "food",
+      "suitedFor": "Hidangan lengkap yang ditata di meja",
+      "result": "Hangat dan segar, semua piringnya terlihat jelas.",
+      "cameraId": "olympus_pen_e_p1",
+      "lensId": "lens_35_f2",
+      "filmId": "film_riang_400",
+      "steps": [
+        "Angkat HP tegak lurus di atas meja.",
+        "Biarkan piring memenuhi bingkai sampai sedikit terpotong di tepi.",
+        "Potret segera, selagi masakannya mengilap."
+      ],
+      "avoid": "Flash: kuah dan minyaknya memantul.",
+      "goals": ["food", "object"],
+      "subjects": ["Hidangan", "Nasi", "Makan bersama", "Makanan laut", "Ayam goreng", "Ikan bakar", "Rendang", "Makanan", "Foto dari atas"],
+      "light": { "from": 0.3, "to": 0.7 }
+    },
+    {
+      "id": "kopi_sore",
+      "displayName": "Kopi Sore",
+      "group": "food",
+      "suitedFor": "Kopi, teh, dan camilan di sore hari",
+      "result": "Cokelat hangat berbutir halus, dengan uap yang tampak menyala.",
+      "cameraId": "epson_r_d1",
+      "lensId": "lens_35_f14",
+      "filmId": "film_surya_200",
+      "steps": [
+        "Letakkan cangkir di antara Anda dan jendela.",
+        "Turunkan HP sampai uapnya terlihat di depan latar gelap.",
+        "Tambahkan satu benda lain saja, misalnya buku."
+      ],
+      "avoid": "Meja yang penuh barang.",
+      "goals": ["food", "retro", "indoor"],
+      "subjects": ["Kopi", "Teh", "Cangkir", "Mesin kopi", "Kue kering"],
+      "light": { "from": 0.18, "to": 0.55 }
+    },
+    {
+      "id": "kue_pastel",
+      "displayName": "Kue & Pastel",
+      "group": "food",
+      "suitedFor": "Kue, es krim, dan minuman berwarna",
+      "result": "Warna pastel yang ringan dan manis.",
+      "cameraId": "casio_exilim_ex_s10",
+      "lensId": "lens_50_f15",
+      "filmId": "film_melati_160",
+      "steps": [
+        "Pakai alas polos berwarna muda.",
+        "Turunkan HP sampai setinggi kuenya.",
+        "Naikkan cahaya sedikit supaya krimnya putih."
+      ],
+      "avoid": "Lampu kuning: warna pastelnya hilang.",
+      "setup": { "light": 0.7 },
+      "goals": ["food", "object"],
+      "subjects": ["Kue", "Es krim", "Donat", "Permen", "Makanan penutup", "Boba", "Puding", "Cokelat"],
+      "light": { "from": 0.45, "to": 0.85 }
+    },
+    {
+      "id": "warung_malam",
+      "displayName": "Warung Malam",
+      "group": "food",
+      "suitedFor": "Sate, angkringan, dan jajanan malam",
+      "result": "Lampu jingga berpendar dan asapnya terlihat.",
+      "cameraId": "canon_canonet_ql17_giii",
+      "lensId": "lens_35_f14",
+      "filmId": "film_lentera_800",
+      "steps": [
+        "Berdiri berlawanan arah dengan lampu supaya asapnya menyala.",
+        "Dekati bara atau wajannya.",
+        "Tahan HP dengan dua tangan."
+      ],
+      "avoid": "Flash: asapnya menjadi putih.",
+      "goals": ["food", "night", "street"],
+      "subjects": ["Sate", "Jajanan pinggir jalan", "Warung", "Barbeku", "Asap", "Martabak", "Ayam bakar"],
+      "light": { "from": 0.05, "to": 0.38 }
+    },
+    {
+      "id": "buah_dan_bumbu",
+      "displayName": "Buah & Bumbu",
+      "group": "food",
+      "suitedFor": "Buah, sayur, rempah, dan hasil kebun",
+      "result": "Merah dan hijau menyala dengan bayangan yang dalam.",
+      "cameraId": "panasonic_lumix_dmc_lx3",
+      "lensId": "lens_bawaan",
+      "filmId": "film_delima_50",
+      "steps": [
+        "Potret di tempat teduh yang terang.",
+        "Penuhi bingkai dengan satu jenis, lalu selipkan satu warna lain.",
+        "Percikkan air supaya tampak segar."
+      ],
+      "avoid": "Bungkus plastik yang memantul.",
+      "goals": ["food", "object"],
+      "subjects": ["Buah", "Sayur", "Bumbu", "Jamur", "Kacang"],
+      "light": { "from": 0.3, "to": 0.75 }
+    },
+    {
+      "id": "mangkuk_hangat",
+      "displayName": "Mangkuk Hangat",
+      "group": "food",
+      "suitedFor": "Ramen, soto, dan hidangan berkuah",
+      "result": "Gelap dan hangat, seperti kedai di dalam film.",
+      "cameraId": "fujifilm_finepix_f10",
+      "lensId": "lens_50_f14",
+      "filmId": "film_bioskop_83",
+      "steps": [
+        "Pakai satu lampu dari samping atau dari belakang mangkuk.",
+        "Turunkan HP sampai uap dan isinya terlihat.",
+        "Turunkan cahaya sedikit supaya latarnya gelap."
+      ],
+      "avoid": "Lampu putih dari langit-langit.",
+      "setup": { "light": -0.3 },
+      "goals": ["food", "indoor", "night"],
+      "subjects": ["Ramen", "Soto", "Sup", "Bakso", "Mi", "Mangkuk", "Kari", "Bubur"],
+      "light": { "from": 0.1, "to": 0.48 }
+    },
+    {
+      "id": "pasar_pagi",
+      "displayName": "Pasar Pagi",
+      "group": "street",
+      "suitedFor": "Pasar, pedagang, dan kesibukan pagi",
+      "result": "Warna tenang dengan merah yang tetap tegas, seperti majalah berita.",
+      "cameraId": "fujifilm_x_pro1",
+      "lensId": "lens_35_f2",
+      "filmId": "film_warta_64",
+      "steps": [
+        "Datang pagi, saat cahayanya masih miring.",
+        "Pilih satu sudut, lalu tunggu orang lewat di sana.",
+        "Perhatikan tangan yang sedang bekerja."
+      ],
+      "avoid": "Menghalangi jalan pembeli.",
+      "goals": ["street", "portrait"],
+      "subjects": ["Pasar", "Penjual", "Keramaian", "Toko", "Becak"],
+      "light": { "from": 0.25, "to": 0.68 }
+    },
+    {
+      "id": "siang_terik",
+      "displayName": "Siang Terik",
+      "group": "street",
+      "suitedFor": "Bayangan keras dan warna di tengah hari",
+      "result": "Jingga terang, bayangan pekat, dan pendaran merah di tepi cahaya.",
+      "cameraId": "ricoh_gr_iii",
+      "lensId": "lens_bawaan",
+      "filmId": "film_kemarau_200",
+      "steps": [
+        "Cari berkas cahaya yang jatuh di antara dua gedung.",
+        "Ketuk bagian terangnya supaya bayangannya menjadi pekat.",
+        "Tunggu seseorang melangkah masuk ke cahaya itu."
+      ],
+      "avoid": "Cuaca mendung.",
+      "setup": { "light": -0.3 },
+      "goals": ["street"],
+      "subjects": ["Bayangan", "Trotoar", "Jalan kota", "Orang berjalan", "Sinar matahari"],
+      "light": { "from": 0.38, "to": 0.8 }
+    },
+    {
+      "id": "kota_sepi",
+      "displayName": "Kota Sepi",
+      "group": "street",
+      "suitedFor": "Jalan lengang, parkiran, dan sudut kota",
+      "result": "Warna redam dan kontras tinggi: kota terasa luas dan sunyi.",
+      "cameraId": "fujifilm_gw690",
+      "lensId": "lens_bawaan",
+      "filmId": "film_metropol_100",
+      "steps": [
+        "Datang pagi sekali atau saat langit mendung.",
+        "Sisakan banyak ruang kosong di sekitar satu benda.",
+        "Nyalakan garis bantu supaya garis gedungnya lurus."
+      ],
+      "avoid": "Tempat yang penuh orang.",
+      "goals": ["street", "landscape"],
+      "subjects": ["Jalan raya", "Parkiran", "SPBU", "Halte bus", "Tiang listrik", "Langit mendung"],
+      "light": { "from": 0.32, "to": 0.75 }
+    },
+    {
+      "id": "hujan_kota",
+      "displayName": "Hujan di Kota",
+      "group": "street",
+      "suitedFor": "Hujan, payung, dan genangan di jalan",
+      "result": "Sejuk dan muram, dengan kilau di aspal basah.",
+      "cameraId": "minolta_tc_1",
+      "lensId": "lens_bawaan",
+      "filmId": "film_layar_500",
+      "steps": [
+        "Dekatkan HP ke genangan untuk menangkap pantulannya.",
+        "Berteduh, lalu potret dari balik kaca yang berbintik air.",
+        "Tunggu payung berwarna lewat."
+      ],
+      "avoid": "Lensa basah; lap sebelum memotret.",
+      "goals": ["street", "night"],
+      "subjects": ["Hujan", "Genangan air", "Payung", "Hujan di kaca", "Pantulan air"],
+      "light": { "from": 0.1, "to": 0.52 }
+    },
+    {
+      "id": "mesin_tua",
+      "displayName": "Mesin Tua",
+      "group": "street",
+      "suitedFor": "Mobil klasik, motor, dan sepeda tua",
+      "result": "Merah dan biru yang sangat dalam pada cat dan kromnya.",
+      "cameraId": "minolta_x_700",
+      "lensId": "lens_50_f14",
+      "filmId": "film_tiga_warna_35",
+      "steps": [
+        "Jongkok sampai HP setinggi lampu depannya.",
+        "Ambil dari sudut depan supaya muka dan sisinya terlihat.",
+        "Periksa pantulan di bodinya; geser bila Anda ikut terlihat."
+      ],
+      "avoid": "Parkiran yang sesak di belakangnya.",
+      "goals": ["street", "object", "retro"],
+      "subjects": ["Mobil klasik", "Motor", "Skuter", "Sepeda", "Mobil sport", "Mobil", "Bajaj", "Roda"],
+      "light": { "from": 0.28, "to": 0.75 }
+    },
+    {
+      "id": "mobil_motor",
+      "displayName": "Mobil & Motor",
+      "group": "street",
+      "suitedFor": "Mobil, motor, dan hasil modifikasi",
+      "result": "Cat mengilap dengan warna yang menyala dan kontras.",
+      "cameraId": "samsung_nv10",
+      "lensId": "lens_35_f2",
+      "filmId": "film_kirana_100",
+      "steps": [
+        "Pilih tempat lapang dengan latar yang bersih.",
+        "Potret saat matahari rendah, lalu nyalakan lampu kendaraannya.",
+        "Belokkan roda depan supaya peleknya terlihat."
+      ],
+      "avoid": "Tengah hari: catnya memantul putih.",
+      "setup": { "zoom": 2.0 },
+      "goals": ["street", "object"],
+      "subjects": ["Mobil", "Motor", "Mobil sport", "Motor sport", "Mobil SUV", "Mobil balap", "Truk", "Kendaraan"],
+      "light": { "from": 0.3, "to": 0.8 }
+    },
+    {
+      "id": "tembok_warna",
+      "displayName": "Tembok Warna",
+      "group": "street",
+      "suitedFor": "Mural, grafiti, dan pintu berwarna",
+      "result": "Warna sengaja meleset dan kontrasnya berani.",
+      "cameraId": "lomo_lc_a",
+      "lensId": "lens_bawaan",
+      "filmId": "film_silang_100",
+      "steps": [
+        "Berdiri lurus menghadap temboknya.",
+        "Sertakan sepeda, kursi, atau orang lewat sebagai pembanding.",
+        "Potret di siang hari, saat warnanya paling kuat."
+      ],
+      "avoid": "Wajah dari dekat: kulitnya menguning.",
+      "goals": ["street", "object"],
+      "subjects": ["Mural", "Grafiti", "Tembok", "Pintu", "Cat mengelupas", "Poster"],
+      "light": { "from": 0.35, "to": 0.8 },
+      "avoidFaces": true
+    },
+    {
+      "id": "kaset_skate",
+      "displayName": "Kaset Skate",
+      "group": "street",
+      "suitedFor": "Skateboard, sepatu roda, dan aksi di jalan",
+      "result": "Sudut melengkung dan warna kaset, seperti video skate 90-an.",
+      "cameraId": "sony_handycam_dcr_vx1000",
+      "lensId": "lens_12_mata_ikan",
+      "filmId": "film_netral",
+      "steps": [
+        "Rendahkan HP sampai dekat aspal, lalu arahkan ke atas.",
+        "Berdiri sedekat mungkin, tetapi di luar jalur pemainnya.",
+        "Pakai mode Video, karena gerakannya yang dicari."
+      ],
+      "avoid": "Jarak jauh: orangnya menjadi kecil sekali.",
+      "goals": ["street", "party"],
+      "subjects": ["Papan luncur", "Sepatu roda", "Sepatu kets"],
+      "light": { "from": 0.35, "to": 0.8 }
+    },
+    {
+      "id": "gang_kenangan",
+      "displayName": "Gang Kenangan",
+      "group": "street",
+      "suitedFor": "Gang, rumah lama, dan warung langganan",
+      "result": "Hangat dan sedikit pudar, seperti foto yang lama tersimpan.",
+      "cameraId": "olympus_xa",
+      "lensId": "lens_bawaan",
+      "filmId": "film_harian_200",
+      "steps": [
+        "Pilih tempat yang tidak banyak berubah sejak dulu.",
+        "Potret di tempat teduh supaya warnanya lembut.",
+        "Nyalakan cap tanggal bila ingin terasa seperti arsip."
+      ],
+      "avoid": "Bangunan dan papan iklan baru.",
+      "goals": ["street", "retro"],
+      "subjects": ["Gang", "Rumah", "Warung", "Permukiman", "Sepeda", "Karat"],
+      "light": { "from": 0.3, "to": 0.72 }
+    },
+    {
+      "id": "neon_malam",
+      "displayName": "Neon Malam",
+      "group": "night",
+      "suitedFor": "Kota malam, papan lampu, dan jalan basah",
+      "result": "Bayangan biru pekat dan lampu neon yang berpendar merah.",
+      "cameraId": "olympus_om_1",
+      "lensId": "lens_50_f14",
+      "filmId": "film_neon_500",
+      "steps": [
+        "Matikan flash dan tahan HP dengan stabil.",
+        "Cari jalan basah atau kaca yang memantulkan lampu.",
+        "Turunkan cahaya sampai tulisan di lampunya terbaca."
+      ],
+      "avoid": "Langit hitam yang kosong di separuh bingkai.",
+      "setup": { "light": -0.7 },
+      "goals": ["night", "street"],
+      "subjects": ["Lampu neon", "Jalan malam", "Papan iklan", "Papan nama toko", "Lampu kota"],
+      "light": { "from": 0.05, "to": 0.35 }
+    },
+    {
+      "id": "panggung_redup",
+      "displayName": "Panggung Redup",
+      "group": "night",
+      "suitedFor": "Konser, kafe malam, dan ruangan gelap",
+      "result": "Hitam putih berbutir dengan hitam yang lembut.",
+      "cameraId": "ricoh_gr1v",
+      "lensId": "lens_28_f28",
+      "filmId": "film_kabut_3200",
+      "steps": [
+        "Tunggu lampu mengenai wajah pemainnya.",
+        "Biarkan flash mati; butiran kasar memang bagian dari gayanya.",
+        "Sandarkan siku supaya gambarnya tidak buram."
+      ],
+      "avoid": "Panggung yang kosong tanpa pemain.",
+      "goals": ["night", "indoor", "monochrome", "party"],
+      "subjects": ["Konser", "Penyanyi", "Musisi", "Bar", "Foto gelap"],
+      "light": { "from": 0.03, "to": 0.35 }
+    },
+    {
+      "id": "bintang_kota",
+      "displayName": "Bintang Kota",
+      "group": "night",
+      "suitedFor": "Lampu jalan, jembatan, dan pohon Natal",
+      "result": "Setiap lampu menjadi bintang bersudut empat.",
+      "cameraId": "pentax_pc35af",
+      "lensId": "lens_filter_bintang",
+      "filmId": "film_layar_500",
+      "steps": [
+        "Pilih tempat dengan sedikit lampu terang yang berjauhan.",
+        "Sandarkan HP dan pakai Timer 3 detik.",
+        "Turunkan cahaya supaya bintangnya runcing."
+      ],
+      "avoid": "Dinding penuh lampu: bintangnya bertumpuk.",
+      "setup": { "light": -0.7, "timer": 3 },
+      "goals": ["night"],
+      "subjects": ["Lampu jalan", "Pohon Natal", "Lampu kota", "Jembatan", "Natal"],
+      "light": { "from": 0.04, "to": 0.35 }
+    },
+    {
+      "id": "lampu_berkabut",
+      "displayName": "Lampu Berkabut",
+      "group": "night",
+      "suitedFor": "Taman malam, jalan sepi, dan lampu taman",
+      "result": "Cahaya menyebar lembut seperti di dalam mimpi.",
+      "cameraId": "olympus_xz_1",
+      "lensId": "lens_filter_kabut_tebal",
+      "filmId": "film_neon_500",
+      "steps": [
+        "Letakkan satu lampu di sepertiga bingkai.",
+        "Ajak seseorang berdiri di bawah lampu itu.",
+        "Datang sehabis hujan atau saat berkabut."
+      ],
+      "avoid": "Lampu yang langsung mengarah ke lensa.",
+      "goals": ["night", "portrait"],
+      "subjects": ["Kabut", "Lampu jalan", "Lilin", "Lampu", "Malam hari"],
+      "light": { "from": 0.05, "to": 0.42 }
+    },
+    {
+      "id": "tengah_malam",
+      "displayName": "Tengah Malam",
+      "group": "night",
+      "suitedFor": "Minimarket, parkiran, dan stasiun malam",
+      "result": "Hijau lampu tabung dengan bayangan yang pekat.",
+      "cameraId": "konica_hexar_af",
+      "lensId": "lens_35_f2",
+      "filmId": "film_rimba_400",
+      "steps": [
+        "Cari tempat berlampu putih, seperti toko 24 jam.",
+        "Berdiri di luar yang gelap, lalu potret ke dalam yang terang.",
+        "Biarkan orangnya tampak kecil di bingkai."
+      ],
+      "avoid": "Lampu kuning yang hangat.",
+      "goals": ["night", "street"],
+      "subjects": ["Toko", "Supermarket", "Stasiun", "SPBU", "Terowongan", "Mesin penjual otomatis", "Parkiran"],
+      "light": { "from": 0.06, "to": 0.42 }
+    },
+    {
+      "id": "malam_perayaan",
+      "displayName": "Malam Perayaan",
+      "group": "night",
+      "suitedFor": "Kembang api, lampion, dan malam tahun baru",
+      "result": "Cahaya jingga menyala di langit yang gelap.",
+      "cameraId": "olympus_mju_ii",
+      "lensId": "lens_bawaan",
+      "filmId": "film_lentera_800",
+      "steps": [
+        "Letakkan HP di tempat yang kokoh, lalu pakai Timer 3 detik.",
+        "Di mode Pro, buka rana beberapa detik dengan ISO rendah.",
+        "Sertakan orang atau atap supaya terasa besar."
+      ],
+      "avoid": "Flash dan zoom.",
+      "setup": { "light": -0.7, "timer": 3 },
+      "goals": ["night", "party"],
+      "subjects": ["Kembang api", "Lampion", "Api unggun", "Imlek", "Festival", "Api"],
+      "light": { "from": 0.02, "to": 0.3 }
+    },
+    {
+      "id": "jejak_lampu",
+      "displayName": "Jejak Lampu",
+      "group": "night",
+      "suitedFor": "Jalan ramai, bundaran, dan jalan tol malam",
+      "result": "Kota kebiruan; lampu kendaraan dapat menjadi garis panjang.",
+      "cameraId": "nikon_coolpix_p7000",
+      "lensId": "lens_bawaan",
+      "filmId": "film_bioskop_83",
+      "steps": [
+        "Cari jembatan penyeberangan di atas jalan yang ramai.",
+        "Di mode Pro, buka rana 5 detik atau lebih dengan ISO rendah.",
+        "Pasang HP di sandaran yang kokoh dan pakai Timer 3 detik."
+      ],
+      "avoid": "Memegang HP dengan tangan.",
+      "setup": { "timer": 3 },
+      "goals": ["night", "street"],
+      "subjects": ["Jejak cahaya", "Kemacetan", "Jalan tol", "Persimpangan", "Jembatan penyeberangan"],
+      "light": { "from": 0.05, "to": 0.36 }
+    },
+    {
+      "id": "bulan_bintang",
+      "displayName": "Bulan & Bintang",
+      "group": "night",
+      "suitedFor": "Bulan, bintang, dan langit malam di luar kota",
+      "result": "Langit biru tua yang jernih dengan bintang yang tetap putih.",
+      "cameraId": "minolta_freedom_escort",
+      "lensId": "lens_bawaan",
+      "filmId": "film_layar_500",
+      "steps": [
+        "Pasang HP di tripod dan pakai Timer 3 detik.",
+        "Untuk bintang: mode Pro, rana 10 detik atau lebih, fokus ke jauh.",
+        "Untuk bulan: zoom 5x, lalu turunkan cahaya sampai permukaannya terlihat."
+      ],
+      "avoid": "Lampu kota dan langit berawan.",
+      "setup": { "timer": 3 },
+      "goals": ["night", "landscape"],
+      "subjects": ["Bulan", "Bintang", "Bima Sakti", "Gerhana", "Aurora", "Petir"],
+      "light": { "from": 0.0, "to": 0.25 }
+    },
+    {
+      "id": "pasar_malam",
+      "displayName": "Pasar Malam",
+      "group": "night",
+      "suitedFor": "Bianglala, wahana, dan lampu warna-warni",
+      "result": "Warna lampu yang ceria, khas kamera saku 2000-an.",
+      "cameraId": "canon_ixy_digital_900_is",
+      "lensId": "lens_bawaan",
+      "filmId": "film_riang_400",
+      "steps": [
+        "Tunggu langit biru tua, sesaat setelah matahari terbenam.",
+        "Arahkan HP dari bawah wahananya ke atas.",
+        "Sertakan antrean atau penjual supaya terasa ramai."
+      ],
+      "avoid": "Langit yang sudah hitam sama sekali.",
+      "setup": { "light": -0.3 },
+      "goals": ["night", "party"],
+      "subjects": ["Pasar malam", "Bianglala", "Taman hiburan", "Lampu hias", "Karnaval", "Sirkus"],
+      "light": { "from": 0.08, "to": 0.42 }
+    },
+    {
+      "id": "pemandangan_pekat",
+      "displayName": "Pemandangan Pekat",
+      "group": "nature",
+      "suitedFor": "Gunung, hutan, dan langit senja",
+      "result": "Hijau dan biru yang pekat dengan bayangan dalam.",
+      "cameraId": "mamiya_7",
+      "lensId": "lens_35_f2",
+      "filmId": "film_zamrud_50",
+      "steps": [
+        "Potret pagi atau sore, saat bayangannya panjang.",
+        "Letakkan batu, jalan, atau pohon di bagian depan.",
+        "Nyalakan garis bantu supaya cakrawalanya lurus."
+      ],
+      "avoid": "Wajah dari dekat: kulitnya terlalu merah.",
+      "goals": ["landscape"],
+      "subjects": ["Gunung", "Bukit", "Lembah", "Danau", "Pemandangan alam", "Tebing"],
+      "light": { "from": 0.35, "to": 0.8 },
+      "avoidFaces": true
+    },
+    {
+      "id": "kabut_gunung",
+      "displayName": "Kabut Gunung",
+      "group": "nature",
+      "suitedFor": "Kabut pagi, bukit berlapis, dan lembah",
+      "result": "Pucat dan lapang, dengan lapisan bukit yang bertahap.",
+      "cameraId": "nokia_808_pureview",
+      "lensId": "lens_bawaan",
+      "filmId": "film_kapas_400",
+      "steps": [
+        "Datang sebelum matahari tinggi.",
+        "Zoom 2x supaya lapisan bukitnya merapat.",
+        "Sisakan satu benda gelap di depan, misalnya pohon."
+      ],
+      "avoid": "Tengah hari: kabutnya sudah hilang.",
+      "setup": { "zoom": 2.0, "light": 0.3 },
+      "goals": ["landscape"],
+      "subjects": ["Kabut", "Gunung berapi", "Kebun teh", "Lembah", "Langit mendung", "Awan", "Salju"],
+      "light": { "from": 0.42, "to": 0.88 }
+    },
+    {
+      "id": "hutan_hijau",
+      "displayName": "Hutan Hijau",
+      "group": "nature",
+      "suitedFor": "Hutan, kebun, dan jalan setapak",
+      "result": "Hijau segar dengan bayangan yang sejuk.",
+      "cameraId": "pentax_k1000",
+      "lensId": "lens_24_f28",
+      "filmId": "film_rimba_400",
+      "steps": [
+        "Datang saat mendung atau sehabis hujan.",
+        "Pakai jalan setapak untuk menuntun mata ke dalam.",
+        "Ketuk daun yang terang supaya tidak memutih."
+      ],
+      "avoid": "Matahari tinggi: bercaknya terlalu keras.",
+      "goals": ["landscape", "object"],
+      "subjects": ["Hutan", "Pohon", "Jalur setapak", "Pakis", "Lumut", "Bambu"],
+      "light": { "from": 0.2, "to": 0.62 }
+    },
+    {
+      "id": "senja_dua_warna",
+      "displayName": "Senja Dua Warna",
+      "group": "nature",
+      "suitedFor": "Matahari terbenam dan langit jingga",
+      "result": "Langit jingga di atas bayangan hijau-biru.",
+      "cameraId": "minolta_hi_matic_7sii",
+      "lensId": "lens_28_bintang",
+      "filmId": "film_senja_400",
+      "steps": [
+        "Mulai 20 menit sebelum matahari terbenam sampai 20 menit sesudahnya.",
+        "Ketuk langitnya, lalu turunkan cahaya sedikit.",
+        "Cari bentuk yang jelas di depan cahaya, seperti pohon atau perahu."
+      ],
+      "avoid": "Menatap matahari langsung.",
+      "setup": { "light": -0.7 },
+      "goals": ["landscape"],
+      "subjects": ["Matahari terbenam", "Langit senja", "Matahari", "Awan", "Dermaga"],
+      "light": { "from": 0.18, "to": 0.6 }
+    },
+    {
+      "id": "bunga_dekat",
+      "displayName": "Bunga dari Dekat",
+      "group": "nature",
+      "suitedFor": "Bunga, daun, dan tanaman hias",
+      "result": "Kelopaknya tetap rinci di tengah latar yang berputar lembut.",
+      "cameraId": "sony_cyber_shot_dsc_f717",
+      "lensId": "lens_85_pusar",
+      "filmId": "film_linen_400",
+      "steps": [
+        "Isi separuh bingkai dengan satu bunga saja.",
+        "Pilih latar yang jauh dan gelap.",
+        "Potret di tempat teduh atau sehabis hujan."
+      ],
+      "avoid": "Matahari terik: detail kelopaknya hilang.",
+      "setup": { "zoom": 2.0 },
+      "goals": ["object", "landscape"],
+      "subjects": ["Bunga", "Tanaman hias", "Kaktus", "Buket bunga", "Tetesan air", "Bonsai", "Tanaman"],
+      "light": { "from": 0.25, "to": 0.72 }
+    },
+    {
+      "id": "langit_luas",
+      "displayName": "Langit Luas",
+      "group": "nature",
+      "suitedFor": "Langit biru, awan, dan padang terbuka",
+      "result": "Biru jernih dan bersih, dengan ruang yang lega.",
+      "cameraId": "olympus_e_1",
+      "lensId": "lens_21_f4",
+      "filmId": "film_langit_100",
+      "steps": [
+        "Berdiri membelakangi matahari.",
+        "Beri langit dua pertiga bagian bingkai.",
+        "Tambahkan satu benda kecil supaya terasa luas."
+      ],
+      "avoid": "Langit putih saat mendung.",
+      "goals": ["landscape"],
+      "subjects": ["Langit biru", "Awan", "Padang rumput", "Layang-layang", "Balon udara", "Kincir angin", "Pelangi", "Langit"],
+      "light": { "from": 0.48, "to": 0.88 }
+    },
+    {
+      "id": "air_mengalir",
+      "displayName": "Air Mengalir",
+      "group": "nature",
+      "suitedFor": "Air terjun, sungai, dan ombak",
+      "result": "Sejuk dan jernih; airnya dapat dibuat sehalus sutra.",
+      "cameraId": "nikon_35ti",
+      "lensId": "lens_bawaan",
+      "filmId": "film_langit_100",
+      "steps": [
+        "Datang saat mendung supaya airnya tidak silau.",
+        "Di mode Pro, pilih rana 1/4 sampai 1 detik dan ISO terendah.",
+        "Sandarkan HP ke batu atau tripod, lalu pakai Timer 3 detik."
+      ],
+      "avoid": "Batu licin di dekat arus.",
+      "setup": { "timer": 3 },
+      "goals": ["landscape"],
+      "subjects": ["Air terjun", "Sungai", "Ombak", "Air mancur", "Batu", "Air"],
+      "light": { "from": 0.25, "to": 0.68 }
+    },
+    {
+      "id": "sawah_desa",
+      "displayName": "Sawah & Desa",
+      "group": "nature",
+      "suitedFor": "Sawah, kampung, dan pagi di desa",
+      "result": "Hangat dan lembut, dengan hijau yang tidak berlebihan.",
+      "cameraId": "panasonic_lumix_dmc_fx01",
+      "lensId": "lens_bawaan",
+      "filmId": "film_harian_200",
+      "steps": [
+        "Datang saat matahari baru naik.",
+        "Ikuti garis pematang supaya mata diajak masuk.",
+        "Sertakan petani, gubuk, atau kerbau sebagai pembanding."
+      ],
+      "avoid": "Langit putih yang mengisi separuh bingkai.",
+      "goals": ["landscape", "street"],
+      "subjects": ["Sawah", "Desa", "Ladang", "Gubuk", "Padi & gandum", "Kerbau", "Kawanan ternak", "Kebun teh"],
+      "light": { "from": 0.35, "to": 0.82 }
+    },
+    {
+      "id": "liburan_pantai",
+      "displayName": "Liburan Pantai",
+      "group": "travel",
+      "suitedFor": "Laut, langit cerah, dan foto liburan",
+      "result": "Laut toska yang bersih dan pasir yang hangat.",
+      "cameraId": "nikon_fm2",
+      "lensId": "lens_28_f28",
+      "filmId": "film_pesisir_200",
+      "steps": [
+        "Potret saat matahari terang, pagi atau sore.",
+        "Nyalakan garis bantu supaya garis lautnya lurus.",
+        "Jadikan seseorang atau perahu sebagai pusat perhatian."
+      ],
+      "avoid": "Tengah hari: pasirnya menyilaukan.",
+      "goals": ["landscape", "street"],
+      "subjects": ["Pantai", "Laut", "Pulau", "Perahu", "Pasir", "Selancar", "Pohon kelapa"],
+      "light": { "from": 0.45, "to": 0.85 }
+    },
+    {
+      "id": "emas_sore",
+      "displayName": "Emas Sore",
+      "group": "travel",
+      "suitedFor": "Matahari sore, jalan-jalan, dan foto santai",
+      "result": "Cahaya madu dengan sorotan krem yang berpendar.",
+      "cameraId": "canon_ae_1",
+      "lensId": "lens_50_f14",
+      "filmId": "film_surya_200",
+      "steps": [
+        "Potret satu jam sebelum matahari terbenam.",
+        "Biarkan matahari berada di belakang atau di samping orangnya.",
+        "Ketuk wajahnya supaya tidak menjadi gelap."
+      ],
+      "avoid": "Tempat teduh: warna emasnya tidak muncul.",
+      "goals": ["street", "retro", "portrait"],
+      "subjects": ["Sinar matahari", "Orang berjalan", "Ilalang", "Langit senja", "Sepeda"],
+      "light": { "from": 0.35, "to": 0.75 }
+    },
+    {
+      "id": "kartu_pos",
+      "displayName": "Kartu Pos",
+      "group": "travel",
+      "suitedFor": "Tempat terkenal, alun-alun, dan monumen",
+      "result": "Langit toska dan warna cetak, seperti kartu pos lama.",
+      "cameraId": "rollei_35",
+      "lensId": "lens_bawaan",
+      "filmId": "film_kartu_pos_50",
+      "steps": [
+        "Datang pagi, sebelum tempatnya ramai.",
+        "Letakkan jalan atau bunga di bagian depan.",
+        "Sisakan langit yang lega di atas bangunannya."
+      ],
+      "avoid": "Langit mendung.",
+      "goals": ["street", "landscape", "retro"],
+      "subjects": ["Monumen", "Alun-alun", "Pemandangan kota", "Istana", "Menara jam", "Air mancur", "Patung"],
+      "light": { "from": 0.4, "to": 0.82 }
+    },
+    {
+      "id": "panorama_lebar",
+      "displayName": "Panorama Lebar",
+      "group": "travel",
+      "suitedFor": "Garis pantai, jembatan, dan barisan gedung",
+      "result": "Bingkai panjang yang tajam sampai ke tepi.",
+      "cameraId": "hasselblad_xpan",
+      "lensId": "lens_bawaan",
+      "filmId": "film_zamrud_50",
+      "steps": [
+        "Pegang HP mendatar.",
+        "Cari garis panjang: cakrawala, pagar, atau jalan.",
+        "Letakkan tokohnya di sepertiga kiri atau kanan."
+      ],
+      "avoid": "Benda tinggi yang terpotong di atas.",
+      "goals": ["landscape", "street"],
+      "subjects": ["Jembatan", "Pelabuhan", "Pemandangan kota", "Danau", "Teluk", "Dermaga"],
+      "light": { "from": 0.32, "to": 0.8 }
+    },
+    {
+      "id": "jendela_kereta",
+      "displayName": "Jendela Kereta",
+      "group": "travel",
+      "suitedFor": "Pemandangan dari kereta, bus, dan pesawat",
+      "result": "Bingkai tegak berbutir, seperti catatan di perjalanan.",
+      "cameraId": "pentax_17",
+      "lensId": "lens_bawaan",
+      "filmId": "film_harian_200",
+      "steps": [
+        "Dekatkan HP ke kaca supaya pantulan dari dalam hilang.",
+        "Pilih benda yang jauh; yang dekat akan kabur.",
+        "Ambil beberapa foto berturut-turut, lalu pilih satu."
+      ],
+      "avoid": "Flash: hanya kacanya yang terlihat.",
+      "goals": ["landscape", "street", "retro"],
+      "subjects": ["Kereta", "Sayap pesawat", "Pesawat", "Interior mobil", "Rel kereta", "Bus"],
+      "light": { "from": 0.3, "to": 0.78 }
+    },
+    {
+      "id": "petualangan",
+      "displayName": "Petualangan",
+      "group": "travel",
+      "suitedFor": "Mendaki, bersepeda, dan olahraga air",
+      "result": "Sangat lebar dan cerah, seolah ikut berada di sana.",
+      "cameraId": "gopro_hero3",
+      "lensId": "lens_bawaan",
+      "filmId": "film_netral",
+      "steps": [
+        "Sertakan tangan, setang, atau sepatu di bagian bawah.",
+        "Letakkan cakrawala di tengah supaya tidak melengkung.",
+        "Potret di siang hari; tempat gelap membuatnya berbintik."
+      ],
+      "avoid": "Tokoh yang jauh: ia menjadi kecil sekali.",
+      "goals": ["landscape", "street"],
+      "subjects": ["Mendaki", "Bersepeda", "Sepeda gunung", "Selancar", "Menyelam", "Kayak", "Panjat tebing", "Perkemahan", "Ski", "Berenang"],
+      "light": { "from": 0.42, "to": 0.88 }
+    },
+    {
+      "id": "catatan_jalan",
+      "displayName": "Catatan Perjalanan",
+      "group": "travel",
+      "suitedFor": "Tiket, jajanan, jalan, dan hal kecil",
+      "result": "Bingkai tegak dengan merah dan cokelat yang dalam.",
+      "cameraId": "olympus_pen_ee_3",
+      "lensId": "lens_bawaan",
+      "filmId": "film_kenanga_64",
+      "steps": [
+        "Potret hal kecil yang biasanya terlewat.",
+        "Ambil berpasangan: satu tempat, satu benda.",
+        "Sandingkan keduanya di Susunan Setengah Bingkai."
+      ],
+      "avoid": "Memotret semuanya dari jarak yang sama.",
+      "goals": ["retro", "street", "object"],
+      "subjects": ["Tiket", "Peta", "Koper", "Ransel", "Bandara", "Jajanan pinggir jalan", "Rambu lalu lintas"],
+      "light": { "from": 0.35, "to": 0.78 }
+    },
+    {
+      "id": "pesta_flash",
+      "displayName": "Pesta Flash",
+      "group": "party",
+      "suitedFor": "Pesta, ulang tahun, dan foto bareng teman",
+      "result": "Wajah terang di depan latar gelap, khas foto pesta.",
+      "cameraId": "contax_t2",
+      "lensId": "lens_bawaan",
+      "filmId": "film_linen_400",
+      "steps": [
+        "Nyalakan flash dan ambil dari jarak satu sampai dua meter.",
+        "Jauhkan orangnya dari tembok supaya bayangannya hilang.",
+        "Potret saat orang tertawa, bukan saat berpose."
+      ],
+      "avoid": "Kaca atau cermin di belakang orangnya.",
+      "setup": { "flash": "on" },
+      "goals": ["party", "portrait"],
+      "subjects": ["Pesta", "Ulang tahun", "Orang tertawa", "Foto bersama"],
+      "light": { "from": 0.05, "to": 0.55 }
+    },
+    {
+      "id": "sekali_pakai",
+      "displayName": "Kenangan Acara",
+      "group": "party",
+      "suitedFor": "Acara sekolah, piknik, dan jalan bersama",
+      "result": "Hangat, berbutir, dan sedikit gelap di sudut.",
+      "cameraId": "kodak_funsaver",
+      "lensId": "lens_bawaan",
+      "filmId": "film_surya_200",
+      "steps": [
+        "Nyalakan flash bila di dalam ruangan.",
+        "Berdiri satu sampai tiga meter dari orangnya.",
+        "Jangan diperiksa satu per satu; nikmati dulu acaranya."
+      ],
+      "avoid": "Benda yang lebih dekat dari satu meter.",
+      "setup": { "flash": "auto" },
+      "goals": ["retro", "party"],
+      "subjects": ["Pelajar", "Sekolah", "Perkemahan", "Piknik", "Foto bersama", "Acara"],
+      "light": { "from": 0.35, "to": 0.75 }
+    },
+    {
+      "id": "hari_bahagia",
+      "displayName": "Hari Bahagia",
+      "group": "party",
+      "suitedFor": "Pernikahan, lamaran, dan akad",
+      "result": "Gaun putih tetap rinci dan kulitnya lembut.",
+      "cameraId": "fujifilm_finepix_s5_pro",
+      "lensId": "lens_35_f14",
+      "filmId": "film_linen_400",
+      "steps": [
+        "Ketuk bagian gaun yang putih supaya detailnya tidak hilang.",
+        "Cari momen sebelum dan sesudah upacara.",
+        "Zoom 2x supaya tidak menghalangi tamu."
+      ],
+      "avoid": "Flash saat ijab atau janji diucapkan.",
+      "setup": { "zoom": 2.0 },
+      "goals": ["portrait", "party"],
+      "subjects": ["Pernikahan", "Pengantin", "Gaun pengantin", "Cincin", "Buket bunga"],
+      "light": { "from": 0.28, "to": 0.75 }
+    },
+    {
+      "id": "hari_wisuda",
+      "displayName": "Hari Wisuda",
+      "group": "party",
+      "suitedFor": "Wisuda, toga, dan foto bersama orang tua",
+      "result": "Cerah dan tajam, dengan warna toga yang segar.",
+      "cameraId": "contax_g2",
+      "lensId": "lens_50_f14",
+      "filmId": "film_riang_400",
+      "steps": [
+        "Cari sisi gedung yang teduh dan terang merata.",
+        "Untuk lempar topi, potret pada hitungan ketiga.",
+        "Zoom 2x untuk foto berdua dengan orang tua."
+      ],
+      "avoid": "Kerumunan tepat di belakangnya.",
+      "goals": ["portrait", "party"],
+      "subjects": ["Wisuda", "Pelajar", "Keluarga", "Buket bunga"],
+      "light": { "from": 0.35, "to": 0.78 }
+    },
+    {
+      "id": "lampu_panggung",
+      "displayName": "Lampu Panggung",
+      "group": "party",
+      "suitedFor": "Konser, pentas, dan lampu sorot",
+      "result": "Setiap lampu sorot bersinar ke delapan arah.",
+      "cameraId": "canon_powershot_s95",
+      "lensId": "lens_filter_bintang_8",
+      "filmId": "film_neon_500",
+      "steps": [
+        "Tunggu lampu depan menyinari wajah pemainnya.",
+        "Ketuk wajahnya, lalu turunkan cahaya sedikit.",
+        "Sertakan tangan penonton di bagian bawah."
+      ],
+      "avoid": "Flash: tidak akan sampai ke panggung.",
+      "setup": { "light": -0.7 },
+      "goals": ["night", "party"],
+      "subjects": ["Konser", "Panggung", "Lampu panggung", "Penyanyi", "Penari"],
+      "light": { "from": 0.04, "to": 0.36 }
+    },
+    {
+      "id": "bilik_foto",
+      "displayName": "Bilik Foto",
+      "group": "party",
+      "suitedFor": "Gaya lucu berdua, bertiga, atau berempat",
+      "result": "Terang dan kontras, seperti keluar dari bilik foto.",
+      "cameraId": "fujifilm_instax_mini_90_neo_classic",
+      "lensId": "lens_bawaan",
+      "filmId": "film_netral",
+      "steps": [
+        "Berdiri rapat di depan tembok atau kain polos.",
+        "Nyalakan flash dan pakai Timer 3 detik.",
+        "Ambil empat gaya, lalu gabungkan di Susunan Strip Foto."
+      ],
+      "avoid": "Latar yang ramai.",
+      "setup": { "flash": "on", "timer": 3 },
+      "goals": ["party", "portrait"],
+      "subjects": ["Foto bersama", "Pasangan", "Selfie", "Latar polos", "Senyum"],
+      "light": { "from": 0.15, "to": 0.72 }
+    },
+    {
+      "id": "pinggir_lapangan",
+      "displayName": "Pinggir Lapangan",
+      "group": "party",
+      "suitedFor": "Sepak bola, basket, dan lomba lari",
+      "result": "Warna tegas dan segar untuk gerakan yang cepat.",
+      "cameraId": "nikon_d200",
+      "lensId": "lens_135_f28",
+      "filmId": "film_riang_400",
+      "steps": [
+        "Di mode Pro, pilih rana 1/500 detik atau lebih cepat.",
+        "Arahkan HP ke tempat bola akan datang, bukan mengejarnya.",
+        "Cari wajah: raut tegang lebih kuat daripada bolanya."
+      ],
+      "avoid": "Lapangan gelap: gerakannya menjadi buram.",
+      "setup": { "zoom": 2.0 },
+      "goals": ["party", "street"],
+      "subjects": ["Kegiatan olahraga", "Lapangan olahraga", "Bola", "Stadion", "Piala"],
+      "light": { "from": 0.35, "to": 0.82 }
+    },
+    {
+      "id": "pawai_budaya",
+      "displayName": "Pawai & Adat",
+      "group": "party",
+      "suitedFor": "Karnaval, tari daerah, dan upacara adat",
+      "result": "Warna kain dan hiasan menyala dan rinci.",
+      "cameraId": "nikon_zf",
+      "lensId": "lens_35_f2",
+      "filmId": "film_kirana_100",
+      "steps": [
+        "Berdiri di tikungan jalur, saat barisannya menghadap Anda.",
+        "Pegang HP setinggi dada penarinya.",
+        "Ambil terpisah: tangan, hiasan kepala, lalu wajah."
+      ],
+      "avoid": "Menghalangi jalur barisan.",
+      "goals": ["party", "street", "portrait"],
+      "subjects": ["Karnaval", "Tari tradisional", "Baju tradisional", "Upacara", "Penari", "Festival", "Topeng", "Gamelan"],
+      "light": { "from": 0.3, "to": 0.82 }
+    },
+    {
+      "id": "figur_diorama",
+      "displayName": "Figur & Diorama",
+      "group": "objects",
+      "suitedFor": "Figur, Lego, dan model kendaraan",
+      "result": "Dramatis seperti adegan film, dengan latar yang gelap.",
+      "cameraId": "sony_cyber_shot_dsc_rx100",
+      "lensId": "lens_50_f14",
+      "filmId": "film_bioskop_83",
+      "steps": [
+        "Turunkan HP sampai setinggi mata figurnya.",
+        "Pakai satu lampu kecil dari samping, misalnya senter.",
+        "Beri jarak antara figur dan latarnya."
+      ],
+      "avoid": "Memotret dari atas: figurnya tampak kecil.",
+      "setup": { "zoom": 2.0, "light": -0.3 },
+      "goals": ["object"],
+      "subjects": ["Figur", "Lego", "Robot mainan", "Miniatur", "Mobil mainan", "Pahlawan super", "Dinosaurus"],
+      "light": { "from": 0.08, "to": 0.52 }
+    },
+    {
+      "id": "koleksi_cerah",
+      "displayName": "Koleksi Cerah",
+      "group": "objects",
+      "suitedFor": "Rak koleksi, boneka, dan balok susun",
+      "result": "Warna cerah dan bersih, semua detailnya terlihat.",
+      "cameraId": "sony_cyber_shot_dsc_t7",
+      "lensId": "lens_40_f28",
+      "filmId": "film_kirana_100",
+      "steps": [
+        "Taruh di dekat jendela atau di bawah lampu putih.",
+        "Pakai kertas putih sebagai alas sekaligus latar.",
+        "Susun yang kecil di depan dan yang besar di belakang."
+      ],
+      "avoid": "Lampu yang memantul di kotak plastik.",
+      "setup": { "light": 0.3 },
+      "goals": ["object"],
+      "subjects": ["Mainan", "Boneka", "Rak", "Balok susun", "Rubik", "Tokoh kartun", "Figur"],
+      "light": { "from": 0.42, "to": 0.88 }
+    },
+    {
+      "id": "foto_jualan",
+      "displayName": "Foto Jualan",
+      "group": "objects",
+      "suitedFor": "Barang dagangan, kemasan, dan kerajinan",
+      "result": "Bersih dan tajam, dengan warna mendekati aslinya.",
+      "cameraId": "canon_powershot_g10",
+      "lensId": "lens_bawaan",
+      "filmId": "film_jernih_100",
+      "steps": [
+        "Taruh barangnya di atas kertas putih dekat jendela.",
+        "Berdirikan karton putih di seberangnya untuk mengisi bayangan.",
+        "Zoom 2x dari jarak satu meter supaya bentuknya tidak melar."
+      ],
+      "avoid": "Lampu kuning: warnanya tidak sesuai asli.",
+      "setup": { "zoom": 2.0, "light": 0.3 },
+      "goals": ["object"],
+      "subjects": ["Foto produk", "Kemasan", "Botol", "Kosmetik", "Parfum", "Kerajinan tangan", "Rajutan", "Barang"],
+      "light": { "from": 0.5, "to": 0.92 }
+    },
+    {
+      "id": "ruang_pamer",
+      "displayName": "Ruang Pamer",
+      "group": "objects",
+      "suitedFor": "Museum, galeri, patung, dan lukisan",
+      "result": "Warna karya tetap setia, dengan bayangan yang lembut.",
+      "cameraId": "nokia_n8",
+      "lensId": "lens_40_f28",
+      "filmId": "film_layar_250",
+      "steps": [
+        "Berdiri tepat di depan karyanya, sejajar dengan bingkainya.",
+        "Bergeser sedikit bila lampunya memantul di kaca.",
+        "Sertakan satu pengunjung supaya ukurannya terasa."
+      ],
+      "avoid": "Flash: banyak museum melarangnya.",
+      "goals": ["object", "indoor"],
+      "subjects": ["Karya seni", "Museum", "Galeri seni", "Lukisan", "Patung", "Tembikar", "Pameran", "Topeng"],
+      "light": { "from": 0.12, "to": 0.62 }
+    },
+    {
+      "id": "padu_padan",
+      "displayName": "Padu Padan",
+      "group": "objects",
+      "suitedFor": "Baju, sepatu, dan tas yang ditata",
+      "result": "Lembut dan rapi, dengan warna kain yang wajar.",
+      "cameraId": "casio_exilim_ex_z1080",
+      "lensId": "lens_bawaan",
+      "filmId": "film_linen_400",
+      "steps": [
+        "Tata di lantai kayu atau di atas seprai polos.",
+        "Angkat HP tegak lurus di atasnya.",
+        "Sisakan jarak yang sama di antara tiap barang."
+      ],
+      "avoid": "Bayangan badan Anda sendiri.",
+      "goals": ["object"],
+      "subjects": ["Sepatu", "Tas", "Kaus", "Celana", "Topi", "Kacamata", "Pakaian", "Dompet"],
+      "light": { "from": 0.35, "to": 0.82 }
+    },
+    {
+      "id": "meja_kerja",
+      "displayName": "Meja Kerja",
+      "group": "objects",
+      "suitedFor": "Laptop, buku, dan meja belajar",
+      "result": "Tenang dan rapi, dengan warna yang tidak berebut.",
+      "cameraId": "canon_powershot_g9",
+      "lensId": "lens_35_f2",
+      "filmId": "film_warta_64",
+      "steps": [
+        "Rapikan kabel, lalu sisakan tiga benda saja.",
+        "Potret tegak lurus dari atas atau miring 45 derajat.",
+        "Redupkan layar laptop supaya tidak menyilaukan."
+      ],
+      "avoid": "Layar yang memantulkan jendela.",
+      "goals": ["object", "indoor"],
+      "subjects": ["Meja kerja", "Laptop", "Buku", "Keyboard", "Alat tulis", "Komputer", "Buku catatan", "Tulisan"],
+      "light": { "from": 0.28, "to": 0.78 }
+    },
+    {
+      "id": "barang_antik",
+      "displayName": "Barang Antik",
+      "group": "objects",
+      "suitedFor": "Jam tua, radio, mesin tik, dan warisan",
+      "result": "Cokelat hangat dengan cahaya yang menyebar tipis.",
+      "cameraId": "zorki_4",
+      "lensId": "lens_50_lawas",
+      "filmId": "film_kayu_manis",
+      "steps": [
+        "Pakai satu arah cahaya dari samping.",
+        "Dekati goresan, karat, atau tulisan mereknya.",
+        "Taruh di atas kain gelap."
+      ],
+      "avoid": "Barang baru yang ikut terlihat.",
+      "goals": ["object", "retro", "monochrome"],
+      "subjects": ["Mesin tik", "Radio", "Jam weker", "Jam dinding", "Kamera analog", "Telepon rumah", "Mesin jahit", "Keris"],
+      "light": { "from": 0.15, "to": 0.62 }
+    },
+    {
+      "id": "kilau_kecil",
+      "displayName": "Kilau Kecil",
+      "group": "objects",
+      "suitedFor": "Cincin, jam tangan, dan perhiasan",
+      "result": "Pantulan kecil menjadi bintang di atas latar gelap.",
+      "cameraId": "contax_i4r",
+      "lensId": "lens_filter_bintang",
+      "filmId": "film_jernih_100",
+      "steps": [
+        "Taruh di atas kain gelap dengan satu lampu kecil.",
+        "Geser HP perlahan sampai kilaunya muncul.",
+        "Bersihkan debu dan sidik jarinya lebih dulu."
+      ],
+      "avoid": "Lampu yang menyinari dari depan.",
+      "setup": { "zoom": 2.0, "light": -0.7 },
+      "goals": ["object"],
+      "subjects": ["Perhiasan", "Jam tangan", "Koin", "Mahkota"],
+      "light": { "from": 0.05, "to": 0.48 }
+    },
+    {
+      "id": "musik_di_kamar",
+      "displayName": "Musik di Kamar",
+      "group": "objects",
+      "suitedFor": "Gitar, piano, kaset, dan piringan hitam",
+      "result": "Kayu tampak hangat di bawah lampu kamar.",
+      "cameraId": "yashica_electro_35_gsn",
+      "lensId": "lens_50_f15",
+      "filmId": "film_linen_400",
+      "steps": [
+        "Nyalakan satu lampu meja saja.",
+        "Potret menyusuri leher gitar atau deretan tutsnya.",
+        "Ketuk bagian kayu yang terang."
+      ],
+      "avoid": "Lampu putih dari langit-langit.",
+      "goals": ["object", "indoor", "night"],
+      "subjects": ["Alat musik", "Piringan hitam", "Kaset", "Headphone", "Speaker", "Studio musik"],
+      "light": { "from": 0.08, "to": 0.48 }
+    },
+    {
+      "id": "garis_kota",
+      "displayName": "Garis Kota",
+      "group": "buildings",
+      "suitedFor": "Gedung, tangga, dan bentuk tegas",
+      "result": "Hitam putih halus dengan garis yang tajam.",
+      "cameraId": "sigma_dp1_merrill",
+      "lensId": "lens_28_f28",
+      "filmId": "film_grafit_50",
+      "steps": [
+        "Nyalakan garis bantu agar bangunan lurus.",
+        "Cari bentuk yang berulang: jendela, tangga, atau tiang.",
+        "Mundur, lalu zoom supaya gedungnya tidak miring."
+      ],
+      "avoid": "Pohon dan kabel di depan bangunan.",
+      "goals": ["monochrome", "street"],
+      "subjects": ["Gedung kantor", "Tangga", "Pilar", "Tembok beton", "Pola", "Gedung tinggi"],
+      "light": { "from": 0.4, "to": 0.8 },
+      "avoidFaces": true
+    },
+    {
+      "id": "ruang_lapang",
+      "displayName": "Ruang Lapang",
+      "group": "buildings",
+      "suitedFor": "Kamar, ruang tamu, dan penginapan",
+      "result": "Ruang sempit terasa luas dan terang.",
+      "cameraId": "kodak_easyshare_v570",
+      "lensId": "lens_bawaan",
+      "filmId": "film_linen_400",
+      "steps": [
+        "Berdiri di sudut ruangan dan pegang HP setinggi dada.",
+        "Jaga HP tetap tegak supaya dindingnya lurus.",
+        "Buka tirai lebar-lebar dan rapikan yang tergeletak."
+      ],
+      "avoid": "Cermin yang memperlihatkan Anda.",
+      "setup": { "zoom": 0.6, "light": 0.3 },
+      "goals": ["indoor"],
+      "subjects": ["Kamar tidur", "Ruang tamu", "Kamar hotel", "Dapur", "Kamar mandi", "Lobi hotel", "Ruangan", "Perabot"],
+      "light": { "from": 0.38, "to": 0.82 }
+    },
+    {
+      "id": "bangunan_tua",
+      "displayName": "Bangunan Tua",
+      "group": "buildings",
+      "suitedFor": "Candi, masjid, gereja, dan rumah lama",
+      "result": "Persegi dan tenang, dengan warna batu yang dalam.",
+      "cameraId": "yashica_mat_124g",
+      "lensId": "lens_bawaan",
+      "filmId": "film_kenanga_64",
+      "steps": [
+        "Datang saat cahaya menyamping, pagi atau sore.",
+        "Luruskan bangunannya dengan garis bantu.",
+        "Ambil satu foto utuh dan satu foto detail."
+      ],
+      "avoid": "Kendaraan yang parkir di depannya.",
+      "goals": ["street", "landscape", "retro"],
+      "subjects": ["Candi", "Masjid", "Gereja", "Rumah adat", "Kuil", "Reruntuhan", "Benteng", "Kastel", "Ukiran", "Bangunan"],
+      "light": { "from": 0.32, "to": 0.78 }
+    },
+    {
+      "id": "kaca_dan_baja",
+      "displayName": "Kaca & Baja",
+      "group": "buildings",
+      "suitedFor": "Gedung kaca, jembatan, dan stasiun",
+      "result": "Dingin dan tegas, dengan garis yang melebar ke atas.",
+      "cameraId": "leica_m9",
+      "lensId": "lens_16_f28",
+      "filmId": "film_metropol_100",
+      "steps": [
+        "Berdiri dekat kaki gedung, lalu arahkan HP ke atas.",
+        "Cari pantulan langit di kacanya.",
+        "Mulai garis utamanya dari sudut bingkai."
+      ],
+      "avoid": "Cahaya dari belakang gedung.",
+      "goals": ["street"],
+      "subjects": ["Gedung tinggi", "Gedung kantor", "Bandara", "Eskalator", "Mal", "Stasiun"],
+      "light": { "from": 0.35, "to": 0.78 }
+    },
+    {
+      "id": "jam_biru",
+      "displayName": "Jam Biru",
+      "group": "buildings",
+      "suitedFor": "Gedung dan kota sesudah matahari terbenam",
+      "result": "Langit biru tua dengan lampu yang hangat.",
+      "cameraId": "fujifilm_finepix_f31fd",
+      "lensId": "lens_35_f2",
+      "filmId": "film_neon_500",
+      "steps": [
+        "Mulai 15 sampai 30 menit setelah matahari terbenam.",
+        "Sandarkan HP dan pakai Timer 3 detik.",
+        "Luruskan gedungnya dengan garis bantu."
+      ],
+      "avoid": "Menunggu sampai langitnya hitam.",
+      "setup": { "timer": 3 },
+      "goals": ["night", "street", "landscape"],
+      "subjects": ["Pemandangan kota", "Lampu kota", "Menara", "Pelabuhan", "Mercusuar", "Hotel"],
+      "light": { "from": 0.1, "to": 0.42 }
+    },
+    {
+      "id": "kota_maket",
+      "displayName": "Kota Maket",
+      "group": "buildings",
+      "suitedFor": "Jalan, stasiun, dan kota dari tempat tinggi",
+      "result": "Kota sungguhan tampak seperti maket kecil.",
+      "cameraId": "samsung_galaxy_s_ii",
+      "lensId": "lens_miniatur",
+      "filmId": "film_riang_400",
+      "steps": [
+        "Potret ke bawah dari gedung, jembatan, atau bukit.",
+        "Letakkan tokohnya di garis tengah; hanya bagian itu yang tajam.",
+        "Pilih siang yang cerah dengan orang atau mobil kecil."
+      ],
+      "avoid": "Memotret sejajar dengan jalan.",
+      "goals": ["street", "landscape"],
+      "subjects": ["Foto udara", "Kemacetan", "Persimpangan", "Rel kereta", "Pelabuhan", "Proyek bangunan"],
+      "light": { "from": 0.42, "to": 0.88 }
+    },
+    {
+      "id": "berkas_cahaya",
+      "displayName": "Berkas Cahaya",
+      "group": "buildings",
+      "suitedFor": "Masjid, gereja, tangga, dan jendela tinggi",
+      "result": "Cahaya yang masuk terlihat berpendar lembut.",
+      "cameraId": "konica_big_mini_bm_201",
+      "lensId": "lens_filter_kabut",
+      "filmId": "film_layar_250",
+      "steps": [
+        "Datang saat matahari menembus jendelanya.",
+        "Berdiri di sisi yang gelap, menghadap cahaya.",
+        "Ketuk bagian terang supaya ruangannya tetap gelap."
+      ],
+      "avoid": "Menyalakan semua lampu.",
+      "setup": { "light": -0.3 },
+      "goals": ["indoor", "street"],
+      "subjects": ["Dalam masjid", "Dalam gereja", "Kaca patri", "Lorong", "Jendela", "Sinar matahari", "Cahaya"],
+      "light": { "from": 0.12, "to": 0.52 }
+    },
+    {
+      "id": "menatap_ke_atas",
+      "displayName": "Menatap ke Atas",
+      "group": "buildings",
+      "suitedFor": "Kubah, langit-langit, dan pohon dari bawah",
+      "result": "Dunia bulat di dalam bingkai hitam.",
+      "cameraId": "nikon_coolpix_990",
+      "lensId": "lens_12_bundar",
+      "filmId": "film_jernih_100",
+      "steps": [
+        "Berdiri tepat di tengah ruangan atau di bawah pohon.",
+        "Arahkan HP lurus ke atas.",
+        "Putar badan sampai garisnya seimbang."
+      ],
+      "avoid": "Tokoh di pinggir: tertutup bingkai hitam.",
+      "goals": ["indoor", "street", "landscape"],
+      "subjects": ["Kubah", "Langit-langit", "Dalam masjid", "Pilar", "Batang pohon"],
+      "light": { "from": 0.3, "to": 0.82 }
+    },
+    {
+      "id": "jalanan_hitam_putih",
+      "displayName": "Jalanan Hitam Putih",
+      "group": "mono",
+      "suitedFor": "Suasana jalan, pasar, dan orang beraktivitas",
+      "result": "Abu-abu yang kaya dengan kontras yang pas.",
+      "cameraId": "leica_m6",
+      "lensId": "lens_35_f2",
+      "filmId": "film_monokrom_400",
+      "steps": [
+        "Cari bayangan tegas dan latar yang sederhana.",
+        "Tunggu satu orang lewat, lalu potret saat ia melangkah.",
+        "Abaikan warnanya; lihat terang dan gelapnya saja."
+      ],
+      "avoid": "Tokoh dan latar yang sama terang.",
+      "goals": ["street", "monochrome"],
+      "subjects": ["Orang berjalan", "Jalan kota", "Trotoar", "Zebra cross", "Keramaian", "Bayangan"],
+      "light": { "from": 0.22, "to": 0.7 }
+    },
+    {
+      "id": "potret_perak",
+      "displayName": "Potret Perak",
+      "group": "mono",
+      "suitedFor": "Potret serius, seniman, dan orang tua",
+      "result": "Abu-abu halus dengan sorot mata yang tajam.",
+      "cameraId": "leica_m_monochrom",
+      "lensId": "lens_50_f14",
+      "filmId": "film_netral",
+      "steps": [
+        "Pakai satu cahaya dari samping.",
+        "Pilih latar gelap yang jauh di belakangnya.",
+        "Zoom 2x dan ketuk mata yang lebih dekat."
+      ],
+      "avoid": "Cahaya rata dari depan.",
+      "setup": { "zoom": 2.0 },
+      "goals": ["monochrome", "portrait"],
+      "subjects": ["Foto hitam putih", "Potret setengah badan", "Pria", "Musisi", "Wajah"],
+      "light": { "from": 0.15, "to": 0.62 }
+    },
+    {
+      "id": "wajah_berkarakter",
+      "displayName": "Wajah Berkarakter",
+      "group": "mono",
+      "suitedFor": "Janggut, keriput, dan wajah berpengalaman",
+      "result": "Kulit lebih gelap dan bertekstur, seperti foto studio lama.",
+      "cameraId": "leica_m3",
+      "lensId": "lens_50_lawas",
+      "filmId": "film_orto_80",
+      "steps": [
+        "Hadapkan ia ke jendela, lalu minta menoleh sedikit.",
+        "Dekati sampai wajahnya memenuhi bingkai.",
+        "Biarkan garis wajahnya terlihat, tanpa flash."
+      ],
+      "avoid": "Lipstik merah: bibirnya menjadi hitam.",
+      "setup": { "zoom": 2.0 },
+      "goals": ["monochrome", "portrait", "retro"],
+      "subjects": ["Lansia", "Janggut", "Petani", "Pria"],
+      "light": { "from": 0.2, "to": 0.62 }
+    },
+    {
+      "id": "berita_malam",
+      "displayName": "Berita Malam",
+      "group": "mono",
+      "suitedFor": "Kejadian malam, keramaian, dan lorong",
+      "result": "Kilatan keras dan latar hitam, seperti koran tahun 1940-an.",
+      "cameraId": "graflex_speed_graphic",
+      "lensId": "lens_bawaan",
+      "filmId": "film_arang_400",
+      "steps": [
+        "Nyalakan flash dari jarak dua sampai tiga meter.",
+        "Pilih latar yang gelap supaya orangnya menonjol.",
+        "Potret saat orang sedang sibuk, bukan berpose."
+      ],
+      "avoid": "Tembok putih tepat di belakangnya.",
+      "setup": { "flash": "on" },
+      "goals": ["monochrome", "night", "party"],
+      "subjects": ["Keramaian", "Polisi", "Unjuk rasa", "Lorong", "Jalan malam", "Pesta"],
+      "light": { "from": 0.03, "to": 0.36 }
+    },
+    {
+      "id": "daun_salju",
+      "displayName": "Daun Salju",
+      "group": "mono",
+      "suitedFor": "Pohon, taman, dan langit biru tengah hari",
+      "result": "Daun seputih salju di bawah langit yang hitam.",
+      "cameraId": "leica_m8",
+      "lensId": "lens_28_f28",
+      "filmId": "film_salju_400",
+      "steps": [
+        "Datang saat matahari tinggi dan langitnya biru.",
+        "Pilih pohon rindang atau hamparan rumput.",
+        "Sertakan jalan atau bangunan sebagai bagian yang gelap."
+      ],
+      "avoid": "Ruangan dan cuaca mendung.",
+      "goals": ["monochrome", "landscape"],
+      "subjects": ["Pohon", "Taman", "Rumput", "Langit biru", "Padang rumput", "Semak"],
+      "light": { "from": 0.42, "to": 0.88 },
+      "avoidFaces": true
+    },
+    {
+      "id": "siluet",
+      "displayName": "Siluet",
+      "group": "mono",
+      "suitedFor": "Bentuk orang, pohon, atau gedung di depan cahaya",
+      "result": "Hanya hitam dan putih: bentuknya yang bercerita.",
+      "cameraId": "nikon_l35af",
+      "lensId": "lens_bawaan",
+      "filmId": "film_siluet_6",
+      "steps": [
+        "Letakkan tokohnya di depan langit atau jendela terang.",
+        "Pastikan tangan dan kakinya terpisah supaya bentuknya terbaca.",
+        "Ketuk latar yang terang, lalu turunkan cahaya."
+      ],
+      "avoid": "Latar yang ramai.",
+      "setup": { "light": -1.0 },
+      "goals": ["monochrome", "landscape"],
+      "subjects": ["Siluet", "Matahari terbenam", "Orang berdiri", "Pohon kelapa", "Patung"],
+      "light": { "from": 0.28, "to": 0.78 },
+      "avoidFaces": true
+    },
+    {
+      "id": "kasar_dan_dekat",
+      "displayName": "Kasar & Dekat",
+      "group": "mono",
+      "suitedFor": "Jalanan, ekspresi, dan momen spontan",
+      "result": "Butiran kasar dan hitam pekat, terasa mentah.",
+      "cameraId": "ricoh_gr_digital_iii",
+      "lensId": "lens_28_f28",
+      "filmId": "film_arang_400",
+      "steps": [
+        "Dekati sampai hanya tersisa satu langkah.",
+        "Miringkan HP bila terasa lebih hidup.",
+        "Cari matahari rendah atau satu lampu yang keras."
+      ],
+      "avoid": "Cahaya yang rata dan lembut.",
+      "goals": ["monochrome", "street"],
+      "subjects": ["Orang berjalan", "Tangan", "Rokok", "Keramaian", "Kucing hitam"],
+      "light": { "from": 0.12, "to": 0.62 }
+    },
+    {
+      "id": "rol_hitam_putih",
+      "displayName": "Rol Hitam Putih",
+      "group": "mono",
+      "suitedFor": "Jalan bersama teman dan acara santai",
+      "result": "Hitam putih berbutir, sederhana dan jujur.",
+      "cameraId": "ilford_hp5_plus_single_use_camera",
+      "lensId": "lens_bawaan",
+      "filmId": "film_netral",
+      "steps": [
+        "Nyalakan flash, kecuali di bawah matahari.",
+        "Berdiri satu sampai tiga meter dari orangnya.",
+        "Simpan juga foto yang miring; itu yang membuatnya hidup."
+      ],
+      "avoid": "Benda yang lebih dekat dari satu meter.",
+      "setup": { "flash": "on" },
+      "goals": ["monochrome", "party", "retro"],
+      "subjects": ["Foto bersama", "Orang tertawa", "Pasangan", "Pelajar"],
+      "light": { "from": 0.15, "to": 0.72 }
+    },
+    {
+      "id": "layar_lebar",
+      "displayName": "Layar Lebar",
+      "group": "cinema",
+      "suitedFor": "Kota malam, mobil, dan lampu di jalan",
+      "result": "Lampu menarik garis biru mendatar di bingkai yang lebar.",
+      "cameraId": "panavision_panaflex",
+      "lensId": "lens_anamorfik_biru",
+      "filmId": "film_bioskop_83",
+      "steps": [
+        "Pegang HP mendatar.",
+        "Sisakan satu lampu terang di dalam bingkai.",
+        "Letakkan orangnya di kiri atau kanan, bukan di tengah."
+      ],
+      "avoid": "Terlalu banyak lampu: garisnya bertumpuk.",
+      "setup": { "light": -0.3 },
+      "goals": ["night", "street", "portrait"],
+      "subjects": ["Lampu mobil", "Mobil", "Jalan malam", "Lampu kota", "Orang berdiri"],
+      "light": { "from": 0.05, "to": 0.42 }
+    },
+    {
+      "id": "sinema_siang",
+      "displayName": "Sinema Siang",
+      "group": "cinema",
+      "suitedFor": "Percakapan, jalan-jalan, dan adegan siang",
+      "result": "Tenang dan lembut, langitnya tetap berwarna.",
+      "cameraId": "arri_alexa",
+      "lensId": "lens_35_f2",
+      "filmId": "film_warta_64",
+      "steps": [
+        "Letakkan matahari di belakang atau di samping orangnya.",
+        "Beri ruang kosong di arah pandangannya.",
+        "Untuk video, pilih 24 fps di mode Video Pro."
+      ],
+      "avoid": "Matahari dari belakang Anda.",
+      "goals": ["portrait", "street", "landscape"],
+      "subjects": ["Orang berjalan", "Orang dari belakang", "Pasangan", "Padang rumput"],
+      "light": { "from": 0.3, "to": 0.78 }
+    },
+    {
+      "id": "sinema_hangat",
+      "displayName": "Sinema Hangat",
+      "group": "cinema",
+      "suitedFor": "Restoran, kamar, dan percakapan malam",
+      "result": "Garis cahaya keemasan dan kulit yang lembut.",
+      "cameraId": "sony_venice",
+      "lensId": "lens_anamorfik_ambar",
+      "filmId": "film_layar_500",
+      "steps": [
+        "Nyalakan lampu kecil yang terlihat di dalam bingkai.",
+        "Dudukkan orangnya di dekat lampu itu, bukan di bawahnya.",
+        "Pegang HP mendatar dan beri ruang di satu sisi."
+      ],
+      "avoid": "Lampu langit-langit yang menyala.",
+      "goals": ["portrait", "night", "indoor"],
+      "subjects": ["Restoran", "Lampu meja", "Lilin", "Bar", "Lampu gantung", "Orang duduk"],
+      "light": { "from": 0.06, "to": 0.44 }
+    },
+    {
+      "id": "dokumenter",
+      "displayName": "Dokumenter",
+      "group": "cinema",
+      "suitedFor": "Liputan, kegiatan, dan orang bekerja",
+      "result": "Jernih dan apa adanya, siap dipakai untuk bercerita.",
+      "cameraId": "canon_eos_c300",
+      "lensId": "lens_40_f28",
+      "filmId": "film_netral",
+      "steps": [
+        "Ambil tiga jarak: tempatnya, orangnya, lalu tangannya.",
+        "Biarkan mereka tetap bekerja seperti biasa.",
+        "Untuk video, tahan tiap rekaman sedikitnya lima detik."
+      ],
+      "avoid": "Menyuruh orang mengulang gerakannya.",
+      "goals": ["street", "indoor", "portrait"],
+      "subjects": ["Orang bekerja", "Pekerja", "Bengkel", "Rapat", "Seminar", "Pabrik", "Orang memasak", "Kantor"],
+      "light": { "from": 0.2, "to": 0.72 }
+    },
+    {
+      "id": "cerita_16mm",
+      "displayName": "Cerita 16 mm",
+      "group": "cinema",
+      "suitedFor": "Sekolah, sahabat, dan drama sederhana",
+      "result": "Berbutir dan bergoyang tipis, seperti film cerita 1970-an.",
+      "cameraId": "arriflex_16sr",
+      "lensId": "lens_bawaan",
+      "filmId": "film_layar_250",
+      "steps": [
+        "Ikuti tokohnya dari belakang atau dari samping.",
+        "Pakai cahaya yang sudah ada.",
+        "Rekam di mode Video supaya goyangan filmnya terlihat."
+      ],
+      "avoid": "Lampu kilat.",
+      "goals": ["portrait", "retro", "street"],
+      "subjects": ["Pelajar", "Sekolah", "Ruang kelas", "Orang dari belakang", "Sepeda"],
+      "light": { "from": 0.25, "to": 0.72 }
+    },
+    {
+      "id": "adegan_tegang",
+      "displayName": "Adegan Tegang",
+      "group": "cinema",
+      "suitedFor": "Adegan gelap, lorong, dan tatapan tajam",
+      "result": "Warna ditahan, bayangan dalam, dan suasana dingin.",
+      "cameraId": "red_one",
+      "lensId": "lens_50_f10",
+      "filmId": "film_perak_200",
+      "steps": [
+        "Pakai satu cahaya keras dari samping.",
+        "Biarkan separuh wajahnya gelap.",
+        "Pegang HP sedikit di bawah matanya."
+      ],
+      "avoid": "Senyum dan warna cerah.",
+      "setup": { "light": -0.7 },
+      "goals": ["portrait", "night", "indoor"],
+      "subjects": ["Lorong", "Terowongan", "Pria", "Foto gelap", "Bayangan"],
+      "light": { "from": 0.05, "to": 0.42 }
+    },
+    {
+      "id": "siang_jadi_malam",
+      "displayName": "Siang Jadi Malam",
+      "group": "cinema",
+      "suitedFor": "Hutan, pantai, dan jalan kosong saat cerah",
+      "result": "Siang yang cerah berubah menjadi malam terang bulan.",
+      "cameraId": "blackmagic_pocket_cinema_camera",
+      "lensId": "lens_bawaan",
+      "filmId": "film_rembulan_50",
+      "steps": [
+        "Letakkan matahari di samping atau di belakang tokohnya.",
+        "Isi bingkai dengan tanah, air, atau pohon.",
+        "Cari bayangan tegas; itu akan tampak seperti cahaya bulan."
+      ],
+      "avoid": "Langit putih dan lampu yang menyala.",
+      "goals": ["landscape", "night"],
+      "subjects": ["Hutan", "Pantai", "Jalan tanah", "Padang rumput", "Bukit pasir", "Gua"],
+      "light": { "from": 0.35, "to": 0.8 },
+      "avoidFaces": true
+    },
+    {
+      "id": "musikal_lama",
+      "displayName": "Musikal Lama",
+      "group": "cinema",
+      "suitedFor": "Kostum, panggung, dan gaun berwarna",
+      "result": "Merah dan biru pekat, seperti film musikal 1950-an.",
+      "cameraId": "bolex_h16",
+      "lensId": "lens_filter_kabut",
+      "filmId": "film_tiga_warna_35",
+      "steps": [
+        "Pilih kostum merah atau biru yang polos.",
+        "Pakai cahaya terang dari depan.",
+        "Letakkan tokohnya di tengah, seperti di atas panggung."
+      ],
+      "avoid": "Baju bermotif kecil.",
+      "goals": ["portrait", "party", "retro"],
+      "subjects": ["Penari", "Gaun", "Kosplay", "Badut", "Sirkus", "Mahkota"],
+      "light": { "from": 0.32, "to": 0.78 }
+    },
+    {
+      "id": "film_indie",
+      "displayName": "Film Indie 2000-an",
+      "group": "cinema",
+      "suitedFor": "Kamar kos, kafe, dan obrolan larut malam",
+      "result": "Video digital awal yang hangat dan redam.",
+      "cameraId": "panasonic_ag_dvx100",
+      "lensId": "lens_bawaan",
+      "filmId": "film_layar_250",
+      "steps": [
+        "Pakai lampu meja, bukan lampu langit-langit.",
+        "Bersandar ke tembok supaya rekamannya tenang.",
+        "Pilih 24 fps di mode Video Pro."
+      ],
+      "avoid": "Benda kecil yang perlu terlihat rinci.",
+      "goals": ["indoor", "night", "portrait"],
+      "subjects": ["Orang duduk", "Kamar tidur", "Kafe", "Orang makan", "Rokok"],
+      "light": { "from": 0.1, "to": 0.52 }
+    },
+    {
+      "id": "potret_1860",
+      "displayName": "Potret 1860-an",
+      "group": "era",
+      "suitedFor": "Potret tunggal dan pakaian tradisional",
+      "result": "Nada kecokelatan di lempeng logam, dengan tepi yang meleleh.",
+      "cameraId": "kodak_brownie_hawkeye",
+      "lensId": "lens_meniskus",
+      "filmId": "film_lempeng_1860",
+      "steps": [
+        "Minta orangnya duduk diam tanpa tersenyum.",
+        "Pakai cahaya dari satu sisi.",
+        "Pilih baju putih atau gelap; warna merah menjadi hitam."
+      ],
+      "avoid": "Kacamata hitam, HP, dan barang baru.",
+      "goals": ["retro", "monochrome", "portrait"],
+      "subjects": ["Potret setengah badan", "Lansia", "Janggut", "Baju tradisional", "Foto lama"],
+      "light": { "from": 0.22, "to": 0.68 }
+    },
+    {
+      "id": "warna_pertama",
+      "displayName": "Warna Pertama 1907",
+      "group": "era",
+      "suitedFor": "Taman, gaun, payung, dan buah",
+      "result": "Titik-titik halus berwarna, seperti lukisan di atas kaca.",
+      "cameraId": "lomo_lubitel_166",
+      "lensId": "lens_50_lawas",
+      "filmId": "film_pati_1907",
+      "steps": [
+        "Pilih tempat terang dengan warna yang lembut.",
+        "Isi bingkai dengan bentuk besar; detail kecil akan hilang.",
+        "Minta orangnya diam, seperti saat berpose lama."
+      ],
+      "avoid": "Tulisan dan pola yang rapat.",
+      "goals": ["retro", "landscape", "portrait"],
+      "subjects": ["Kebun bunga", "Payung", "Gaun", "Vas bunga", "Taman", "Topi lebar"],
+      "light": { "from": 0.4, "to": 0.85 }
+    },
+    {
+      "id": "album_1950",
+      "displayName": "Album 1950-an",
+      "group": "era",
+      "suitedFor": "Potret keluarga, rumah, dan kakek-nenek",
+      "result": "Cokelat hangat seperti foto di album nenek.",
+      "cameraId": "argus_c3",
+      "lensId": "lens_bawaan",
+      "filmId": "film_kayu_manis",
+      "steps": [
+        "Susun orangnya berjajar dan menatap kamera.",
+        "Pilih latar tanpa mobil atau papan iklan baru.",
+        "Pakai baju polos, kebaya, atau batik."
+      ],
+      "avoid": "Pakaian olahraga dan sepatu kets.",
+      "goals": ["retro", "monochrome", "portrait"],
+      "subjects": ["Keluarga", "Lansia", "Kebaya", "Batik", "Foto lama"],
+      "light": { "from": 0.3, "to": 0.75 }
+    },
+    {
+      "id": "liburan_1960",
+      "displayName": "Liburan 1960-an",
+      "group": "era",
+      "suitedFor": "Pantai, mobil, dan piknik keluarga",
+      "result": "Persegi, dengan merah dan cokelat yang pekat.",
+      "cameraId": "kodak_instamatic_104",
+      "lensId": "lens_bawaan",
+      "filmId": "film_kenanga_64",
+      "steps": [
+        "Potret di bawah matahari terang.",
+        "Susun orangnya di depan mobil atau pemandangan.",
+        "Cari topi, kacamata, atau payung berwarna."
+      ],
+      "avoid": "Tempat teduh yang gelap.",
+      "goals": ["retro", "landscape", "party"],
+      "subjects": ["Mobil klasik", "Pantai", "Kolam renang", "Piknik", "Topi lebar", "Payung"],
+      "light": { "from": 0.42, "to": 0.88 }
+    },
+    {
+      "id": "saku_1970",
+      "displayName": "Saku 1970-an",
+      "group": "era",
+      "suitedFor": "Halaman rumah, mobil, dan hewan peliharaan",
+      "result": "Hangat dan sederhana, dengan tepi yang lembut dan gelap.",
+      "cameraId": "kodak_pocket_instamatic",
+      "lensId": "lens_60_plastik",
+      "filmId": "film_harian_200",
+      "steps": [
+        "Berdiri membelakangi matahari.",
+        "Letakkan orangnya di tengah, seluruh badan.",
+        "Biarkan sedikit miring; dulu memang begitu."
+      ],
+      "avoid": "Benda kecil yang perlu terlihat rinci.",
+      "goals": ["retro", "street"],
+      "subjects": ["Halaman rumah", "Mobil klasik", "Rumah", "Anjing", "Keluarga"],
+      "light": { "from": 0.38, "to": 0.82 }
+    },
+    {
+      "id": "instan_1972",
+      "displayName": "Instan 1972",
+      "group": "era",
+      "suitedFor": "Rumah, taman, dan benda kesayangan",
+      "result": "Persegi, krem, dan lembut, seperti foto instan generasi awal.",
+      "cameraId": "polaroid_sx_70",
+      "lensId": "lens_bawaan",
+      "filmId": "film_netral",
+      "steps": [
+        "Cari cahaya siang yang lembut.",
+        "Letakkan satu benda di tengah persegi.",
+        "Sisakan ruang kosong di sekelilingnya."
+      ],
+      "avoid": "Tempat gelap: warnanya menjadi keruh.",
+      "goals": ["retro", "object", "portrait"],
+      "subjects": ["Foto Polaroid", "Kursi", "Vas bunga", "Sepeda", "Teras"],
+      "light": { "from": 0.38, "to": 0.82 }
+    },
+    {
+      "id": "foto_kupas",
+      "displayName": "Foto Kupas",
+      "group": "era",
+      "suitedFor": "Uji pose, potret santai, dan tekstur kain",
+      "result": "Tajam dan berani dengan bayangan kebiruan.",
+      "cameraId": "polaroid_land_250",
+      "lensId": "lens_bawaan",
+      "filmId": "film_kupas_100",
+      "steps": [
+        "Potret di tempat terang; bayangannya cepat gelap.",
+        "Pilih baju dan latar yang berbeda terangnya.",
+        "Ambil dua pose, lalu pilih yang paling wajar."
+      ],
+      "avoid": "Ruangan redup.",
+      "goals": ["portrait", "retro", "object"],
+      "subjects": ["Model", "Jaket", "Kain", "Potret setengah badan", "Kursi"],
+      "light": { "from": 0.38, "to": 0.82 }
+    },
+    {
+      "id": "kaset_1980",
+      "displayName": "Kaset 1980-an",
+      "group": "era",
+      "suitedFor": "Ruang tamu, televisi, dan pesta di rumah",
+      "result": "Garis kaset, warna yang meluber, dan gambar bergetar.",
+      "cameraId": "jvc_gr_c1",
+      "lensId": "lens_bawaan",
+      "filmId": "film_netral",
+      "steps": [
+        "Nyalakan cap tanggal.",
+        "Gerakkan HP pelan dari kiri ke kanan.",
+        "Pakai mode Video supaya cacat kasetnya terlihat."
+      ],
+      "avoid": "Tulisan kecil.",
+      "setup": { "stamp": true },
+      "goals": ["retro", "indoor", "party"],
+      "subjects": ["Televisi", "Kaset", "Ruang tamu", "Video game", "Radio", "Pesta"],
+      "light": { "from": 0.15, "to": 0.62 }
+    },
+    {
+      "id": "rol_1990",
+      "displayName": "Rol 1990-an",
+      "group": "era",
+      "suitedFor": "Liburan, kumpul keluarga, dan ulang tahun",
+      "result": "Tajam, cerah, dan bertanggal, seperti foto di album 90-an.",
+      "cameraId": "yashica_t4",
+      "lensId": "lens_bawaan",
+      "filmId": "film_riang_400",
+      "steps": [
+        "Nyalakan flash walaupun siang supaya wajahnya terang.",
+        "Berdirikan orangnya di depan tempat yang dikunjungi.",
+        "Biarkan cap tanggalnya menyala."
+      ],
+      "avoid": "Berdiri lebih dari tiga meter dari orangnya.",
+      "setup": { "flash": "on", "stamp": true },
+      "goals": ["retro", "party", "portrait"],
+      "subjects": ["Keluarga", "Ulang tahun", "Foto bersama", "Kue ulang tahun", "Monumen"],
+      "light": { "from": 0.2, "to": 0.78 }
+    },
+    {
+      "id": "digital_1994",
+      "displayName": "Digital 1994",
+      "group": "era",
+      "suitedFor": "Benda sederhana dan potret di depan tembok",
+      "result": "Sedikit titik dan warna sejuk dari awal zaman digital.",
+      "cameraId": "apple_quicktake_100",
+      "lensId": "lens_bawaan",
+      "filmId": "film_netral",
+      "steps": [
+        "Pilih satu benda besar di depan latar polos.",
+        "Potret di bawah cahaya siang.",
+        "Dekati sampai bendanya memenuhi bingkai."
+      ],
+      "avoid": "Tulisan dan pola yang rapat.",
+      "goals": ["retro", "object"],
+      "subjects": ["Latar polos", "Komputer", "Mesin tik", "Kursi kantor"],
+      "light": { "from": 0.4, "to": 0.85 }
+    },
+    {
+      "id": "disket_1997",
+      "displayName": "Disket 1997",
+      "group": "era",
+      "suitedFor": "Kantor, sekolah, dan elektronik lama",
+      "result": "Gambar kecil yang pecah halus, seperti tersimpan di disket.",
+      "cameraId": "sony_mavica_mvc_fd7",
+      "lensId": "lens_bawaan",
+      "filmId": "film_netral",
+      "steps": [
+        "Penuhi bingkai dengan satu benda.",
+        "Nyalakan flash bila ruangannya redup.",
+        "Cari komputer, kabel, atau meja kantor lama."
+      ],
+      "avoid": "Pemandangan jauh: detailnya hilang.",
+      "setup": { "flash": "auto" },
+      "goals": ["retro", "object", "indoor"],
+      "subjects": ["Barang elektronik", "Komputer", "Kantor", "CD", "Keyboard", "Telepon rumah"],
+      "light": { "from": 0.28, "to": 0.8 }
+    },
+    {
+      "id": "digicam_2000an",
+      "displayName": "Digicam 2000-an",
+      "group": "era",
+      "suitedFor": "Nongkrong, konser kecil, dan gaya Y2K",
+      "result": "Kilatan keras dan warna segar khas kamera saku.",
+      "cameraId": "canon_powershot_sd1000",
+      "lensId": "lens_bawaan",
+      "filmId": "film_netral",
+      "steps": [
+        "Nyalakan flash, terutama di malam hari.",
+        "Potret dari jarak satu lengan, sedikit dari atas.",
+        "Nyalakan cap tanggal bila ingin lebih terasa."
+      ],
+      "avoid": "Kaca di belakang orangnya.",
+      "setup": { "flash": "on" },
+      "goals": ["party", "object", "retro", "night"],
+      "subjects": ["Selfie", "Pesta", "Foto bersama", "Cermin"],
+      "light": { "from": 0.1, "to": 0.6 }
+    },
+    {
+      "id": "ponsel_lipat",
+      "displayName": "Ponsel Lipat 2004",
+      "group": "era",
+      "suitedFor": "Sekolah, teman sebangku, dan foto iseng",
+      "result": "Kecil, lembut, dan pudar, seperti foto ponsel lipat.",
+      "cameraId": "motorola_razr_v3",
+      "lensId": "lens_bawaan",
+      "filmId": "film_netral",
+      "steps": [
+        "Dekati satu orang atau satu benda.",
+        "Potret di tempat terang.",
+        "Kirim apa adanya, tanpa disunting."
+      ],
+      "avoid": "Tulisan dan pemandangan jauh.",
+      "goals": ["retro", "party"],
+      "subjects": ["HP", "Pelajar", "Selfie", "Ruang kelas"],
+      "light": { "from": 0.35, "to": 0.85 }
+    },
+    {
+      "id": "layar_sentuh",
+      "displayName": "Layar Sentuh 2007",
+      "group": "era",
+      "suitedFor": "Makan siang, jalan-jalan, dan kabar harian",
+      "result": "Lembut dan sedikit redam, seperti awal ponsel layar sentuh.",
+      "cameraId": "apple_iphone_2007",
+      "lensId": "lens_bawaan",
+      "filmId": "film_netral",
+      "steps": [
+        "Potret di luar ruangan saat terang.",
+        "Pilih benda sederhana yang besar di bingkai.",
+        "Biarkan flash mati; ponselnya dulu tidak punya."
+      ],
+      "avoid": "Tempat gelap dan benda bergerak.",
+      "goals": ["retro", "street", "food"],
+      "subjects": ["HP", "Orang makan", "Jalan kota", "Earphone"],
+      "light": { "from": 0.35, "to": 0.85 }
+    },
+    {
+      "id": "plastik_artistik",
+      "displayName": "Plastik Artistik",
+      "group": "experiment",
+      "suitedFor": "Benda tunggal, pohon, dan foto eksperimen",
+      "result": "Hitam putih persegi, sudutnya gelap dan tepinya buram.",
+      "cameraId": "holga_120n",
+      "lensId": "lens_bawaan",
+      "filmId": "film_arang_400",
+      "steps": [
+        "Pakai di luar ruangan yang terang.",
+        "Letakkan satu benda di tengah, karena tepinya buram.",
+        "Cari bentuk sederhana yang kuat."
+      ],
+      "avoid": "Hal penting di pinggir bingkai.",
+      "goals": ["monochrome", "object", "retro"],
+      "subjects": ["Pohon", "Bangku taman", "Patung", "Tiang listrik"],
+      "light": { "from": 0.4, "to": 0.8 },
+      "avoidFaces": true
+    },
+    {
+      "id": "dunia_bundar",
+      "displayName": "Dunia Bundar",
+      "group": "experiment",
+      "suitedFor": "Kumpul teman, kamar, dan jalan ramai",
+      "result": "Satu lingkaran penuh di dalam bingkai hitam.",
+      "cameraId": "lomography_fisheye_2",
+      "lensId": "lens_bawaan",
+      "filmId": "film_riang_400",
+      "steps": [
+        "Dekati sampai hampir menyentuh.",
+        "Letakkan wajahnya di tengah lingkaran.",
+        "Angkat HP ke atas untuk memotret beramai-ramai."
+      ],
+      "avoid": "Berdiri jauh dari orangnya.",
+      "goals": ["party", "street"],
+      "subjects": ["Foto bersama", "Selfie", "Keramaian", "Pesta", "Kaki"],
+      "light": { "from": 0.3, "to": 0.85 }
+    },
+    {
+      "id": "pelangi_prisma",
+      "displayName": "Pelangi Prisma",
+      "group": "experiment",
+      "suitedFor": "Potret artistik, penari, dan bunga",
+      "result": "Tokohnya berulang di kedua sisi dengan tepi pelangi.",
+      "cameraId": "fujifilm_x_half",
+      "lensId": "lens_prisma",
+      "filmId": "film_kapas_400",
+      "steps": [
+        "Letakkan satu tokoh di tengah.",
+        "Pilih latar sederhana supaya pengulangannya terbaca.",
+        "Cari cahaya dari belakangnya."
+      ],
+      "avoid": "Latar yang ramai.",
+      "goals": ["portrait", "party", "object"],
+      "subjects": ["Model", "Penari", "Kosplay", "Bunga", "Lampu hias"],
+      "light": { "from": 0.3, "to": 0.85 }
+    },
+    {
+      "id": "balik_kaca",
+      "displayName": "Balik Kaca",
+      "group": "experiment",
+      "suitedFor": "Potret misterius dan bentuk berwarna",
+      "result": "Bentuknya terpotong menjadi pita-pita tegak.",
+      "cameraId": "pentax_espio_mini",
+      "lensId": "lens_kaca_alur",
+      "filmId": "film_layar_250",
+      "steps": [
+        "Isi bingkai dengan satu orang atau satu benda.",
+        "Pilih warna baju yang berbeda dari latarnya.",
+        "Minta ia menoleh pelan, lalu ambil beberapa foto."
+      ],
+      "avoid": "Wajah yang harus dikenali.",
+      "goals": ["object", "portrait"],
+      "subjects": ["Kaca", "Vas bunga", "Gelas", "Botol", "Model"],
+      "light": { "from": 0.28, "to": 0.82 },
+      "avoidFaces": true
+    },
+    {
+      "id": "dunia_merah_muda",
+      "displayName": "Dunia Merah Muda",
+      "group": "experiment",
+      "suitedFor": "Taman, sawah, dan hutan di siang cerah",
+      "result": "Semua daun menjadi merah muda, langitnya tetap biru.",
+      "cameraId": "canon_sure_shot_max",
+      "lensId": "lens_24_f28",
+      "filmId": "film_flamboyan_400",
+      "steps": [
+        "Cari tempat yang penuh daun atau rumput.",
+        "Datang saat siang cerah supaya merahnya menyala.",
+        "Ajak orang berbaju putih atau biru sebagai pembanding."
+      ],
+      "avoid": "Tempat tanpa tanaman.",
+      "goals": ["landscape", "object"],
+      "subjects": ["Rumput", "Hutan", "Sawah", "Semak", "Kebun teh", "Padang rumput"],
+      "light": { "from": 0.35, "to": 0.85 }
+    },
+    {
+      "id": "taman_ungu",
+      "displayName": "Taman Ungu",
+      "group": "experiment",
+      "suitedFor": "Taman, kebun, dan potret di rerumputan",
+      "result": "Hijau berubah ungu, sedangkan kulit tetap wajar.",
+      "cameraId": "lomography_simple_use_reloadable_film_camera",
+      "lensId": "lens_bawaan",
+      "filmId": "film_lembayung_400",
+      "steps": [
+        "Berdiri di tengah rumput atau dedaunan.",
+        "Potret di siang hari yang terang.",
+        "Pilih baju kuning atau putih supaya menonjol."
+      ],
+      "avoid": "Tempat tanpa warna hijau.",
+      "goals": ["landscape", "portrait", "object"],
+      "subjects": ["Taman", "Rumput", "Kebun bunga", "Semak", "Ilalang", "Daun"],
+      "light": { "from": 0.38, "to": 0.85 }
+    },
+    {
+      "id": "laut_terbalik",
+      "displayName": "Laut Terbalik",
+      "group": "experiment",
+      "suitedFor": "Pasir, gurun, tembok bata, dan langit biru",
+      "result": "Warna hangat menjadi toska, langitnya keemasan.",
+      "cameraId": "vivitar_ultra_wide_slim",
+      "lensId": "lens_bawaan",
+      "filmId": "film_laguna_100",
+      "steps": [
+        "Pilih tempat dengan banyak warna jingga atau cokelat.",
+        "Potret di bawah matahari terang.",
+        "Coba juga pada mobil merah atau tembok bata."
+      ],
+      "avoid": "Wajah: kulitnya membiru.",
+      "goals": ["landscape", "street", "object"],
+      "subjects": ["Pasir", "Gurun", "Tembok bata", "Bukit pasir", "Pantai"],
+      "light": { "from": 0.4, "to": 0.88 },
+      "avoidFaces": true
+    },
+    {
+      "id": "bara_api",
+      "displayName": "Bara Api",
+      "group": "experiment",
+      "suitedFor": "Gedung, jalan, dan bayangan panjang",
+      "result": "Semuanya merah-jingga, seperti bara.",
+      "cameraId": "lomography_la_sardina",
+      "lensId": "lens_bawaan",
+      "filmId": "film_bara_100",
+      "steps": [
+        "Cari bayangan panjang dan bentuk besar.",
+        "Potret melawan arah matahari sore.",
+        "Sisakan bidang terang yang lebar."
+      ],
+      "avoid": "Tempat gelap: warnanya menjadi cokelat tua.",
+      "goals": ["street", "landscape"],
+      "subjects": ["Menara", "Jembatan", "Tiang listrik", "Bayangan", "Siluet", "Gedung tinggi"],
+      "light": { "from": 0.38, "to": 0.85 },
+      "avoidFaces": true
+    },
+    {
+      "id": "cetak_biru",
+      "displayName": "Cetak Biru",
+      "group": "experiment",
+      "suitedFor": "Daun, bulu, dan benda berbentuk jelas",
+      "result": "Putih kertas di atas biru tua, seperti dicetak dengan matahari.",
+      "cameraId": "kodak_ektar_h35",
+      "lensId": "lens_bawaan",
+      "filmId": "film_nila",
+      "steps": [
+        "Taruh daun atau benda pipih di atas kertas putih.",
+        "Potret tegak lurus dari atas, di dekat jendela.",
+        "Pilih bentuk yang jelas tepinya."
+      ],
+      "avoid": "Benda yang bertumpuk.",
+      "goals": ["object", "monochrome"],
+      "subjects": ["Daun", "Pakis", "Bulu", "Kerang", "Ranting"],
+      "light": { "from": 0.4, "to": 0.9 },
+      "avoidFaces": true
+    },
+    {
+      "id": "lubang_jarum",
+      "displayName": "Lubang Jarum",
+      "group": "experiment",
+      "suitedFor": "Taman sepi, bangku, dan bangunan tua",
+      "result": "Cokelat tua dan lembut, dengan sudut yang menggelap.",
+      "cameraId": "lomography_diana_f_plus",
+      "lensId": "lens_lubang_jarum",
+      "filmId": "film_kayu_manis",
+      "steps": [
+        "Cari satu bentuk sederhana, lalu letakkan di tengah.",
+        "Dekatkan HP ke tanah supaya bagian depannya tampak besar.",
+        "Di mode Pro, pilih rana 1 detik supaya awan dan air ikut bergerak."
+      ],
+      "avoid": "Wajah dan tulisan kecil.",
+      "goals": ["landscape", "monochrome", "retro"],
+      "subjects": ["Bangku", "Taman", "Reruntuhan", "Pohon", "Jalur setapak"],
+      "light": { "from": 0.4, "to": 0.9 },
+      "avoidFaces": true
+    },
+    {
+      "id": "rol_terlupa",
+      "displayName": "Rol Terlupa",
+      "group": "experiment",
+      "suitedFor": "Barang lama, taman bermain, dan jalan kosong",
+      "result": "Pudar keunguan dan berbutir, seperti rol film yang lupa dicuci.",
+      "cameraId": "canon_demi_ee17",
+      "lensId": "lens_bawaan",
+      "filmId": "film_usang_200",
+      "steps": [
+        "Pilih tempat yang terang, karena film lama terlihat redup.",
+        "Cari benda yang warnanya kuat, misalnya merah atau kuning.",
+        "Potret dua kali, lalu gabungkan di Susunan Setengah Bingkai."
+      ],
+      "avoid": "Foto yang warnanya harus tepat.",
+      "goals": ["retro", "object", "street"],
+      "subjects": ["Taman bermain", "Mainan", "Pintu", "Tembok", "Sepeda"],
+      "light": { "from": 0.42, "to": 0.88 }
+    },
+    {
+      "id": "layar_genggam",
+      "displayName": "Empat Abu-abu",
+      "group": "experiment",
+      "suitedFor": "Wajah, logo, dan bentuk sederhana",
+      "result": "Empat nada abu-abu dari titik-titik besar.",
+      "cameraId": "nintendo_game_boy_camera",
+      "lensId": "lens_bawaan",
+      "filmId": "film_netral",
+      "steps": [
+        "Dekati sampai wajah atau bendanya memenuhi bingkai.",
+        "Pilih latar polos yang terang.",
+        "Cari kontras kuat; detail halus tidak terbaca."
+      ],
+      "avoid": "Pemandangan jauh.",
+      "goals": ["monochrome", "retro", "object"],
+      "subjects": ["Konsol game", "Video game", "Tokoh kartun", "Logo", "Rubik"],
+      "light": { "from": 0.32, "to": 0.85 }
+    },
+    {
+      "id": "layar_engkol",
+      "displayName": "Layar Engkol",
+      "group": "experiment",
+      "suitedFor": "Gerakan berurutan: lompat, lari, menari",
+      "result": "Potongan film pendek yang lebar dan berbutir.",
+      "cameraId": "lomography_lomokino",
+      "lensId": "lens_bawaan",
+      "filmId": "film_kemarau_200",
+      "steps": [
+        "Pegang HP mendatar.",
+        "Ambil tiga foto berturut-turut dari satu gerakan.",
+        "Susun ketiganya di Susunan Adegan Film."
+      ],
+      "avoid": "Ruangan gelap.",
+      "goals": ["street", "party", "retro"],
+      "subjects": ["Lari", "Penari", "Papan luncur", "Senam", "Anak kecil"],
+      "light": { "from": 0.38, "to": 0.85 }
+    },
+    {
+      "id": "panorama_lengkung",
+      "displayName": "Panorama Lengkung",
+      "group": "experiment",
+      "suitedFor": "Alun-alun, lorong, dan barisan orang",
+      "result": "Panorama lembut seperti dari lensa yang berputar.",
+      "cameraId": "horizon_202",
+      "lensId": "lens_bawaan",
+      "filmId": "film_kemarau_200",
+      "steps": [
+        "Pegang HP mendatar dan jaga cakrawalanya lurus.",
+        "Letakkan bangunan di kiri dan kanan bingkai.",
+        "Berdiri di tengah alun-alun atau lapangan."
+      ],
+      "avoid": "Cakrawala yang miring.",
+      "goals": ["landscape", "street"],
+      "subjects": ["Alun-alun", "Persimpangan", "Stadion", "Pasar", "Lapangan olahraga"],
+      "light": { "from": 0.35, "to": 0.85 }
     }
   ]
 }

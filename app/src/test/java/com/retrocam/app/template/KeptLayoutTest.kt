@@ -3,7 +3,9 @@ package com.retrocam.app.template
 import com.retrocam.app.camera.ShotInfo
 import com.retrocam.app.recipe.ColorGrade
 import com.retrocam.app.recipe.GradeSlider
+import com.retrocam.app.recipe.OwnCombo
 import com.retrocam.app.recipe.appCatalog
+import com.retrocam.app.recipe.look
 import com.retrocam.app.storage.RecipeExifMetadata
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -60,6 +62,13 @@ class KeptLayoutTest {
         val graded = PhotoFacts("a", look().copy(grade = GradeSlider.entries.first().write(ColorGrade.NEUTRAL, 0.5f))).credit(appCatalog)
         assertNull("with own colours it is no longer the package", graded.combo)
         assertEquals(credit.camera, graded.camera)
+    }
+
+    @Test
+    fun aPackageOfTheUserIsNamedToo() {
+        val own = listOf(OwnCombo("Sore di teras", combo.look), OwnCombo("Lain", appCatalog.combos.last().look))
+        assertEquals("Sore di teras", PhotoFacts("a", look()).credit(appCatalog, own).combo)
+        assertEquals(combo.displayName, PhotoFacts("a", look()).credit(appCatalog, own.drop(1)).combo)
     }
 
     @Test

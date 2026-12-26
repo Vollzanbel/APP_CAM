@@ -53,9 +53,11 @@ import com.retrocam.app.assistant.AssistantState
 import com.retrocam.app.assistant.OwnName
 import com.retrocam.app.assistant.SceneReading
 import com.retrocam.app.assistant.Spot
+import com.retrocam.app.assistant.StyleAssistant
 import com.retrocam.app.assistant.StyleFit
 import com.retrocam.app.assistant.StyleSuggestion
 import com.retrocam.app.recipe.ComboSpec
+import com.retrocam.app.recipe.ShootingSetup
 import com.retrocam.app.recipe.StyleGoal
 import com.retrocam.app.ui.kit.AskDialog
 import com.retrocam.app.ui.kit.Corners
@@ -82,7 +84,8 @@ fun AssistantLayout(
     state: AssistantState,
     onChooseGoal: (StyleGoal?) -> Unit,
     onPickPhoto: () -> Unit,
-    onUse: (ComboSpec) -> Unit,
+    /** The second value tells whether flash, zoom, and light are set as well. */
+    onUse: (ComboSpec, Boolean) -> Unit,
     onEdit: (ComboSpec) -> Unit,
     onTryRemaining: () -> Unit,
     onJudge: (Boolean) -> Unit,
@@ -143,7 +146,7 @@ fun AssistantLayout(
                     SuggestionBlock(
                         suggestion = shown,
                         canEdit = state.fromPhone,
-                        onUse = { onUse(shown.combo) },
+                        onUse = { withSetup -> onUse(shown.combo, withSetup) },
                         onEdit = { onEdit(shown.combo) },
                     )
                 }
@@ -383,7 +386,7 @@ private fun OwnNames(names: List<OwnName>, onForget: (String) -> Unit) {
 /** Says how many looks were tried, and offers the others when this phone needs long for them. */
 @Composable
 private fun OthersHeader(state: AssistantState, onTryRemaining: () -> Unit) {
-    val title = if (state.step == null && state.waiting == null) "Semua paket, dari yang paling cocok" else "Sudah dicoba ${state.pictures.size} dari ${state.lookCount} paket"
+    val title = if (state.pictures.size >= state.lookCount) "Semua paket, dari yang paling cocok" else "Sudah dicoba ${state.pictures.size} dari ${state.lookCount} paket"
     Column {
         BlockTitle(title)
         val step = state.step
@@ -452,7 +455,8 @@ private fun GoalChoice(goal: StyleGoal?, guess: StyleGoal?, note: String?, onCho
 }
 
 @Composable
-private fun SuggestionBlock(suggestion: StyleSuggestion, canEdit: Boolean, onUse: () -> Unit, onEdit: () -> Unit) {
+private fun SuggestionBlock(suggestion: StyleSuggestion, canEdit: Boolean, onUse: (withSetup: Boolean) -> Unit, onEdit: () -> Unit) {
+    val combo = suggestion.combo
     Column {
         Column(
             modifier = Modifier.fillMaxWidth().background(RetroSurface).padding(horizontal = 18.dp, vertical = 18.dp),
@@ -460,15 +464,17 @@ private fun SuggestionBlock(suggestion: StyleSuggestion, canEdit: Boolean, onUse
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 EngravedLabel(suggestion.fit.label, color = suggestion.fit.color())
-                Text(text = suggestion.combo.displayName, style = MaterialTheme.typography.headlineSmall, color = RetroTextPrimary)
-                Text(text = suggestion.combo.suitedFor, style = MaterialTheme.typography.bodyMedium, color = RetroTextSecondary)
+                Text(text = combo.displayName, style = MaterialTheme.typography.headlineSmall, color = RetroTextPrimary)
+                Text(text = combo.suitedFor, style = MaterialTheme.typography.bodyMedium, color = RetroTextSecondary)
             }
             if (suggestion.reasons.isNotEmpty()) {
                 IconLine(AppIcon.COMBO, "Alasan: " + suggestion.reasons.joinToString(", ") + ".")
             }
             suggestion.caution?.let { IconLine(AppIcon.EXPOSURE, "Perhatikan: $it.") }
-            IconLine(AppIcon.STAR, suggestion.combo.tip)
-            TextKey(text = "Pakai gaya ini di kamera", onClick = onUse, tone = KeyTone.MAIN, modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
+            // Whoever judges a finished photo has nothing left to photograph.
+            ComboGuide(combo, photographing = !canEdit)
+            TextKey(text = "Pakai gaya ini di kamera", onClick = { onUse(false) }, tone = KeyTone.MAIN, modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
+            if (!canEdit && combo.setup != ShootingSetup()) TextKey(text = "Pakai beserta setelannya", onClick = { onUse(true) }, modifier = Modifier.fillMaxWidth())
             if (canEdit) TextKey(text = "Edit foto ini dengan gaya ini", onClick = onEdit, modifier = Modifier.fillMaxWidth())
             Text(
                 text = "AI bisa keliru. Pakai sebagai saran, lalu nilai dengan mata Anda.",
@@ -535,7 +541,7 @@ private fun HowItWorks(startOpen: Boolean) {
                 IconLine(AppIcon.LENS, "Melihat benda utamanya sekali lagi dari dekat. Bagian lain bisa Anda sentuh untuk bertanya.")
                 IconLine(AppIcon.EDIT, "Belajar dari Anda: nama yang Anda ajarkan disimpan di HP ini dan dipakai untuk foto yang mirip.")
                 IconLine(AppIcon.EXPOSURE, "Mengukur terang, warna, dan mencari wajah.")
-                IconLine(AppIcon.COMBO, "Mencoba 3 paket yang paling menjanjikan, lalu paket lainnya. Setiap hasil dinilai apakah bayangan masih terbaca, cahaya tidak memutih, dan warnanya wajar.")
+                IconLine(AppIcon.COMBO, "Memilih ${StyleAssistant.LOOKS} paket yang paling menjanjikan untuk isi foto itu, lalu mencobanya satu per satu. Setiap hasil dinilai apakah bayangan masih terbaca, cahaya tidak memutih, dan warnanya wajar.")
                 IconLine(AppIcon.STAR, "Mengurutkan paket menurut isi foto, hasil itu, dan tujuan yang Anda pilih.")
                 IconLine(AppIcon.LOCK, "Semua dihitung di HP. Aplikasi ini tidak punya izin internet, jadi foto tidak bisa dikirim ke mana pun.")
                 Text(

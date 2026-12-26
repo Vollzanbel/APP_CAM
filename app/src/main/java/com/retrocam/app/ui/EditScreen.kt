@@ -73,6 +73,7 @@ fun EditScreen(
     start: SavedLook,
     favorites: FavoriteIds,
     onToggleFavorite: (FavoriteCategory, String) -> Unit,
+    combos: ComboShelf,
     shelf: GradeShelf,
     colourTables: (String) -> CubeLut?,
     onSaved: () -> Unit,
@@ -89,7 +90,7 @@ fun EditScreen(
     // The opened photo on the graphics chip may only be used by one call at a time.
     val renderDispatcher = remember { Dispatchers.Default.limitedParallelism(1) }
 
-    val looks = rememberSaveable(saver = LookState.saver(catalog)) { LookState(catalog, start) }
+    val looks = rememberSaveable(saver = LookState.saver(catalog, combos)) { LookState(catalog, start, combos) }
     val desk = rememberSaveable(saver = DeskState.saver) { DeskState(DeskTab.LOOK) }
     var dateStamp by rememberSaveable { mutableStateOf(false) }
     var pickerTab by rememberSaveable { mutableStateOf<PickerTab?>(PickerTab.COMBO) }

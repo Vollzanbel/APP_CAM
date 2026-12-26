@@ -40,6 +40,9 @@ data class LookStrength(
 
     fun percent(part: LookPart): Int = (of(part) * 100f).roundToInt()
 
+    /** The same as far as anybody can see. */
+    fun looksLike(other: LookStrength): Boolean = LookPart.entries.all { percent(it) == other.percent(it) }
+
     fun encode(): String = LookPart.entries.joinToString(",") { percent(it).toString() }
 
     companion object {
