@@ -72,6 +72,27 @@ fun TurnRing(label: String, degrees: Float, onDegrees: (Float) -> Unit, height: 
     )
 }
 
+/** Turns something by tenths of a degree, up to [most] degrees to either side. It catches where things stand straight. */
+@Composable
+fun SlantRing(label: String, degrees: Float, text: String, most: Float, onDegrees: (Float) -> Unit, height: Dp, modifier: Modifier = Modifier) {
+    ScaleRing(
+        label = label,
+        value = text,
+        marks = remember(most) {
+            (-most.roundToInt()..most.roundToInt()).map { RingMark(it.toFloat(), if (it % 5 == 0) "$it" else null, rank = if (it % 15 == 0) 2 else if (it % 5 == 0) 1 else 0) }
+        },
+        range = remember(most) { -most..most },
+        position = degrees,
+        onTurn = { onDegrees((it * 10f).roundToInt() / 10f) },
+        modifier = modifier,
+        stops = straight,
+        step = 19.dp,
+        height = height,
+        reach = 0.35f,
+        onReset = { onDegrees(0f) },
+    )
+}
+
 /** A ring with a few words, such as on and off. */
 @Composable
 fun WordRing(label: String, words: List<String>, selected: Int, onSelect: (Int) -> Unit, height: Dp, modifier: Modifier = Modifier, step: Dp = 116.dp, endless: Boolean = false, onOpen: (() -> Unit)? = null) =
@@ -80,6 +101,7 @@ fun WordRing(label: String, words: List<String>, selected: Int, onSelect: (Int) 
 /** A part of a whole in per cents, with a [plus] sign where values may also be below zero. */
 fun perCent(value: Float, plus: Boolean = false): String = (value * 100f).roundToInt().let { if (plus && it > 0) "+$it" else "$it" }
 
+private val straight = floatArrayOf(0f)
 private val turnRange = -180f..180f
 private val turnMarks = (-180..180).map { RingMark(it.toFloat(), if (it % 15 == 0) "$it" else null, rank = if (it % 45 == 0) 2 else if (it % 5 == 0) 1 else 0) }
 private val turnStops = floatArrayOf(-180f, -135f, -90f, -45f, 0f, 45f, 90f, 135f, 180f)

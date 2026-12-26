@@ -73,6 +73,27 @@ fun <T : Any> DeskBoard(
     reset: (T, String) -> DeskReset? = { _, _ -> null },
     /** Keys at the end of the row of pages. */
     keys: @Composable RowScope.() -> Unit = {},
+) = Column(modifier = modifier.fillMaxWidth()) {
+    Hairline()
+    Row(Modifier.fillMaxWidth().height(size.names), verticalAlignment = Alignment.CenterVertically) {
+        TabStrip(tabs = pages, selected = open, onSelect = onOpen, height = size.names, modifier = Modifier.weight(1f))
+        keys()
+    }
+    Hairline()
+    DeskValues(open, items, field, onField, size = size, least = least, reset = reset)
+}
+
+/** The lower part of a desk, for one that has a single page: the values, and the one ring that turns the chosen one. */
+@Composable
+fun <T : Any> DeskValues(
+    open: T,
+    items: (T) -> List<DeskItem>,
+    field: (T) -> String?,
+    onField: (T, String) -> Unit,
+    modifier: Modifier = Modifier,
+    size: DeskSize = DeskSize(),
+    least: (T) -> Dp = { 66.dp },
+    reset: (T, String) -> DeskReset? = { _, _ -> null },
 ) {
     val finish = Finish.current
     val shown = items(open)
@@ -80,12 +101,6 @@ fun <T : Any> DeskBoard(
     val chosen = turnable.firstOrNull { it.key == field(open) && it.enabled } ?: turnable.firstOrNull { it.enabled } ?: shown.first()
 
     Column(modifier = modifier.fillMaxWidth()) {
-        Hairline()
-        Row(Modifier.fillMaxWidth().height(size.names), verticalAlignment = Alignment.CenterVertically) {
-            TabStrip(tabs = pages, selected = open, onSelect = onOpen, height = size.names, modifier = Modifier.weight(1f))
-            keys()
-        }
-        Hairline()
         Row(Modifier.fillMaxWidth().height(size.values), verticalAlignment = Alignment.CenterVertically) {
             // Every page scrolls for itself.
             key(open) {

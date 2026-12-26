@@ -31,6 +31,7 @@ enum class AppIcon {
     RATIO,
     LAYERS,
     TURN,
+    CROP,
     PLUS,
     MINUS,
     SETTINGS,
@@ -134,6 +135,11 @@ private class IconPen(private val scope: DrawScope, private val tint: Color) {
                 box(3.5f, 11.5f, 12f, 8.5f, 1.5f)
                 arc(12.5f, 11f, 7f, -90f, 75f)
                 poly(16.4f, 9.4f, 19.6f, 12.2f, 21.8f, 8.6f)
+            }
+            // Two angles that enclose what is kept, as on the easel of an enlarger.
+            AppIcon.CROP -> {
+                poly(7f, 2.8f, 7f, 17f, 21.2f, 17f)
+                poly(2.8f, 7f, 17f, 7f, 17f, 21.2f)
             }
             AppIcon.PLUS -> {
                 line(12f, 6f, 12f, 18f)

@@ -1,10 +1,15 @@
 package com.retrocam.app.ui
 
 import android.content.res.Configuration
+import android.graphics.Bitmap
 import android.net.Uri
 import android.os.SystemClock
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxSize
@@ -28,6 +33,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.retrocam.app.camera.FrameTransform.Dimensions
 import com.retrocam.app.effects.CaptureProcessor
 import com.retrocam.app.effects.CubeLut
 import com.retrocam.app.effects.PhotoSession
@@ -37,6 +43,7 @@ import com.retrocam.app.recipe.FavoriteIds
 import com.retrocam.app.recipe.LookIds
 import com.retrocam.app.recipe.RecipeCatalog
 import com.retrocam.app.recipe.SavedLook
+import com.retrocam.app.storage.BitmapScaler
 import com.retrocam.app.storage.PhotoImporter
 import com.retrocam.app.storage.PhotoSaver
 import com.retrocam.app.storage.RecipeExifMetadata
@@ -55,7 +62,9 @@ import com.retrocam.app.ui.pro.bandAt
 import com.retrocam.app.ui.pro.tones
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -96,12 +105,19 @@ fun EditScreen(
     var pickerTab by rememberSaveable { mutableStateOf<PickerTab?>(PickerTab.COMBO) }
     var showEffect by remember { mutableStateOf(false) }
     var hint by remember { mutableStateOf<String?>(null) }
+    val cutter = rememberSaveable(saver = FramingBench.saver) { FramingBench() }
+    var cutting by rememberSaveable { mutableStateOf(false) }
+    // The look follows a new cut when its page is closed.
+    var cut by remember { mutableStateOf(cutter.framing) }
 
     val look = looks.choice(favorites, onToggleFavorite)
     val recipe = remember(looks.ids, looks.strength, looks.bench.grade, dateStamp) { look.recipe().copy(dateStampEnabled = dateStamp) }
     val plainRecipe = remember(looks.ids, looks.strength, dateStamp) { look.recipe(graded = false).copy(dateStampEnabled = dateStamp) }
     val wanted by rememberUpdatedState(looks.ids to if (desk.comparing) plainRecipe else recipe)
 
+    // A small copy of the photo as it is, and the size of the whole one.
+    var source by remember { mutableStateOf<Bitmap?>(null) }
+    var pixels by remember { mutableStateOf<Dimensions?>(null) }
     var opened by remember { mutableStateOf<PhotoSession?>(null) }
     var stamp by remember { mutableStateOf<StampTime?>(null) }
     var notes by remember { mutableStateOf(PhotoImporter.Notes()) }
@@ -110,18 +126,20 @@ fun EditScreen(
     var saving by remember { mutableStateOf(false) }
 
     LaunchedEffect(photo) {
-        val source = withContext(Dispatchers.IO) {
+        withContext(Dispatchers.IO) {
             notes = importer.notes(photo)
             stamp = notes.stamp ?: galleryTimeMillis?.let(StampTime::of)
-            importer.load(photo, PhotoImporter.PREVIEW_PIXELS)
+            pixels = importer.size(photo, PhotoImporter.FULL_PIXELS)
+            source = importer.load(photo, PhotoImporter.PREVIEW_PIXELS)
         }
-        if (source == null) {
-            picture = EditPicture(error = "Foto ini tidak bisa dibuka. Pilih foto lain.")
-            return@LaunchedEffect
-        }
-        picture = EditPicture(original = source.asImageBitmap(), working = APPLYING)
+        if (source == null) picture = EditPicture(error = "Foto ini tidak bisa dibuka. Pilih foto lain.")
+    }
+    LaunchedEffect(source, cut) {
+        val whole = source ?: return@LaunchedEffect
+        val kept = withContext(Dispatchers.Default) { BitmapScaler.framed(whole, cut) }
+        picture = EditPicture(original = kept.asImageBitmap(), working = APPLYING)
         withContext(renderDispatcher) {
-            runCatching { processor.open(source, marks = photo.hashCode()) }.onFailure { picture = picture.copy(working = null, error = FAILED) }.getOrNull()?.use { session ->
+            runCatching { processor.open(kept, marks = photo.hashCode()) }.onFailure { picture = picture.copy(working = null, error = FAILED) }.getOrNull()?.use { session ->
                 opened = session
                 try {
                     var shown: LookIds? = null
@@ -133,6 +151,8 @@ fun EditScreen(
                         val started = SystemClock.elapsedRealtime()
                         if (fresh) picture = picture.copy(working = APPLYING)
                         val result = runCatching { session.render(next, taken = stamp, draft = true) }
+                        // The photo may have been cut meanwhile; then this picture belongs to the old frame.
+                        currentCoroutineContext().ensureActive()
                         if (fresh) delay((LEAST_NOTE_MS - (SystemClock.elapsedRealtime() - started)).coerceAtLeast(0L))
                         picture = result.fold(
                             onSuccess = { picture.copy(edited = it.asImageBitmap(), working = null, error = null) },
@@ -172,23 +192,33 @@ fun EditScreen(
         }
     }
 
-    fun save() {
-        if (saving || opened == null) return
+    fun closeCut() {
+        cut = cutter.framing
+        cutting = false
+    }
+
+    /** Saves a new photo: with the look, or [plain], which is only cut and keeps the colours it has. */
+    fun save(plain: Boolean = false) {
+        if (saving || !plain && opened == null) return
         saving = true
+        val framing = cutter.framing
         picture = picture.copy(working = "Menyimpan foto baru")
         scope.launch {
             val saved = withContext(renderDispatcher) {
                 runCatching {
                     val full = importer.load(photo, PhotoImporter.FULL_PIXELS) ?: error("Foto asli tidak bisa dibaca")
-                    val edited = processor.open(full, marks = photo.hashCode()).use { session ->
+                    val kept = BitmapScaler.framed(full, framing)
+                    if (kept !== full) full.recycle()
+                    val finished = if (plain) kept else processor.open(kept, marks = photo.hashCode()).use { session ->
                         // Its copy on the graphics chip is enough from here on.
-                        full.recycle()
+                        kept.recycle()
                         session.render(recipe, taken = stamp)
                     }
+                    val metadata = if (plain) notes.metadata else RecipeExifMetadata.fromSpecs(look.camera, look.lens, look.film, look.strength, look.grade)
                     try {
-                        saver.saveJpeg(edited, metadata = RecipeExifMetadata.fromSpecs(look.camera, look.lens, look.film, look.strength, look.grade), shot = notes.shot).getOrThrow()
+                        saver.saveJpeg(finished, metadata = metadata, shot = notes.shot).getOrThrow()
                     } finally {
-                        edited.recycle()
+                        finished.recycle()
                     }
                 }
             }
@@ -196,7 +226,7 @@ fun EditScreen(
             picture = picture.copy(working = null)
             saved.fold(
                 onSuccess = {
-                    Toast.makeText(context, "Foto baru tersimpan. Foto asli tetap ada.", Toast.LENGTH_LONG).show()
+                    Toast.makeText(context, "${if (plain) "Potongan" else "Foto baru"} tersimpan. Foto asli tetap ada.", Toast.LENGTH_LONG).show()
                     onSaved()
                 },
                 onFailure = { t ->
@@ -206,9 +236,12 @@ fun EditScreen(
         }
     }
 
-    BackHandler(enabled = saving || pickerTab != null || showEffect) {
-        if (!saving) {
-            if (pickerTab != null) pickerTab = null else showEffect = false
+    BackHandler(enabled = saving || cutting || pickerTab != null || showEffect) {
+        when {
+            saving -> Unit
+            cutting -> closeCut()
+            pickerTab != null -> pickerTab = null
+            else -> showEffect = false
         }
     }
 
@@ -222,10 +255,12 @@ fun EditScreen(
             onToggleDateStamp = { dateStamp = !dateStamp },
             onBack = { if (!saving) onBack() },
             drawerHeight = if (pickerTab == null) 0.dp else listHeight + 66.dp,
+            onFrame = { if (!saving && source != null) cutting = true },
+            framed = !cut.isWhole,
             picture = { place, explained ->
                 ComparePicture(
                     picture = picture,
-                    note = if (notes.hasLook) "Foto ini sudah punya gaya RetroCam. Gaya baru ditambahkan di atasnya." else null,
+                    note = if (notes.hasLook) "Foto ini sudah punya gaya RetroCam. Gaya baru ditambahkan di atasnya. Untuk memotong saja, pakai tombol potong di atas." else null,
                     modifier = place,
                     explained = explained,
                     hint = hint,
@@ -258,6 +293,10 @@ fun EditScreen(
             },
         )
         PickerDrawer(tab = pickerTab, onTabChange = { pickerTab = it }, look = look, onDismiss = { pickerTab = null }, side = landscape, listHeight = listHeight)
+        AnimatedVisibility(visible = cutting, enter = fadeIn(tween(180)), exit = fadeOut(tween(180))) {
+            val whole = remember(source) { source?.asImageBitmap() }
+            if (whole != null) FramingPage(cutter, whole, pixels, landscape, onDone = ::closeCut, onSavePlain = { save(plain = true) }, saving = saving)
+        }
     }
 }
 

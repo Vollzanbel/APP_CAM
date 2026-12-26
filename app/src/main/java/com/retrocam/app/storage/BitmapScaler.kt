@@ -1,7 +1,10 @@
 package com.retrocam.app.storage
 
 import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.Matrix
+import android.graphics.Paint
+import com.retrocam.app.edit.Framing
 import kotlin.math.roundToInt
 
 object BitmapScaler {
@@ -36,6 +39,16 @@ object BitmapScaler {
         val turned = Bitmap.createBitmap(source, 0, 0, source.width, source.height, matrix, true)
         if (turned !== source) source.recycle()
         return turned
+    }
+
+    /** What [framing] keeps of [source]; [source] itself when that is all of it. It is never altered. */
+    fun framed(source: Bitmap, framing: Framing): Bitmap {
+        if (framing.isWhole) return source
+        val size = framing.size(source.width, source.height)
+        val kept = Bitmap.createBitmap(size.width, size.height, Bitmap.Config.ARGB_8888)
+        val places = Matrix().apply { setValues(framing.matrix(source.width, source.height)) }
+        Canvas(kept).drawBitmap(source, places, Paint(Paint.FILTER_BITMAP_FLAG))
+        return kept
     }
 
     private fun replace(old: Bitmap, keep: Bitmap, new: Bitmap): Bitmap {

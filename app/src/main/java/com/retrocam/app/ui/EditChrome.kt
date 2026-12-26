@@ -64,6 +64,9 @@ fun EditLayout(
     controls: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     drawerHeight: Dp = 0.dp,
+    /** Opens the page for cutting and turning; null where nothing can be cut. */
+    onFrame: (() -> Unit)? = null,
+    framed: Boolean = false,
 ) {
     val header = @Composable {
         ScreenHeader(
@@ -71,6 +74,7 @@ fun EditLayout(
             subtitle = subtitle,
             onBack = onBack,
             actions = {
+                if (onFrame != null) IconAction(icon = AppIcon.CROP, label = "Potong dan putar", active = framed, onClick = onFrame)
                 IconAction(
                     icon = AppIcon.DATE,
                     label = if (dateStampEnabled) "Matikan cap tanggal" else "Nyalakan cap tanggal",

@@ -9,6 +9,8 @@ import android.media.ExifInterface
 import android.net.Uri
 import android.os.Build
 import android.util.Log
+import com.retrocam.app.camera.FrameTransform
+import com.retrocam.app.camera.FrameTransform.Dimensions
 import com.retrocam.app.camera.ShotInfo
 import com.retrocam.app.camera.shotInfo
 import com.retrocam.app.effects.OverlayMath
@@ -31,6 +33,17 @@ class PhotoImporter(context: Context) {
 
     /** Large enough to fill [width] x [height] without becoming soft, as far as the photo itself is, and hardly larger. */
     fun loadCovering(uri: Uri, width: Int, height: Int): Bitmap? = decode(uri) { w, h -> PhotoImportMath.coverSample(w, h, width, height) }
+
+    /** Size of the upright photo when it is opened with at most [maxPixels]; null when the file does not tell. */
+    fun size(uri: Uri, maxPixels: Long): Dimensions? = runCatching {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+        val orientation = resolver.openInputStream(uri)?.use { ExifInterface(it).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL) }
+        val upright = FrameTransform.uprightDimensions(bounds.outWidth, bounds.outHeight, ExifOrientation.of(orientation ?: ExifInterface.ORIENTATION_NORMAL).degrees)
+        val reduction = PhotoImportMath.sampleSize(upright.width, upright.height, maxPixels)
+        Dimensions(upright.width / reduction, upright.height / reduction)
+    }.getOrNull()
 
     /** [sample] gets the size of the upright photo and tells by how much to reduce it. */
     private fun decode(uri: Uri, sample: (width: Int, height: Int) -> Int): Bitmap? = try {
