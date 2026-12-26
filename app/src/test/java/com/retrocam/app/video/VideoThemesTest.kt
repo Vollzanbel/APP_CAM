@@ -34,9 +34,9 @@ class VideoThemesTest {
     fun `every shipped theme loads and is different`() {
         val (themes, problems) = load(shipped)
         assertTrue(problems.toString(), problems.isEmpty())
-        assertEquals(24, themes.size)
-        assertEquals(24, themes.map { it.displayName }.toSet().size)
-        assertEquals("two themes with the same settings", 24, themes.map { listOf(it.look, it.grade, it.rate, it.shape, it.bars, it.speed, it.angle) }.toSet().size)
+        assertEquals(COUNT, themes.size)
+        assertEquals(COUNT, themes.map { it.displayName }.toSet().size)
+        assertEquals("two themes with the same settings", COUNT, themes.map { listOf(it.look, it.grade, it.rate, it.shape, it.bars, it.speed, it.angle) }.toSet().size)
         assertEquals("every group has something", ThemeGroup.entries.toSet(), themes.map { it.group }.toSet())
     }
 
@@ -67,9 +67,13 @@ class VideoThemesTest {
     @Test
     fun `a broken theme is left out and reported`() {
         val (themes, problems) = load(shipped.replaceFirst("\"rate\": 24", "\"rate\": 23"))
-        assertEquals(23, themes.size)
+        assertEquals(COUNT - 1, themes.size)
         assertEquals(1, problems.size)
         assertEquals(emptyList<VideoTheme>() to 1, load("{ rusak").let { it.first to it.second.size })
         assertEquals(emptyList<VideoTheme>() to 1, load("""{"schemaVersion":9,"themes":[]}""").let { it.first to it.second.size })
+    }
+
+    private companion object {
+        const val COUNT = 32
     }
 }

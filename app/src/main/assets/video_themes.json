@@ -56,6 +56,34 @@
       "rate": 25, "shape": "16:9", "angle": 180
     },
     {
+      "id": "anamorfik_malam", "displayName": "Malam Anamorfik", "group": "cinema",
+      "suitedFor": "Lampu mobil, neon, dan panggung di malam hari",
+      "tip": "Biarkan satu lampu terang masuk ke gambar supaya garis cahayanya membentang. Gerakkan HP perlahan.",
+      "cameraId": "panavision_panaflex", "lensId": "lens_anamorfik_biru", "filmId": "film_layar_500",
+      "rate": 24, "shape": "2.39", "angle": 180
+    },
+    {
+      "id": "bioskop_1950", "displayName": "Bioskop 1950-an", "group": "cinema",
+      "suitedFor": "Kostum, bunga, dan jajanan yang warnanya kuat",
+      "tip": "Kumpulkan merah, kuning, dan hijau yang jelas dalam satu gambar, lalu beri cahaya yang terang.",
+      "cameraId": "panavision_panaflex", "lensId": "lens_50_f15", "filmId": "film_tiga_warna_35",
+      "rate": 24, "shape": "4:3", "angle": 180
+    },
+    {
+      "id": "film_16mm", "displayName": "Film 16 mm", "group": "cinema",
+      "suitedFor": "Perjalanan, musik, dan cerita pendek yang terasa jujur",
+      "tip": "Pegang HP dengan tangan dan ikuti orangnya. Sedikit goyang justru cocok dengan gambarnya.",
+      "cameraId": "krasnogorsk_3", "lensId": "lens_35_f2", "filmId": "film_layar_250",
+      "rate": 24, "shape": "4:3", "angle": 180, "steady": false
+    },
+    {
+      "id": "dunia_lain", "displayName": "Dunia Lain", "group": "cinema",
+      "suitedFor": "Taman, sawah, dan hutan untuk cerita khayalan",
+      "tip": "Penuhi gambar dengan daun yang kena matahari; daunnya menjadi merah muda. Pakaian putih paling menonjol.",
+      "cameraId": "arri_alexa", "lensId": "lens_35_f2", "filmId": "film_flamboyan_400",
+      "rate": 24, "shape": "1.85", "angle": 180
+    },
+    {
       "id": "vlog_harian", "displayName": "Vlog Harian", "group": "moment",
       "suitedFor": "Bicara ke kamera dan kegiatan sehari-hari",
       "tip": "Pegang HP sejauh lengan dan hadapkan wajah ke jendela atau langit.",
@@ -75,6 +103,13 @@
       "tip": "Dekatkan HP ke orangnya, suaranya jauh lebih jelas. Di luar ruangan nyalakan Potong angin di Video Pro.",
       "cameraId": "pentax_67", "lensId": "lens_85_lembut", "filmId": "film_linen_400",
       "rate": 25, "shape": "16:9", "angle": 180
+    },
+    {
+      "id": "liputan", "displayName": "Liputan", "group": "moment",
+      "suitedFor": "Acara sekolah, lomba, dan kabar dari lapangan",
+      "tip": "Mulai dengan gambar yang lebar, lalu mendekat ke orang yang berbicara. Rekam sedekat mungkin supaya suaranya jelas.",
+      "cameraId": "panasonic_ag_hvx200", "lensId": "lens_bawaan", "filmId": "film_netral",
+      "rate": 25, "shape": "16:9"
     },
     {
       "id": "makanan", "displayName": "Makanan", "group": "moment",
@@ -108,10 +143,10 @@
     },
     {
       "id": "film_keluarga", "displayName": "Film Keluarga", "group": "moment",
-      "suitedFor": "Anak bermain, piknik, dan ulang tahun, seperti film 8 mm",
+      "suitedFor": "Anak bermain, piknik, dan ulang tahun, seperti film Super 8",
       "tip": "Rekam pendek-pendek, lima detik sudah cukup. Cahaya sore membuatnya seperti kenangan.",
-      "cameraId": "olympus_pen_ee_3", "lensId": "lens_58_vintage", "filmId": "film_surya_200",
-      "grade": {"contrast": -0.08, "fade": 0.3, "grain": 0.3, "vignette": 0.2},
+      "cameraId": "canon_814_xl_s", "lensId": "lens_35_f2", "filmId": "film_surya_200",
+      "grade": {"exposure": 0.06, "contrast": -0.06, "fade": 0.15},
       "rate": 24, "shape": "4:3", "angle": 180, "steady": false
     },
     {
@@ -129,11 +164,18 @@
       "rate": 30, "shape": "4:3", "steady": false
     },
     {
+      "id": "hp_lipat", "displayName": "HP Lipat", "group": "moment",
+      "suitedFor": "Video iseng dan kenangan sekolah ala tahun 2005",
+      "tip": "Dekati wajahnya, karena titik gambarnya sedikit. Lima sampai sepuluh detik sudah cukup.",
+      "cameraId": "motorola_razr_v3", "lensId": "lens_bawaan", "filmId": "film_netral",
+      "rate": 24, "shape": "4:3", "steady": false
+    },
+    {
       "id": "film_bisu", "displayName": "Film Bisu", "group": "moment",
       "suitedFor": "Adegan lucu dan cerita tanpa kata",
       "tip": "Buat gerakan yang besar dan jelas, karena tidak ada suara yang menjelaskan.",
-      "cameraId": "rollei_35", "lensId": "lens_50_lawas", "filmId": "film_arang_400",
-      "grade": {"contrast": 0.1, "fade": 0.22, "grain": 0.25, "vignette": 0.45, "softness": 0.2, "wheels": {"ALL": {"x": 0.05, "y": 0.16}}},
+      "cameraId": "bolex_h16", "lensId": "lens_50_lawas", "filmId": "film_orto_80",
+      "grade": {"contrast": 0.08, "fade": 0.12, "vignette": 0.3, "wheels": {"ALL": {"x": 0.05, "y": 0.16}}},
       "rate": 24, "shape": "4:3", "angle": 90, "sound": false, "steady": false
     },
     {
@@ -166,6 +208,13 @@
       "rate": 60, "shape": "16:9", "angle": 90
     },
     {
+      "id": "papan_luncur", "displayName": "Papan Luncur", "group": "motion",
+      "suitedFor": "Papan luncur, sepeda, dan tarian jalanan",
+      "tip": "Pegang HP rendah, dekat ke roda atau kaki, lalu ikuti geraknya dari samping.",
+      "cameraId": "sony_handycam_dcr_vx1000", "lensId": "lens_12_mata_ikan", "filmId": "film_netral",
+      "rate": 30, "shape": "4:3", "steady": false
+    },
+    {
       "id": "selang_waktu", "displayName": "Selang Waktu", "group": "motion",
       "suitedFor": "Awan, matahari terbenam, dan jalan yang ramai",
       "tip": "Letakkan HP di tempat yang tidak goyang. Satu menit merekam menjadi empat detik video.",
@@ -177,6 +226,13 @@
       "suitedFor": "Menyusuri jalan, tangga, atau pasar sambil berjalan",
       "tip": "Tekuk lutut sedikit dan jaga satu benda tetap di tengah gambar.",
       "cameraId": "fujifilm_x_pro1", "lensId": "lens_28_f28", "filmId": "film_kirana_100",
+      "rate": 30, "shape": "16:9", "speed": 8, "sound": false
+    },
+    {
+      "id": "kota_mini", "displayName": "Kota Mini", "group": "motion",
+      "suitedFor": "Jalan raya, pasar, dan stasiun dilihat dari atas",
+      "tip": "Berdiri di tempat tinggi dan sandarkan HP. Letakkan keramaiannya di tengah gambar.",
+      "cameraId": "canon_eos_5d_mark_ii", "lensId": "lens_miniatur", "filmId": "film_kirana_100",
       "rate": 30, "shape": "16:9", "speed": 8, "sound": false
     }
   ]
