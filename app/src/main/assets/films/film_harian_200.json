@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 3,
+  "id": "film_harian_200",
+  "displayName": "Harian 200",
+  "archetype": "warm_golden_film",
+  "confidenceLook": "medium",
+  "confidenceSpecs": "low",
+  "sources": [
+    "https://emulsive.org/reviews/film-review-kodak-colorplus-200-and-fuji-fujicolor-c200-compared",
+    "https://www.uniquephoto.com/photoinsider/kodak-gold-200-vs-ultramax-400-vs-colorplus-200-which-everyday-kodak-film",
+    "https://petapixel.com/2025/11/17/the-color-science-behind-the-most-popular-35mm-films-available-today",
+    "Nilai numerik disetel dengan render shader aplikasi menurut uraian sumber, tanpa pengukuran densitometri (draft)."
+  ],
+  "calibrationStatus": "draft",
+  "icon": "icons/films/harian_200.png",
+  "lut": null,
+  "grade": {
+    "temp": 0.12,
+    "tint": 0.0,
+    "saturation": 0.96,
+    "contrast": 1.04,
+    "blackLift": 0.055,
+    "highlightTint": "#FFF3DC",
+    "shadowTint": "#26303A",
+    "tintStrength": 0.13,
+    "dyes": {
+      "GREEN": {
+        "turn": -4,
+        "strength": 0.95
+      }
+    },
+    "density": 0.2
+  },
+  "grain": {
+    "amount": 0.26,
+    "size": 0.002,
+    "roughness": 0.6
+  },
+  "halation": {
+    "intensity": 0.2,
+    "color": "#FFC79A"
+  },
+  "notes": "Film harian yang hangat dan bersahaja: kontras ringan, warna sedikit pudar."
+}

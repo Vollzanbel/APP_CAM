@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 3,
+  "id": "film_tiga_warna_35",
+  "displayName": "Tiga Warna 35",
+  "archetype": "cinema_film",
+  "confidenceLook": "medium",
+  "confidenceSpecs": "low",
+  "sources": [
+    "https://www.cined.com/the-technicolor-look-and-its-journey-how-this-technology-has-inspired-films-to-this-day/",
+    "https://creativecow.net/introducing-nx-3-strip-v2-a-physics-based-technicolor-reconstruction-for-davinci-resolve/",
+    "https://cinematography.net/edited-pages/3StripTechnicolor.htm",
+    "Nilai numerik disetel dengan render shader aplikasi menurut uraian sumber, tanpa pengukuran densitometri (draft)."
+  ],
+  "calibrationStatus": "draft",
+  "icon": "icons/films/tiga_warna_35.png",
+  "lut": null,
+  "grade": {
+    "temp": 0.08,
+    "tint": 0.01,
+    "saturation": 1.16,
+    "contrast": 1.18,
+    "blackLift": 0.01,
+    "highlightTint": "#FFF6E2",
+    "shadowTint": "#140C14",
+    "tintStrength": 0.1,
+    "dyes": {
+      "RED": {
+        "turn": -2,
+        "strength": 1.16,
+        "light": -0.12
+      },
+      "ORANGE": {
+        "turn": 5,
+        "strength": 0.94,
+        "light": 0.03
+      },
+      "YELLOW": {
+        "turn": -8,
+        "strength": 1.12
+      },
+      "GREEN": {
+        "turn": 12,
+        "strength": 1.05,
+        "light": -0.3
+      },
+      "AQUA": {
+        "turn": -6,
+        "strength": 1.2,
+        "light": -0.1
+      },
+      "BLUE": {
+        "turn": -14,
+        "strength": 1.15,
+        "light": -0.12
+      },
+      "MAGENTA": {
+        "turn": 8,
+        "strength": 1.2,
+        "light": -0.1
+      }
+    },
+    "density": 1.0
+  },
+  "grain": {
+    "amount": 0.12,
+    "size": 0.0015,
+    "roughness": 0.5
+  },
+  "halation": {
+    "intensity": 0.22,
+    "color": "#FFD0B0"
+  },
+  "notes": "Warna film musikal lama: merah dan biru sangat dalam, kulit tetap lembut."
+}

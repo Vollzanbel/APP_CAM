@@ -1,0 +1,63 @@
+{
+  "schemaVersion": 3,
+  "id": "film_orto_80",
+  "displayName": "Orto 80",
+  "archetype": "monochrome_bw",
+  "confidenceLook": "medium",
+  "confidenceSpecs": "low",
+  "sources": [
+    "https://analog.cafe/r/ilford-ortho-plus-80-film-review-hz9m",
+    "https://www.35mmc.com/09/08/2023/ilford-ortho-80-plus-for-documentary-photography-a-review/",
+    "https://www.35mmc.com/02/05/2023/spectral-sensitivity-of-bw-film-a-deep-dive-into-orthochromatic-panchromatic-and-all-the-rest/",
+    "Nilai numerik disetel dengan render shader aplikasi menurut uraian sumber, tanpa pengukuran densitometri (draft)."
+  ],
+  "calibrationStatus": "draft",
+  "icon": "icons/films/orto_80.png",
+  "lut": null,
+  "grade": {
+    "temp": 0,
+    "tint": 0,
+    "saturation": 0,
+    "contrast": 1.2,
+    "blackLift": 0.02,
+    "highlightTint": "#FFFFFF",
+    "shadowTint": "#0A0A0C",
+    "tintStrength": 0.04,
+    "dyes": {
+      "RED": {
+        "light": -0.9
+      },
+      "ORANGE": {
+        "light": -0.45
+      },
+      "YELLOW": {
+        "light": 0.05
+      },
+      "GREEN": {
+        "light": 0.2
+      },
+      "AQUA": {
+        "light": 0.4
+      },
+      "BLUE": {
+        "light": 0.8
+      },
+      "PURPLE": {
+        "light": 0.4
+      },
+      "MAGENTA": {
+        "light": -0.4
+      }
+    }
+  },
+  "grain": {
+    "amount": 0.1,
+    "size": 0.0012,
+    "roughness": 0.4
+  },
+  "halation": {
+    "intensity": 0.1,
+    "color": "#FFFFFF"
+  },
+  "notes": "Hitam putih yang tidak melihat merah: langit pucat, bibir dan kulit lebih gelap."
+}

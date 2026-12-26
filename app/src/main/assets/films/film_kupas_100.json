@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 3,
+  "id": "film_kupas_100",
+  "displayName": "Kupas 100",
+  "archetype": "experimental_altered",
+  "confidenceLook": "medium",
+  "confidenceSpecs": "low",
+  "sources": [
+    "https://issuu.com/dimosd/docs/fp_100c_datasheet/3",
+    "https://www.photrio.com/forum/threads/fuji-polaroid-peel-apart-pack-film-vs-integral-film.135709/",
+    "https://en.wikipedia.org/wiki/Instant_film",
+    "Nilai numerik disetel dengan render shader aplikasi menurut uraian sumber, tanpa pengukuran densitometri (draft)."
+  ],
+  "calibrationStatus": "draft",
+  "icon": "icons/films/kupas_100.png",
+  "lut": null,
+  "grade": {
+    "temp": -0.07,
+    "tint": 0.04,
+    "saturation": 1.14,
+    "contrast": 1.28,
+    "blackLift": 0.02,
+    "highlightTint": "#FFF8F2",
+    "shadowTint": "#0A2444",
+    "tintStrength": 0.18,
+    "dyes": {
+      "GREEN": {
+        "turn": 12,
+        "strength": 0.9,
+        "light": -0.05
+      },
+      "BLUE": {
+        "turn": 6,
+        "strength": 1.05
+      }
+    },
+    "density": 0.3
+  },
+  "grain": {
+    "amount": 0.06,
+    "size": 0.0013,
+    "roughness": 0.4
+  },
+  "halation": {
+    "intensity": 0.1,
+    "color": "#FFE0D0"
+  },
+  "notes": "Foto instan yang dikupas: lebih tajam dan berani, dengan bayangan kebiruan."
+}

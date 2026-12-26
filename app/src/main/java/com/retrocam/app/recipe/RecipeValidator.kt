@@ -136,6 +136,7 @@ object RecipeValidator {
         if (spec.schemaVersion != CURRENT_LENS_SCHEMA_VERSION) add("lens.schemaVersion must be $CURRENT_LENS_SCHEMA_VERSION")
         if (spec.id.isBlank()) add("lens.id must not be blank")
         if (spec.displayName.isBlank()) add("lens.displayName must not be blank")
+        if (spec.group == null && spec.id != RecipeCatalogLoader.NEUTRAL_LENS_ID) add("lens.group must be set")
         if (spec.focalLengthEquiv !in 8..400) add("lens.focalLengthEquiv out of 8..400")
         if (spec.softness !in 0f..1f) add("lens.softness out of 0..1")
         if (spec.bloom.intensity !in 0f..1f) add("lens.bloom.intensity out of 0..1")

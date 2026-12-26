@@ -23,9 +23,9 @@ class RecipeRepositoryTest {
 
         assertTrue("Unexpected load errors: ${catalog.loadErrors}", catalog.loadErrors.isEmpty())
         assertEquals(100, catalog.cameras.size)
-        assertEquals(12, catalog.lenses.size)
-        assertEquals(21, catalog.films.size)
-        assertEquals(22, catalog.archetypes.size)
+        assertEquals(32, catalog.lenses.size)
+        assertEquals(48, catalog.films.size)
+        assertEquals(24, catalog.archetypes.size)
 
         val archetypeIds = catalog.archetypes.map { it.id }.toSet()
         val uniqueCameraIds = catalog.cameras.map { it.id }.toSet()

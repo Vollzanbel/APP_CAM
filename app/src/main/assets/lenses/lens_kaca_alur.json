@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 2,
+  "id": "lens_kaca_alur",
+  "displayName": "Kaca Alur",
+  "icon": "icons/lenses/kaca_alur.png",
+  "group": "filter",
+  "focalLengthEquiv": 50,
+  "softness": 0.04,
+  "bloom": {
+    "intensity": 0.06,
+    "threshold": 0.82,
+    "radius": 0.012
+  },
+  "vignette": {
+    "strength": 0.06,
+    "radius": 0.92
+  },
+  "distortion": {
+    "k1": 0.0
+  },
+  "chromaticAberration": 0.05,
+  "flare": 0.02,
+  "trick": {
+    "reeded": 0.85
+  },
+  "notes": "Dilihat dari balik kaca beralur: bentuk terpotong menjadi pita-pita tegak."
+}

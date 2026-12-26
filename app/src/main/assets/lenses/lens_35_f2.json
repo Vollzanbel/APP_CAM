@@ -3,6 +3,7 @@
   "id": "lens_35_f2",
   "displayName": "35mm f2",
   "icon": "icons/lenses/35_f2.png",
+  "group": "normal",
   "focalLengthEquiv": 35,
   "softness": 0.06,
   "bloom": {

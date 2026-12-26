@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 2,
+  "id": "lens_filter_bintang_8",
+  "displayName": "Filter Bintang 8",
+  "icon": "icons/lenses/filter_bintang_8.png",
+  "group": "filter",
+  "focalLengthEquiv": 50,
+  "softness": 0.05,
+  "bloom": {
+    "intensity": 0.16,
+    "threshold": 0.78,
+    "radius": 0.016
+  },
+  "vignette": {
+    "strength": 0.08,
+    "radius": 0.9
+  },
+  "distortion": {
+    "k1": 0.0
+  },
+  "chromaticAberration": 0.04,
+  "flare": 0.04,
+  "trick": {
+    "rays": 8,
+    "rayStrength": 0.62,
+    "rayLength": 0.28,
+    "rayAngle": 22.5,
+    "rayColor": "#FFF4DC"
+  },
+  "notes": "Delapan sinar di setiap lampu: meriah untuk panggung dan lampu hias."
+}

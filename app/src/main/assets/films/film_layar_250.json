@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 3,
+  "id": "film_layar_250",
+  "displayName": "Layar 250",
+  "archetype": "cinema_film",
+  "confidenceLook": "medium",
+  "confidenceSpecs": "low",
+  "sources": [
+    "https://www.kodak.com/content/pdfs/KODAK-VISION3-250D-5207-7207-brochure.pdf",
+    "https://nofilmschool.com/2014/01/kodaks-modern-film-stocks-go-head-to-head-in-these-comparison-videos",
+    "https://theasc.com/articles/film-forward",
+    "Nilai numerik disetel dengan render shader aplikasi menurut uraian sumber, tanpa pengukuran densitometri (draft)."
+  ],
+  "calibrationStatus": "draft",
+  "icon": "icons/films/layar_250.png",
+  "lut": null,
+  "grade": {
+    "temp": 0.05,
+    "tint": -0.02,
+    "saturation": 1.02,
+    "contrast": 1.04,
+    "blackLift": 0.04,
+    "highlightTint": "#FFF9EC",
+    "shadowTint": "#1C2C32",
+    "tintStrength": 0.12,
+    "dyes": {
+      "GREEN": {
+        "turn": 4,
+        "strength": 0.88
+      },
+      "BLUE": {
+        "turn": -4,
+        "strength": 0.94
+      }
+    },
+    "density": 0.4
+  },
+  "grain": {
+    "amount": 0.14,
+    "size": 0.0015,
+    "roughness": 0.5
+  },
+  "halation": {
+    "intensity": 0.12,
+    "color": "#FFC8A0"
+  },
+  "notes": "Film sinema siang: kontras tertahan, warna tenang, dan bayangan terbuka."
+}

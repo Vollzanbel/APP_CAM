@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 3,
+  "id": "film_embun_1600",
+  "displayName": "Embun 1600",
+  "archetype": "night_tungsten_cinema",
+  "confidenceLook": "medium",
+  "confidenceSpecs": "low",
+  "sources": [
+    "https://casualphotophile.com/2017/08/21/fujifilm-superia-1600-natura-1600-everything-you-need-to-know-about-this-super-fast-color-film/",
+    "https://richardhaw.com/2017/05/24/review-fujifilm-natura-1600/",
+    "https://www.photrio.com/forum/threads/thoughts-on-superia-1600-natura-1600-and-portra-800-1600.126571",
+    "Nilai numerik disetel dengan render shader aplikasi menurut uraian sumber, tanpa pengukuran densitometri (draft)."
+  ],
+  "calibrationStatus": "draft",
+  "icon": "icons/films/embun_1600.png",
+  "lut": null,
+  "grade": {
+    "temp": -0.05,
+    "tint": -0.06,
+    "saturation": 0.94,
+    "contrast": 0.95,
+    "blackLift": 0.075,
+    "highlightTint": "#F8FCF2",
+    "shadowTint": "#1C3A38",
+    "tintStrength": 0.16,
+    "dyes": {
+      "GREEN": {
+        "turn": 10,
+        "strength": 0.9
+      }
+    },
+    "density": 0.2
+  },
+  "grain": {
+    "amount": 0.36,
+    "size": 0.0023,
+    "roughness": 0.7
+  },
+  "halation": {
+    "intensity": 0.24,
+    "color": "#FFD8B8"
+  },
+  "notes": "Film malam yang lembut: hijau sejuk, kontras rendah, bayangan tetap terlihat."
+}

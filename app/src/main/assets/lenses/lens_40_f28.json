@@ -3,6 +3,7 @@
   "id": "lens_40_f28",
   "displayName": "40mm f2.8",
   "icon": "icons/lenses/40_f28.png",
+  "group": "normal",
   "focalLengthEquiv": 40,
   "softness": 0,
   "bloom": {

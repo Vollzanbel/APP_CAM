@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 3,
+  "id": "film_salju_400",
+  "displayName": "Salju 400",
+  "archetype": "monochrome_bw",
+  "confidenceLook": "medium",
+  "confidenceSpecs": "low",
+  "sources": [
+    "https://en.wikipedia.org/wiki/Infrared_photography",
+    "https://www.35mmc.com/01/06/2025/5-frames-looking-back-at-kodak-high-speed-infrared-hie-through-a-nikon-fm/",
+    "https://www.35mmc.com/11/11/2022/rollei-infrared-film-an-introduction-by-tony-warren/",
+    "Nilai numerik disetel dengan render shader aplikasi menurut uraian sumber, tanpa pengukuran densitometri (draft)."
+  ],
+  "calibrationStatus": "draft",
+  "icon": "icons/films/salju_400.png",
+  "lut": null,
+  "grade": {
+    "temp": 0,
+    "tint": 0,
+    "saturation": 0,
+    "contrast": 1.24,
+    "blackLift": 0.02,
+    "highlightTint": "#FFFFFF",
+    "shadowTint": "#08080A",
+    "tintStrength": 0.04,
+    "dyes": {
+      "RED": {
+        "light": 0.25
+      },
+      "ORANGE": {
+        "light": 0.2
+      },
+      "YELLOW": {
+        "light": 1.0
+      },
+      "GREEN": {
+        "light": 1.0
+      },
+      "AQUA": {
+        "light": -0.7
+      },
+      "BLUE": {
+        "light": -1.0
+      },
+      "PURPLE": {
+        "light": -0.3
+      }
+    }
+  },
+  "grain": {
+    "amount": 0.42,
+    "size": 0.0024,
+    "roughness": 0.8
+  },
+  "halation": {
+    "intensity": 0.9,
+    "color": "#FFFFFF"
+  },
+  "notes": "Hitam putih inframerah: daun seputih salju, langit menghitam, terang berpendar."
+}

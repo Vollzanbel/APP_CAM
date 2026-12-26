@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 2,
+  "id": "lens_12_bundar",
+  "displayName": "Mata Ikan Bundar",
+  "icon": "icons/lenses/12_bundar.png",
+  "group": "wide",
+  "focalLengthEquiv": 8,
+  "softness": 0.05,
+  "bloom": {
+    "intensity": 0.08,
+    "threshold": 0.8,
+    "radius": 0.008
+  },
+  "vignette": {
+    "strength": 0.4,
+    "radius": 0.8
+  },
+  "distortion": {
+    "k1": -0.5
+  },
+  "chromaticAberration": 0.36,
+  "flare": 0.1,
+  "trick": {
+    "circle": 0.92
+  },
+  "notes": "Gambar bulat di bingkai hitam: letakkan tokohnya tepat di tengah dan mendekat."
+}

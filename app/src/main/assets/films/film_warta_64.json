@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 3,
+  "id": "film_warta_64",
+  "displayName": "Warta 64",
+  "archetype": "vivid_daylight_coastal",
+  "confidenceLook": "medium",
+  "confidenceSpecs": "low",
+  "sources": [
+    "https://www.fujifilm-x.com/en-nz/products/film-simulation/classic-chrome/",
+    "https://en.wikipedia.org/wiki/Kodachrome",
+    "https://fujixweekly.com/2019/08/03/kodachrome-compared/",
+    "Nilai numerik disetel dengan render shader aplikasi menurut uraian sumber, tanpa pengukuran densitometri (draft)."
+  ],
+  "calibrationStatus": "draft",
+  "icon": "icons/films/warta_64.png",
+  "lut": null,
+  "grade": {
+    "temp": 0.02,
+    "tint": -0.03,
+    "saturation": 0.8,
+    "contrast": 1.2,
+    "blackLift": 0.015,
+    "highlightTint": "#FFF6E6",
+    "shadowTint": "#0E1E22",
+    "tintStrength": 0.12,
+    "dyes": {
+      "BLUE": {
+        "turn": -22,
+        "strength": 0.85,
+        "light": -0.12
+      },
+      "AQUA": {
+        "turn": -6,
+        "strength": 0.9,
+        "light": -0.08
+      },
+      "GREEN": {
+        "turn": -8,
+        "strength": 0.75,
+        "light": -0.05
+      },
+      "RED": {
+        "strength": 1.12,
+        "light": -0.05
+      }
+    },
+    "density": 0.6
+  },
+  "grain": {
+    "amount": 0.12,
+    "size": 0.0014,
+    "roughness": 0.45
+  },
+  "halation": {
+    "intensity": 0.1,
+    "color": "#FFD8B0"
+  },
+  "notes": "Warna majalah berita: tenang, biru condong ke toska, merah tetap tegas."
+}

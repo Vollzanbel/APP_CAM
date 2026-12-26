@@ -3,6 +3,7 @@
   "id": "lens_50_f15",
   "displayName": "50mm f1.5",
   "icon": "icons/lenses/50_f15.png",
+  "group": "portrait",
   "focalLengthEquiv": 50,
   "softness": 0.26,
   "bloom": {

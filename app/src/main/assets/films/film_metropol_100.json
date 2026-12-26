@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 3,
+  "id": "film_metropol_100",
+  "displayName": "Metropol 100",
+  "archetype": "experimental_altered",
+  "confidenceLook": "medium",
+  "confidenceSpecs": "low",
+  "sources": [
+    "https://bluemooncamera.com/museum/exhibit/5059/lomography-lomochrome-metropolis-35mm",
+    "https://emulsive.org/reviews/film-reviews/lomography-film-reviews/lomography-special-effect-film-comparison-metropolis-purple-turquoise-redscale",
+    "https://www.35mmc.com/17/09/2021/lomography-purple-and-metropolis-films-goin-weird-by-christian-schroeder/",
+    "Nilai numerik disetel dengan render shader aplikasi menurut uraian sumber, tanpa pengukuran densitometri (draft)."
+  ],
+  "calibrationStatus": "draft",
+  "icon": "icons/films/metropol_100.png",
+  "lut": null,
+  "grade": {
+    "temp": -0.08,
+    "tint": -0.06,
+    "saturation": 0.62,
+    "contrast": 1.36,
+    "blackLift": 0.0,
+    "highlightTint": "#F1F7F2",
+    "shadowTint": "#05262A",
+    "tintStrength": 0.22,
+    "dyes": {
+      "RED": {
+        "turn": 4,
+        "strength": 1.25,
+        "light": -0.05
+      },
+      "GREEN": {
+        "turn": 16,
+        "strength": 0.7,
+        "light": -0.12
+      },
+      "BLUE": {
+        "turn": -14,
+        "strength": 0.8
+      }
+    },
+    "density": 0.5
+  },
+  "grain": {
+    "amount": 0.32,
+    "size": 0.0021,
+    "roughness": 0.7
+  },
+  "halation": {
+    "intensity": 0.14,
+    "color": "#FFE8D8"
+  },
+  "notes": "Warna redam dan kontras tinggi, hijau nyaris hilang: kota terasa keras dan sepi."
+}

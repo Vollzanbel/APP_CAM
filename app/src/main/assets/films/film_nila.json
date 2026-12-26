@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 3,
+  "id": "film_nila",
+  "displayName": "Nila",
+  "archetype": "historic_print",
+  "confidenceLook": "medium",
+  "confidenceSpecs": "low",
+  "sources": [
+    "https://en.wikipedia.org/wiki/Cyanotype",
+    "https://blog.scienceandmediamuseum.org.uk/introduction-cyanotype-process/",
+    "https://www.getty.edu/conservation/publications_resources/pdf_publications/pdf/atlas_cyanotype.pdf",
+    "Nilai numerik disetel dengan render shader aplikasi menurut uraian sumber, tanpa pengukuran densitometri (draft)."
+  ],
+  "calibrationStatus": "draft",
+  "icon": "icons/films/nila.png",
+  "lut": null,
+  "grade": {
+    "temp": 0,
+    "tint": 0,
+    "saturation": 0,
+    "contrast": 1.12,
+    "blackLift": 0.0,
+    "highlightTint": "#F2F4EA",
+    "shadowTint": "#062A60",
+    "tintStrength": 1.0,
+    "dyes": {
+      "RED": {
+        "light": -0.8
+      },
+      "ORANGE": {
+        "light": -0.35
+      },
+      "GREEN": {
+        "light": 0.1
+      },
+      "BLUE": {
+        "light": 0.8
+      },
+      "AQUA": {
+        "light": 0.5
+      }
+    }
+  },
+  "grain": {
+    "amount": 0.16,
+    "size": 0.003,
+    "roughness": 0.9
+  },
+  "halation": {
+    "intensity": 0.0,
+    "color": "#FFFFFF"
+  },
+  "notes": "Cetak biru matahari: putih kertas dan biru tua, tanpa warna lain."
+}

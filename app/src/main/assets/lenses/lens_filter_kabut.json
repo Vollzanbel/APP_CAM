@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 2,
+  "id": "lens_filter_kabut",
+  "displayName": "Filter Kabut",
+  "icon": "icons/lenses/filter_kabut.png",
+  "group": "filter",
+  "focalLengthEquiv": 50,
+  "softness": 0.06,
+  "bloom": {
+    "intensity": 0.2,
+    "threshold": 0.7,
+    "radius": 0.03
+  },
+  "vignette": {
+    "strength": 0.08,
+    "radius": 0.9
+  },
+  "distortion": {
+    "k1": 0.0
+  },
+  "chromaticAberration": 0.04,
+  "flare": 0.02,
+  "trick": {
+    "mist": 0.42
+  },
+  "notes": "Kabut tipis di sekitar cahaya: kulit lebih halus, bayangan tetap gelap."
+}

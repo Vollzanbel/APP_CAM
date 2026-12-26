@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 2,
+  "id": "lens_28_bintang",
+  "displayName": "28mm f16 Bintang",
+  "icon": "icons/lenses/28_bintang.png",
+  "group": "wide",
+  "focalLengthEquiv": 28,
+  "softness": 0.0,
+  "bloom": {
+    "intensity": 0.04,
+    "threshold": 0.9,
+    "radius": 0.006
+  },
+  "vignette": {
+    "strength": 0.12,
+    "radius": 0.9
+  },
+  "distortion": {
+    "k1": -0.04
+  },
+  "chromaticAberration": 0.04,
+  "flare": 0.12,
+  "trick": {
+    "rays": 14,
+    "rayStrength": 0.75,
+    "rayLength": 0.16,
+    "rayAngle": 6,
+    "rayColor": "#FFF6E6"
+  },
+  "notes": "Diafragma ditutup rapat: matahari dan lampu menjadi bintang runcing yang rapat."
+}

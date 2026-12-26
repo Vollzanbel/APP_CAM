@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 3,
+  "id": "film_langit_100",
+  "displayName": "Langit 100",
+  "archetype": "vivid_daylight_coastal",
+  "confidenceLook": "medium",
+  "confidenceSpecs": "low",
+  "sources": [
+    "https://parallaxphotographic.coop/kodak-ektachrome-100-film-review/",
+    "https://analog.cafe/r/kodak-ektachrome-e100-slide-film-review-hga0",
+    "https://petapixel.com/2019/01/16/a-review-of-35mm-kodak-ektachrome-e100-film/",
+    "Nilai numerik disetel dengan render shader aplikasi menurut uraian sumber, tanpa pengukuran densitometri (draft)."
+  ],
+  "calibrationStatus": "draft",
+  "icon": "icons/films/langit_100.png",
+  "lut": null,
+  "grade": {
+    "temp": -0.1,
+    "tint": 0.03,
+    "saturation": 1.12,
+    "contrast": 1.16,
+    "blackLift": 0.005,
+    "highlightTint": "#FAFCFF",
+    "shadowTint": "#0A1A34",
+    "tintStrength": 0.1,
+    "dyes": {
+      "BLUE": {
+        "turn": 3,
+        "strength": 1.16,
+        "light": -0.05
+      },
+      "GREEN": {
+        "turn": 4,
+        "strength": 0.95
+      }
+    },
+    "density": 0.3
+  },
+  "grain": {
+    "amount": 0.06,
+    "size": 0.0011,
+    "roughness": 0.4
+  },
+  "halation": {
+    "intensity": 0.08,
+    "color": "#FFE0D0"
+  },
+  "notes": "Film slide yang bersih dan sejuk: langit biru jernih, butiran sangat halus."
+}

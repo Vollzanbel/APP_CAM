@@ -1,0 +1,63 @@
+{
+  "schemaVersion": 3,
+  "id": "film_kemarau_200",
+  "displayName": "Kemarau 200",
+  "archetype": "experimental_altered",
+  "confidenceLook": "medium",
+  "confidenceSpecs": "low",
+  "sources": [
+    "https://www.digitalcameraworld.com/reviews/harman-phoenix-200-35mm-film-review",
+    "https://analog.cafe/r/harman-phoenix-200-new-colour-film-review-8jtm",
+    "https://casualphotophile.com/2023/12/01/harman-phoenix-200-the-review/",
+    "Nilai numerik disetel dengan render shader aplikasi menurut uraian sumber, tanpa pengukuran densitometri (draft)."
+  ],
+  "calibrationStatus": "draft",
+  "icon": "icons/films/kemarau_200.png",
+  "lut": null,
+  "grade": {
+    "temp": 0.14,
+    "tint": -0.02,
+    "saturation": 1.16,
+    "contrast": 1.42,
+    "blackLift": 0.0,
+    "highlightTint": "#FFE6B0",
+    "shadowTint": "#06262C",
+    "tintStrength": 0.2,
+    "dyes": {
+      "ORANGE": {
+        "turn": -4,
+        "strength": 1.25,
+        "light": 0.08
+      },
+      "YELLOW": {
+        "turn": -10,
+        "strength": 1.1
+      },
+      "GREEN": {
+        "turn": 24,
+        "strength": 0.9,
+        "light": -0.3
+      },
+      "AQUA": {
+        "turn": 6,
+        "strength": 0.95,
+        "light": -0.1
+      },
+      "BLUE": {
+        "turn": -10,
+        "strength": 0.95
+      }
+    },
+    "density": 0.4
+  },
+  "grain": {
+    "amount": 0.52,
+    "size": 0.0026,
+    "roughness": 0.85
+  },
+  "halation": {
+    "intensity": 1.0,
+    "color": "#FF6A2A"
+  },
+  "notes": "Kontras keras: jingga terang, hijau dalam, dan pendaran merah di sekitar cahaya."
+}

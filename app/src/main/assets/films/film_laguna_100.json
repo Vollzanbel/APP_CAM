@@ -1,0 +1,71 @@
+{
+  "schemaVersion": 3,
+  "id": "film_laguna_100",
+  "displayName": "Laguna 100",
+  "archetype": "experimental_altered",
+  "confidenceLook": "medium",
+  "confidenceSpecs": "low",
+  "sources": [
+    "https://lomography.com/magazine/347414-colorshifting-101-lomochrome-turquoise",
+    "https://emulsive.org/reviews/film-reviews/lomography-film-reviews/lomography-special-effect-film-comparison-metropolis-purple-turquoise-redscale",
+    "Nilai numerik disetel dengan render shader aplikasi menurut uraian sumber, tanpa pengukuran densitometri (draft)."
+  ],
+  "calibrationStatus": "draft",
+  "icon": "icons/films/laguna_100.png",
+  "lut": null,
+  "grade": {
+    "temp": 0.0,
+    "tint": 0.0,
+    "saturation": 1.06,
+    "contrast": 1.14,
+    "blackLift": 0.02,
+    "highlightTint": "#FFFBEE",
+    "shadowTint": "#081C28",
+    "tintStrength": 0.1,
+    "dyes": {
+      "RED": {
+        "turn": 200,
+        "strength": 1.05
+      },
+      "ORANGE": {
+        "turn": 172,
+        "strength": 1.15
+      },
+      "YELLOW": {
+        "turn": 92
+      },
+      "GREEN": {
+        "turn": 26,
+        "strength": 0.95,
+        "light": -0.25
+      },
+      "AQUA": {
+        "turn": 222,
+        "light": 0.05
+      },
+      "BLUE": {
+        "turn": 168,
+        "strength": 1.05,
+        "light": 0.05
+      },
+      "PURPLE": {
+        "turn": 112,
+        "strength": 0.8
+      },
+      "MAGENTA": {
+        "turn": 318
+      }
+    },
+    "density": 0.2
+  },
+  "grain": {
+    "amount": 0.24,
+    "size": 0.0018,
+    "roughness": 0.6
+  },
+  "halation": {
+    "intensity": 0.2,
+    "color": "#FFE0B0"
+  },
+  "notes": "Warna hangat menjadi toska dan langit menjadi keemasan. Kulit ikut membiru."
+}

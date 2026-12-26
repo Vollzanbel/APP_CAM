@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 2,
+  "id": "lens_135_f28",
+  "displayName": "135mm f2.8",
+  "icon": "icons/lenses/135_f28.png",
+  "group": "portrait",
+  "focalLengthEquiv": 135,
+  "softness": 0.12,
+  "bloom": {
+    "intensity": 0.3,
+    "threshold": 0.68,
+    "radius": 0.022
+  },
+  "vignette": {
+    "strength": 0.34,
+    "radius": 0.84
+  },
+  "distortion": {
+    "k1": 0.05
+  },
+  "chromaticAberration": 0.2,
+  "flare": 0.1,
+  "notes": "Tele lawas: pendaran tipis di bagian terang dan sudut yang meredup perlahan."
+}

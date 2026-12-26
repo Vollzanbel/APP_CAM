@@ -1,10 +1,12 @@
-# Tambahan Film & Lensa (v0.3.0)
+# Tambahan Film & Lensa
+
+## Versi 0.3.0
 
 Riset untuk 9 film dan 6 lensa baru. Nama di aplikasi orisinal; produk nyata di bawah hanya acuan
 karakter. Sumber dibaca lewat ringkasan hasil pencarian, bukan artikel penuh, dan angka parameter
 disetel dengan melihat render shader aplikasi, bukan pengukuran. Karena itu semuanya `draft`.
 
-## Film
+### Film
 
 | Film | Acuan karakter | Yang ditiru | Sumber |
 |---|---|---|---|
@@ -20,7 +22,7 @@ disetel dengan melihat render shader aplikasi, bukan pengukuran. Karena itu semu
 
 `Bara 100`, `Usang 200`, dan `Silang 100` memakai arketipe baru `experimental_altered`.
 
-## Lensa
+### Lensa
 
 | Lensa | Acuan karakter | Yang ditiru | Sumber |
 |---|---|---|---|
@@ -31,11 +33,77 @@ disetel dengan melihat render shader aplikasi, bukan pengukuran. Karena itu semu
 | 50mm Lawas | Leitz Summar 50mm (1930-an) | Kontras rendah, cahaya menyebar | [35mmc](https://www.35mmc.com/01/11/2014/leica-50mm-f-2-summar-lens-review/), [L-Camera Forum](https://www.l-camera-forum.com/topic/21459-50mm-summar-a-dreamy-effect-lens) |
 | 60mm Plastik | Lensa plastik Holga 60mm | Buram, warna meleset di tepi, sudut gelap | [Wikipedia](https://en.wikipedia.org/wiki/Holga), [35mmc](https://www.35mmc.com/?p=74527) |
 
+## Versi 0.15.0
+
+27 film dan 20 lensa lagi, sehingga jumlahnya 47 film dan 31 lensa di luar pilihan `Tanpa Film` dan
+`Bawaan Kamera`. Aturannya sama: nama di aplikasi orisinal, produk nyata hanya acuan karakter, dan
+semuanya masih `draft`. Sejak versi ini film bisa menggeser tiap keluarga warna sendiri-sendiri
+(`grade.dyes`), warnanya bisa dipadatkan (`grade.density`), butirannya bisa berwarna (`grain.color`),
+dan lensa punya bagian `trick` untuk bintang lampu, garis cahaya, kabut, latar berputar, miniatur,
+prisma, kaca alur, dan lingkaran gambar.
+
+### Film
+
+| Film | Kelompok | Acuan karakter | Yang ditiru | Sumber |
+|---|---|---|---|---|
+| Layar 250 | Sinema | Kodak Vision3 250D 5207 | Kontras tertahan, warna tenang, bayangan terbuka | [Kodak](https://www.kodak.com/content/pdfs/KODAK-VISION3-250D-5207-7207-brochure.pdf), [No Film School](https://nofilmschool.com/2014/01/kodaks-modern-film-stocks-go-head-to-head-in-these-comparison-videos), [American Cinematographer](https://theasc.com/articles/film-forward) |
+| Layar 500 | Sinema | Kodak Vision3 500T 5219 | Seimbang untuk lampu: siang menjadi kebiruan, lampu berpendar | [Kodak](https://www.kodak.com/content/products-brochures/motion-picture/KODAK-VISION3-500T-5219-7219-brochure.pdf), [No Film School](https://nofilmschool.com/2014/01/kodaks-modern-film-stocks-go-head-to-head-in-these-comparison-videos), [Kodak 2](https://www.kodak.com/en/motion/page/super-8-films/) |
+| Bioskop 83 | Sinema | Kodak Vision 2383 (film kopi untuk proyektor bioskop) | Hitam sangat pekat, sorotan bersih, kontras tinggi | [Kodak](https://www.kodak.com/en/motion/product/post/print-films/vision-color-2383-3383/), [Kodak 2](https://www.kodak.com/content/products-brochures/Film/KODAK-VISION-Color-Print-Film-2383-3383-data-sheet.pdf), [Dehancer](https://blog.dehancer.com/articles/print-film-profiles-in-dehancer/) |
+| Proyektor 40 | Sinema | Kodachrome 40 Super 8 yang diproyeksikan | Merah dan kuning hangat, bayangan padat, butiran membesar di layar | [filmkorn](https://www.filmkorn.org/super8data/database/film_list/film_kodak/kodak_kodachrome40.htm), [super8.nl](https://super8.nl/en/knowledge-base/expired-films/kodak/), [Wikipedia](https://en.wikipedia.org/wiki/Kodachrome) |
+| Tiga Warna 35 | Sinema | Technicolor tiga jalur | Merah, hijau, dan biru sangat dalam, kulit tetap wajar | [CineD](https://www.cined.com/the-technicolor-look-and-its-journey-how-this-technology-has-inspired-films-to-this-day/), [Creative COW](https://creativecow.net/introducing-nx-3-strip-v2-a-physics-based-technicolor-reconstruction-for-davinci-resolve/), [CML](https://cinematography.net/edited-pages/3StripTechnicolor.htm) |
+| Perak 200 | Sinema | Proses tanpa pemutih (bleach bypass) | Perak tertinggal di film: warna turun, kontras dan butiran naik | [Wikipedia](https://en.wikipedia.org/wiki/Bleach_bypass), [Kodak](https://www.kodak.com/en/motion/page/processing-techniques/), [American Cinematographer](https://theasc.com/magazine/nov98/soupdujour/pg3.htm) |
+| Rembulan 50 | Sinema | Teknik siang menjadi malam (day for night) | Gambar digelapkan dan dibirukan supaya siang terbaca sebagai malam | [Wikipedia](https://en.wikipedia.org/wiki/Day_for_night), [B&H](https://www.bhphotovideo.com/explora/video/tips-and-solutions/lighting-tips-basics-day-night-cinematography), [CineD](https://www.cined.com/sunlight-in-disguise-ways-to-approach-day-for-night-scenes/) |
+| Kayu Manis | Cetak kuno | Cetakan bertoner sepia | Cokelat hangat, kontras lembut | [Wikipedia](https://en.wikipedia.org/wiki/Photographic_print_toning), [Canadian Conservation Institute](https://www.canada.ca/en/conservation-institute/services/conservation-preservation-publications/canadian-conservation-institute-notes/black-white-photographic-films-papers-permanence.html), [Chest of Books](https://chestofbooks.com/arts/photography/The-Fundamentals-Of-Photography/Toning.html) |
+| Nila | Cetak kuno | Sianotipe (1842) | Putih kertas dan biru Prusia, peka ke cahaya biru | [Wikipedia](https://en.wikipedia.org/wiki/Cyanotype), [Science and Media Museum](https://blog.scienceandmediamuseum.org.uk/introduction-cyanotype-process/), [Getty](https://www.getty.edu/conservation/publications_resources/pdf_publications/pdf/atlas_cyanotype.pdf) |
+| Lempeng 1860 | Cetak kuno | Tintype dan kolodion basah | Merah menjadi hitam, biru menjadi putih, nada gelap | [Library of Congress](https://blogs.loc.gov/picturethis/2024/02/material-matters-considering-the-tintype/), [PetaPixel](https://petapixel.com/2019/04/05/recreating-the-look-of-1850s-tintypes-in-digital-with-math-and-science), [Cornell University](https://exhibits.library.cornell.edu/DawnsEarlyLight/feature/wet-plate-collodion) |
+| Pati 1907 | Cetak kuno | Autochrome Lumière (1907) | Butir pati berwarna, warna redup dan lembut | [Wikipedia](https://en.wikipedia.org/wiki/Autochrome_Lumi%C3%A8re), [National Geographic](https://www.nationalgeographic.com/culture/article/150131-pictures-autochrome-color-photography-history-people-culture), [Science and Media Museum](https://blog.scienceandmediamuseum.org.uk/autochromes-the-dawn-of-colour-photography/) |
+| Kartu Pos 50 | Cetak kuno | Kartu pos photochrom | Foto hitam putih yang diwarnai di percetakan: langit toska | [Wikipedia](https://en.wikipedia.org/wiki/Photochrom), [Library of Congress](https://www.loc.gov/pictures/collection/pgz/process.html), [CreativePro](https://creativepro.com/scanning-around-gene-miracle-photochrom/) |
+| Harian 200 | Hangat | Kodak ColorPlus 200 | Hangat dan bersahaja, kontras ringan | [Emulsive](https://emulsive.org/reviews/film-review-kodak-colorplus-200-and-fuji-fujicolor-c200-compared), [Unique Photo](https://www.uniquephoto.com/photoinsider/kodak-gold-200-vs-ultramax-400-vs-colorplus-200-which-everyday-kodak-film), [PetaPixel](https://petapixel.com/2025/11/17/the-color-science-behind-the-most-popular-35mm-films-available-today) |
+| Riang 400 | Cerah | Kodak UltraMax 400 | Cerah, jenuh, sedikit hangat | [Analog.Cafe](https://www.analog.cafe/r/comparing-all-16-iso-400-colour-negative-films-177v), [Shoot It With Film](https://shootitwithfilm.com/fuji-superia-400-vs-kodak-ultramax-400/), [Unique Photo](https://www.uniquephoto.com/photoinsider/kodak-gold-200-vs-ultramax-400-vs-colorplus-200-which-everyday-kodak-film) |
+| Langit 100 | Cerah | Kodak Ektachrome E100 | Bersih, sejuk, biru jernih, butiran sangat halus | [Parallax](https://parallaxphotographic.coop/kodak-ektachrome-100-film-review/), [Analog.Cafe](https://analog.cafe/r/kodak-ektachrome-e100-slide-film-review-hga0), [PetaPixel](https://petapixel.com/2019/01/16/a-review-of-35mm-kodak-ektachrome-e100-film/) |
+| Warta 64 | Cerah | Warna majalah berita cetak (Fujifilm Classic Chrome) | Jenuh rendah, biru ke toska, bayangan tegas | [Fujifilm X](https://www.fujifilm-x.com/en-nz/products/film-simulation/classic-chrome/), [Wikipedia](https://en.wikipedia.org/wiki/Kodachrome), [Fuji X Weekly](https://fujixweekly.com/2019/08/03/kodachrome-compared/) |
+| Delima 50 | Cerah | Agfa Ultra 50 | Merah sangat jenuh, kontras tinggi | [35mmc](https://www.35mmc.com/13/05/2025/agfa-ultra-100-and-agfa-ultra-50-with-a-contax-g2-and-rolleiflex-6008i-the-perfect-summer-holiday-films/), [Blue Moon Camera](https://bluemooncamera.com/museum/exhibit/6677/agfa-ultra-50--120), [Photrio](https://www.photrio.com/forum/threads/agfa-ultra-50.47894) |
+| Embun 1600 | Malam | Fujifilm Superia 1600 dan Natura 1600 | Peka di cahaya redup, hijau sejuk, kontras rendah | [Casual Photophile](https://casualphotophile.com/2017/08/21/fujifilm-superia-1600-natura-1600-everything-you-need-to-know-about-this-super-fast-color-film/), [Richard Haw](https://richardhaw.com/2017/05/24/review-fujifilm-natura-1600/), [Photrio](https://www.photrio.com/forum/threads/thoughts-on-superia-1600-natura-1600-and-portra-800-1600.126571) |
+| Orto 80 | Hitam putih | Ilford Ortho Plus 80 | Tidak peka merah: langit pucat, bibir gelap | [Analog.Cafe](https://analog.cafe/r/ilford-ortho-plus-80-film-review-hz9m), [35mmc](https://www.35mmc.com/09/08/2023/ilford-ortho-80-plus-for-documentary-photography-a-review/), [35mmc 2](https://www.35mmc.com/02/05/2023/spectral-sensitivity-of-bw-film-a-deep-dive-into-orthochromatic-panchromatic-and-all-the-rest/) |
+| Salju 400 | Hitam putih | Kodak HIE dan Rollei Infrared | Daun putih, langit gelap, pendaran di bagian terang | [Wikipedia](https://en.wikipedia.org/wiki/Infrared_photography), [35mmc](https://www.35mmc.com/01/06/2025/5-frames-looking-back-at-kodak-high-speed-infrared-hie-through-a-nikon-fm/), [35mmc 2](https://www.35mmc.com/11/11/2022/rollei-infrared-film-an-introduction-by-tony-warren/) |
+| Siluet 6 | Hitam putih | Kodalith dan film litografi | Hanya hitam dan putih, nyaris tanpa abu-abu | [University of Wisconsin](https://www.physics.wisc.edu/instructional/phys109/yoshi/Photography_Lab/KODAK_Info/KODAK_Kodalith_ti1105.pdf), [Photrio](https://www.photrio.com/forum/threads/please-explain-lith-film.27870/), [Unblinking Eye](https://unblinkingeye.com/Articles/Lith/lith.html) |
+| Kemarau 200 | Eksperimen | Harman Phoenix 200 | Kontras keras, jingga terang, pendaran merah kuat | [Digital Camera World](https://www.digitalcameraworld.com/reviews/harman-phoenix-200-35mm-film-review), [Analog.Cafe](https://analog.cafe/r/harman-phoenix-200-new-colour-film-review-8jtm), [Casual Photophile](https://casualphotophile.com/2023/12/01/harman-phoenix-200-the-review/) |
+| Kupas 100 | Eksperimen | Fujifilm FP-100C (foto instan yang dikupas) | Tajam, jenuh, bayangan kebiruan | [Issuu](https://issuu.com/dimosd/docs/fp_100c_datasheet/3), [Photrio](https://www.photrio.com/forum/threads/fuji-polaroid-peel-apart-pack-film-vs-integral-film.135709/), [Wikipedia](https://en.wikipedia.org/wiki/Instant_film) |
+| Lembayung 400 | Eksperimen | LomoChrome Purple | Hijau menjadi ungu, kulit dan merah tetap | [Lomography](https://lomography.com/magazine/354488-guide-to-lomography-color-shifting-film-stocks-lomochrome-purple), [Emulsive](https://emulsive.org/reviews/film-reviews/lomography-film-reviews/lomography-special-effect-film-comparison-metropolis-purple-turquoise-redscale), [35mmc](https://www.35mmc.com/17/09/2021/lomography-purple-and-metropolis-films-goin-weird-by-christian-schroeder/) |
+| Laguna 100 | Eksperimen | LomoChrome Turquoise | Warna hangat menjadi toska, biru menjadi keemasan | [Lomography](https://lomography.com/magazine/347414-colorshifting-101-lomochrome-turquoise), [Emulsive](https://emulsive.org/reviews/film-reviews/lomography-film-reviews/lomography-special-effect-film-comparison-metropolis-purple-turquoise-redscale) |
+| Metropol 100 | Eksperimen | LomoChrome Metropolis | Warna redam, kontras tinggi, hijau nyaris hilang | [Blue Moon Camera](https://bluemooncamera.com/museum/exhibit/5059/lomography-lomochrome-metropolis-35mm), [Emulsive](https://emulsive.org/reviews/film-reviews/lomography-film-reviews/lomography-special-effect-film-comparison-metropolis-purple-turquoise-redscale), [35mmc](https://www.35mmc.com/17/09/2021/lomography-purple-and-metropolis-films-goin-weird-by-christian-schroeder/) |
+| Flamboyan 400 | Eksperimen | Kodak Aerochrome (inframerah berwarna) | Daun menjadi merah muda sampai merah, langit biru | [Analog.Cafe](https://analog.cafe/r/kodak-aerochrome-a-colour-ir-film-guide-and-review-uwi3), [Emulsive](https://emulsive.org/reviews/film-review-kodak-aerochrome-iii-infrared-film-1443), [MPB](https://www.mpb.com/en-us/content/tips-and-techniques/how-to-get-kodak-aerochrome-look-using-digital-infrared) |
+
+Kelompok `Sinema` memakai arketipe baru `cinema_film`, dan `Cetak kuno` memakai `historic_print`.
+
+### Lensa
+
+| Lensa | Kelompok | Acuan karakter | Yang ditiru | Sumber |
+|---|---|---|---|---|
+| 16mm f2.8 | Lebar | Lensa 14-16 mm untuk kamera 35 mm | Tepi melar ke luar dan sudut jelas menggelap | [Photography Life](https://photographylife.com/reviews/nikon-14-24mm-f2-8g/2), [iPhone Photography School](https://iphonephotographyschool.com/building-interiors/) |
+| 24mm f2.8 | Lebar | Nikkor 24mm f/2.8 | Garis hampir lurus, sudut turun jelas pada bukaan penuh | [Photozone](https://www.photozone.de/nikon_ff/551-nikkorafd2428?start=1), [Nikon](https://imaging.nikon.com/history/story/0014/index.htm) |
+| 28mm f16 Bintang | Lebar | Bintang diafragma pada bukaan f/16 | Banyak sinar pendek di sekitar titik cahaya, gambar tajam merata | [Hoya](https://hoyafilter.com/support/how_filters_work/star/), [K&F Concept](https://www.kfconcept.com/learning-center/star-filter-photography) |
+| Mata Ikan Bundar | Lebar | Lensa mata ikan bundar 8 mm | Lingkaran penuh dengan tepi hitam, garis melengkung kuat | [Luminous Landscape](https://luminous-landscape.com/circular-fisheye-photography/), [Shutterbug](https://shutterbug.com/node/580546) |
+| 35mm f1.4 | Normal | Leica Summilux 35mm f/1.4 (sebelum ASPH) | Halo di sorotan pada bukaan penuh, kontras rendah | [L-Camera Forum](https://www.l-camera-forum.com/topic/312369-how-is-the-35-summilux-pre-asph), [Ken Rockwell](https://kenrockwell.com/leica/35mm-f14.htm) |
+| 50mm f1.0 | Normal | Leica Noctilux 50mm f/1.0 | Sudut sangat gelap, tepi lembut, sorotan berpendar | [Luminous Landscape](https://luminous-landscape.com/noctilux), [The Phoblographer](https://www.thephoblographer.com/2021/03/01/this-unusual-lens-is-oozing-with-style-leica-noctilux-50mm-f1-2-review/) |
+| 105mm f2.5 | Potret | Nikkor 105mm f/2.5 | Tajam dengan peralihan halus, nyaris tanpa cacat di sudut | [Phillip Reeve](https://phillipreeve.net/blog/review-nikon-nikkor-105mm-2-5-ai-the-portrait-tele-bestseller/), [PetaPixel](https://petapixel.com/2025/07/30/a-deep-dive-into-nikons-legendary-105mm-f-2-5-lens/) |
+| 135mm f2.8 | Potret | Lensa 135mm f/2.8 lawas (Olympus Zuiko, Vivitar) | Kontras turun dan sorotan berpendar pada bukaan penuh, sudut meredup | [PetaPixel](https://petapixel.com/2026/09/06/10-great-vintage-lenses-for-portrait-photography/), [OpticalLimits](https://opticallimits.com/vintage/vintage-lens-test-olympus-zuiko-mc-135mm-f-2-8) |
+| 85mm Pusar | Potret | Lensa Petzval 85mm dan Helios 44-2 | Tengah tajam, latar berputar, tepi lembut dan gelap | [Lomography](https://microsites.lomography.com/petzval-lens/about/), [Steve Huff](https://www.stevehuffphoto.com/?p=60466), [Phillip Reeve](https://phillipreeve.net/blog/?p=39997) |
+| Meniskus | Lawas | Lensa meniskus tunggal (Wollaston, kamera kotak) | Tajam hanya di tengah, tepi lembut, sorotan menyebar | [35mmc](https://www.35mmc.com/31/03/2026/wollaston-meniscus-125mm-f1-6-review/), [Photrio](https://www.photrio.com/forum/threads/the-lowly-meniscus-lens.120034/) |
+| Lubang Jarum | Lawas | Kamera lubang jarum | Ketajaman rendah yang merata, sudut sangat gelap, tanpa lengkungan | [Alternative Photography](https://www.alternativephotography.com/how-a-pinhole-camera-works/), [Wikipedia](https://en.wikipedia.org/wiki/Pinhole_camera) |
+| Anamorfik Biru | Sinema & filter | Lensa sinema anamorfik berlapis biru | Garis cahaya mendatar kebiruan dari lampu terang | [StudioBinder](https://www.studiobinder.com/blog/what-is-an-anamorphic-lens-definition/), [CineD](https://www.cined.com/behind-the-cinematic-look-of-anamorphic-lenses-a-short-guide-for-beginners/) |
+| Anamorfik Ambar | Sinema & filter | Lensa sinema anamorfik berlapis ambar | Garis cahaya mendatar keemasan, sorotan lebih lembut | [StudioBinder](https://www.studiobinder.com/blog/what-is-an-anamorphic-lens-definition/), [No Film School](https://nofilmschool.com/anamorphic-bokeh-balls) |
+| Filter Kabut | Sinema & filter | Filter Black Pro-Mist 1/4 | Sorotan berpendar lembut, kontras turun sedikit | [Tiffen](https://tiffen.com/pages/black-pro-mist-edu), [Digital Camera World](https://digitalcameraworld.com/reviews/tiffen-black-pro-mist-14-review) |
+| Filter Kabut Tebal | Sinema & filter | Filter Pro-Mist kepekatan tinggi | Detail melunak, kontras rendah, pendaran luas | [Tiffen](https://tiffen.com/pages/black-pro-mist-edu), [Tiffen 2](https://tiffen.com/collections/explore-pro-mist®-and-black-pro-mist-camera-filters) |
+| Filter Bintang | Sinema & filter | Filter cross-screen 4 sinar | Empat sinar panjang dari setiap titik cahaya | [Hoya](https://hoyafilter.com/support/how_filters_work/star/), [Profoto](https://profoto.com/us/tips/how-to-shoot-with-a-star-filter) |
+| Filter Bintang 8 | Sinema & filter | Filter bintang 8 sinar | Delapan sinar dari setiap titik cahaya | [K&F Concept](https://www.kfconcept.com/learning-center/star-filter-photography), [Hoya](https://hoyafilter.com/support/how_filters_work/star/) |
+| Prisma | Sinema & filter | Prisma kaca di depan lensa | Bayangan kembar di sisi kiri dan kanan dengan tepi berwarna | [Adobe](https://www.adobe.com/creativecloud/photography/discover/prism-photography.html), [Digital Photography School](https://digital-photography-school.com/prism-make-creative-photo-effects/) |
+| Kaca Alur | Sinema & filter | Memotret dari balik kaca beralur | Gambar terpecah menjadi alur tegak | [Zoner](https://learn.zoner.com/take-striking-portraits-through-glass-try-some-unique-portrait-photography-in-the-comfort-of-your-home), [effect.app](https://effect.app/effects/reeded-glass) |
+| Miniatur | Sinema & filter | Lensa tilt-shift | Hanya pita mendatar yang tajam, atas dan bawah buram | [Photography News](https://www.photographynews.co.uk/learning/how-to-capture-tilt-shift-miniatures/), [Digital Photography School](https://digital-photography-school.com/an-introduction-to-tilt-shift-photography/) |
+
 ## Yang belum bisa dibuat
 
-- **Film inframerah atau film yang menukar warna** (daun hijau menjadi ungu/merah). Shader hanya
-  menggeser warna secara keseluruhan; menukar satu warna dengan warna lain butuh dukungan LUT 3D
-  (`docs/BACKLOG.md` bagian 3).
-- **Lensa mengubah jangkauan gambar.** Lensa hanya menambah karakter. `21mm` tidak membuat gambar
-  lebih lebar, dan `Mata Ikan` lebih ringan daripada lensa mata ikan asli karena batas nilai distorsi.
-- **Latar belakang buram (bokeh).** Butuh data jarak benda, yang belum dipakai aplikasi.
+- **Lensa mengubah jangkauan gambar.** Lensa hanya menambah karakter. `16mm` tidak membuat gambar
+  lebih lebar, karena jangkauan ditentukan lensa di handphone. Pilih lensa lebar handphone lewat zoom.
+- **Latar belakang buram (bokeh).** Butuh data jarak benda, yang belum dipakai aplikasi. `85mm Pusar`
+  memutar tepi gambar, bukan latar di belakang objek.

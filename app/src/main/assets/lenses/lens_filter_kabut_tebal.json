@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 2,
+  "id": "lens_filter_kabut_tebal",
+  "displayName": "Filter Kabut Tebal",
+  "icon": "icons/lenses/filter_kabut_tebal.png",
+  "group": "filter",
+  "focalLengthEquiv": 50,
+  "softness": 0.3,
+  "bloom": {
+    "intensity": 0.55,
+    "threshold": 0.5,
+    "radius": 0.05
+  },
+  "vignette": {
+    "strength": 0.04,
+    "radius": 0.92
+  },
+  "distortion": {
+    "k1": 0.0
+  },
+  "chromaticAberration": 0.02,
+  "flare": 0.05,
+  "trick": {
+    "mist": 0.95
+  },
+  "notes": "Seperti mimpi: cahaya menyebar ke seluruh gambar dan bayangan ikut terangkat."
+}

@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 2,
+  "id": "lens_35_f14",
+  "displayName": "35mm f1.4",
+  "icon": "icons/lenses/35_f14.png",
+  "group": "normal",
+  "focalLengthEquiv": 35,
+  "softness": 0.22,
+  "bloom": {
+    "intensity": 0.5,
+    "threshold": 0.6,
+    "radius": 0.026
+  },
+  "vignette": {
+    "strength": 0.34,
+    "radius": 0.8
+  },
+  "distortion": {
+    "k1": -0.01
+  },
+  "chromaticAberration": 0.1,
+  "flare": 0.22,
+  "notes": "Bukaan penuh zaman lama: halo lembut di jendela dan lampu, kontras halus."
+}

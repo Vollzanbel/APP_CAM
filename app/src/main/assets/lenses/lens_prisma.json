@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 2,
+  "id": "lens_prisma",
+  "displayName": "Prisma",
+  "icon": "icons/lenses/prisma.png",
+  "group": "filter",
+  "focalLengthEquiv": 50,
+  "softness": 0.05,
+  "bloom": {
+    "intensity": 0.2,
+    "threshold": 0.72,
+    "radius": 0.022
+  },
+  "vignette": {
+    "strength": 0.06,
+    "radius": 0.92
+  },
+  "distortion": {
+    "k1": 0.0
+  },
+  "chromaticAberration": 0.3,
+  "flare": 0.12,
+  "trick": {
+    "prism": 0.85
+  },
+  "notes": "Tokoh muncul kembali di kedua sisi dengan tepi berwarna pelangi."
+}

@@ -78,6 +78,20 @@ class CameraPresentationTest {
     }
 
     @Test
+    fun everyLensButTheNeutralOneSaysWhatItIsFor() {
+        for (lens in catalog.lenses) {
+            assertEquals(lens.id, lens.id == RecipeCatalogLoader.NEUTRAL_LENS_ID, lens.group == null)
+        }
+        for (group in LensGroup.entries) {
+            assertTrue(group.name, catalog.lenses.count(group::contains) >= 3)
+        }
+        // The list goes through the groups one after the other, the camera's own lens first.
+        val order = catalog.lenses.mapNotNull { it.group }
+        assertEquals(order.sorted(), order)
+        assertEquals(RecipeCatalogLoader.NEUTRAL_LENS_ID, catalog.lenses.first().id)
+    }
+
+    @Test
     fun everyFilmButTheNeutralOneHasExactlyOneGroup() {
         for (film in catalog.films) {
             val expected = if (film.id == RecipeCatalogLoader.NEUTRAL_FILM_ID) 0 else 1

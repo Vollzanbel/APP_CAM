@@ -53,7 +53,7 @@ object RecipeCatalogLoader {
             errors = errors,
             decode = { raw -> json.decodeFromString(LensSpec.serializer(), raw) },
             validate = RecipeValidator::validateLens,
-        ).sortedWith(compareBy<LensSpec> { it.id != NEUTRAL_LENS_ID }.thenBy { it.focalLengthEquiv }.thenBy { it.displayName })
+        ).sortedWith(compareBy<LensSpec> { it.id != NEUTRAL_LENS_ID }.thenBy { it.group }.thenBy { it.focalLengthEquiv }.thenBy { it.displayName })
 
         val films = parseEntries(
             entries = filmsRaw,

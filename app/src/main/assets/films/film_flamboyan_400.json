@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 3,
+  "id": "film_flamboyan_400",
+  "displayName": "Flamboyan 400",
+  "archetype": "experimental_altered",
+  "confidenceLook": "medium",
+  "confidenceSpecs": "low",
+  "sources": [
+    "https://analog.cafe/r/kodak-aerochrome-a-colour-ir-film-guide-and-review-uwi3",
+    "https://emulsive.org/reviews/film-review-kodak-aerochrome-iii-infrared-film-1443",
+    "https://www.mpb.com/en-us/content/tips-and-techniques/how-to-get-kodak-aerochrome-look-using-digital-infrared",
+    "Nilai numerik disetel dengan render shader aplikasi menurut uraian sumber, tanpa pengukuran densitometri (draft)."
+  ],
+  "calibrationStatus": "draft",
+  "icon": "icons/films/flamboyan_400.png",
+  "lut": null,
+  "grade": {
+    "temp": 0.0,
+    "tint": 0.0,
+    "saturation": 1.12,
+    "contrast": 1.16,
+    "blackLift": 0.01,
+    "highlightTint": "#FFFAF4",
+    "shadowTint": "#0A1026",
+    "tintStrength": 0.08,
+    "dyes": {
+      "RED": {
+        "turn": 48,
+        "strength": 0.75,
+        "light": 0.05
+      },
+      "ORANGE": {
+        "turn": 12,
+        "strength": 0.62,
+        "light": 0.1
+      },
+      "YELLOW": {
+        "turn": -88,
+        "strength": 1.5,
+        "light": 0.02
+      },
+      "GREEN": {
+        "turn": -126,
+        "strength": 1.7,
+        "light": 0.05
+      },
+      "AQUA": {
+        "turn": 30,
+        "strength": 1.05,
+        "light": -0.05
+      },
+      "BLUE": {
+        "turn": -10,
+        "strength": 1.12,
+        "light": -0.12
+      },
+      "MAGENTA": {
+        "turn": 20,
+        "strength": 0.9
+      }
+    },
+    "density": 0.2
+  },
+  "grain": {
+    "amount": 0.26,
+    "size": 0.0019,
+    "roughness": 0.65
+  },
+  "halation": {
+    "intensity": 0.34,
+    "color": "#FFB0B0"
+  },
+  "notes": "Daun dan rumput menjadi merah muda sampai merah menyala, langit tetap biru."
+}

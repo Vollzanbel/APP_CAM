@@ -195,8 +195,8 @@ private fun PagePicture(page: WelcomePage, catalog: RecipeCatalog, layouts: Layo
             verticalAlignment = Alignment.Bottom,
         ) {
             catalog.cameras.firstOrNull { it.iconType == "slr_film" }?.let { Labelled("Kamera") { CameraArt(it, Modifier.size(150.dp, 108.dp)) } }
-            catalog.lenses.getOrNull(2)?.let { Labelled("Lensa") { LensArt(it, Modifier.size(97.dp, 70.dp)) } }
-            catalog.films.getOrNull(12)?.let { Labelled("Film") { FilmArt(it, Modifier.size(97.dp, 70.dp)) } }
+            catalog.lenses.firstOrNull { it.id == SampleLens }?.let { Labelled("Lensa") { LensArt(it, Modifier.size(97.dp, 70.dp)) } }
+            catalog.films.firstOrNull { it.id == SampleFilm }?.let { Labelled("Film") { FilmArt(it, Modifier.size(97.dp, 70.dp)) } }
         }
         // The real parts, so the first turn already feels like the camera screen.
         WelcomePage.RING -> RingDemo(catalog)
@@ -225,12 +225,16 @@ private fun PagePicture(page: WelcomePage, catalog: RecipeCatalog, layouts: Layo
     }
 }
 
+/** Equipment on the first pages. */
+private const val SampleLens = "lens_50_f15"
+private const val SampleFilm = "film_surya_200"
+
 @Composable
 private fun RingDemo(catalog: RecipeCatalog) {
     var dial by remember { mutableStateOf(Dial.LENS) }
     var camera by remember { mutableStateOf(catalog.cameras.firstOrNull { it.iconType == "slr_film" } ?: catalog.cameras.firstOrNull()) }
-    var lens by remember { mutableStateOf(catalog.lenses.getOrNull(2)) }
-    var film by remember { mutableStateOf(catalog.films.getOrNull(12)) }
+    var lens by remember { mutableStateOf(catalog.lenses.firstOrNull { it.id == SampleLens }) }
+    var film by remember { mutableStateOf(catalog.films.firstOrNull { it.id == SampleFilm }) }
     val look = LookChoice(catalog, camera, lens, film, onCamera = { camera = it }, onLens = { lens = it }, onFilm = { film = it })
     Column {
         Hairline()

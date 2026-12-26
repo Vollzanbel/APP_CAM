@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 3,
+  "id": "film_pati_1907",
+  "displayName": "Pati 1907",
+  "archetype": "historic_print",
+  "confidenceLook": "medium",
+  "confidenceSpecs": "low",
+  "sources": [
+    "https://en.wikipedia.org/wiki/Autochrome_Lumi%C3%A8re",
+    "https://www.nationalgeographic.com/culture/article/150131-pictures-autochrome-color-photography-history-people-culture",
+    "https://blog.scienceandmediamuseum.org.uk/autochromes-the-dawn-of-colour-photography/",
+    "Nilai numerik disetel dengan render shader aplikasi menurut uraian sumber, tanpa pengukuran densitometri (draft)."
+  ],
+  "calibrationStatus": "draft",
+  "icon": "icons/films/pati_1907.png",
+  "lut": null,
+  "grade": {
+    "temp": 0.1,
+    "tint": 0.03,
+    "saturation": 0.74,
+    "contrast": 0.92,
+    "blackLift": 0.07,
+    "highlightTint": "#FFF0D2",
+    "shadowTint": "#2A2240",
+    "tintStrength": 0.2,
+    "dyes": {
+      "RED": {
+        "turn": 6,
+        "strength": 0.95
+      },
+      "GREEN": {
+        "turn": -4,
+        "strength": 0.75
+      },
+      "BLUE": {
+        "turn": 8,
+        "strength": 0.8,
+        "light": -0.05
+      }
+    },
+    "density": 0.3
+  },
+  "grain": {
+    "amount": 0.9,
+    "size": 0.003,
+    "roughness": 0.2,
+    "color": 1.0
+  },
+  "halation": {
+    "intensity": 0.2,
+    "color": "#FFE0C0"
+  },
+  "notes": "Foto berwarna generasi pertama: titik halus merah, hijau, dan biru seperti lukisan."
+}

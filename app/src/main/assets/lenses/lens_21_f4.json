@@ -3,6 +3,7 @@
   "id": "lens_21_f4",
   "displayName": "21mm f4",
   "icon": "icons/lenses/21_f4.png",
+  "group": "wide",
   "focalLengthEquiv": 21,
   "softness": 0.03,
   "bloom": {

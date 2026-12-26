@@ -40,6 +40,7 @@ import com.retrocam.app.recipe.FavoriteCategory
 import com.retrocam.app.recipe.FavoritesSorter
 import com.retrocam.app.recipe.FilmGroup
 import com.retrocam.app.recipe.FilmSpec
+import com.retrocam.app.recipe.LensGroup
 import com.retrocam.app.recipe.LensSpec
 import com.retrocam.app.recipe.RecipeCatalog
 import com.retrocam.app.ui.kit.Drawer
@@ -94,12 +95,15 @@ fun BoxScope.PickerDrawer(
             PickerTab.CAMERA -> CameraPicker(look, listSize)
 
             PickerTab.LENS -> {
-                val lenses = remember(look.catalog.lenses, look.favorites.lensIds) { FavoritesSorter.sortLenses(look.catalog.lenses, look.favorites) }
+                var group by rememberSaveable { mutableStateOf<LensGroup?>(null) }
+                val lenses = remember(look.catalog.lenses, look.favorites.lensIds, group) {
+                    FavoritesSorter.sortLenses(look.catalog.lenses, look.favorites).filter { lens -> group?.contains(lens) ?: true }
+                }
+                GroupTabs(groups = LensGroup.entries, selected = group, label = { it.label }, onSelect = { group = it })
                 PickerList(listSize, items = lenses, key = { it.id }, selectedKey = look.lens?.id) { lens ->
                     IndexRow(
                         title = lens.displayName,
-                        // Most names already are the focal length.
-                        subtitle = "Setara ${lens.focalLengthEquiv}mm".takeIf { "${lens.focalLengthEquiv}mm" !in lens.displayName },
+                        subtitle = lens.group?.label,
                         description = lens.notes,
                         selected = lens.id == look.lens?.id,
                         onClick = { look.onLens(lens) },

@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 2,
+  "id": "lens_24_f28",
+  "displayName": "24mm f2.8",
+  "icon": "icons/lenses/24_f28.png",
+  "group": "wide",
+  "focalLengthEquiv": 24,
+  "softness": 0.05,
+  "bloom": {
+    "intensity": 0.08,
+    "threshold": 0.8,
+    "radius": 0.008
+  },
+  "vignette": {
+    "strength": 0.42,
+    "radius": 0.78
+  },
+  "distortion": {
+    "k1": -0.05
+  },
+  "chromaticAberration": 0.14,
+  "flare": 0.04,
+  "notes": "Lebar dengan garis nyaris lurus: orang bersama tempatnya, sudut sedikit gelap."
+}

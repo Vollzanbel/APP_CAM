@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 2,
+  "id": "historic_print",
+  "displayName": "Cetak Kuno",
+  "era": "1842-1935",
+  "summary": "Perkiraan awal untuk cara mencetak foto sebelum film berwarna: sianotipe, lempeng logam, toner sepia, butir pati, dan kartu pos yang diwarnai (docs/catalog/film_lens_additions.md).",
+  "typicalTraits": [
+    "Satu warna tinta, atau warna yang redup dan lembut",
+    "Tidak peka merah: bibir dan daun lebih gelap, langit pucat",
+    "Permukaan tidak rata: bintik, serat kertas, atau butir warna"
+  ],
+  "calibrationStatus": "draft"
+}

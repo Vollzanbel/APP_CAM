@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 2,
+  "id": "lens_85_pusar",
+  "displayName": "85mm Pusar",
+  "icon": "icons/lenses/85_pusar.png",
+  "group": "portrait",
+  "focalLengthEquiv": 85,
+  "softness": 0.08,
+  "bloom": {
+    "intensity": 0.24,
+    "threshold": 0.72,
+    "radius": 0.018
+  },
+  "vignette": {
+    "strength": 0.4,
+    "radius": 0.78
+  },
+  "distortion": {
+    "k1": 0.03
+  },
+  "chromaticAberration": 0.16,
+  "flare": 0.1,
+  "trick": {
+    "swirl": 0.95
+  },
+  "notes": "Latar berputar mengelilingi tokoh di tengah. Terbaik di depan daun atau lampu."
+}

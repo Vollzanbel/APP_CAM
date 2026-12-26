@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 3,
+  "id": "film_riang_400",
+  "displayName": "Riang 400",
+  "archetype": "vivid_daylight_coastal",
+  "confidenceLook": "medium",
+  "confidenceSpecs": "low",
+  "sources": [
+    "https://www.analog.cafe/r/comparing-all-16-iso-400-colour-negative-films-177v",
+    "https://shootitwithfilm.com/fuji-superia-400-vs-kodak-ultramax-400/",
+    "https://www.uniquephoto.com/photoinsider/kodak-gold-200-vs-ultramax-400-vs-colorplus-200-which-everyday-kodak-film",
+    "Nilai numerik disetel dengan render shader aplikasi menurut uraian sumber, tanpa pengukuran densitometri (draft)."
+  ],
+  "calibrationStatus": "draft",
+  "icon": "icons/films/riang_400.png",
+  "lut": null,
+  "grade": {
+    "temp": 0.12,
+    "tint": -0.04,
+    "saturation": 1.12,
+    "contrast": 1.14,
+    "blackLift": 0.03,
+    "highlightTint": "#FFF3D8",
+    "shadowTint": "#10302E",
+    "tintStrength": 0.12,
+    "dyes": {
+      "GREEN": {
+        "turn": 8,
+        "strength": 1.08
+      },
+      "BLUE": {
+        "strength": 1.12
+      },
+      "RED": {
+        "strength": 1.08
+      }
+    },
+    "density": 0.3
+  },
+  "grain": {
+    "amount": 0.32,
+    "size": 0.0021,
+    "roughness": 0.65
+  },
+  "halation": {
+    "intensity": 0.26,
+    "color": "#FFB884"
+  },
+  "notes": "Cerah dan hangat untuk segala keadaan: merah, kuning, dan biru tampil segar."
+}

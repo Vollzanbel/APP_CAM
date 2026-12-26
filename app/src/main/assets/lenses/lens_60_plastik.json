@@ -3,6 +3,7 @@
   "id": "lens_60_plastik",
   "displayName": "60mm Plastik",
   "icon": "icons/lenses/60_plastik.png",
+  "group": "old",
   "focalLengthEquiv": 60,
   "softness": 0.6,
   "bloom": {

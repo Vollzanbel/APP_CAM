@@ -1,5 +1,8 @@
 package com.retrocam.app.recipe
 
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
 /** Picker groups in plain words; every catalog `iconType` belongs to exactly one group. */
 enum class CameraGroup(val label: String, val iconTypes: Set<String>) {
     DIGITAL("Digital", setOf("compact_digital")),
@@ -14,6 +17,28 @@ enum class CameraGroup(val label: String, val iconTypes: Set<String>) {
     ;
 
     fun contains(camera: CameraSpec): Boolean = camera.iconType in iconTypes
+}
+
+/** What a lens is for. The file of a lens says it, because its numbers do not: a filter fits any focal length. */
+@Serializable
+enum class LensGroup(val label: String) {
+    @SerialName("wide")
+    WIDE("Lebar"),
+
+    @SerialName("normal")
+    NORMAL("Normal"),
+
+    @SerialName("portrait")
+    PORTRAIT("Potret"),
+
+    @SerialName("old")
+    OLD("Lawas"),
+
+    @SerialName("filter")
+    FILTER("Sinema & filter"),
+    ;
+
+    fun contains(lens: LensSpec): Boolean = lens.group == this
 }
 
 /** Film groups in plain words; "no film" belongs to none of them and is listed under all films only. */

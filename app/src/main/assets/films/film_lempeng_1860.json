@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 3,
+  "id": "film_lempeng_1860",
+  "displayName": "Lempeng 1860",
+  "archetype": "historic_print",
+  "confidenceLook": "medium",
+  "confidenceSpecs": "low",
+  "sources": [
+    "https://blogs.loc.gov/picturethis/2024/02/material-matters-considering-the-tintype/",
+    "https://petapixel.com/2019/04/05/recreating-the-look-of-1850s-tintypes-in-digital-with-math-and-science",
+    "https://exhibits.library.cornell.edu/DawnsEarlyLight/feature/wet-plate-collodion",
+    "Nilai numerik disetel dengan render shader aplikasi menurut uraian sumber, tanpa pengukuran densitometri (draft)."
+  ],
+  "calibrationStatus": "draft",
+  "icon": "icons/films/lempeng_1860.png",
+  "lut": null,
+  "grade": {
+    "temp": 0,
+    "tint": 0,
+    "saturation": 0,
+    "contrast": 1.14,
+    "blackLift": 0.0,
+    "highlightTint": "#E9DDC6",
+    "shadowTint": "#0E0B0A",
+    "tintStrength": 0.9,
+    "dyes": {
+      "RED": {
+        "light": -1.0
+      },
+      "ORANGE": {
+        "light": -0.55
+      },
+      "YELLOW": {
+        "light": -0.3
+      },
+      "GREEN": {
+        "light": -0.2
+      },
+      "AQUA": {
+        "light": 0.4
+      },
+      "BLUE": {
+        "light": 0.9
+      },
+      "PURPLE": {
+        "light": 0.6
+      }
+    }
+  },
+  "grain": {
+    "amount": 0.16,
+    "size": 0.005,
+    "roughness": 0.95
+  },
+  "halation": {
+    "intensity": 0.12,
+    "color": "#FFFFFF"
+  },
+  "notes": "Foto di lempeng logam: merah menjadi hitam, biru menjadi putih, nada gelap kecokelatan."
+}

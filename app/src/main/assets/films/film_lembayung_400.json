@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 3,
+  "id": "film_lembayung_400",
+  "displayName": "Lembayung 400",
+  "archetype": "experimental_altered",
+  "confidenceLook": "medium",
+  "confidenceSpecs": "low",
+  "sources": [
+    "https://lomography.com/magazine/354488-guide-to-lomography-color-shifting-film-stocks-lomochrome-purple",
+    "https://emulsive.org/reviews/film-reviews/lomography-film-reviews/lomography-special-effect-film-comparison-metropolis-purple-turquoise-redscale",
+    "https://www.35mmc.com/17/09/2021/lomography-purple-and-metropolis-films-goin-weird-by-christian-schroeder/",
+    "Nilai numerik disetel dengan render shader aplikasi menurut uraian sumber, tanpa pengukuran densitometri (draft)."
+  ],
+  "calibrationStatus": "draft",
+  "icon": "icons/films/lembayung_400.png",
+  "lut": null,
+  "grade": {
+    "temp": 0.04,
+    "tint": 0.02,
+    "saturation": 1.08,
+    "contrast": 1.16,
+    "blackLift": 0.02,
+    "highlightTint": "#FFF2EC",
+    "shadowTint": "#1E1030",
+    "tintStrength": 0.1,
+    "dyes": {
+      "RED": {
+        "strength": 1.05
+      },
+      "ORANGE": {
+        "turn": -6,
+        "strength": 0.95
+      },
+      "YELLOW": {
+        "turn": -92
+      },
+      "GREEN": {
+        "turn": -195,
+        "strength": 1.25,
+        "light": 0.05
+      },
+      "AQUA": {
+        "turn": -70,
+        "strength": 0.9
+      },
+      "BLUE": {
+        "turn": -58,
+        "strength": 0.85
+      },
+      "PURPLE": {
+        "turn": -30,
+        "strength": 0.9
+      },
+      "MAGENTA": {
+        "strength": 1.05
+      }
+    },
+    "density": 0.2
+  },
+  "grain": {
+    "amount": 0.3,
+    "size": 0.002,
+    "roughness": 0.65
+  },
+  "halation": {
+    "intensity": 0.24,
+    "color": "#FFB0C0"
+  },
+  "notes": "Hijau menjadi ungu, sedangkan kulit dan merah tetap wajar. Paling terasa di taman."
+}

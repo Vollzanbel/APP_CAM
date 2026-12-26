@@ -1,0 +1,67 @@
+{
+  "schemaVersion": 3,
+  "id": "film_kartu_pos_50",
+  "displayName": "Kartu Pos 50",
+  "archetype": "historic_print",
+  "confidenceLook": "medium",
+  "confidenceSpecs": "low",
+  "sources": [
+    "https://en.wikipedia.org/wiki/Photochrom",
+    "https://www.loc.gov/pictures/collection/pgz/process.html",
+    "https://creativepro.com/scanning-around-gene-miracle-photochrom/",
+    "Nilai numerik disetel dengan render shader aplikasi menurut uraian sumber, tanpa pengukuran densitometri (draft)."
+  ],
+  "calibrationStatus": "draft",
+  "icon": "icons/films/kartu_pos_50.png",
+  "lut": null,
+  "grade": {
+    "temp": 0.1,
+    "tint": 0.02,
+    "saturation": 1.0,
+    "contrast": 0.98,
+    "blackLift": 0.07,
+    "highlightTint": "#FFF2D2",
+    "shadowTint": "#2C3A44",
+    "tintStrength": 0.18,
+    "dyes": {
+      "RED": {
+        "turn": 6,
+        "strength": 1.1
+      },
+      "ORANGE": {
+        "turn": -4,
+        "strength": 0.95,
+        "light": 0.03
+      },
+      "GREEN": {
+        "turn": -10,
+        "strength": 0.82,
+        "light": 0.02
+      },
+      "AQUA": {
+        "turn": -14,
+        "light": 0.04
+      },
+      "BLUE": {
+        "turn": -42,
+        "strength": 0.95,
+        "light": 0.06
+      },
+      "PURPLE": {
+        "turn": -10,
+        "strength": 0.9
+      }
+    },
+    "density": 0.2
+  },
+  "grain": {
+    "amount": 0.14,
+    "size": 0.0018,
+    "roughness": 0.6
+  },
+  "halation": {
+    "intensity": 0.2,
+    "color": "#FFE0C0"
+  },
+  "notes": "Kartu pos yang diwarnai di percetakan: langit toska dan warna sedikit pudar."
+}

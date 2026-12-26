@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 2,
+  "id": "cinema_film",
+  "displayName": "Film Sinema",
+  "era": "1935-sekarang",
+  "summary": "Perkiraan awal untuk film gambar hidup: negatif yang tenang, kopi layar lebar yang pekat, film keluarga yang diproyeksikan, dan proses laboratoriumnya (docs/catalog/film_lens_additions.md).",
+  "typicalTraits": [
+    "Sorotan melandai halus dan kulit tetap wajar",
+    "Bayangan condong ke toska atau kebiruan",
+    "Butiran dan kontras mengikuti ukuran film dan prosesnya"
+  ],
+  "calibrationStatus": "draft"
+}

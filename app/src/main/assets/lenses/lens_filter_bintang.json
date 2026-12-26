@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 2,
+  "id": "lens_filter_bintang",
+  "displayName": "Filter Bintang",
+  "icon": "icons/lenses/filter_bintang.png",
+  "group": "filter",
+  "focalLengthEquiv": 50,
+  "softness": 0.03,
+  "bloom": {
+    "intensity": 0.1,
+    "threshold": 0.8,
+    "radius": 0.012
+  },
+  "vignette": {
+    "strength": 0.06,
+    "radius": 0.9
+  },
+  "distortion": {
+    "k1": 0.0
+  },
+  "chromaticAberration": 0.03,
+  "flare": 0.04,
+  "trick": {
+    "rays": 4,
+    "rayStrength": 0.72,
+    "rayLength": 0.34,
+    "rayAngle": 45,
+    "rayColor": "#FFFFFF"
+  },
+  "notes": "Setiap lampu menjadi bintang bersudut empat. Pilih tempat dengan sedikit lampu."
+}

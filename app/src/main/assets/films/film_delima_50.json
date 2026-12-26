@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 3,
+  "id": "film_delima_50",
+  "displayName": "Delima 50",
+  "archetype": "vivid_daylight_coastal",
+  "confidenceLook": "medium",
+  "confidenceSpecs": "low",
+  "sources": [
+    "https://www.35mmc.com/13/05/2025/agfa-ultra-100-and-agfa-ultra-50-with-a-contax-g2-and-rolleiflex-6008i-the-perfect-summer-holiday-films/",
+    "https://bluemooncamera.com/museum/exhibit/6677/agfa-ultra-50--120",
+    "https://www.photrio.com/forum/threads/agfa-ultra-50.47894",
+    "Nilai numerik disetel dengan render shader aplikasi menurut uraian sumber, tanpa pengukuran densitometri (draft)."
+  ],
+  "calibrationStatus": "draft",
+  "icon": "icons/films/delima_50.png",
+  "lut": null,
+  "grade": {
+    "temp": 0.04,
+    "tint": 0.04,
+    "saturation": 1.2,
+    "contrast": 1.2,
+    "blackLift": 0.01,
+    "highlightTint": "#FFF6EE",
+    "shadowTint": "#1A0E14",
+    "tintStrength": 0.08,
+    "dyes": {
+      "RED": {
+        "turn": -3,
+        "strength": 1.2,
+        "light": -0.06
+      },
+      "MAGENTA": {
+        "turn": 4,
+        "strength": 1.25
+      },
+      "ORANGE": {
+        "strength": 0.96
+      },
+      "GREEN": {
+        "turn": 4,
+        "strength": 0.95,
+        "light": -0.08
+      }
+    },
+    "density": 0.5
+  },
+  "grain": {
+    "amount": 0.08,
+    "size": 0.0012,
+    "roughness": 0.4
+  },
+  "halation": {
+    "intensity": 0.14,
+    "color": "#FFC0A8"
+  },
+  "notes": "Merah menyala dan kontras tinggi untuk bunga, bangunan, dan benda. Kurang cocok untuk wajah."
+}

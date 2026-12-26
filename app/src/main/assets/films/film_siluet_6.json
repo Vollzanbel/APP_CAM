@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 3,
+  "id": "film_siluet_6",
+  "displayName": "Siluet 6",
+  "archetype": "monochrome_bw",
+  "confidenceLook": "medium",
+  "confidenceSpecs": "low",
+  "sources": [
+    "https://www.physics.wisc.edu/instructional/phys109/yoshi/Photography_Lab/KODAK_Info/KODAK_Kodalith_ti1105.pdf",
+    "https://www.photrio.com/forum/threads/please-explain-lith-film.27870/",
+    "https://unblinkingeye.com/Articles/Lith/lith.html",
+    "Nilai numerik disetel dengan render shader aplikasi menurut uraian sumber, tanpa pengukuran densitometri (draft)."
+  ],
+  "calibrationStatus": "draft",
+  "icon": "icons/films/siluet_6.png",
+  "lut": null,
+  "grade": {
+    "temp": 0,
+    "tint": 0,
+    "saturation": 0,
+    "contrast": 2.0,
+    "blackLift": 0.0,
+    "highlightTint": "#FFFFFF",
+    "shadowTint": "#000000",
+    "tintStrength": 0.0,
+    "dyes": {
+      "RED": {
+        "light": -0.7
+      },
+      "ORANGE": {
+        "light": -0.2
+      },
+      "BLUE": {
+        "light": 0.5
+      }
+    }
+  },
+  "grain": {
+    "amount": 0.3,
+    "size": 0.002,
+    "roughness": 0.8
+  },
+  "halation": {
+    "intensity": 0.0,
+    "color": "#FFFFFF"
+  },
+  "notes": "Hanya hitam dan putih, nyaris tanpa abu-abu: untuk bentuk kuat dan bayangan."
+}

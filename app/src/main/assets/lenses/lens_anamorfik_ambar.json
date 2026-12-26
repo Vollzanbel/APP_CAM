@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 2,
+  "id": "lens_anamorfik_ambar",
+  "displayName": "Anamorfik Ambar",
+  "icon": "icons/lenses/anamorfik_ambar.png",
+  "group": "filter",
+  "focalLengthEquiv": 50,
+  "softness": 0.08,
+  "bloom": {
+    "intensity": 0.32,
+    "threshold": 0.72,
+    "radius": 0.026
+  },
+  "vignette": {
+    "strength": 0.3,
+    "radius": 0.82
+  },
+  "distortion": {
+    "k1": -0.05
+  },
+  "chromaticAberration": 0.12,
+  "flare": 0.2,
+  "trick": {
+    "rays": 2,
+    "rayStrength": 0.7,
+    "rayLength": 0.85,
+    "rayColor": "#FFB04A"
+  },
+  "notes": "Lensa layar lebar yang hangat: garis cahaya keemasan dan sorotan lembut."
+}

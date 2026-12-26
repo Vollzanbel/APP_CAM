@@ -3,6 +3,7 @@
   "id": "lens_85_lembut",
   "displayName": "85mm Lembut",
   "icon": "icons/lenses/85_lembut.png",
+  "group": "portrait",
   "focalLengthEquiv": 85,
   "softness": 0.42,
   "bloom": {

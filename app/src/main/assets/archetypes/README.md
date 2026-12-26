@@ -1,6 +1,6 @@
 # Katalog Arketipe Kamera & Film (`assets/archetypes/`)
 
-Folder ini berisi **15 arketipe kamera** (sesuai `docs/catalog/archetypes.md` dan `docs/catalog/json/catalog_index.json`) serta **6 arketipe film** (`neutral_digital`, `warm_golden_film`, `soft_portrait_pastel`, `vivid_daylight_coastal`, `night_tungsten_cinema`, `monochrome_bw`) dengan `schemaVersion: 2`.
+Folder ini berisi **15 arketipe kamera** (sesuai `docs/catalog/archetypes.md` dan `docs/catalog/json/catalog_index.json`) serta **9 arketipe film** (`neutral_digital`, `warm_golden_film`, `soft_portrait_pastel`, `vivid_daylight_coastal`, `night_tungsten_cinema`, `cinema_film`, `monochrome_bw`, `historic_print`, `experimental_altered`) dengan `schemaVersion: 2`.
 
 - Arketipe kamera berstatus `draft` harus persis sama dengan turunan [`assets/look_tag_map.json`](../look_tag_map.json) dari `lookTags`-nya (dijaga oleh `LookTagMapperTest`).
 - **Status `calibrated`** (14 arketipe kamera): angkanya disetel terhadap foto referensi dengan metode di `docs/ARCHITECTURE.md` bagian 15. Artinya mendekati kesan foto referensi, bukan pengukuran laboratorium.

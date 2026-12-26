@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 2,
+  "id": "lens_lubang_jarum",
+  "displayName": "Lubang Jarum",
+  "icon": "icons/lenses/lubang_jarum.png",
+  "group": "old",
+  "focalLengthEquiv": 24,
+  "softness": 1.0,
+  "bloom": {
+    "intensity": 0.12,
+    "threshold": 0.7,
+    "radius": 0.03
+  },
+  "vignette": {
+    "strength": 0.85,
+    "radius": 0.58
+  },
+  "distortion": {
+    "k1": 0.0
+  },
+  "chromaticAberration": 0.1,
+  "flare": 0.0,
+  "trick": {
+    "circle": 0.18
+  },
+  "notes": "Tanpa kaca sama sekali: semua sama lembut dari dekat sampai jauh, sudut gelap."
+}

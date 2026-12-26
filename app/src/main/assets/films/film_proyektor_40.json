@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 3,
+  "id": "film_proyektor_40",
+  "displayName": "Proyektor 40",
+  "archetype": "cinema_film",
+  "confidenceLook": "medium",
+  "confidenceSpecs": "low",
+  "sources": [
+    "https://www.filmkorn.org/super8data/database/film_list/film_kodak/kodak_kodachrome40.htm",
+    "https://super8.nl/en/knowledge-base/expired-films/kodak/",
+    "https://en.wikipedia.org/wiki/Kodachrome",
+    "Nilai numerik disetel dengan render shader aplikasi menurut uraian sumber, tanpa pengukuran densitometri (draft)."
+  ],
+  "calibrationStatus": "draft",
+  "icon": "icons/films/proyektor_40.png",
+  "lut": null,
+  "grade": {
+    "temp": 0.22,
+    "tint": 0.05,
+    "saturation": 1.18,
+    "contrast": 1.22,
+    "blackLift": 0.03,
+    "highlightTint": "#FFEBC0",
+    "shadowTint": "#2A1410",
+    "tintStrength": 0.18,
+    "dyes": {
+      "RED": {
+        "strength": 1.12
+      },
+      "BLUE": {
+        "turn": -8,
+        "strength": 1.05,
+        "light": -0.08
+      }
+    },
+    "density": 0.5
+  },
+  "grain": {
+    "amount": 0.5,
+    "size": 0.0032,
+    "roughness": 0.8
+  },
+  "halation": {
+    "intensity": 0.4,
+    "color": "#FF9A5A"
+  },
+  "notes": "Film keluarga 8 mm di layar proyektor: kuning keemasan dan butiran besar."
+}

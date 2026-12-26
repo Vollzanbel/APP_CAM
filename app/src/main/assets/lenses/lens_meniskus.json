@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 2,
+  "id": "lens_meniskus",
+  "displayName": "Meniskus",
+  "icon": "icons/lenses/meniskus.png",
+  "group": "old",
+  "focalLengthEquiv": 75,
+  "softness": 0.4,
+  "bloom": {
+    "intensity": 0.46,
+    "threshold": 0.58,
+    "radius": 0.03
+  },
+  "vignette": {
+    "strength": 0.42,
+    "radius": 0.74
+  },
+  "distortion": {
+    "k1": 0.06
+  },
+  "chromaticAberration": 0.4,
+  "flare": 0.3,
+  "trick": {
+    "mist": 0.2,
+    "swirl": 0.4
+  },
+  "notes": "Satu keping kaca seperti kamera kotak: tengah cukup tajam, tepi meleleh lembut."
+}

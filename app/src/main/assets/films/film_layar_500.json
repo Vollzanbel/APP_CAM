@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 3,
+  "id": "film_layar_500",
+  "displayName": "Layar 500",
+  "archetype": "cinema_film",
+  "confidenceLook": "medium",
+  "confidenceSpecs": "low",
+  "sources": [
+    "https://www.kodak.com/content/products-brochures/motion-picture/KODAK-VISION3-500T-5219-7219-brochure.pdf",
+    "https://nofilmschool.com/2014/01/kodaks-modern-film-stocks-go-head-to-head-in-these-comparison-videos",
+    "https://www.kodak.com/en/motion/page/super-8-films/",
+    "Nilai numerik disetel dengan render shader aplikasi menurut uraian sumber, tanpa pengukuran densitometri (draft)."
+  ],
+  "calibrationStatus": "draft",
+  "icon": "icons/films/layar_500.png",
+  "lut": null,
+  "grade": {
+    "temp": -0.1,
+    "tint": 0.01,
+    "saturation": 1.0,
+    "contrast": 1.04,
+    "blackLift": 0.045,
+    "highlightTint": "#FFF0DA",
+    "shadowTint": "#143240",
+    "tintStrength": 0.18,
+    "dyes": {
+      "GREEN": {
+        "turn": 6,
+        "strength": 0.85
+      }
+    },
+    "density": 0.4
+  },
+  "grain": {
+    "amount": 0.27,
+    "size": 0.0019,
+    "roughness": 0.6
+  },
+  "halation": {
+    "intensity": 0.24,
+    "color": "#FF8A5A"
+  },
+  "notes": "Film sinema untuk lampu: bayangan kebiruan dan lampu berpendar lembut."
+}

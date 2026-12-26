@@ -224,6 +224,8 @@ data class LensSpec(
     val id: String,
     val displayName: String,
     val icon: String,
+    /** Only the camera's own lens has none. */
+    val group: LensGroup? = null,
     val focalLengthEquiv: Int,
     val softness: Float,
     val bloom: BloomSpec,
