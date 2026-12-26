@@ -1,6 +1,5 @@
 package com.retrocam.app.recipe
 
-import com.retrocam.app.camera.SelfTimer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -24,11 +23,5 @@ class AppUpdateLogTest {
             val lines = entry.added + entry.changed + entry.fixed
             assertTrue(entry.version, lines.isNotEmpty() && lines.all { it.isNotBlank() })
         }
-    }
-
-    @Test
-    fun selfTimerCyclesThroughOffThreeAndTenSeconds() {
-        assertEquals(listOf(0, 3, 10), SelfTimer.entries.map { it.seconds })
-        assertEquals(SelfTimer.OFF, SelfTimer.OFF.next().next().next())
     }
 }

@@ -9,6 +9,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.SystemClock
 import android.view.Surface
+import android.view.View
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -40,6 +41,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -52,6 +54,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -72,6 +75,7 @@ import com.retrocam.app.camera.FrameRatio
 import com.retrocam.app.camera.FrameTransform
 import com.retrocam.app.camera.PhotoPlan
 import com.retrocam.app.camera.PhotoResult
+import com.retrocam.app.camera.PhotoSeries
 import com.retrocam.app.camera.PhotoSource
 import com.retrocam.app.camera.ProDial
 import com.retrocam.app.camera.ProLimits
@@ -80,6 +84,7 @@ import com.retrocam.app.camera.ProMeter
 import com.retrocam.app.camera.ProReading
 import com.retrocam.app.camera.ProSettings
 import com.retrocam.app.camera.SelfTimer
+import com.retrocam.app.camera.TimerUse
 import com.retrocam.app.effects.CaptureProcessor
 import com.retrocam.app.effects.CubeLut
 import com.retrocam.app.effects.EffectEngine
@@ -213,8 +218,10 @@ fun CameraScreen(
     var viewportSize by remember { mutableStateOf(IntSize(3, 4)) }
     var latestPhoto by remember { mutableStateOf<ImageBitmap?>(null) }
     var savedPhotoCount by remember { mutableIntStateOf(0) }
-    var timer by rememberSaveable { mutableStateOf(SelfTimer.OFF) }
+    var timer by rememberSaveable(stateSaver = TimerSaver) { mutableStateOf(SelfTimer.OFF) }
     var secondsLeft by remember { mutableIntStateOf(0) }
+    // The photos the phone takes by itself; null while every photo needs its own press.
+    var series by remember { mutableStateOf<PhotoSeries?>(null) }
     var exposureBounds by remember { mutableStateOf(ExposureCompensationMath.ExposureBounds.UNSUPPORTED) }
     var exposureEv by remember { mutableFloatStateOf(0f) }
     var previewPerf by remember { mutableStateOf(PreviewPerfSnapshot()) }
@@ -237,6 +244,7 @@ fun CameraScreen(
     val desk = if (deskMode == CameraMode.VIDEO_PRO) filmDesk else photoDesk
     var pickerTab by rememberSaveable { mutableStateOf<PickerTab?>(null) }
     var showRatio by rememberSaveable { mutableStateOf(false) }
+    var showTimer by rememberSaveable { mutableStateOf(false) }
     var showLayouts by rememberSaveable { mutableStateOf(false) }
     var showThemes by rememberSaveable { mutableStateOf(false) }
     var effectDial by remember { mutableStateOf(EffectDialPlace.AWAY) }
@@ -291,6 +299,12 @@ fun CameraScreen(
 
     // In the other modes the film waits with what it has seen.
     val doubling = exposures.isOn && (mode == CameraMode.PHOTO || mode == CameraMode.PRO)
+    val timerUse = when {
+        mode.films -> TimerUse.VIDEO
+        page != null -> TimerUse.LAYOUT
+        doubling -> TimerUse.EXPOSURES
+        else -> TimerUse.PHOTOS
+    }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions(),
@@ -343,6 +357,12 @@ fun CameraScreen(
         }
     }
 
+    /** Ends the countdown, and with it the photos that would have followed. */
+    fun stopTimer() {
+        secondsLeft = 0
+        series = null
+    }
+
     /** Photos that were taken already move on to the new layout. */
     fun chooseLayout(choice: PhotoTemplate) {
         if (choice.id == layout.template?.id || isCapturing) return
@@ -388,10 +408,10 @@ fun CameraScreen(
 
     /** Sets the camera to what a package suggests; every ring and key can change it again. */
     fun setUp(setup: ShootingSetup) {
-        secondsLeft = 0
+        stopTimer()
         cameraController.setUp(FlashSetting.valueOf(setup.flash.name), setup.zoom)
         exposureEv = cameraController.setExposureCompensationEv(setup.light)
-        timer = SelfTimer.entries.firstOrNull { it.seconds == setup.timer } ?: SelfTimer.OFF
+        timer = timer.copy(delay = setup.timer, photos = 1)
         if (setup.stamp != null && setup.stamp != recipe.dateStampEnabled) onToggleDateStamp()
         touch.feel(Feel.DONE)
         // Whether there is a flash is only known once the camera is open.
@@ -439,7 +459,7 @@ fun CameraScreen(
     /** While a photo or a video is being made the mode stays; the ring then turns back by itself. */
     fun changeMode(next: CameraMode) {
         if (next == mode || isCapturing || filming.stage != FilmStage.READY) return
-        secondsLeft = 0
+        stopTimer()
         statusMessage = null
         effectDial = EffectDialPlace.AWAY
         if (mode.hasDesk || mode.films || next.films) applyPro(ProSettings(angle = if (next.films) studio.setup(next).angle else null))
@@ -459,7 +479,7 @@ fun CameraScreen(
     /** Puts several exposures onto the same film, or lets every photo stand alone again. */
     fun toggleExposures() {
         if (isCapturing) return
-        secondsLeft = 0
+        stopTimer()
         if (doubling) {
             touch.feel(Feel.SWITCH)
             statusMessage = if (exposures.shots.isEmpty()) "Paparan ganda mati" else "Paparan ganda mati, foto di film dilepas"
@@ -502,7 +522,7 @@ fun CameraScreen(
 
     /** Second touch on a readout, or a touch on the name on the ring. */
     fun open(choice: Dial) {
-        secondsLeft = 0
+        stopTimer()
         val list = choice.list
         val value = choice.pro
         val order = film.values?.order
@@ -535,9 +555,11 @@ fun CameraScreen(
         if (layout.progress.isComplete) arranging = true
     }
     BackHandler(enabled = effectDial != EffectDialPlace.AWAY) { effectDial = EffectDialPlace.AWAY }
-    BackHandler(enabled = pickerTab != null || showRatio || showLayouts || showThemes) {
+    BackHandler(enabled = secondsLeft > 0 || series != null) { stopTimer() }
+    BackHandler(enabled = pickerTab != null || showRatio || showTimer || showLayouts || showThemes) {
         pickerTab = null
         showRatio = false
+        showTimer = false
         showLayouts = false
         showThemes = false
     }
@@ -802,16 +824,23 @@ fun CameraScreen(
             captureStage = null
             exposingNs = 0L
             isCapturing = false
-            if (message != null) statusMessage = message
+            series = series?.next()
+            if (series != null) {
+                secondsLeft = PhotoSeries.wait(timer.pause, SystemClock.elapsedRealtime() - captureStartedAt)
+            } else if (message != null) {
+                statusMessage = message
+            }
         }
     }
 
-    // Turning the phone builds the screen anew, which would end an exposure that is still running.
-    DisposableEffect(exposingNs > 0L) {
+    // Turning the phone builds the screen anew, which would end what is still running.
+    val holdsStill = exposingNs > 0L || series != null
+    DisposableEffect(holdsStill) {
         val activity = context as? Activity
-        if (exposingNs > 0L) activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LOCKED
-        onDispose { if (exposingNs > 0L) activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED }
+        if (holdsStill) activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LOCKED
+        onDispose { if (holdsStill) activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED }
     }
+    StayAwake(LocalView.current, series != null)
     val exposed = remember { Animatable(0f) }
     LaunchedEffect(captureStage) {
         exposed.snapTo(0f)
@@ -825,10 +854,11 @@ fun CameraScreen(
         keepOriginal = settings.keepOriginal,
         inTemplate = inTemplate,
         longExposure = exposingNs > 0L,
-        single = inTemplate || doubling,
+        single = inTemplate || doubling || series != null,
     )
 
     fun captureFailed(t: Throwable) {
+        series = null
         if (t is CameraController.ExposureStopped) {
             finishCapture(message = "Foto dibatalkan")
         } else {
@@ -851,7 +881,10 @@ fun CameraScreen(
                     layoutSession.take(place, it.pictures.values.first())
                     if (layout.progress.isComplete) arranging = true
                 },
-                onFailure = { t -> cameraError = t.localizedMessage ?: "Gagal mengambil foto" },
+                onFailure = { t ->
+                    series = null
+                    cameraError = t.localizedMessage ?: "Gagal mengambil foto"
+                },
             )
             finishCapture(message = null)
         }
@@ -910,6 +943,7 @@ fun CameraScreen(
                             captured.originalFailed -> "Foto tersimpan, tetapi foto asli gagal disimpan"
                             captured.pictures.size > 1 -> null
                             doubling -> "Paparan ganda tersimpan"
+                            series != null -> "${series?.total} foto tersimpan"
                             photoResultKnown && settings.photoResult != PhotoResult.CAMERA && PhotoSource.SCREEN !in plan.sources ->
                                 if (long) "Foto tersimpan. Bukaan panjang memakai hasil kamera." else "Foto tersimpan. Lampu kilat memakai hasil kamera."
                             else -> "Foto tersimpan"
@@ -989,7 +1023,8 @@ fun CameraScreen(
     val currentRelease by rememberUpdatedState { if (mode.films) film.toggle() else takePhoto() }
     LaunchedEffect(secondsLeft) {
         if (secondsLeft > 0) {
-            touch.feel(Feel.NOTCH)
+            // Between two photos far apart only the end is worth a click.
+            if ((series?.number ?: 1) == 1 || secondsLeft <= LAST_SECONDS) touch.feel(Feel.NOTCH)
             delay(1000)
             secondsLeft--
             if (secondsLeft == 0) currentRelease()
@@ -998,28 +1033,38 @@ fun CameraScreen(
 
     fun pressShutter() {
         when {
-            captureStage == CaptureStage.EXPOSING -> cameraController.stopExposure()
+            captureStage == CaptureStage.EXPOSING -> {
+                series = null
+                cameraController.stopExposure()
+            }
             // Whatever lies over the picture, a recording can always be ended.
             filming.stage != FilmStage.READY -> {
                 touch.feel(Feel.SHUTTER)
                 film.toggle()
             }
             (arranging && page != null) || writing != null || photoChoice != null || tip != null -> Unit
-            secondsLeft > 0 -> secondsLeft = 0
+            secondsLeft > 0 || series != null -> {
+                val taken = (series?.number ?: 1) - (if (isCapturing) 0 else 1)
+                stopTimer()
+                if (taken > 0) statusMessage = "Berhenti setelah $taken foto"
+            }
             layoutFull -> arranging = true
             cameraOpening != null -> statusMessage = STILL_OPENING
             mode == CameraMode.AI -> askAssistant()
             mode == CameraMode.TEMPLATE && page == null -> showLayouts = true
-            timer.seconds > 0 -> if (!isCapturing) {
+            isCapturing -> Unit
+            else -> {
                 effectDial = EffectDialPlace.AWAY
-                secondsLeft = timer.seconds
+                series = PhotoSeries.of(timer.more(timerUse, emptyPlaces = layoutProgress.slotCount - layoutProgress.filled.size))
+                if (timer.delay > 0) {
+                    secondsLeft = timer.delay
+                } else if (mode.films) {
+                    touch.feel(Feel.SHUTTER)
+                    film.toggle()
+                } else {
+                    takePhoto()
+                }
             }
-            mode.films -> {
-                effectDial = EffectDialPlace.AWAY
-                touch.feel(Feel.SHUTTER)
-                film.toggle()
-            }
-            else -> takePhoto()
         }
     }
 
@@ -1032,7 +1077,7 @@ fun CameraScreen(
     DisposableEffect(lifecycleOwner, filming) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_STOP) {
-                secondsLeft = 0
+                stopTimer()
                 cameraController.stopExposure()
                 filming.stop()
             }
@@ -1075,7 +1120,7 @@ fun CameraScreen(
                 CameraQuickActions(
                     hasFlash = controls.hasFlash,
                     flash = controls.flash,
-                    timer = timer,
+                    timer = timer.badge(timerUse, places = layoutProgress.slotCount),
                     customRatio = film.values?.let { it.order.shape != VideoShape.WIDE } ?: (frameRatio != null && page == null),
                     comboActive = film.values?.let { it.theme != null } ?: !look.named.byHand,
                     gridEnabled = settings.grid,
@@ -1090,16 +1135,11 @@ fun CameraScreen(
                         }
                         cameraController.cycleFlash()
                     },
-                    onCycleTimer = {
-                        if (secondsLeft > 0) {
-                            secondsLeft = 0
-                        } else {
-                            timer = timer.next()
-                            statusMessage = timer.label
-                        }
+                    onOpenTimer = {
+                        if (secondsLeft > 0 || series != null) stopTimer() else if (filming.stage != FilmStage.READY) statusMessage = "Terkunci selama merekam" else showTimer = true
                     },
                     onOpenRatio = {
-                        secondsLeft = 0
+                        stopTimer()
                         if (filming.stage != FilmStage.READY) statusMessage = "Terkunci selama merekam" else if (page == null) showRatio = true else statusMessage = "Rasio mengikuti susunan foto. Bentuk gambarnya ada di Atur, halaman Susunan."
                     },
                     onOpenCombos = { open(if (mode.films) Dial.THEME else Dial.COMBO) },
@@ -1189,11 +1229,13 @@ fun CameraScreen(
                     cameraOpening?.takeIf { !layoutFull }?.let { CameraOpening(text = it, modifier = liveArea) }
                     if (page == null) FinderCornersMask(Modifier.fillMaxSize())
 
-                    if (secondsLeft > 0) {
+                    // Between two photos far apart the picture stays free until the last seconds.
+                    val waiting = series?.takeIf { it.number > 1 && secondsLeft > LAST_SECONDS }
+                    if (secondsLeft > 0 && waiting == null) {
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .pointerInput(Unit) { detectTapGestures { secondsLeft = 0 } },
+                                .pointerInput(Unit) { detectTapGestures { stopTimer() } },
                             contentAlignment = Alignment.Center,
                         ) { CountdownNumber(seconds = secondsLeft) }
                     }
@@ -1225,7 +1267,12 @@ fun CameraScreen(
                                     progress = exposed.value,
                                 )
                             }
-                            stage != null -> ViewfinderStatus(icon = AppIcon.LENS, text = stage.label)
+                            stage != null -> ViewfinderStatus(icon = AppIcon.LENS, text = series?.let { "Foto ${it.number} dari ${it.total}" } ?: stage.label)
+                            waiting != null -> ViewfinderStatus(
+                                icon = AppIcon.TIMER,
+                                text = "Foto ${waiting.number} dari ${waiting.total}, $secondsLeft detik lagi",
+                                progress = 1f - secondsLeft.toFloat() / timer.pause,
+                            )
                             applyingStyle -> ViewfinderStatus(icon = AppIcon.COMBO, text = "Menerapkan gaya", progress = styleProgress.value)
                             else -> {
                                 filming.developing?.let { ViewfinderStatus(icon = AppIcon.LENS, text = VideoWords.developing(it.part, it.waiting), progress = it.part) }
@@ -1304,7 +1351,12 @@ fun CameraScreen(
                 ) else ShutterRow(
                     latestPhoto = latestPhoto,
                     isCapturing = isCapturing,
-                    countingDown = secondsLeft > 0,
+                    stops = when {
+                        captureStage == CaptureStage.EXPOSING -> "Hentikan bukaan rana"
+                        series != null -> "Hentikan foto beruntun"
+                        secondsLeft > 0 -> "Batalkan timer"
+                        else -> null
+                    },
                     mode = when {
                         layoutFull -> ShutterMode.ARRANGE
                         mode == CameraMode.AI -> ShutterMode.AI
@@ -1317,7 +1369,6 @@ fun CameraScreen(
                         else -> null
                     },
                     size = size.shutter,
-                    stoppable = captureStage == CaptureStage.EXPOSING,
                     onOpenGallery = { navigateWhenSaved(onOpenGallery) },
                     onShutter = { pressShutter() },
                     onFlipCamera = flip,
@@ -1345,6 +1396,7 @@ fun CameraScreen(
             onDismiss = { showRatio = false },
             side = landscape,
         )
+        TimerDrawer(visible = showTimer, timer = timer, use = timerUse, onChange = { timer = it }, onDismiss = { showTimer = false }, side = landscape)
         LayoutDrawer(
             visible = showLayouts,
             shelf = layouts,
@@ -1412,9 +1464,24 @@ fun CameraScreen(
     }
 }
 
+/** Nobody touches the phone while it takes photos by itself, and its screen would go dark in between. */
+@Composable
+private fun StayAwake(view: View, awake: Boolean) = DisposableEffect(view, awake) {
+    if (awake) view.keepScreenOn = true
+    onDispose { if (awake) view.keepScreenOn = false }
+}
+
+private val TimerSaver = listSaver<SelfTimer, Any>(
+    save = { listOf(it.delay, it.photos, it.pause, it.fills) },
+    restore = { SelfTimer(it[0] as Int, it[1] as Int, it[2] as Int, it[3] as Boolean) },
+)
+
 private val PictureMiddle = Offset(0.5f, 0.5f)
 private const val STILL_OPENING = "Tunggu sebentar, kamera sedang dibuka"
 private const val LATEST_PHOTO_PX = 200
+
+/** The seconds that are counted over the picture, also between two photos of a series. */
+private const val LAST_SECONDS = 3
 private const val REOPEN_DELAY_MS = 300L
 private const val STYLE_CHANGE_MS = 450
 private const val EFFECT_DIAL_MS = 3_400L

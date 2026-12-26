@@ -49,7 +49,6 @@ import com.retrocam.app.camera.CameraControlsMath
 import com.retrocam.app.camera.ExposureCompensationMath
 import com.retrocam.app.camera.FlashSetting
 import com.retrocam.app.camera.ProMath
-import com.retrocam.app.camera.SelfTimer
 import com.retrocam.app.recipe.CameraNames
 import com.retrocam.app.recipe.LookPart
 import com.retrocam.app.recipe.LookStrength
@@ -130,13 +129,14 @@ fun CameraLayout(
 fun CameraQuickActions(
     hasFlash: Boolean,
     flash: FlashSetting,
-    timer: SelfTimer,
+    /** The tiny value beside the clock; null while the timer is off. */
+    timer: String?,
     customRatio: Boolean,
     comboActive: Boolean,
     gridEnabled: Boolean,
     dateStampEnabled: Boolean,
     onCycleFlash: () -> Unit,
-    onCycleTimer: () -> Unit,
+    onOpenTimer: () -> Unit,
     onOpenRatio: () -> Unit,
     onOpenCombos: () -> Unit,
     onToggleGrid: () -> Unit,
@@ -185,10 +185,10 @@ fun CameraQuickActions(
         WheelItem(
             icon = AppIcon.TIMER,
             label = "Timer",
-            description = timer.label,
-            onClick = onCycleTimer,
-            active = timer != SelfTimer.OFF,
-            badge = timer.seconds.takeIf { it > 0 }?.toString(),
+            description = if (films) "Timer" else "Timer dan foto beruntun",
+            onClick = onOpenTimer,
+            active = timer != null,
+            badge = timer,
         ),
         WheelItem(
             icon = when (flash) {
@@ -332,14 +332,14 @@ enum class ShutterMode(val label: String?) {
 }
 
 /**
- * Last photo, shutter, and camera flip. [progress] is the photo number inside a template, like "2/4". While
- * the shutter of the camera stands open for long, the button is [stoppable] and closes it.
+ * Last photo, shutter, and camera flip. [progress] is the photo number inside a template, like "2/4". While something
+ * runs that the button ends, like the timer, [stops] tells what that is.
  */
 @Composable
 fun ShutterRow(
     latestPhoto: ImageBitmap?,
     isCapturing: Boolean,
-    countingDown: Boolean,
+    stops: String?,
     onOpenGallery: () -> Unit,
     onShutter: () -> Unit,
     onFlipCamera: () -> Unit,
@@ -347,27 +347,24 @@ fun ShutterRow(
     progress: String? = null,
     mode: ShutterMode = ShutterMode.PHOTO,
     size: Dp = 84.dp,
-    stoppable: Boolean = false,
 ) {
-    val scanning = mode == ShutterMode.AI && !countingDown
-    val stops = countingDown || stoppable
+    val scanning = mode == ShutterMode.AI && stops == null
     Row(modifier = modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
         LastPrint(photo = latestPhoto, onClick = onOpenGallery)
         ShutterKey(
-            face = if (stops) ShutterFace.STOP else if (scanning) ShutterFace.SCAN else ShutterFace.PHOTO,
+            face = if (stops != null) ShutterFace.STOP else if (scanning) ShutterFace.SCAN else ShutterFace.PHOTO,
             description = when {
-                stoppable -> "Hentikan bukaan rana"
+                stops != null -> stops
                 isCapturing -> "Menyimpan foto"
-                countingDown -> "Batalkan timer"
                 scanning -> "Minta saran AI untuk gambar ini"
                 mode == ShutterMode.ARRANGE -> "Atur dan simpan susunan"
                 progress != null -> "Ambil foto $progress"
                 else -> "Ambil foto"
             },
             onClick = onShutter,
-            label = if (stops) null else mode.label,
-            detail = if (stops || scanning) null else progress,
-            busy = isCapturing && !stoppable,
+            label = if (stops != null) null else mode.label,
+            detail = if (stops != null || scanning) null else progress,
+            busy = isCapturing && stops == null,
             size = size,
         )
         RoundKey(description = "Ganti kamera depan atau belakang", onClick = onFlipCamera, size = 54.dp) {
