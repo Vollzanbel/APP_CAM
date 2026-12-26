@@ -29,6 +29,8 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -64,6 +66,22 @@ private fun OpensArrow(color: Color) = Canvas(Modifier.size(7.dp, 4.dp)) {
         },
         color,
     )
+}
+
+/** How narrow the letters of a value may get before it ends with dots. */
+private const val SNUGGEST = 0.78f
+
+/** Sets a line that is a little too long narrower instead of cutting it off. */
+private fun Modifier.snug(): Modifier = layout { measurable, constraints ->
+    val room = constraints.maxWidth
+    val line = measurable.measure(constraints.copy(minWidth = 0, maxWidth = (room / SNUGGEST).toInt()))
+    val part = (room.toFloat() / line.width.coerceAtLeast(1)).coerceAtMost(1f)
+    layout((line.width * part).toInt(), line.height) {
+        line.placeWithLayer(0, 0) {
+            scaleX = part
+            transformOrigin = TransformOrigin(0f, 0.5f)
+        }
+    }
 }
 
 /**
@@ -142,9 +160,9 @@ fun <K> ReadoutRow(
                         )
                         .semantics { contentDescription = "${item.label}, ${item.value}" }
                         .alpha(if (item.enabled) 1f else 0.35f)
-                        .padding(horizontal = if (dense) 3.dp else if (art == null) 6.dp else 9.dp),
+                        .padding(horizontal = if (dense) 3.dp else 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp, if (art == null) Alignment.CenterHorizontally else Alignment.Start),
+                    horizontalArrangement = Arrangement.spacedBy(7.dp, if (art == null) Alignment.CenterHorizontally else Alignment.Start),
                 ) {
                     art?.invoke()
                     Column(horizontalAlignment = if (art == null) Alignment.CenterHorizontally else Alignment.Start) {
@@ -158,7 +176,7 @@ fun <K> ReadoutRow(
                             color = if (item.changed) finish.accent else finish.ink,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.clearAndSetSemantics { },
+                            modifier = Modifier.snug().clearAndSetSemantics { },
                         )
                     }
                 }

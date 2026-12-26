@@ -184,14 +184,14 @@ fun CameraQuickActions(
 
 /** Camera, lens, and film with their pictures. */
 fun equipmentReadouts(look: LookChoice): List<Readout<Dial>> = listOf(
-    Readout(Dial.CAMERA, Dial.CAMERA.label, look.camera?.let(CameraNames::short) ?: "Pilih", weight = 1.45f, opens = true) {
-        look.camera?.let { CameraArt(it, Modifier.size(38.dp, 28.dp)) }
+    Readout(Dial.CAMERA, Dial.CAMERA.label, look.camera?.let(CameraNames::short) ?: "Pilih", weight = 1.3f, opens = true) {
+        look.camera?.let { CameraArt(it, Modifier.size(37.dp, 27.dp)) }
     },
     Readout(Dial.LENS, Dial.LENS.label, look.lens?.displayName ?: "Pilih", opens = true) {
-        look.lens?.let { LensArt(it, Modifier.size(33.dp, 24.dp)) }
+        look.lens?.let { LensArt(it, Modifier.size(28.dp, 21.dp)) }
     },
     Readout(Dial.FILM, Dial.FILM.label, look.film?.displayName ?: "Pilih", opens = true) {
-        look.film?.let { FilmArt(it, Modifier.size(33.dp, 24.dp)) }
+        look.film?.let { FilmArt(it, Modifier.size(28.dp, 21.dp)) }
     },
 )
 
