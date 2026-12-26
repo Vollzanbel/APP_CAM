@@ -6,7 +6,6 @@ Yang belum ada di aplikasi dan urutan pengerjaannya. Yang sudah selesai tercatat
 
 | Versi | Tema | Isi |
 |---|---|---|
-| 0.14 | Video | Rekaman dengan kamera, lensa, dan film; 24 sampai 240 fps sesuai kemampuan HP; mode Pro dan Sinema; edit video |
 | 0.15 | Katalog | Merek kamera, lensa, dan film baru; sekitar 100 paket dengan panduan |
 | 1.0 | Penyempurnaan | Pembersihan, dokumentasi, dan perbaikan dari hasil uji di HP |
 
@@ -16,6 +15,10 @@ Yang belum ada di aplikasi dan urutan pengerjaannya. Yang sudah selesai tercatat
   `NOISE_REDUCTION_MODE`) agar foto resolusi penuh lebih mirip layar. Tidak semua HP mematuhinya.
 - **Pilih lensa fisik HP**: ultra lebar, utama, atau tele, bila dibuka untuk aplikasi.
 - **RAW/DNG** bila HP mendukung.
+- **Gerak film di video**: gambar yang sedikit bergoyang, kedip cahaya, dan debu untuk `Film Keluarga` dan `Film Bisu`.
+- **Fokus dan zoom yang berpindah sendiri** antara dua titik saat merekam (tarik fokus dari A ke B).
+- **Gaya video dipasang di latar belakang**, juga saat aplikasi ditinggalkan. Sekarang pekerjaannya menunggu sampai
+  aplikasi dibuka lagi.
 - **Foto berselang**: memotret sendiri setiap beberapa detik atau menit.
 - **Paparan ganda**: dua foto ditumpuk seperti di satu bingkai film.
 - **Cari foto menurut isinya**: menulis "kucing" di galeri untuk menampilkan foto kucing.

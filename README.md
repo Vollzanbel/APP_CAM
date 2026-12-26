@@ -4,9 +4,9 @@
 
 # RetroCam
 
-**Kamera Android bergaya retro: pilih kamera, lensa, dan film, lalu lihat hasilnya langsung di layar.**
+**Kamera foto dan video bergaya retro untuk Android: pilih kamera, lensa, dan film, lalu lihat hasilnya langsung di layar.**
 
-![Versi](https://img.shields.io/badge/versi-0.13.0-FF5B2E)
+![Versi](https://img.shields.io/badge/versi-0.14.0-FF5B2E)
 ![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.0-7F52FF?logo=kotlin&logoColor=white)
 ![Tanpa internet](https://img.shields.io/badge/internet-tidak%20perlu-2F4858)
@@ -20,7 +20,7 @@
 
 ## Ringkasan
 
-RetroCam menggabungkan tiga bagian yang bisa ditukar bebas: **kamera**, **lensa**, dan **film**. Gambar di layar dan foto yang disimpan diolah oleh efek yang sama. Semua proses berjalan di HP, tanpa akun dan tanpa internet.
+RetroCam menggabungkan tiga bagian yang bisa ditukar bebas: **kamera**, **lensa**, dan **film**. Gambar di layar, foto, dan video diolah oleh efek yang sama. Semua proses berjalan di HP, tanpa akun dan tanpa internet.
 
 Hasilnya adalah simulasi dan bisa berbeda dari kamera atau film aslinya.
 
@@ -35,6 +35,10 @@ Hasilnya adalah simulasi dan bisa berbeda dari kamera atau film aslinya.
 | **Kekuatan efek** | Atur seberapa kuat gaya dipakai, dari 0 sampai 150 persen, bersama-sama atau per kamera, lensa, dan film |
 | **Efek langsung di layar** | Warna, butiran, pendaran, distorsi, dan cap tanggal terlihat sebelum memotret |
 | **Mode Pro** | ISO, kecepatan rana sampai 30 detik, warna cahaya dalam Kelvin, fokus, dan meter cahaya, sesuai kemampuan HP |
+| **Video** | Merekam dengan kamera, lensa, dan film pilihan, sama dengan yang terlihat di layar; jeda dan foto selama merekam |
+| **24 tema video** | Sinematik, Momen, serta Gerak & waktu; satu tema memasang gaya, FPS, bentuk layar, dan warnanya, lengkap dengan cara merekamnya |
+| **Video Pro** | 720p sampai 4K dan 24 sampai 240 FPS sesuai kemampuan HP, tujuh bentuk layar, gerak lambat dan selang waktu, ISO, rana dalam derajat, fokus, dan suara |
+| **Edit video** | Potong dan beri gaya pada video dari HP; video asli tidak diubah |
 | **Penyesuaian warna** | Cahaya, warna, campuran per warna, roda warna, kurva, detail, dan tabel `.cube`; 20 racikan siap pakai dan racikan sendiri |
 | **Alat bantu** | Histogram, zebra, penanda fokus, kaca pembesar, zona terang, garis datar, dan garis bantu |
 | **Pilihan hasil foto** | Detail kamera, persis seperti layar, atau bandingkan setelah memotret |
@@ -44,7 +48,7 @@ Hasilnya adalah simulasi dan bisa berbeda dari kamera atau film aslinya.
 | **Kontrol kamera** | Satu cincin besar untuk zoom, kecerahan, dan semua pengaturan lain, dengan takik, getaran, dan suara; fokus sentuh, lampu kilat, timer, garis bantu, dan tombol volume |
 | **Lima warna badan** | Hitam, Perak, Titanium, Zaitun, dan Biru malam |
 | **Rasio bebas** | 1:1, 5:4, 4:3, 3:2, 16:9, 21:9, atau atur sendiri |
-| **Galeri** | Lihat, bagikan, edit, hapus, atau pakai lagi gaya sebuah foto; data paparannya ikut tampil |
+| **Galeri** | Lihat, putar, bagikan, edit, hapus, atau pakai lagi gaya sebuah foto atau video |
 
 ## Unduh Aplikasi
 
@@ -56,7 +60,7 @@ Hasilnya adalah simulasi dan bisa berbeda dari kamera atau film aslinya.
 
 1. Buka tautan di atas dari HP, lalu ketuk `RetroCam.apk` yang sudah terunduh.
 2. Izinkan pemasangan dari browser bila diminta.
-3. Buka RetroCam dan izinkan akses kamera.
+3. Buka RetroCam dan izinkan akses kamera. Izin mikrofon baru diminta saat pertama kali merekam video.
 
 Versi baru dapat dipasang di atas versi lama tanpa menghapus aplikasi.
 
@@ -64,28 +68,30 @@ Versi baru dapat dipasang di atas versi lama tanpa menghapus aplikasi.
 
 - **Bahasa:** Kotlin 2.0
 - **Tampilan:** Jetpack Compose dengan komponen buatan sendiri; huruf Barlow, Routed Gothic, DSEG7, dan 13 huruf untuk tulisan (OFL dan Apache 2.0)
-- **Kamera:** CameraX 1.4 dengan Camera2 interop, dan Camera2 langsung untuk bukaan rana yang panjang
-- **Efek gambar:** OpenGL ES 3.0 (GLSL), satu shader untuk layar dan foto
+- **Kamera:** CameraX 1.5 dengan Camera2 interop, dan Camera2 langsung untuk bukaan rana yang panjang
+- **Video:** MediaCodec dan MediaMuxer langsung dari mesin efek, AudioRecord untuk suara
+- **Efek gambar:** OpenGL ES 3.0 (GLSL), satu shader untuk layar, foto, dan video
 - **Pengenalan gambar:** Perception Encoder B/16 dengan lapisan jawaban yang dilatih sendiri, dijalankan LiteRT di dalam aplikasi ([cara kerjanya](docs/AI.md))
 - **Data:** JSON di `assets/`, dibaca dengan kotlinx.serialization
-- **Penyimpanan:** MediaStore; gaya, racikan warna, dan paparan dicatat di EXIF foto
+- **Penyimpanan:** MediaStore; gaya, racikan warna, dan paparan dicatat di dalam foto dan videonya
 - **Build:** Gradle 8.9, GitHub Actions
 
 ## Struktur Proyek
 
 ```
 app/src/main/
-├── assets/          Data kamera, lensa, film, paket, susunan, daftar kata AI, dan shader
+├── assets/          Data kamera, lensa, film, paket, susunan, tema video, daftar kata AI, dan shader
 └── java/com/retrocam/app/
     ├── assistant/   Pengenalan gambar dan asisten pemilih gaya
     ├── camera/      CameraX, zoom, mode Pro, rencana pengambilan foto
-    ├── effects/     Mesin efek OpenGL untuk preview dan foto
+    ├── effects/     Mesin efek OpenGL untuk layar, foto, dan video
     ├── recipe/      Pembacaan dan penggabungan kamera + lensa + film
     ├── storage/     Penyimpanan, galeri, dan impor foto
     ├── settings/    Pengaturan yang tersimpan
     ├── template/    Susunan foto: tempat, tulisan, dan perhitungannya
     ├── touch/       Getaran dan suara
-    └── ui/          Layar dan komponen Compose
+    ├── ui/          Layar dan komponen Compose
+    └── video/       Perekam, tema, dan pengolah video
 app/src/test/        Unit test
 app/src/androidTest/ Pemeriksaan aplikasi di emulator
 tools/ai/            Daftar kata dan pelatihan model pengenalan gambar

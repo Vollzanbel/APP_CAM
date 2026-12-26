@@ -4,6 +4,22 @@ Semua perubahan penting pada proyek ini akan dicatat di file ini.
 
 Format mengacu pada [Keep a Changelog](https://keepachangelog.com/id-ID/1.0.0/).
 
+## [0.14.0] - 2026-12-26
+
+Video: merekam dengan kamera, lensa, dan film, mode Video Pro, tema, dan edit video.
+
+- **Dua mode baru** di cincin mode: Video dan Video Pro (`CameraMode`). Setiap gambar kamera digambar dua kali oleh `EffectEngine` yang sama, ke layar dan ke penyandi video, jadi videonya sama dengan yang terlihat (`FilmGate`, `VideoRecorder`).
+- **Format** (`VideoOrder`): 720p sampai 4K, 24, 25, 30, 50, 60, 120, dan 240 FPS, tujuh bentuk layar dengan atau tanpa batang hitam, tiga mutu, H.264 atau HEVC, dan penstabil gambar. Yang tampil hanya yang sanggup dibuka kamera HP (`VideoAbilities`).
+- **Gerak lambat dan selang waktu** (`VideoSpeeds`, `VideoPace`): sampai 10 kali lebih lambat dan 60 kali lebih cepat. Rekaman 120 dan 240 FPS disimpan polos dulu, lalu diberi gaya setelah selesai (`FastRecorder`, `Darkroom`). Pekerjaan yang terputus dilanjutkan saat aplikasi dibuka lagi.
+- **Kendali kamera untuk video**: EV, ISO, kecepatan, bukaan rana dalam derajat, warna cahaya, dan fokus. Pada laju yang tidak dipegang kamera sendiri, aplikasi mengatur cahayanya (`ProMeter`).
+- **Suara** (`SoundTrack`, `SoundShaper`): AAC 48 kHz stereo, kekuatan -12 sampai +18 dB, peredam angin, dan batang suara di gambar.
+- **24 tema** (`video_themes.json`, `schemaVersion: 1`) dalam tiga kelompok: Sinematik, Momen, serta Gerak & waktu. Satu tema memasang kamera, lensa, film, racikan warna, FPS, bentuk, rana, dan kecepatannya, dan menjelaskan kegunaan serta cara merekamnya.
+- **Selama merekam**: jeda dan lanjut, foto dari gambar layar, penghitung waktu, sisa ruang, dan layar yang tetap menyala. Rekaman berhenti sendiri dan tersimpan pada 3,9 GB atau bila ruang HP hampir habis.
+- **Edit video** (`EditVideoScreen`, `VideoLab`): potong, tema, gaya, warna, bentuk, ukuran, kecepatan, dan suara untuk video apa pun dari HP. Aslinya hanya dibaca.
+- **Galeri** menampilkan video di antara foto, memutarnya, dan membaca lagi gayanya dari catatan di dalam berkas (`VideoNotes`, kotak `uuid` di MP4).
+- CameraX naik dari 1.4.0 ke 1.5.3, dan `camera-video` dipakai untuk 120 dan 240 FPS. Izin baru: mikrofon dan melihat video di galeri.
+- `DeviceCheck` merekam di emulator, mengambil foto saat merekam, menjeda, mengembangkan gerak lambat, mengedit satu video, lalu memeriksa ukuran, panjang, urutan gambar, suara, dan warnanya.
+
 ## [0.13.0] - 2026-12-26
 
 Pengenalan gambar yang baru: 942 benda, tempat, dan suasana, dan bisa diajari.

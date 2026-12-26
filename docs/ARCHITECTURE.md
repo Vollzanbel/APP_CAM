@@ -48,7 +48,7 @@ Hasil akhir = penggabungan ketiganya dengan aturan di bagian 7.
 
 ```
 MainActivity -> RetroCamApp (layar mana yang tampil, gaya pilihan, pengaturan)
-  CameraScreen  GalleryScreen  EditScreen  AssistantScreen  SettingsScreen
+  CameraScreen  GalleryScreen  EditScreen  EditVideoScreen  AssistantScreen  SettingsScreen
         |              |
         |              v
         |        RecipeRepository  (memuat & memvalidasi JSON)
@@ -61,9 +61,10 @@ MainActivity -> RetroCamApp (layar mana yang tampil, gaya pilihan, pengaturan)
    (CameraX)            |        |
                         v        v
                   PreviewSurface  CaptureProcessor (offscreen, resolusi penuh)
-                                        |
-                                        v
-                                  PhotoSaver (MediaStore)
+                        |               |
+                        v               v
+                  VideoRecorder   PhotoSaver (MediaStore)
+                  (bagian 16)
 ```
 
 Aturan batas modul:
@@ -72,6 +73,7 @@ Aturan batas modul:
 - `EffectEngine` tidak boleh tahu soal JSON, nama kamera, atau UI. Ia hanya menerima `FinalRecipe`.
 - UI tidak boleh memanggil GL langsung.
 - `CameraController` tidak boleh menerapkan efek apa pun.
+- `video/` tidak boleh tahu soal UI; layar hanya mengenalnya lewat `FilmSession`, `Darkroom`, dan kelas Kotlin murninya.
 - Hanya `ManualCamera` dan `LongShutter` yang memakai Camera2 langsung. Hitungannya ada di `ProMath`, `ProMeter`, dan
   `WhitePoint` (Kotlin murni, diuji tanpa kamera).
 - `ui/kit` tidak boleh tahu soal kamera atau resep. Getaran dan suara dipanggil lewat `LocalTouch`, jadi
@@ -406,7 +408,10 @@ Gerakan tidak boleh mengubah ukuran viewfinder, karena itu membuka ulang kamera.
    - Viewfinder live (efek aktif): ketuk = fokus + ukur cahaya, tahan = kunci AE/AF, cubit = zoom.
    - Baris kolom pertama: kamera, lensa, film. Baris kedua mengikuti mode. Sentuh sekali = cincin mengatur kolom itu;
      sentuh lagi = daftar lengkap (`PickerDrawer`) dengan gambar, keterangan, pencarian, kelompok, dan favorit.
-   - **Cincin mode** di atas tombol rana: AI, Susunan, Foto, Pro (`CameraMode`).
+   - **Cincin mode** di atas tombol rana: AI, Susunan, Foto, Pro, Video, Video Pro (`CameraMode`).
+   - **Video dan Video Pro** (`ui/film/`): tombol rana menjadi merah, menu atas berisi Tema dan Bentuk, dan selama merekam
+     tombol kiri menjeda sedangkan tombol kanan memotret. Video Pro memakai `DeskPanel` dengan halaman tambahan Format
+     dan Suara. Lihat bagian 16.
    - **Cincin efek** (`EffectDial`) muncul di tengah gambar sesaat setelah gaya dipilih, untuk mengatur kekuatan efek.
      Tampilnya bisa dimatikan di Pengaturan; kolom Efek tetap ada.
    - **Mode Pro** (`DeskPanel`): panel yang sama tinggi, tetapi baris pertama berisi halaman: Kamera, Gaya, Cahaya, Warna,
@@ -429,11 +434,12 @@ Gerakan tidak boleh mengubah ukuran viewfinder, karena itu membuka ulang kamera.
      dari galeri.
    - Layar kecil memakai kolom yang lebih rendah. Mendatar: ikon di kiri, viewfinder di tengah, kolom, cincin, dan
      rana di kanan.
-2. **GalleryScreen**: lembar kontak foto hasil aplikasi; penampil layar penuh dengan geser antar foto, zoom,
-   bagikan, hapus (dengan konfirmasi), data foto, dan "Pakai gaya ini" untuk mengaktifkan resep itu lagi. Berkas ukuran penuh hanya dimuat saat diperbesar.
+2. **GalleryScreen**: lembar kontak foto dan video hasil aplikasi; penampil layar penuh dengan geser antar foto, zoom,
+   pemutar video, bagikan, hapus (dengan konfirmasi), data foto, dan "Pakai gaya ini" untuk mengaktifkan resep itu lagi. Berkas ukuran penuh hanya dimuat saat diperbesar.
    Dari sini juga dibuka **EditScreen**: foto dari pemilih foto sistem atau dari penampil diproses oleh
    `CaptureProcessor` yang sama, lalu disimpan sebagai berkas baru. Foto asli hanya dibaca, dan pilihan
    gaya di sini tidak mengubah layar kamera. Pratinjau memakai salinan kecil; hasil paling besar 16,5 MP.
+   **EditVideoScreen** melakukan hal yang sama untuk video dan menyerahkan pekerjaannya ke kamar gelap (bagian 16).
    **LayoutScreen** menyusun foto yang sudah ada, dari pemilih foto sistem atau mulai dari foto di penampil.
    Galeri hanya menampilkan album `RetroCam`; foto asli tanpa gaya ada di album `RetroCam Asli`.
 3. **SettingsScreen**: warna badan kamera, getaran, suara, cincin efek, garis bantu, tombol volume, hasil foto, simpan
@@ -478,6 +484,7 @@ app/src/main/
       art/         (gambar kamera, lensa, dan film)
       pro/         (meja Pro: halaman, cincin angka, roda, kurva, alat bantu)
       layout/      (susunan foto: daftar, meja, dan yang menggambarnya)
+      film/        (mode video dan edit video)
       theme/       (huruf, warna badan)
     touch/         (getaran dan suara)
     settings/      (SettingsStore)
@@ -486,10 +493,11 @@ app/src/main/
     recipe/        (models, RecipeRepository, RecipeCompositor, LookStrength, validator)
     template/      (PhotoTemplate, TemplateEdits, TemplatePage, LayoutWork: Kotlin murni)
     assistant/     (PictureRecognizer, PictureReading, OwnThings, StyleAssistant, AssistantSession)
-    storage/       (PhotoSaver, ExifNotes, PhotoImporter, LutStore)
+    storage/       (PhotoSaver, ExifNotes, PhotoImporter, VideoStore, LutStore)
+    video/         (perekam, format, tema, kamar gelap)
   assets/
     archetypes/ cameras/ lenses/ films/ luts/ licenses/
-    combos.json  templates.json  recognition.json  look_tag_map.json  grade_presets.json
+    combos.json  templates.json  recognition.json  look_tag_map.json  grade_presets.json  video_themes.json
     shaders/       (*.glsl)
   res/font/        (Barlow, Routed Gothic, DSEG7, dan huruf untuk tulisan di susunan)
   res/drawable-nodpi/ (foto contoh untuk daftar susunan)
@@ -592,47 +600,55 @@ layarnya di cabang `tangkapan-layar`.
   Foto referensi bersifat pribadi: tidak pernah masuk repo maupun aplikasi.
 - Arketipe `draft` wajib sama dengan turunan `look_tag_map.json`; arketipe `calibrated` bebas darinya.
 
-## 16. Video (dijadwalkan untuk versi 0.14)
+## 16. Video
 
-Perekaman video belum ada, tetapi `EffectEngine` dirancang **video-ready** sejak awal agar penambahannya tidak
-memerlukan penulisan ulang mesin shader maupun pipeline render:
+### 16.1 Satu mesin, dua tujuan
 
-1. **Antarmuka frame & waktu**: mesin efek menerima satu frame (texture input) beserta uniform
-   waktu dan nomor frame (`uTimeSec`, `uFrameIndex`) melalui `FrameRenderParams`.
-2. **Seed grain yang dapat diatur (`uGrainSeed`)**: tetap/deterministik per foto (`photo`),
-   dan berubah per frame untuk pratinjau/video (`preview`/`video`), dengan opsi *override* seed
-   untuk pengujian deterministik.
-3. **Tiga tingkat kualitas (`RenderQuality`)**: `preview` (`0`), `video` (`1`), dan `photo` (`2`).
-   Karakter warna/estetika tetap konsisten di ketiganya, sementara efek berat (mis. blur/bloom
-   radius besar atau *multi-pass* resolusi tinggi) hanya dijalankan penuh pada `photo`.
-4. **Output multi-surface (tidak terikat satu surface)**: `EffectEngine` mengelola daftar target
-   output (`attachOutputSurface(id, surface, width, height, quality)` / `detachOutputSurface(id)`)
-   sehingga kelak dapat merender frame yang sama ke permukaan preview dan permukaan encoder video
-   secara bersamaan.
+`EffectEngine` menggambar setiap gambar kamera ke layar, lalu sekali lagi ke penyandi video (`FilmGate`). Resep, shader,
+racikan warna, dan cap tanggalnya sama, jadi videonya sama dengan yang terlihat dan tidak ada logika efek kedua.
 
-### Temuan Dokumentasi Resmi CameraX 1.4.0 (Versi yang Dipakai Proyek)
+| Bagian | Berkas | Tugas |
+|---|---|---|
+| Format | `VideoOrder`, `VideoSetup`, `VideoAbilities`, `VideoPace` | Ukuran, FPS, bentuk, kecepatan waktu, mutu, dan apa yang sanggup dilakukan HP. Kotlin murni, diuji tanpa kamera |
+| Kamera | `FilmCamera`, `ManualCamera`, `ProMeter` | Aliran gambar seukuran videonya, pada laju yang diminta |
+| Perekam | `VideoRecorder` | Menyatukan gambar (`PictureEncoder`), suara (`SoundTrack`), waktu (`RecordingClock`), dan berkas (`VideoFile`) |
+| 120 dan 240 FPS | `FastCamera`, `FastRecorder` | Rekaman polos lewat CameraX, disimpan di folder aplikasi |
+| Kamar gelap | `Darkroom`, `VideoLab` | Memberi gaya pada video yang sudah jadi, satu per satu, untuk rekaman cepat dan untuk hasil edit |
+| Edit | `EditVideoScreen`, `ClipPlayer` | `MediaPlayer` memutar video ke `EffectEngine`, jadi gayanya terlihat selama memilih |
+| Simpanan | `VideoStore`, `VideoNotes` | Berkas di `Movies/RetroCam`; gaya, format, dan temanya ditulis di kotak `uuid` pada akhir MP4 |
+| Layar | `ui/film/` | `FilmSession` memegang satu rekaman; `FilmRig` menyambungkannya ke layar kamera |
 
-Berdasarkan dokumentasi resmi Android Developers untuk CameraX `1.4.0` (versi di
-`gradle/libs.versions.toml`):
+### 16.2 Aturan
 
-- **`CameraEffect` & `UseCaseGroup`**: CameraX menyediakan `androidx.camera.core.CameraEffect`
-  dengan target bitmask `CameraEffect.PREVIEW`, `CameraEffect.VIDEO_CAPTURE`, dan
-  `CameraEffect.IMAGE_CAPTURE` (dapat digabung dengan operator `or`) yang dipasang lewat
-  `UseCaseGroup.Builder().addEffect(effect)` sebelum `bindToLifecycle(...)`.
-- **`SurfaceProcessor` vs `ImageProcessor`**:
-  - `SurfaceProcessor` bekerja pada `Surface` / tekstur OpenGL ES untuk jalur real-time
-    (`PREVIEW` dan `VIDEO_CAPTURE`; CameraX mengelola *stream sharing* internal bila beberapa
-    use case berbagi efek yang sama).
-  - `ImageProcessor` bekerja per-frame pada `ImageProxy` untuk pemrosesan berbasis buffer.
-- **Tambahan di CameraX 1.4.0**: artefak opsional `camera-effects` menghadirkan `OverlayEffect`
-  berbasis `Canvas` (untuk overlay seperti watermark/stempel), serta adaptor `Media3Effect`
-  (`androidx.camera.media3.effect`) untuk jembatan ke Jetpack Media3.
-- **Implikasi arsitektur RetroCam**: pada M0–M6 kita tidak menambah dependensi `camera-video`
-  atau `camera-effects`. Setelah M6, ketika video mulai dikerjakan, `EffectEngine` yang sudah
-  multi-surface dan menerima `FrameRenderParams` dapat langsung dibungkus ke `SurfaceProcessor`
-  untuk `CameraEffect(CameraEffect.PREVIEW or CameraEffect.VIDEO_CAPTURE)` tanpa mengganti
-  shader maupun resep JSON.
-- **Referensi resmi**:
-  - `https://developer.android.com/reference/androidx/camera/core/CameraEffect`
-  - `https://developer.android.com/reference/androidx/camera/core/SurfaceProcessor`
-  - `https://developer.android.com/jetpack/androidx/releases/camera`
+1. **Kamera hanya memasang gambar layar**, selalu 16:9. Bentuk lain dipotong oleh mesin, dan foto selama merekam diambil
+   dari gambar layar. Hanya `FilmOrder` (ukuran, FPS, penstabil) yang boleh membuka ulang kamera; pilihan lain tidak.
+2. **Laju.** Bila kamera bisa memegang laju itu sendiri, ia tetap mengatur cahayanya. Bila tidak, aplikasi memegang lama
+   setiap gambar dan mengatur cahaya lewat `ProMeter`, dengan rana 180 derajat sebagai awal.
+3. **Waktu.** Gambar dan suara memakai satu jam (`RecordingClock`, `System.nanoTime`). Yang menentukan tempatnya adalah
+   kapan ia terjadi, bukan kapan ia tiba, jadi keduanya tetap pas setelah jeda. `StampClock` menerjemahkan jam kamera.
+4. **Arah.** Bentuk dan arah video ditentukan saat tombol ditekan, dari cara HP dipegang (`Hold`). Selama merekam, layar
+   tidak ikut berputar, karena itu membuka ulang kamera.
+5. **HP yang kewalahan** (`FrameWatch`): layar melewatkan gambar lebih dulu, supaya videonya tetap lengkap.
+6. **Penyandi** diminta dari yang terbaik; yang ditolak HP diminta lagi dengan syarat lebih sederhana, baru kemudian
+   dengan ukuran lebih kecil. Pengguna diberi tahu bila ukurannya berubah.
+7. **Tidak ada rekaman yang hilang.** Rekaman berhenti dan tersimpan saat aplikasi ditinggalkan, pada 3,9 GB, atau bila
+   ruang HP kurang dari 200 MB. Setiap rekaman cepat punya kertas perintah (`LabJob`) di folder `developing`: bila
+   aplikasi tertutup, pekerjaannya dilanjutkan nanti. Bila gayanya gagal dipasang, videonya disimpan tanpa gaya.
+8. **Kamar gelap hanya bekerja selama aplikasi terlihat** dan berhenti sementara saat merekam, karena Android bisa
+   mengambil penyandi dari aplikasi yang tidak terlihat.
+9. **Video HDR** diubah menjadi SDR oleh pembaca video HP (Android 12 ke atas). Di layar edit warnanya masih HDR.
+10. Seed butiran film berubah di setiap gambar; pada foto ia tetap.
+
+### 16.3 Tema (`assets/video_themes.json`, `schemaVersion: 1`)
+
+Satu tema memasang semuanya sekaligus: `cameraId`, `lensId`, `filmId`, `grade`, `rate`, `shape`, dan bila perlu `bars`,
+`speed`, `angle`, `sound`, `steady`. `group` adalah halamannya, `suitedFor` menjelaskan gunanya, dan `tip` cara
+merekamnya. `VideoThemesTest` memeriksa setiap ID dan apakah gerak lambatnya cukup rapat. Bila HP tidak sanggup, `VideoAbilities`
+memilih yang terdekat.
+
+### 16.4 Batasan CameraX
+
+- Sesi 120 dan 240 FPS (`HighSpeedVideoSessionConfig`, CameraX 1.5) hanya memberi dua aliran berukuran sama, dan selama itu
+  kamera mengatur cahaya, warna, dan fokus sendiri. Selama merekam, layar hanya mendapat sebagian gambarnya.
+- Laju yang ditawarkan kepada aplikasi bisa lebih sedikit daripada di aplikasi kamera bawaan HP.
+- Emulator tidak punya kamera cepat. `DeviceCheck` menguji jalurnya dengan memberi kamar gelap rekaman biasa.

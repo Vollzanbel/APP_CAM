@@ -68,7 +68,22 @@ Alat:
 7. [ ] `Pakai gaya ini di kamera` langsung kembali ke kamera dengan gaya itu
 8. [ ] Berfungsi dalam mode pesawat
 
-## F. Susunan foto
+## F. Video
+
+1. [ ] Mode `Video`: tombol merah memulai dan mengakhiri; video di galeri sama gayanya dengan yang terlihat di layar
+2. [ ] Suara terekam jelas dan pas dengan gerak bibir, juga setelah video dijeda dan dilanjutkan
+3. [ ] Merekam tegak dan mendatar, kamera belakang dan depan: arahnya benar saat diputar di galeri HP
+4. [ ] Foto diambil selama merekam: tersimpan, dan videonya tidak patah
+5. [ ] `Tema`: pilih `Sinematik`, `Film Keluarga`, dan `Gerak Lambat`; gaya, FPS, dan bentuk layarnya ikut berganti
+6. [ ] `Video Pro`, halaman `Format`: ukuran dan FPS yang tampil sesuai kemampuan HP. Catat apakah 4K, 60, 120, dan 240 muncul
+7. [ ] 120 atau 240 FPS: setelah berhenti muncul "Mengembangkan video", lalu hasilnya lambat, halus, dan bergaya
+8. [ ] Halaman `Kamera`: `Rana` 180°, ISO, kecepatan, WB, dan AF bisa diputar selama merekam tanpa kedip
+9. [ ] Halaman `Suara`: `Kuat` dan `Potong angin` terdengar bedanya; batang suara di gambar bergerak
+10. [ ] Rekam lima menit pada 1080p: tetap lancar, tidak terlalu panas, dan gambar tidak tersendat
+11. [ ] Telepon masuk atau layar dimatikan saat merekam: videonya tetap tersimpan sampai saat itu
+12. [ ] `Edit dari HP` di galeri, pilih video lama: potong, ganti tema, simpan; hasilnya menjadi video baru
+
+## G. Susunan foto
 
 1. [ ] Mode `Susunan`, pilih `Sedang Bersantai`, potret dua foto: meja susunan terbuka sendiri
 2. [ ] Ketuk tulisan pucatnya, tulis sesuatu, lalu `Simpan`: hasil di galeri sama dengan yang terlihat, dan nama kamera, lensa, serta filmnya benar
@@ -81,14 +96,14 @@ Alat:
 9. [ ] `Atas Bawah` dengan pilihan `Menyatu`: tidak ada garis di sambungannya
 10. [ ] Kamera terasa lancar selama susunan diisi, dan pindah ke tempat berikutnya tidak lama
 
-## G. Galeri dan edit
+## H. Galeri dan edit
 
-1. [ ] Buka foto, geser ke foto lain, cubit untuk memperbesar, bagikan, dan hapus
-2. [ ] Data kamera, lensa, film, dan kekuatan efeknya benar
-3. [ ] `Edit foto dari HP`: foto asli tidak berubah, hasilnya menjadi foto baru
+1. [ ] Buka foto, geser ke foto atau video lain, cubit untuk memperbesar, bagikan, dan hapus
+2. [ ] Data kamera, lensa, film, dan kekuatan efeknya benar, juga untuk video
+3. [ ] `Edit dari HP`, pilih foto: foto asli tidak berubah, hasilnya menjadi foto baru
 4. [ ] Tahan gambar di layar edit: foto asli tampil
 
-## H. Ketahanan
+## I. Ketahanan
 
 1. [ ] Lima menit di layar kamera: tetap lancar dan tidak terlalu panas (`Atur -> Info performa` menampilkan angkanya)
 2. [ ] Foto resolusi penuh dan edit foto besar: aplikasi tidak tertutup sendiri

@@ -17,6 +17,24 @@ object AppUpdateLog {
 
     val entries: List<AppUpdate> = listOf(
         AppUpdate(
+            version = "0.14.0",
+            date = "26 Desember 2026",
+            added = listOf(
+                "Mode Video: merekam dengan kamera, lensa, dan film pilihan Anda. Videonya sama dengan yang terlihat di layar.",
+                "24 tema video, misalnya Sinematik, Hitam Putih, Vlog Harian, Wawancara, Makanan, Film Keluarga, dan Gerak Lambat. Satu tema memasang gaya, FPS, bentuk layar, dan warnanya sekaligus, lengkap dengan cara merekamnya.",
+                "Mode Video Pro: ukuran sampai 4K, 24 sampai 240 FPS sesuai kemampuan HP, terang gambar, ISO, kecepatan, bukaan rana dalam derajat, warna cahaya, dan fokus.",
+                "Tujuh bentuk layar, dari 9:16 sampai bioskop 2.39:1, gerak lambat sampai sepersepuluh, dan selang waktu sampai 60 kali lebih cepat.",
+                "Suara: kekuatan mikrofon, peredam angin, dan batang suara di gambar.",
+                "Selama merekam, video bisa dijeda dan foto tetap bisa diambil.",
+                "Edit video dari HP: potong, lalu ganti tema, warna, bentuk, kecepatan, atau suaranya. Video aslinya tidak berubah.",
+                "Galeri memutar video, lalu membagikan, mengedit, menghapus, atau memakai lagi gayanya.",
+            ),
+            changed = listOf(
+                "Cincin mode berisi AI, Susunan, Foto, Pro, Video, dan Video Pro.",
+                "RetroCam meminta izin mikrofon saat Anda pertama kali merekam. Tanpa izin itu, videonya tersimpan tanpa suara.",
+            ),
+        ),
+        AppUpdate(
             version = "0.13.0",
             date = "26 Desember 2026",
             added = listOf(
