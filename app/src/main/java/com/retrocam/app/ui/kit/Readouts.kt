@@ -68,7 +68,7 @@ private fun OpensArrow(color: Color) = Canvas(Modifier.size(7.dp, 4.dp)) {
     )
 }
 
-/** How narrow the letters of a value may get before it ends with dots. */
+/** How narrow letters may get before a line ends with dots. */
 private const val SNUGGEST = 0.78f
 
 /** Sets a line that is a little too long narrower instead of cutting it off. */
@@ -167,7 +167,7 @@ fun <K> ReadoutRow(
                     art?.invoke()
                     Column(horizontalAlignment = if (art == null) Alignment.CenterHorizontally else Alignment.Start) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            EngravedLabel(item.label, color = if (chosen) finish.accent else finish.inkFaint, modifier = Modifier.clearAndSetSemantics { })
+                            EngravedLabel(item.label, color = if (chosen) finish.accent else finish.inkFaint, modifier = Modifier.weight(1f, fill = false).snug().clearAndSetSemantics { })
                             if (chosen && item.opens) OpensArrow(finish.accent)
                         }
                         Text(
