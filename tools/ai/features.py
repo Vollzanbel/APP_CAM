@@ -20,7 +20,7 @@ OPEN_IMAGES = 'https://open-images-dataset.s3.amazonaws.com/'
 COCO = 'http://images.cocodataset.org/'
 BATCH = 32
 SQUARES = 16        # squares of a COCO picture that the areas are learned from
-PER_MACHINE = 5500  # pictures that one machine looks at in about half an hour
+PER_MACHINE = 5500  # pictures that one machine looks at in about a quarter of an hour
 MACHINES = 18
 
 
