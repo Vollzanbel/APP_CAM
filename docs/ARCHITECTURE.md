@@ -237,25 +237,39 @@ Untuk asisten: `goals` (tujuan, yang utama lebih dulu), `light` (rentang terang 
 Paket tidak menyimpan angka efek; ia hanya menunjuk ID yang sudah ada. `ComboCatalogTest` gagal bila
 salah satu ID tidak ditemukan.
 
-### 7.3b Susunan foto (`assets/templates.json`, `schemaVersion: 2`)
+### 7.3b Susunan foto (`assets/templates.json`, `schemaVersion: 3`)
 
-Setiap susunan punya `width`, `height`, dan `background`, lalu:
+Setiap susunan punya `group` (halaman di daftar), `width`, `height`, `background`, dan bila perlu `paper` (serat atau
+pola) atau `backdrop` (foto buram sebagai latar), lalu:
 
-- `slots`: kotak foto (`x`, `y`, `width`, `height`, `corner`), diisi sesuai urutan di file. Opsional:
-  kemiringan, bentuk selain persegi (`TemplateForm`), dan bingkai kertas (`SlotFrame`).
+- `slots`: tempat foto (`x`, `y`, `width`, `height`, `corner`), diisi sesuai urutan di file. Opsional: kemiringan,
+  bentuk selain persegi (`TemplateForm`), bingkai kertas (`SlotFrame`), warna cetakan (`tone`), dan cara menumpuk di
+  atas foto lain (`blend`, `feather`, `light`).
 - `shapes`: hiasan, bisa diulang dengan `count`, `stepX`, `stepY`; `front` = di atas foto.
+- `texts`: tulisan. Yang punya `hint` diisi pengguna, dan contohnya tidak pernah dicetak. Yang lain dicetak apa adanya,
+  dengan isi kurung kurawal diganti `LayoutCredit`, misalnya `{tanggal}` atau `{kamera}`.
+- `info`: tempat nama kamera, lensa, dan film, beserta gayanya (`InfoStyle`). Susunan tanpa `info` mendapat strip
+  kertas di bawah fotonya begitu pengguna menyalakannya.
+- `on` pada hiasan, tulisan, dan `info`: nomor foto yang kertasnya mereka tempati, supaya ikut bergerak dengannya.
+- `seam` (hanya untuk dua foto yang memenuhi halaman): garis pertemuan (`from`, `to`, `vertical`). `TemplateSeams`
+  menghitung bentuk kedua foto dari garis ini; `slots` hanya menentukan bentuk gambar kamera dan harus cocok dengan
+  garisnya (`TemplateSeamTest`).
 
-- `seam` (opsional, hanya untuk dua foto yang memenuhi kanvas): garis pertemuan (`from`, `to`, `vertical`).
-  `TemplateSeams` menghitung bentuk kedua foto dari garis ini; `slots` hanya menentukan bentuk gambar kamera
-  dan harus cocok dengan garisnya (`TemplateSeamTest`).
+Satuan semua ukuran adalah unit halaman, bukan piksel layar. Menambah susunan cukup dengan menambah entri JSON;
+`TemplateCatalog.validate` dan `PhotoTemplateTest` memeriksa apakah semuanya berada di dalam halaman dan bisa dibaca.
 
-Satuan semua ukuran adalah unit kanvas, bukan piksel layar. Susunan tidak memuat tulisan.
+Dari data sampai gambar:
 
-Layar kamera dan berkas hasil digambar oleh `TemplatePainter` yang sama, dan berkas hasil dua kali
-ukuran kanvas. Menambah susunan baru cukup dengan menambah entri JSON.
-Perubahan pengguna di `TemplateEditor` (posisi, ukuran, putaran, tukar foto, warna latar) disimpan
-terpisah dalam `TemplateEdits`, jadi data susunan tidak pernah berubah. `TemplateSnap` menempelkan posisi
-yang hampir pas; gerakan jari tetap dihitung dari posisi yang belum ditempelkan supaya bisa lepas lagi.
+1. `LayoutWork` memegang susunan, foto, dan perubahan pengguna (`TemplateEdits`). Data susunan sendiri tidak pernah
+   berubah, dan pada susunan lain hanya perubahan yang masih masuk akal yang ikut pindah.
+2. `TemplatePage.arrange` membuat halaman jadinya: sambungan, tulisan tambahan, tinggi keterangan, warna, dan bentuk.
+3. `composeLayout` menggambar halaman itu, untuk layar maupun berkas. Karena itu keduanya selalu sama. Berkasnya dibuat
+   sebesar yang dibutuhkan foto di dalamnya (`outputScale`), dan foto ukuran penuh dibaca satu per satu.
+
+`PageHold` menerjemahkan gerakan jari, dan `TemplateSnap` menempelkan posisi yang hampir pas; gerakan tetap dihitung dari
+posisi yang belum ditempelkan supaya bisa lepas lagi. `LayoutPhotoStore` menyimpan foto yang dipotret untuk susunan di
+folder milik aplikasi sampai susunannya disimpan, jadi pekerjaan yang belum selesai bertahan (`KeptLayout`). Foto dari
+galeri HP hanya dibaca. Layar kamera dan galeri masing-masing punya susunan yang sedang dikerjakan (`LayoutSessions`).
 
 ### 7.3c Asisten gaya (`assistant/`)
 
@@ -392,11 +406,13 @@ Gerakan tidak boleh mengubah ukuran viewfinder, karena itu membuka ulang kamera.
      aplikasi ke latar belakang.
    - **RatioDrawer**: rasio pilihan pengguna (`FrameRatio`) menggantikan rasio resep hanya pada bentuk
      viewfinder. Preview dan foto sama-sama mengikuti bentuk viewfinder, jadi resep tidak diubah.
-   - **Susunan foto** (`TemplateDrawer`, `TemplateSession`): viewfinder mengecil ke kotak aktif, sisanya
-     digambar `TemplatePainter`. Rasio mengikuti susunan dan kamera tidak dibuka ulang antar kotak.
-     Kotak miring ditampilkan tegak saat dipotret. Setelah semua kotak terisi, `TemplateEditor` terbuka
-     untuk mengatur letak; ketuk kotak terisi untuk mengulang foto itu. Foto
-     sementara hanya ada di memori.
+   - **Susunan foto** (`LayoutDrawer`, `LiveLayout`): viewfinder mengecil ke tempat yang aktif, sisanya digambar
+     `TemplatePainter`. Rasio mengikuti susunan dan kamera tidak dibuka ulang antar tempat. Tempat yang miring
+     ditampilkan tegak saat dipotret. Ketuk tempat lain untuk memotretnya, atau ketuk yang sudah terisi untuk
+     mengulangnya. Setelah semuanya terisi, meja susunan terbuka.
+   - **Meja susunan** (`LayoutEditor`) menutupi kamera: gambar yang bisa disentuh, dan di bawahnya halaman Susunan, Foto,
+     Tulisan, Keterangan, dan Latar dengan satu cincin (`LayoutPages`). Meja yang sama dipakai `LayoutScreen` untuk foto
+     dari galeri.
    - Layar kecil memakai kolom yang lebih rendah. Mendatar: ikon di kiri, viewfinder di tengah, kolom, cincin, dan
      rana di kanan.
 2. **GalleryScreen**: lembar kontak foto hasil aplikasi; penampil layar penuh dengan geser antar foto, zoom,
@@ -404,6 +420,7 @@ Gerakan tidak boleh mengubah ukuran viewfinder, karena itu membuka ulang kamera.
    Dari sini juga dibuka **EditScreen**: foto dari pemilih foto sistem atau dari penampil diproses oleh
    `CaptureProcessor` yang sama, lalu disimpan sebagai berkas baru. Foto asli hanya dibaca, dan pilihan
    gaya di sini tidak mengubah layar kamera. Pratinjau memakai salinan kecil; hasil paling besar 16,5 MP.
+   **LayoutScreen** menyusun foto yang sudah ada, dari pemilih foto sistem atau mulai dari foto di penampil.
    Galeri hanya menampilkan album `RetroCam`; foto asli tanpa gaya ada di album `RetroCam Asli`.
 3. **SettingsScreen**: warna badan kamera, getaran, suara, cincin efek, garis bantu, tombol volume, hasil foto, simpan
    foto asli, info performa, isi koleksi, riwayat pembaruan, lisensi, dan layar kalibrasi (lihat bagian 11, M6).
@@ -416,8 +433,8 @@ Gerakan tidak boleh mengubah ukuran viewfinder, karena itu membuka ulang kamera.
 
 Pilihan terakhir (kamera, lensa, film, kekuatan, dan racikan warnanya) disimpan dan dipulihkan saat aplikasi dibuka.
 
-Bagian yang tidak memakai kelas Android (`ui/kit`, `ui/art`, dan semua berkas `...Chrome`, `...Sheet`, serta
-`TemplatePainter`, `TemplateEditor`, `DialRings`, `EffectDial`, `IconWheel`, `CaptureStatus`) dipisah agar bisa dirender dan
+Bagian yang tidak memakai kelas Android (`ui/kit`, `ui/art`, `ui/layout` selain sesi, penyimpan, dan layarnya, semua berkas
+`...Chrome` dan `...Sheet`, serta `DialRings`, `EffectDial`, `IconWheel`, `CaptureStatus`) dipisah agar bisa dirender dan
 diperiksa tanpa HP.
 
 ### 8.4 Kamera di mode Pro
@@ -446,20 +463,22 @@ app/src/main/
       kit/         (cincin, tombol, tuas, laci, kolom baca: tidak tahu soal kamera)
       art/         (gambar kamera, lensa, dan film)
       pro/         (meja Pro: halaman, cincin angka, roda, kurva, alat bantu)
+      layout/      (susunan foto: daftar, meja, dan yang menggambarnya)
       theme/       (huruf, warna badan)
     touch/         (getaran dan suara)
     settings/      (SettingsStore)
     camera/        (CameraController, mode Pro, rasio)
     effects/       (EffectEngine, shaders loader, CaptureProcessor)
     recipe/        (models, RecipeRepository, RecipeCompositor, LookStrength, validator)
-    template/      (PhotoTemplate, TemplateSession, TemplateEdits)
+    template/      (PhotoTemplate, TemplateEdits, TemplatePage, LayoutWork: Kotlin murni)
     assistant/     (PhotoStats, StyleAssistant, AssistantSession)
     storage/       (PhotoSaver, ExifNotes, PhotoImporter, LutStore)
   assets/
     archetypes/ cameras/ lenses/ films/ luts/ licenses/
     combos.json  templates.json  photo_subjects.json  look_tag_map.json  grade_presets.json
     shaders/       (*.glsl)
-  res/font/        (Barlow, Routed Gothic, DSEG7)
+  res/font/        (Barlow, Routed Gothic, DSEG7, dan huruf untuk tulisan di susunan)
+  res/drawable-nodpi/ (foto contoh untuk daftar susunan)
 app/src/test/      (unit test)
 app/src/androidTest/ (DeviceCheck: aplikasi sungguhan di emulator)
 docs/ARCHITECTURE.md  docs/BACKLOG.md  docs/CATATAN_BUILD.md  CHANGELOG.md  TEST_CHECKLIST.md

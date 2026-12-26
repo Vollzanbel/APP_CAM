@@ -4,6 +4,22 @@ Semua perubahan penting pada proyek ini akan dicatat di file ini.
 
 Format mengacu pada [Keep a Changelog](https://keepachangelog.com/id-ID/1.0.0/).
 
+## [0.12.0] - 2026-12-26
+
+Susunan foto: tulisan sendiri, nama kamera, lensa, dan film di bawahnya, dan 138 bentuk.
+
+- **138 susunan** dalam 11 kelompok (`templates.json`, `schemaVersion: 3`): Keterangan, Rapi, Menyatu, Instan, Film, Bilik foto, Majalah, Buku tempel, Layar, Bentuk, dan Cerita. Dua puluh susunan lama tetap ada dengan bentuk yang sama.
+- **Tulisan sendiri** (`TemplateText`): 16 bentuk huruf, ukuran, warna, perataan, letak, dan kemiringan. Tulisan yang terlalu panjang mengecil sampai muat. Tulisan contoh hanya tampil pucat di layar dan tidak ikut dicetak.
+- **Keterangan alat** (`TemplateInfo`): kamera, lensa, dan film, ditambah paket, paparan, dan tanggal bila diinginkan, dalam 11 gaya (`InfoPainter`). Isinya dibaca dari catatan di dalam setiap foto (`PhotoCredit`), jadi foto lama RetroCam juga dikenali, dan foto dari kamera lain memakai nama HP atau kameranya. Kertas memanjang bila keterangannya butuh tempat.
+- **Meja susunan** (`LayoutEditor`): lima halaman dengan satu cincin. Benda di gambar bisa diketuk, digeser, dicubit, dan diputar; panah mengurungkan perubahan. Setiap foto bisa dicetak berwarna, hitam putih, atau sepia, dan diatur terangnya. Kertas punya 16 warna, warna dari fotonya sendiri, sembilan jenis kertas, dan latar foto buram.
+- **Isi dari galeri**: foto dari HP mengisi tempat yang kosong, dari layar kamera maupun dari galeri RetroCam (`LayoutScreen`). Foto aslinya hanya dibaca.
+- **Bentuk hasil** 1:1, 3:4, 4:5, 9:16, atau bentuk aslinya. Ukuran berkas mengikuti ketajaman foto di dalamnya.
+- **Berganti susunan** kapan saja: foto dan tulisan ikut pindah, dan foto yang tidak kebagian tempat menunggu susunan yang lebih besar (`LayoutWork`).
+- **Susunan yang belum selesai bertahan** saat aplikasi ditutup (`KeptLayout`, `LayoutPhotoStore`). Foto yang dipotret untuk susunan bisa disimpan satu per satu.
+- **Daftar susunan** dengan kelompok, saringan jumlah foto, dan yang terakhir dipakai. Contohnya sembilan foto milik umum dari Library of Congress (`assets/licenses/SamplePhotos.txt`).
+- Tiga belas huruf baru untuk tulisan, berlisensi OFL dan Apache 2.0; teks lisensinya ada di `Pengaturan -> Lisensi`.
+- `DeviceCheck` memotret dua foto untuk satu susunan di emulator, menulis di atasnya, menyimpannya, lalu memeriksa kertas, foto, dan tulisannya di berkas yang jadi.
+
 ## [0.11.0] - 2026-12-26
 
 Mode Pro untuk foto: penyesuaian warna, meter cahaya, dan rana sampai 30 detik.

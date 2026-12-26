@@ -17,6 +17,25 @@ object AppUpdateLog {
 
     val entries: List<AppUpdate> = listOf(
         AppUpdate(
+            version = "0.12.0",
+            date = "26 Desember 2026",
+            added = listOf(
+                "138 bentuk susunan foto dalam 11 kelompok, misalnya Rapi, Menyatu, Instan, Film, Bilik foto, Majalah, Buku tempel, dan Layar. Satu susunan berisi 1 sampai 9 foto.",
+                "Tulisan sendiri di atas susunan, misalnya \"sedang bersantai\". Ada 16 bentuk huruf, dan ukuran, warna, letak, serta kemiringannya bisa diatur.",
+                "Nama kamera, lensa, dan film di bawah foto. Paket, paparan, dan tanggal bisa ikut ditulis, dalam 11 gaya: satu baris, bergambar, stempel, label museum, struk, dan lainnya.",
+                "Susunan bisa diisi dengan foto dari HP: tekan Isi di layar kamera, atau Susun foto dari HP di galeri.",
+                "Meja susunan: ketuk foto, tulisan, atau nama alatnya di gambar, lalu atur dengan satu cincin. Panah mengurungkan perubahan.",
+                "Warna dan jenis kertas, foto buram sebagai latar, cetakan hitam putih atau cokelat untuk tiap foto, dan bentuk gambar 1:1, 3:4, 4:5, atau 9:16.",
+                "Foto yang dipotret untuk susunan juga bisa disimpan satu per satu.",
+            ),
+            changed = listOf(
+                "Bentuk susunan bisa diganti kapan saja. Foto dan tulisannya ikut pindah.",
+                "Susunan yang belum selesai tetap ada setelah aplikasi ditutup.",
+                "Daftar susunan memakai foto contoh, lalu foto Anda sendiri setelah ada yang diambil.",
+                "Hasil susunan lebih tajam, mengikuti ukuran foto aslinya.",
+            ),
+        ),
+        AppUpdate(
             version = "0.11.0",
             date = "26 Desember 2026",
             added = listOf(

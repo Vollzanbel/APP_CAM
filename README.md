@@ -6,7 +6,7 @@
 
 **Kamera Android bergaya retro: pilih kamera, lensa, dan film, lalu lihat hasilnya langsung di layar.**
 
-![Versi](https://img.shields.io/badge/versi-0.11.0-FF5B2E)
+![Versi](https://img.shields.io/badge/versi-0.12.0-FF5B2E)
 ![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.0-7F52FF?logo=kotlin&logoColor=white)
 ![Tanpa internet](https://img.shields.io/badge/internet-tidak%20perlu-2F4858)
@@ -37,7 +37,8 @@ Hasilnya adalah simulasi dan bisa berbeda dari kamera atau film aslinya.
 | **Penyesuaian warna** | Cahaya, warna, campuran per warna, roda warna, kurva, detail, dan tabel `.cube`; 20 racikan siap pakai dan racikan sendiri |
 | **Alat bantu** | Histogram, zebra, penanda fokus, kaca pembesar, zona terang, garis datar, dan garis bantu |
 | **Pilihan hasil foto** | Detail kamera, persis seperti layar, atau bandingkan setelah memotret |
-| **20 susunan foto** | Isi kotaknya dari kamera, lalu geser, perbesar, putar, atau tukar fotonya; dua foto bisa menyatu tanpa garis |
+| **138 susunan foto** | Dari dua foto di kertas putih sampai sampul majalah, strip bilik foto, dan buku tempel; diisi dari kamera atau dari foto di HP |
+| **Tulisan dan keterangan** | Tulisan sendiri dalam 16 bentuk huruf, lalu nama kamera, lensa, dan film di bawahnya dalam 11 gaya |
 | **Edit foto lama** | Beri gaya dan racikan warna pada foto dari HP; foto asli tidak diubah |
 | **Kontrol kamera** | Satu cincin besar untuk zoom, kecerahan, dan semua pengaturan lain, dengan takik, getaran, dan suara; fokus sentuh, lampu kilat, timer, garis bantu, dan tombol volume |
 | **Lima warna badan** | Hitam, Perak, Titanium, Zaitun, dan Biru malam |
@@ -61,7 +62,7 @@ Versi baru dapat dipasang di atas versi lama tanpa menghapus aplikasi.
 ## Tech Stack
 
 - **Bahasa:** Kotlin 2.0
-- **Tampilan:** Jetpack Compose dengan komponen buatan sendiri; huruf Barlow, Routed Gothic, dan DSEG7 (OFL)
+- **Tampilan:** Jetpack Compose dengan komponen buatan sendiri; huruf Barlow, Routed Gothic, DSEG7, dan 13 huruf untuk tulisan (OFL dan Apache 2.0)
 - **Kamera:** CameraX 1.4 dengan Camera2 interop, dan Camera2 langsung untuk bukaan rana yang panjang
 - **Efek gambar:** OpenGL ES 3.0 (GLSL), satu shader untuk layar dan foto
 - **Pengenalan gambar:** Google ML Kit Image Labeling, model di dalam aplikasi
@@ -81,7 +82,7 @@ app/src/main/
     ├── recipe/      Pembacaan dan penggabungan kamera + lensa + film
     ├── storage/     Penyimpanan, galeri, dan impor foto
     ├── settings/    Pengaturan yang tersimpan
-    ├── template/    Susunan foto
+    ├── template/    Susunan foto: tempat, tulisan, dan perhitungannya
     ├── touch/       Getaran dan suara
     └── ui/          Layar dan komponen Compose
 app/src/test/        Unit test
@@ -107,6 +108,8 @@ Repo ini tidak menyertakan Gradle Wrapper, jadi Gradle harus sudah terpasang. Se
 ## Catatan Merek
 
 Nama kamera dan film dipakai hanya untuk menjelaskan gaya yang disimulasikan. RetroCam tidak berafiliasi dengan pemilik merek mana pun.
+
+Foto contoh di daftar susunan adalah milik umum, dari koleksi FSA/OWI di Library of Congress. Daftar pemotretnya ada di [SamplePhotos.txt](app/src/main/assets/licenses/SamplePhotos.txt).
 
 ---
 

@@ -66,10 +66,16 @@ Alat:
 
 ## F. Susunan foto
 
-1. [ ] Pilih susunan, isi semua kotaknya, atur di editor, lalu simpan: hasil sama dengan yang terlihat
-2. [ ] Ketuk kotak yang sudah terisi: hanya foto itu yang diulang
-3. [ ] Tombol kembali di tengah susunan: muncul pertanyaan sebelum foto dibuang
-4. [ ] `Atas Bawah` dengan pilihan `Menyatu`: tidak ada garis di sambungannya
+1. [ ] Mode `Susunan`, pilih `Sedang Bersantai`, potret dua foto: meja susunan terbuka sendiri
+2. [ ] Ketuk tulisan pucatnya, tulis sesuatu, lalu `Simpan`: hasil di galeri sama dengan yang terlihat, dan nama kamera, lensa, serta filmnya benar
+3. [ ] Tulisan contoh yang tidak diganti tidak ikut tercetak
+4. [ ] Halaman `Keterangan`: gaya berganti saat cincin diputar; `Paket`, `Paparan`, dan `Tanggal` bisa ditambahkan
+5. [ ] Geser, cubit, dan putar foto serta tulisan di gambar: terasa menempel di tempat yang rapi, dan panah mengurungkannya
+6. [ ] `Isi dari galeri` di daftar susunan, dan `Susun foto dari HP` di galeri: foto dari HP masuk dengan arah yang benar
+7. [ ] Ganti bentuk setelah foto terisi: foto dan tulisannya ikut pindah
+8. [ ] Tutup aplikasi di tengah susunan, lalu buka lagi: foto dan tulisannya masih ada
+9. [ ] `Atas Bawah` dengan pilihan `Menyatu`: tidak ada garis di sambungannya
+10. [ ] Kamera terasa lancar selama susunan diisi, dan pindah ke tempat berikutnya tidak lama
 
 ## G. Galeri dan edit
 
