@@ -19,7 +19,7 @@ import tower
 import vocabulary
 from areas import NOTHING
 from features import COCO, OPEN_IMAGES, load
-from train import shown
+from train import shown, telling
 
 FILE = 'recognition.tflite'
 
@@ -105,13 +105,14 @@ def main():
     rows = [i for i, picture in enumerate(loaded) if picture is not None]
     above = vocabulary.ancestors(vocabulary.load()[1])
     wide = len(listing['things'])
+    gain = telling(np.array([thing['usual'] for thing in listing['things']]))
     with torch.inference_mode():
         original = [model(torch.from_numpy(loaded[i])[None].float()) for i in rows]
     true_things = np.stack([part[0][0].numpy() for part in original])
     true_directions = np.stack([part[3][0].numpy() for part in original])
 
     def quality(chance):
-        verdicts = np.array([truth[i, k] for i, row in zip(rows, chance) for k in shown(row, above)])
+        verdicts = np.array([truth[i, k] for i, row in zip(rows, chance) for k in shown(row, above, gain)])
         return (verdicts > 0).sum() / max((verdicts != 0).sum(), 1), len(verdicts) / max(len(rows), 1)
 
     notes = ['original: {:.1%} right, {:.2f} words a picture'.format(*quality(true_things))]
@@ -120,7 +121,7 @@ def main():
         found = [phone(loaded[i]) for i in rows]
         things = np.stack([part[(wide,)] for part in found])
         directions = np.stack([part[(tower.EMBEDDING,)] for part in found])
-        same = np.mean([(shown(a, above) or [-1])[0] == (shown(b, above) or [-1])[0] for a, b in zip(things, true_things)])
+        same = np.mean([(shown(a, above, gain) or [-1])[0] == (shown(b, above, gain) or [-1])[0] for a, b in zip(things, true_things)])
         right, words = quality(things)
         notes.append(f'{name}: {os.path.getsize(path) / 1e6:.1f} MB, {np.median(phone.seconds) * 1000:.0f} ms, {right:.1%} right, '
                      f'{words:.2f} words a picture, first word the same in {same:.1%}, percentages off by '

@@ -7,7 +7,7 @@
 Langit | sky | sky-other; clouds; fog
 Air | water | river; sea; water-other; waterdrops
 Tanaman | plant | tree; bush; leaves; branch; flower; plant-other; moss; potted plant
-Rumput | plant | grass; straw
+Rumput | nature | grass; straw
 Gunung & bukit | nature | mountain; hill
 Tanah & batu | nature | dirt; sand; gravel; ground-other; mud; rock; stone; solid-other
 Salju | nature | snow

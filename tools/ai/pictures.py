@@ -11,6 +11,7 @@ import argparse
 import collections
 import csv
 import hashlib
+import heapq
 import os
 
 import numpy as np
@@ -19,9 +20,12 @@ import files
 import vocabulary
 
 SOURCE = 'https://storage.googleapis.com/openimages/v7/'
-PER_THING = 250     # pictures of a common thing
-RARE = 120          # a thing with fewer pictures than this gets more of them from the training part
-NATURAL = 24000     # pictures taken blindly: what people photograph in general
+# Of the training part the public archive only keeps the pictures in which people also drew boxes.
+HOSTED = 'https://storage.googleapis.com/openimages/2018_04/train/train-images-boxable.csv'
+PER_THING = 500     # pictures of a common thing
+RARE = 400          # a thing with fewer pictures than this gets more of them from the training part
+NATURAL = 40000     # pictures taken blindly: what people photograph in general
+STRICT = 0.05       # so rarely may "no" to a broader word meet "yes" to a narrower one
 HELD = 0.15         # share of the pictures that only serve to check the result
 
 
@@ -120,17 +124,26 @@ def main():
                 if len(sides) == 1:
                     for label in sides[0]:
                         rare[label.encode()].append(k)
-        found = collections.defaultdict(set)
+        with open(files.keep(HOSTED, os.path.join(options.folder, 'hosted.csv')), 'rb') as lines:
+            next(lines)
+            hosted = {line[:line.index(b',')] for line in lines}
+        print(f'{len(hosted)} pictures of the training part can be had', flush=True)
+        # Of each thing the pictures with the smallest numbers; the largest of them comes first in its heap.
+        best = collections.defaultdict(list)
         with open(path, 'rb') as lines:
             next(lines)
             for line in lines:
                 cells = line.split(b',')
-                if cells[2] in rare and cells[3].startswith(b'1'):
+                if cells[2] in rare and cells[3].startswith(b'1') and cells[0] in hosted:
+                    ticket = -draw(cells[0].decode()), cells[0]
                     for k in rare[cells[2]]:
-                        found[k].add(cells[0])
-        more = set()
-        for k, number in missing.items():
-            more.update(sorted(found[k], key=lambda picture: draw(picture.decode()))[:number])
+                        row = best[k]
+                        if len(row) < missing[k]:
+                            if ticket not in row:
+                                heapq.heappush(row, ticket)
+                        elif ticket > row[0] and ticket not in row:
+                            heapq.heappushpop(row, ticket)
+        more = {picture for row in best.values() for _, picture in row}
         with open(path, 'rb') as lines:
             next(lines)
             for line in lines:
@@ -144,12 +157,39 @@ def main():
     if options.small:
         names = names[:400]
 
+    of_group = {group.id: g for g, group in enumerate(groups)}
+    group_of = [of_group[thing.group] for thing in things]
+
+    # Who sees a backpack says "no" to "handbag", although it is a bag. So "no" to a broader word or to a group only
+    # counts for what lies below it when people who confirmed that hardly ever said "no" to the broader one.
+    met, met_group = collections.defaultdict(lambda: np.zeros(2, np.int64)), np.zeros((len(groups), 2), np.int64)
+    for name in pool:
+        yes, no = answers.yes.get(name, set()), answers.no.get(name, set())
+        there = shown(yes)
+        for k in there:
+            for a in above[k]:
+                if reject[a] & (yes | no):
+                    met[a, k][0 if reject[a] & yes else 1] += 1
+        for g in {group_of[k] for k in there}:
+            if group_reject[g] & (yes | no):
+                met_group[g][0 if group_reject[g] & yes else 1] += 1
+    together = collections.defaultdict(lambda: np.zeros(2, np.int64))
+    for (a, _), count in met.items():
+        together[a] += count
+    strict = lambda count: count.sum() >= 5 and count[1] <= STRICT * count.sum()
     below = collections.defaultdict(set)
     for k, row in enumerate(above):
         for a in row:
-            below[a].add(k)
-    of_group = {group.id: g for g, group in enumerate(groups)}
-    group_of = [of_group[thing.group] for thing in things]
+            if strict(met[a, k] if met[a, k].sum() >= 20 else together[a]):
+                below[a].add(k)
+    can_miss = [strict(count) for count in met_group]
+    loose = collections.defaultdict(list)
+    for k, row in enumerate(above):
+        for a in row:
+            if k not in below[a]:
+                loose[a].append(things[k].word)
+    print('"no" says nothing about what lies below: ' + '; '.join(f'{things[a].word} ({len(words)}: {", ".join(words[:4])})' for a, words in loose.items()))
+    print('"no" says nothing about the group: ' + ', '.join(group.name for group, sure in zip(groups, can_miss) if not sure), flush=True)
 
     def verdict(name):
         """What a picture shows and what it surely does not show: things and groups."""
@@ -159,12 +199,11 @@ def main():
             there.update(above[k])
         groups_there = {group_of[k] for k in there}
         groups_there.update(g for g, rule in enumerate(group_rules) if any(yes & sides[0] for sides in rule))
-        absent = {k for k, labels in enumerate(reject) if labels & no and not labels & yes}
+        absent = {k for k, labels in enumerate(reject) if labels & no and not labels & yes} - there
         for k in list(absent):
             absent.update(below[k])
-        groups_absent = {g for g, labels in enumerate(group_reject) if labels & no and not labels & yes} - groups_there
-        absent.update(k for k in range(len(things)) if group_of[k] in groups_absent)
-        return there, absent - there, groups_there, groups_absent
+        groups_absent = {g for g, labels in enumerate(group_reject) if can_miss[g] and labels & no and not labels & yes}
+        return there, absent - there, groups_there, groups_absent - groups_there
 
     # How often people confirm and reject a thing in general; the choice above prefers confirmed pictures.
     total = np.zeros((4, max(len(things), len(groups))), np.int64)

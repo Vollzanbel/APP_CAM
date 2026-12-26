@@ -24,11 +24,13 @@ from pictures import draw
 
 SHARP = 40.0        # how much the score changes with the direction
 FOLDS = 4
-STEPS = 500
+STEPS = 700
 BATCH = 4096
 FEW = 8             # with fewer confirmed pictures a thing keeps the direction of its caption
 DOUBT = 0.3         # how much "nobody said that it is there" counts as "it is not there"
 FLOOR = 150         # a rare thing counts as if at least so many of the pool showed it
+NARROW = 0.75       # a narrower word takes the place of a broader one when it is at least so nearly as sure
+TELLING = 0.25      # what a word gains for being rare: "Kastel" says more about a picture than "Pohon"
 STRENGTHS = (20, 60, 200, 600)
 STARTED = time.time()
 
@@ -179,11 +181,16 @@ def percent(value):
     return 1 / (1 + np.exp(-np.clip(value, -30, 30)))
 
 
-def shown(chance, above, least=0.5, most=3):
-    """The words the app would show for one picture: the clearest first, no broader word next to a narrower one."""
+def telling(usual):
+    """What each word gains in the order of the words, by how common the thing is in photos, from 0 to 1."""
+    return TELLING * np.clip(-np.log10(np.maximum(usual, 1e-9)) / 3, 0, 1)
+
+
+def shown(chance, above, gain, least=0.5, most=3):
+    """The words the app would show for one picture, the most telling first; the same rule as PictureReader in the app."""
     clear = [k for k in np.flatnonzero(chance >= least)]
-    hidden = {a for k in clear for a in above[k]}
-    return sorted((k for k in clear if k not in hidden), key=lambda k: -chance[k])[:most]
+    hidden = {a for k in clear for a in above[k] if chance[k] >= NARROW * chance[a]}
+    return sorted((k for k in clear if k not in hidden), key=lambda k: -chance[k] - gain[k])[:most]
 
 
 def resemblance(data, rows):
@@ -323,6 +330,15 @@ def main():
     say(f'{int(few.sum())} words know only their caption')
     own = resemblance(data, rows)
 
+    # How common every thing is, from the pictures that were taken blindly.
+    everyday = percent((seen[np.flatnonzero(natural)] @ direction[:wide].T + start[:wide]).numpy())
+    for k, row in enumerate(above):
+        for a in row:
+            everyday[:, a] = np.maximum(everyday[:, a], everyday[:, k])
+    usual = everyday.mean(0)
+    gain = telling(usual)
+    say('most common: ' + ', '.join(f'{data.things[k].word} {usual[k]:.0%}' for k in np.argsort(-usual)[:25]))
+
     # The result, on pictures that nothing above has seen.
     rows = np.flatnonzero(data.held)
     truth, natural = data.truth[rows], data.natural[rows]
@@ -342,7 +358,7 @@ def main():
     report.append('- how often people agreed when the app says this much: ' + ', '.join(lines))
     first, three, words_shown, groups_shown = [], [], 0, 0
     for i in common:
-        found = shown(chance[i, :wide], above)
+        found = shown(chance[i, :wide], above, gain)
         words_shown += bool(found)
         groups_shown += bool(found) or bool((chance[i, wide:] >= 0.5).any())
         verdicts = [truth[i, k] for k in found]
@@ -372,7 +388,7 @@ def main():
         wrong[a] = 0
         report.append(f'| {area.word} | {table[a, a] / max(table[a].sum(), 1):.0%} | {table[a, a] / max(table[:, a].sum(), 1):.0%} | '
                       f'{areas[int(wrong.argmax())].word} |')
-    report += ['', '| Word | Pictures | Captions alone | Learned | Against everything |', '|---|---|---|---|---|']
+    report += ['', '| Word | Pictures | Captions alone | Learned | Judged pictures only |', '|---|---|---|---|---|']
     order = np.argsort(np.nan_to_num(after[1][:wide], nan=9))
     number = lambda value: '' if np.isnan(value) else f'{value:.2f}'
     report += [f'| {data.things[k].word} | {count[k]} | {number(before[1][k])} | {number(after[1][k])} | {number(after[0][k])} |'
@@ -381,14 +397,15 @@ def main():
     print('\n'.join(report[:9]))
 
     # Judged pictures of the check that are wrong with great confidence, to look at.
-    wrong = [(chance[i, k], data.names[rows[i]], data.things[k].word) for i in common for k in shown(chance[i, :wide], above) if truth[i, k] < 0]
+    wrong = [(chance[i, k], data.names[rows[i]], data.things[k].word) for i in common
+             for k in shown(chance[i, :wide], above, gain) if truth[i, k] < 0]
     with open(os.path.join(target, 'mistakes.txt'), 'w', encoding='utf-8') as file:
         file.writelines(f'{value:.2f} {name} {word}\n' for value, name, word in sorted(wrong, reverse=True)[:400])
 
     direction, start = direction.numpy(), start.numpy() - (direction @ torch.from_numpy(data.middle)).numpy()
     np.savez(os.path.join(target, 'heads.npz'), things=direction[:wide], things_start=start[:wide], groups=direction[wide:],
              groups_start=start[wide:], middle=data.middle, tap=tap, **area_heads)
-    listing = vocabulary.listing(count) | {'measured': summary, 'own': {'slope': round(own[0], 3), 'start': round(own[1], 3)}}
+    listing = vocabulary.listing(count, usual) | {'measured': summary, 'own': {'slope': round(own[0], 3), 'start': round(own[1], 3)}}
     json.dump(listing, open(os.path.join(target, 'listing.json'), 'w', encoding='utf-8'), ensure_ascii=False)
     np.savez_compressed(os.path.join(target, 'held.npz'), names=data.names[data.held], truth=truth)
     say('done')

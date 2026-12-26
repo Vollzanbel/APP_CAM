@@ -91,8 +91,8 @@ def ancestors(things):
     return rows
 
 
-def listing(counts=None):
-    """The lists in the form in which the app reads them; [counts] are the confirmed pictures of each thing."""
+def listing(counts=None, usual=None):
+    """The lists in the form in which the app reads them: with the confirmed pictures of each thing and how common it is."""
     groups, things = load()
     group_place = {group.id: g for g, group in enumerate(groups)}
     place = {thing.word: k for k, thing in enumerate(things)}
@@ -102,7 +102,8 @@ def listing(counts=None):
         'groups': [{'id': group.id, 'name': group.name, 'goals': group.goals} for group in groups],
         'areas': [{'word': area.word, 'group': group_place[area.group]} for area in load_areas()],
         'things': [{'word': thing.word, 'group': group_place[thing.group], 'broader': place.get(thing.broader, -1),
-                    'pictures': int(counts[k]) if counts is not None else 0} for k, thing in enumerate(things)],
+                    'pictures': int(counts[k]) if counts is not None else 0,
+                    'usual': round(float(usual[k]), 5) if usual is not None else 0.01} for k, thing in enumerate(things)],
     }
 
 
