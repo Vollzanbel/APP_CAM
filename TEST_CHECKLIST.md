@@ -59,10 +59,14 @@ Alat:
 
 ## E. Mode AI dan asisten
 
-1. [ ] Nama benda muncul di atas gambar dan berganti saat kamera diarahkan ke benda lain; gambar tetap lancar
-2. [ ] Tombol tengah meminta saran; `Benar` dan `Salah` mengubah hitungan
-3. [ ] `Pakai gaya ini di kamera` langsung kembali ke kamera dengan gaya itu
-4. [ ] Berfungsi dalam mode pesawat
+1. [ ] Arahkan ke gelas, sepatu, makanan, atau hewan, lalu ke tembok, langit, dan jalan: namanya muncul dan persentasenya masuk akal
+2. [ ] Bingkai berada di benda utamanya, dan gambar kamera tetap lancar
+3. [ ] Sentuh satu benda di gambar: yang disebut hanya bagian itu; sentuh lagi untuk kembali ke seluruh gambar
+4. [ ] Benda yang tidak lazim: muncul `Benda` atau `Tidak dikenal` beserta tebakannya
+5. [ ] Tombol tengah meminta saran; `Benar` dan `Salah` mengubah hitungan
+6. [ ] `Beri nama sendiri`, misalnya nama kucing Anda: foto lain kucing itu dikenali dengan nama tersebut, dan namanya bisa dihapus
+7. [ ] `Pakai gaya ini di kamera` langsung kembali ke kamera dengan gaya itu
+8. [ ] Berfungsi dalam mode pesawat
 
 ## F. Susunan foto
 

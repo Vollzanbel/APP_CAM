@@ -4,6 +4,23 @@ Semua perubahan penting pada proyek ini akan dicatat di file ini.
 
 Format mengacu pada [Keep a Changelog](https://keepachangelog.com/id-ID/1.0.0/).
 
+## [0.13.0] - 2026-12-26
+
+Pengenalan gambar yang baru: 942 benda, tempat, dan suasana, dan bisa diajari.
+
+- **Model baru** menggantikan ML Kit: Perception Encoder B/16 dari Meta dengan lapisan jawaban yang dilatih sendiri pada 213 ribu foto berlabel, dijalankan LiteRT sepenuhnya di HP (`PictureRecognizer`). Pada 32 ribu foto yang tidak ikut dilatih, kata pertamanya benar 98,2%. Cara membuatnya dan semua hasil ukurnya ada di `docs/AI.md`.
+- **942 kata Indonesia** dalam 23 kelompok (`recognition.json`, dibuat dari `tools/ai/things.txt`), dari hewan, makanan, dan kendaraan sampai tembok, langit, dan suasana malam. Kata yang sempit menggantikan kata yang luas bila hampir sama yakinnya, misalnya Kucing persia daripada Hewan, dan kata yang jarang didahulukan, misalnya Mercusuar sebelum Langit.
+- **Isi gambar dalam persen**: langit, air, tembok, jalan, orang, dan 18 bagian lain (`AreaMap`).
+- **Benda utama** diberi bingkai dan dilihat sekali lagi dari dekat, sehingga benda kecil lebih sering dikenali (`PictureReader`).
+- **Sentuh untuk bertanya**: menyentuh satu bagian gambar menampilkan isi bagian itu, di kamera maupun di layar asisten (`Spot`).
+- **"Benda" atau "Tidak dikenal"**: bila tidak ada kata yang cukup yakin, yang disebut kelompoknya, lalu bagian terbesar gambarnya, dan tebakan terdekatnya ikut ditulis.
+- **Ajaran sendiri**: pengguna memberi nama pada foto atau bagiannya, dan foto yang mirip dikenali dengan nama itu (`OwnThings`). Contohnya disimpan di HP, tidak ikut cadangan HP, dan bisa dihapus.
+- **Saran gaya** memakai kelompok kata yang baru. Latar di belakang benda utama dihitung lebih kecil.
+- Hitungan Benar dan Salah dimulai dari nol; hitungan pengenalan yang lama ditampilkan sebagai pembanding.
+- Ukuran APK menjadi sekitar 110 MB karena modelnya ikut di dalam.
+- Model dilatih GitHub Actions (`recognition.yml`, `tools/ai/`). Gradle mengambilnya saat build dan memeriksa SHA-256-nya (`FetchRecognition`).
+- `DeviceCheck` mencocokkan jawaban model di emulator dengan jawaban di komputer, lalu bertanya, mengajari, dan menghapus satu nama.
+
 ## [0.12.0] - 2026-12-26
 
 Susunan foto: tulisan sendiri, nama kamera, lensa, dan film di bawahnya, dan 138 bentuk.

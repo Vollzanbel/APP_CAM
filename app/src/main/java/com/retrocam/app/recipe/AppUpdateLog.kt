@@ -17,6 +17,23 @@ object AppUpdateLog {
 
     val entries: List<AppUpdate> = listOf(
         AppUpdate(
+            version = "0.13.0",
+            date = "26 Desember 2026",
+            added = listOf(
+                "AI mengenali 942 benda, tempat, dan suasana, misalnya nasi goreng, kucing persia, motor, sawah, tembok bata, dan jalan raya.",
+                "Isi gambar dalam persen: seberapa besar bagian langit, air, tembok, jalan, atau orang.",
+                "Benda utama diberi bingkai, beserta namanya dan seberapa yakin AI.",
+                "Sentuh satu benda di gambar untuk menanyakan bagian itu saja.",
+                "Ajari AI: beri nama sendiri, misalnya nama kucing Anda. Foto yang mirip akan dikenali dengan nama itu. Contohnya hanya disimpan di HP dan bisa dihapus.",
+            ),
+            changed = listOf(
+                "Yang tidak dikenal kini disebut Benda atau Tidak dikenal, beserta tebakan terdekatnya.",
+                "Saran gaya memakai pengenalan yang baru, dan lebih mengutamakan benda utama daripada latarnya.",
+                "Hitungan Benar dan Salah dimulai dari nol. Hitungan yang lama tetap terlihat sebagai pembanding.",
+                "Ukuran aplikasi bertambah menjadi sekitar 110 MB karena pengenalnya ikut di dalam. Semuanya tetap berjalan tanpa internet.",
+            ),
+        ),
+        AppUpdate(
             version = "0.12.0",
             date = "26 Desember 2026",
             added = listOf(

@@ -6,7 +6,7 @@
 
 **Kamera Android bergaya retro: pilih kamera, lensa, dan film, lalu lihat hasilnya langsung di layar.**
 
-![Versi](https://img.shields.io/badge/versi-0.12.0-FF5B2E)
+![Versi](https://img.shields.io/badge/versi-0.13.0-FF5B2E)
 ![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.0-7F52FF?logo=kotlin&logoColor=white)
 ![Tanpa internet](https://img.shields.io/badge/internet-tidak%20perlu-2F4858)
@@ -30,7 +30,8 @@ Hasilnya adalah simulasi dan bisa berbeda dari kamera atau film aslinya.
 |---|---|
 | **100 kamera, 12 lensa, 21 film** | Bebas dikombinasikan, dengan pencarian, kelompok, dan favorit |
 | **16 paket siap pakai** | Kombinasi yang sudah dipasangkan, lengkap dengan kegunaannya |
-| **Asisten AI** | Menyebut benda yang dilihat kamera, mencoba paket yang cocok, lalu memberi saran beserta alasannya. Berjalan luring dan bisa keliru |
+| **Pengenalan gambar** | Menyebut 942 benda, tempat, dan suasana dalam bahasa Indonesia, lengkap dengan persentasenya. Bisa ditanya dengan sentuhan dan diajari nama baru. Berjalan luring dan bisa keliru |
+| **Asisten AI** | Mencoba paket yang cocok dengan isi dan cahaya foto, lalu memberi saran beserta alasannya |
 | **Kekuatan efek** | Atur seberapa kuat gaya dipakai, dari 0 sampai 150 persen, bersama-sama atau per kamera, lensa, dan film |
 | **Efek langsung di layar** | Warna, butiran, pendaran, distorsi, dan cap tanggal terlihat sebelum memotret |
 | **Mode Pro** | ISO, kecepatan rana sampai 30 detik, warna cahaya dalam Kelvin, fokus, dan meter cahaya, sesuai kemampuan HP |
@@ -65,7 +66,7 @@ Versi baru dapat dipasang di atas versi lama tanpa menghapus aplikasi.
 - **Tampilan:** Jetpack Compose dengan komponen buatan sendiri; huruf Barlow, Routed Gothic, DSEG7, dan 13 huruf untuk tulisan (OFL dan Apache 2.0)
 - **Kamera:** CameraX 1.4 dengan Camera2 interop, dan Camera2 langsung untuk bukaan rana yang panjang
 - **Efek gambar:** OpenGL ES 3.0 (GLSL), satu shader untuk layar dan foto
-- **Pengenalan gambar:** Google ML Kit Image Labeling, model di dalam aplikasi
+- **Pengenalan gambar:** Perception Encoder B/16 dengan lapisan jawaban yang dilatih sendiri, dijalankan LiteRT di dalam aplikasi ([cara kerjanya](docs/AI.md))
 - **Data:** JSON di `assets/`, dibaca dengan kotlinx.serialization
 - **Penyimpanan:** MediaStore; gaya, racikan warna, dan paparan dicatat di EXIF foto
 - **Build:** Gradle 8.9, GitHub Actions
@@ -74,9 +75,9 @@ Versi baru dapat dipasang di atas versi lama tanpa menghapus aplikasi.
 
 ```
 app/src/main/
-├── assets/          Data kamera, lensa, film, paket, susunan, dan shader
+├── assets/          Data kamera, lensa, film, paket, susunan, daftar kata AI, dan shader
 └── java/com/retrocam/app/
-    ├── assistant/   Asisten AI pemilih gaya
+    ├── assistant/   Pengenalan gambar dan asisten pemilih gaya
     ├── camera/      CameraX, zoom, mode Pro, rencana pengambilan foto
     ├── effects/     Mesin efek OpenGL untuk preview dan foto
     ├── recipe/      Pembacaan dan penggabungan kamera + lensa + film
@@ -87,7 +88,8 @@ app/src/main/
     └── ui/          Layar dan komponen Compose
 app/src/test/        Unit test
 app/src/androidTest/ Pemeriksaan aplikasi di emulator
-docs/                Arsitektur, backlog, catatan build, dan sumber katalog
+tools/ai/            Daftar kata dan pelatihan model pengenalan gambar
+docs/                Arsitektur, cara kerja AI, backlog, catatan build, dan sumber katalog
 ```
 
 Rancangan lengkap ada di [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), dan rencana berikutnya di [docs/BACKLOG.md](docs/BACKLOG.md).
@@ -103,7 +105,7 @@ gradle testReleaseUnitTest  # unit test
 gradle assembleRelease      # app/build/outputs/apk/release/app-release.apk
 ```
 
-Repo ini tidak menyertakan Gradle Wrapper, jadi Gradle harus sudah terpasang. Setiap push ke `main` juga diuji dan dibuatkan APK oleh [GitHub Actions](.github/workflows/build.yml). Uji manual di HP mengikuti [TEST_CHECKLIST.md](TEST_CHECKLIST.md).
+Repo ini tidak menyertakan Gradle Wrapper, jadi Gradle harus sudah terpasang. Build pertama mengunduh model pengenalan gambar, sekitar 96 MB. Setiap push ke `main` juga diuji dan dibuatkan APK oleh [GitHub Actions](.github/workflows/build.yml). Uji manual di HP mengikuti [TEST_CHECKLIST.md](TEST_CHECKLIST.md).
 
 ## Catatan Merek
 

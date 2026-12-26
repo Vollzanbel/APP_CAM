@@ -6,7 +6,6 @@ Yang belum ada di aplikasi dan urutan pengerjaannya. Yang sudah selesai tercatat
 
 | Versi | Tema | Isi |
 |---|---|---|
-| 0.13 | Pengenalan benda | Kosakata benda sehari-hari yang jauh lebih luas, dengan jawaban "benda" bila tidak dikenal |
 | 0.14 | Video | Rekaman dengan kamera, lensa, dan film; 24 sampai 240 fps sesuai kemampuan HP; mode Pro dan Sinema; edit video |
 | 0.15 | Katalog | Merek kamera, lensa, dan film baru; sekitar 100 paket dengan panduan |
 | 1.0 | Penyempurnaan | Pembersihan, dokumentasi, dan perbaikan dari hasil uji di HP |
@@ -19,6 +18,8 @@ Yang belum ada di aplikasi dan urutan pengerjaannya. Yang sudah selesai tercatat
 - **RAW/DNG** bila HP mendukung.
 - **Foto berselang**: memotret sendiri setiap beberapa detik atau menit.
 - **Paparan ganda**: dua foto ditumpuk seperti di satu bingkai film.
+- **Cari foto menurut isinya**: menulis "kucing" di galeri untuk menampilkan foto kucing.
+- **Tanya AI dari galeri**: membuka asisten langsung dari foto yang sedang dilihat.
 - **Asisten yang mengenal selera**: mencatat di HP paket mana yang dipilih atau ditolak, lalu menyesuaikan urutan saran,
   dengan tombol untuk menghapus catatan itu.
 - **Susunan sendiri**: menyimpan susunan yang sudah diubah dengan nama, supaya bisa dipakai lagi untuk foto lain.
