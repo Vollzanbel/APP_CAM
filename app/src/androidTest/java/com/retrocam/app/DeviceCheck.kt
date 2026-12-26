@@ -167,6 +167,8 @@ class DeviceCheck : Instrumentation() {
         runOnMainSync { session = AssistantSession(targetContext.applicationContext as Application) }
         for ((index, name) in files.withIndex()) {
             val picture = context.assets.open("photos/$name").use { BitmapFactory.decodeStream(it) } ?: error("$name cannot be read")
+            // The assistant keeps its picture for itself and lets go of it when it is done.
+            val live = if (index == 0) picture.copy(Bitmap.Config.ARGB_8888, false) else null
             val started = SystemClock.elapsedRealtime()
             runOnMainSync { session.startWithCamera(picture, catalog) }
             val first = waitFor(session) { it.suggestions.isNotEmpty() || it.error != null }
@@ -184,10 +186,10 @@ class DeviceCheck : Instrumentation() {
             say("   things: ${reading.things.named()} | maybe ${reading.maybe.named()} | ${reading.manner.named()}")
             say("   areas: ${reading.areas.joinToString { "${it.word} ${it.percent}" }} | main ${reading.main?.let { "${it.thing.word} ${it.thing.percent}, ${(it.share * 100).toInt()}% of the picture" }}")
             say("   looks: ${first.suggestions.take(3).joinToString { it.combo.displayName }} after $firstMillis ms, waiting ${first.waiting}")
-            if (index == 0) {
+            if (live != null) {
                 checkRemaining(session, catalog.combos.size)
                 checkLessons(session)
-                checkLive(picture)
+                checkLive(live)
             }
         }
         say("purpose right: $right of ${files.size}")
