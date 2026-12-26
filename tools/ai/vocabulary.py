@@ -91,6 +91,21 @@ def ancestors(things):
     return rows
 
 
+def listing(counts=None):
+    """The lists in the form in which the app reads them; [counts] are the confirmed pictures of each thing."""
+    groups, things = load()
+    group_place = {group.id: g for g, group in enumerate(groups)}
+    place = {thing.word: k for k, thing in enumerate(things)}
+    return {
+        'schemaVersion': 1,
+        'words': fingerprint(),
+        'groups': [{'id': group.id, 'name': group.name, 'goals': group.goals} for group in groups],
+        'areas': [{'word': area.word, 'group': group_place[area.group]} for area in load_areas()],
+        'things': [{'word': thing.word, 'group': group_place[thing.group], 'broader': place.get(thing.broader, -1),
+                    'pictures': int(counts[k]) if counts is not None else 0} for k, thing in enumerate(things)],
+    }
+
+
 def fingerprint(captions=True):
     """Tells whether a model was made from these very lists. Without the captions: whether the pictures still fit."""
     text = ''.join(open(path, encoding='utf-8').read().replace('\r\n', '\n') for path in (THINGS, AREAS))

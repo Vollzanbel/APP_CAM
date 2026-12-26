@@ -4,6 +4,8 @@ It is written here once more with plain steps, because a converter for phones ca
 turning of the queries and keys (RoPE) becomes a multiplication with fixed numbers, and queries, keys and values
 get matrices of their own. The result is the same, which build() proves before anybody uses it.
 """
+import time
+
 import timm
 import torch
 from torch import nn
@@ -130,8 +132,18 @@ class Tower(nn.Module):
         return embedding / embedding.norm(dim=-1, keepdim=True), seen
 
 
+def original():
+    for attempt in range(4):
+        try:
+            return timm.create_model(MODEL, pretrained=True).eval()
+        except Exception as problem:  # the hub answers with many kinds of trouble when it is busy
+            print(f'the tower could not be fetched: {problem}', flush=True)
+            time.sleep(30 * (attempt + 1))
+    return timm.create_model(MODEL, pretrained=True).eval()
+
+
 def build(taps=TAPS):
-    source = timm.create_model(MODEL, pretrained=True).eval()
+    source = original()
     tower = Tower(source, taps).eval()
     torch.manual_seed(1)
     picture = torch.rand(2, SIZE, SIZE, 3) * 255

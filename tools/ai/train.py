@@ -186,6 +186,42 @@ def shown(chance, above, least=0.5, most=3):
     return sorted((k for k in clear if k not in hidden), key=lambda k: -chance[k])[:most]
 
 
+def resemblance(data, rows):
+    """How sure it is that a picture shows what the user has taught the app, from how much it resembles an example.
+
+    Tried with the things of the list: two pictures of a thing are the examples, others of it and pictures of
+    anything else are compared with them. One picture in ten counts as showing the thing again.
+    """
+    broader = {thing.broader for thing in data.things}
+    seen = F.normalize(data.seen[rows], dim=1)
+    truth, natural = data.truth[rows], data.natural[rows]
+    random = np.random.default_rng(1)
+    like, same, weight = [], [], []
+    for k, thing in enumerate(data.things):
+        yes = random.permutation(np.flatnonzero(truth[:, k] > 0))[:42]
+        if thing.word in broader or len(yes) < 8:
+            continue
+        rest = random.permutation(np.flatnonzero(natural & (truth[:, k] <= 0)))[:200]
+        for picked, value, share in ((yes[2:], 1.0, 0.1), (rest, 0.0, 0.9)):
+            like.append((seen[picked] @ seen[yes[:2]].T).max(1).values)
+            same.append(torch.full((len(picked),), value))
+            weight.append(torch.full((len(picked),), share / len(picked)))
+    if not like:
+        return 12.0, -7.0
+    like, same, weight = torch.cat(like), torch.cat(same), torch.cat(weight) / len(like) * 2
+    line = torch.tensor([10.0, -6.0], requires_grad=True)
+    optimiser = torch.optim.LBFGS([line], max_iter=200, line_search_fn='strong_wolfe')
+
+    def step():
+        optimiser.zero_grad()
+        loss = (F.binary_cross_entropy_with_logits(line[0] * like + line[1], same, reduction='none') * weight).sum()
+        loss.backward()
+        return loss
+
+    optimiser.step(step)
+    return line[0].item(), line[1].item()
+
+
 def learn_areas(folder, areas):
     """Where things are: from a square, its place and the whole picture to one of the areas."""
     parts = collections.defaultdict(list)
@@ -285,6 +321,7 @@ def main():
     direction[few] = SHARP * text[few] * blind_slope[few][:, None]
     start[few] = blind_shift[few]
     say(f'{int(few.sum())} words know only their caption')
+    own = resemblance(data, rows)
 
     # The result, on pictures that nothing above has seen.
     rows = np.flatnonzero(data.held)
@@ -323,6 +360,8 @@ def main():
     report.append(f'- first word right in {summary["first"]:.1%} of {(first != 0).sum()} judged cases, the first three in '
                   f'{summary["three"]:.1%} of {(three != 0).sum()}; a word for {summary["named"]:.1%} of the pictures, '
                   f'at least a group for {summary["grouped"]:.1%}')
+    report.append('- something the user has taught, by how much a picture resembles the example: ' + ', '.join(
+        f'{like:.1f} -> {percent(own[0] * like + own[1]):.0%}' for like in (0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9)))
     areas = vocabulary.load_areas()
     right, tap, table, area_heads = learn_areas(folder, areas)
     summary['areas'] = round(right, 3)
@@ -348,18 +387,8 @@ def main():
 
     direction, start = direction.numpy(), start.numpy() - (direction @ torch.from_numpy(data.middle)).numpy()
     np.savez(os.path.join(target, 'heads.npz'), things=direction[:wide], things_start=start[:wide], groups=direction[wide:],
-             groups_start=start[wide:], tap=tap, **area_heads)
-    place = {thing.word: k for k, thing in enumerate(data.things)}
-    group_place = {group.id: g for g, group in enumerate(data.groups)}
-    listing = {
-        'schemaVersion': 1,
-        'words': vocabulary.fingerprint(),
-        'measured': summary,
-        'groups': [{'id': group.id, 'name': group.name, 'goals': group.goals} for group in data.groups],
-        'areas': [{'word': area.word, 'group': group_place[area.group]} for area in areas],
-        'things': [{'word': thing.word, 'group': group_place[thing.group], 'broader': place.get(thing.broader, -1),
-                    'pictures': int(count[k])} for k, thing in enumerate(data.things)],
-    }
+             groups_start=start[wide:], middle=data.middle, tap=tap, **area_heads)
+    listing = vocabulary.listing(count) | {'measured': summary, 'own': {'slope': round(own[0], 3), 'start': round(own[1], 3)}}
     json.dump(listing, open(os.path.join(target, 'listing.json'), 'w', encoding='utf-8'), ensure_ascii=False)
     np.savez_compressed(os.path.join(target, 'held.npz'), names=data.names[data.held], truth=truth)
     say('done')

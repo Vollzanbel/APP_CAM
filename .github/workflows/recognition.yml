@@ -47,6 +47,16 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install -q numpy pillow
+      # Twenty machines need the same tower; fetching it once is kinder to the place it comes from.
+      - uses: actions/cache@v6
+        id: tower
+        with:
+          path: ~/.cache/huggingface
+          key: tower-pe-core-b16
+      - if: steps.tower.outputs.cache-hit != 'true'
+        run: |
+          pip install -q huggingface_hub
+          hf download timm/vit_pe_core_base_patch16_224.fb
       - name: Look up what is known
         id: key
         working-directory: tools/ai
@@ -101,6 +111,10 @@ jobs:
       - run: |
           pip install -q torch torchvision --index-url https://download.pytorch.org/whl/cpu
           pip install -q timm==1.0.32 pillow
+      - uses: actions/cache/restore@v6
+        with:
+          path: ~/.cache/huggingface
+          key: tower-pe-core-b16
       - uses: actions/download-artifact@v8
         with:
           name: prepared
@@ -143,6 +157,10 @@ jobs:
         with:
           path: squares-${{ matrix.share }}.npz
           key: squares-${{ matrix.share }}-${{ steps.key.outputs.code }}
+      - uses: actions/cache/restore@v6
+        with:
+          path: ~/.cache/huggingface
+          key: tower-pe-core-b16
       - if: steps.known.outputs.cache-hit != 'true'
         run: |
           pip install -q torch torchvision --index-url https://download.pytorch.org/whl/cpu
@@ -187,8 +205,13 @@ jobs:
           gh release view ai-next > /dev/null 2>&1 || gh release create ai-next --prerelease --target "$GITHUB_SHA" \
             --title 'Recognition, tries' --notes 'A place for tries of the recognition. The app does not use it.'
           gh release upload ai-next "$here/store.npz" --clobber
-      - working-directory: tools/ai
-        run: bash run.sh 'Words' python words.py "$GITHUB_WORKSPACE/work/words.npz"
+      - name: Turn the captions into directions
+        working-directory: tools/ai
+        run: |
+          here="$GITHUB_WORKSPACE/work"
+          gh release download ai-next --pattern captions.npz --dir "$here" || true
+          bash run.sh 'Words' python words.py "$here/words.npz" "$here/captions.npz"
+          gh release view ai-next > /dev/null 2>&1 && gh release upload ai-next "$here/captions.npz" --clobber || true
       - working-directory: tools/ai
         run: bash run.sh 'Learn' python train.py "$GITHUB_WORKSPACE/work" "$GITHUB_WORKSPACE/learned"
       - uses: actions/upload-artifact@v7

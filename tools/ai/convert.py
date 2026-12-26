@@ -40,11 +40,15 @@ class Recognizer(nn.Module):
         self.wide = nn.Linear(tower.EMBEDDING, heads['area_wide'].shape[0], bias=False)
         self.wide.weight.data = torch.from_numpy(heads['area_wide']).float()
         self.register_buffer('spot', torch.from_numpy(heads['area_spot']).float()[None])
+        self.register_buffer('middle', torch.from_numpy(heads['middle']).float()[None])
 
     def forward(self, picture):
         embedding, (squares,) = self.tower(picture)
         areas = self.near(squares) + self.wide(embedding)[:, None] + self.spot
-        return self.things(embedding).sigmoid(), self.groups(embedding).sigmoid(), areas.softmax(-1), embedding
+        # Seen from the average picture, directions tell far better whether two pictures show the same.
+        own = embedding - self.middle
+        return (self.things(embedding).sigmoid(), self.groups(embedding).sigmoid(), areas.softmax(-1),
+                own / own.pow(2).sum(-1, keepdim=True).sqrt())
 
 
 class OnPhone:
