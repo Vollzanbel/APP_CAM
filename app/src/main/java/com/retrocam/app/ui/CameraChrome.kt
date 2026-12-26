@@ -54,6 +54,7 @@ import com.retrocam.app.recipe.CameraNames
 import com.retrocam.app.recipe.LookPart
 import com.retrocam.app.recipe.LookStrength
 import com.retrocam.app.ui.kit.Corners
+import com.retrocam.app.ui.kit.DeskSize
 import com.retrocam.app.ui.kit.EngravedLabel
 import com.retrocam.app.ui.kit.Hairline
 import com.retrocam.app.ui.kit.KeyTone
@@ -83,6 +84,10 @@ enum class PanelSize(val upperRow: Dp, val lowerRow: Dp, val ring: Dp, val modes
 
     /** For short screens, which need the space for the picture. */
     COMPACT(38.dp, 36.dp, 48.dp, 32.dp, 70.dp, 5.dp),
+    ;
+
+    /** A desk of the same height, so changing to it leaves the picture alone. */
+    val desk: DeskSize = DeskSize(upperRow, lowerRow, ring)
 }
 
 /** Places the parts of the camera screen; the viewfinder always gets the space that is left. */

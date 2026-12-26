@@ -17,6 +17,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -85,10 +86,78 @@ fun NameRing(
     height: Dp = RING_HEIGHT,
     endless: Boolean = true,
     style: TextStyle = nameStyle,
+    /** For names that each show a lettering of their own; replaces [style]. */
+    styles: List<TextStyle>? = null,
     /** Without metal the names stand on the body itself, for a ring that must not outshine the main one. */
     metal: Boolean = true,
     /** A tap on the name under the marker. */
     onOpen: (() -> Unit)? = null,
+) {
+    val measurer = rememberTextMeasurer(cacheSize = 48)
+    ChoiceRing(label, names, selected, onSelect, step, height, endless, metal, onOpen, modifier) { face ->
+        face.notches(names.size, endless) { place, index ->
+            val near = face.near(place.toFloat())
+            val color = if (metal) mix(face.finish.ringInkSoft, face.finish.ringInk, near) else mix(face.finish.inkSoft, face.finish.accent, near)
+            engrave(measurer, names[index], styles?.get(index) ?: style, face, place.toFloat(), size.height * (if (metal) 0.54f else 0.5f), color, widest = step.toPx() - 14.dp.toPx(), cut = metal)
+        }
+        if (metal) dots(face)
+    }
+}
+
+/** A dab of enamel and what it is called. */
+@Immutable
+data class Swatch(val name: String, val color: Color)
+
+/** A ring with colours; the name of the one under the marker stands below it. */
+@Composable
+fun SwatchRing(
+    label: String,
+    swatches: List<Swatch>,
+    selected: Int,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    step: Dp = 45.dp,
+    height: Dp = RING_HEIGHT,
+) {
+    val measurer = rememberTextMeasurer(cacheSize = 16)
+    ChoiceRing(label, remember(swatches) { swatches.map { it.name } }, selected, onSelect, step, height, endless = false, metal = true, onOpen = null, modifier) { face ->
+        face.notches(swatches.size, endless = false) { place, index ->
+            enamel(face, place.toFloat(), swatches[index].color)
+            // Names are longer than the way to the next colour, so only the closest one shows.
+            val near = (face.near(place.toFloat()) * 2f - 1f).coerceAtLeast(0f)
+            if (near > 0f) engrave(measurer, swatches[index].name, swatchStyle, face, place.toFloat(), size.height * 0.745f, face.finish.ringInk.copy(alpha = near), widest = Float.MAX_VALUE)
+        }
+    }
+}
+
+/** Paint poured into a hollow of the ring: its upper edge lies in shadow, the lower one catches the light. */
+private fun DrawScope.enamel(face: RingFace, at: Float, color: Color) {
+    val angle = face.angle(at)
+    if (abs(angle) > RingMath.EDGE) return
+    val area = Size(31.dp.toPx() * RingMath.squeeze(angle), size.height * 0.35f)
+    val corner = Offset(face.x(angle) - area.width / 2f, size.height * 0.36f - area.height / 2f)
+    val round = CornerRadius(3.dp.toPx())
+    val edge = 1.dp.toPx()
+    drawRoundRect(Color.Black.copy(alpha = 0.55f), corner - Offset(0f, edge), area, round)
+    drawRoundRect(Color.White.copy(alpha = 0.22f), corner + Offset(0f, edge), area, round)
+    drawRoundRect(color, corner, area, round)
+    drawRoundRect(Brush.verticalGradient(0f to Color.White.copy(alpha = 0.20f), 0.45f to Color.Transparent, startY = corner.y, endY = corner.y + area.height), corner, area, round)
+}
+
+/** What all rings with one thing per notch have in common; [engraving] draws the things. */
+@Composable
+private fun ChoiceRing(
+    label: String,
+    names: List<String>,
+    selected: Int,
+    onSelect: (Int) -> Unit,
+    step: Dp,
+    height: Dp,
+    endless: Boolean,
+    metal: Boolean,
+    onOpen: (() -> Unit)?,
+    modifier: Modifier,
+    engraving: DrawScope.(RingFace) -> Unit,
 ) {
     if (names.isEmpty()) return
     val count = names.size
@@ -129,7 +198,6 @@ fun NameRing(
         }
     }
 
-    val measurer = rememberTextMeasurer(cacheSize = 48)
     RingBody(
         state = state,
         track = track,
@@ -152,22 +220,13 @@ fun NameRing(
             setProgress { value -> onSelect(value.roundToInt().coerceIn(0, count - 1)); true }
         },
         metal = metal,
-    ) { face ->
-        val first = ceil(face.first).toInt()
-        val last = floor(face.last).toInt()
-        for (index in first..last) {
-            if (!endless && index !in 0 until count) continue
-            val near = (1f - abs(index - state.shown)).coerceIn(0f, 1f)
-            val color = if (metal) mix(face.finish.ringInkSoft, face.finish.ringInk, near) else mix(face.finish.inkSoft, face.finish.accent, near)
-            engrave(measurer, names[index.mod(count)], style, face, index.toFloat(), size.height * (if (metal) 0.54f else 0.5f), color, widest = step.toPx() - 14.dp.toPx(), cut = metal)
-        }
-        if (metal) dot(face, first, last)
-    }
+        engraving = engraving,
+    )
 }
 
 /** Small raised points between two names, so an empty stretch of the ring still shows how it turns. */
-private fun DrawScope.dot(face: RingFace, first: Int, last: Int) {
-    for (index in first - 1..last) {
+private fun DrawScope.dots(face: RingFace) {
+    for (index in ceil(face.first).toInt() - 1..floor(face.last).toInt()) {
         val angle = face.angle(index + 0.5f)
         if (abs(angle) > RingMath.EDGE) continue
         drawCircle(face.finish.ringInkSoft.copy(alpha = 0.55f), 1.4.dp.toPx() * RingMath.squeeze(angle).coerceAtLeast(0.4f), Offset(face.x(angle), size.height * 0.54f))
@@ -287,6 +346,14 @@ private class RingFace(val finish: Finish, private val shown: Float, private val
 
     fun angle(at: Float): Float = RingMath.angle((at - shown) * step, radius)
     fun x(angle: Float): Float = middle + RingMath.place(angle, radius)
+
+    /** How close a place is to the marker: 1 right below it, 0 from the next notch on. */
+    fun near(at: Float): Float = (1f - abs(at - shown)).coerceIn(0f, 1f)
+
+    /** Everything in sight, as its place on the ring and its number; an [endless] ring starts again after the last one. */
+    inline fun notches(count: Int, endless: Boolean, draw: (place: Int, index: Int) -> Unit) {
+        for (place in ceil(first).toInt()..floor(last).toInt()) if (endless || place in 0 until count) draw(place, place.mod(count))
+    }
 }
 
 /** The metal itself, its movement, and the marker; [engraving] draws what is cut into it. */
@@ -443,6 +510,7 @@ fun engraved(text: String, style: TextStyle = Engraving.mark): AnnotatedString =
 internal fun mix(from: Color, to: Color, part: Float): Color = lerp(from, to, part)
 
 private val nameStyle = TextStyle(fontFamily = AppFonts.narrow, fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
+private val swatchStyle = nameStyle.copy(fontSize = 13.sp)
 
 /** Lets a finger turn [state] sideways, or up and down when [vertical]. A finger on a swinging ring stops it at once. */
 @Composable

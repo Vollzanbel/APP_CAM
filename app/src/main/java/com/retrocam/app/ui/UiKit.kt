@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -73,6 +74,20 @@ fun IconAction(
         LineIcon(icon = icon, tint = if (active) RetroAccent else RetroTextPrimary, modifier = Modifier.size(22.dp))
         if (badge != null) EngravedText(text = badge, color = RetroAccent, modifier = Modifier.offset(x = 16.dp, y = (-9).dp))
     }
+}
+
+/** Takes the last change back; the last key in the row of pages of a desk. */
+@Composable
+fun UndoKey(label: String, enabled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier
+            .width(42.dp)
+            .fillMaxHeight()
+            .pushKey(enabled = enabled, onClick = onClick)
+            .semantics { contentDescription = label }
+            .alpha(if (enabled) 1f else 0.35f),
+        contentAlignment = Alignment.Center,
+    ) { LineIcon(AppIcon.UNDO, tint = Finish.current.ink, modifier = Modifier.size(19.dp)) }
 }
 
 /** Shared head of the secondary screens: back, title, optional subtitle and actions, closed by a line. */
