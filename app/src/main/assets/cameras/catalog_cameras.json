@@ -1,8 +1,8 @@
 {
-  "schemaVersion": 4,
+  "schemaVersion": 5,
   "cameras": [
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "canon_powershot_sd1000",
       "brand": "Canon",
       "model": "PowerShot SD1000",
@@ -38,7 +38,7 @@
       "tuning_notes": "Karakter nostalgia CCD muncul langsung pada pengaturan bawaan (default JPEG / Auto); kamera juga menyediakan mode My Colors (Vivid, Positive Film, Color Accent, Neutral) yang dapat mendorong saturasi lebih tinggi, namun foto sampel yang diperiksa berasal dari JPEG bawaan tanpa olah lanjut."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "fujifilm_finepix_f31fd",
       "brand": "Fujifilm",
       "model": "FinePix F31fd",
@@ -72,7 +72,7 @@
       "tuning_notes": "Tampilan alami dan butiran rapi berasal dari mode bawaan (F-Standard JPEG); kamera juga memiliki mode F-Chrome (warna lebih jenuh ala slide) dan B&W, tetapi ciri khas pemisahan warna organik serta ISO tinggi bersih sudah terlihat langsung di setelan standar. Fokus kalibrasi (Warna & White Balance): Reproduksi warna tampak hidup namun tetap wajar — merah tua dan biru terang pada objek alam terpisah tegas tanpa terlihat buatan, sementara pemandangan laut mendung tampil bersih bernuansa sejuk-sian yang tenang."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "sony_cyber_shot_dsc_t70",
       "brand": "Sony",
       "model": "Cyber-shot DSC-T70",
@@ -107,7 +107,7 @@
       "tuning_notes": "Karakter lembut-hangat dalam ruang serta gaya snapshot flash pekat berasal dari pengaturan bawaan (Auto/Normal JPEG); kamera menyediakan mode warna Vivid/Natural/Sepia/B&W dan Scene Selection, namun ciri optik periskop dan peredaman noise tampak langsung pada mode standar."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "leica_m9",
       "brand": "Leica",
       "model": "Leica M9",
@@ -143,7 +143,7 @@
       "tuning_notes": "Karakter warna pekat organik merupakan sifat dasar sensor Kodak CCD pada profil warna bawaan (Standard JPEG maupun DNG dasar) tanpa memerlukan simulasi film khusus; karakter ketajaman tepi, vignette, dan bokeh turut dipengaruhi lensa M yang dipasang. Catatan audit (medium): Kamera digital berlensa tukar (mount Leica M); karakter optik (vignette, bokeh, flare) bervariasi antar lensa sampel."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "ricoh_gr_iii",
       "brand": "Ricoh",
       "model": "Ricoh GR III",
@@ -179,7 +179,7 @@
       "tuning_notes": "Sangat bergantung pada profil Image Control bawaan. Fokus kalibrasi (Ketajaman & Geometri): Ketajaman lensa 28mm ekuiv."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "fujifilm_x100v",
       "brand": "Fujifilm",
       "model": "Fujifilm X100V",
@@ -215,7 +215,7 @@
       "tuning_notes": "Sangat bergantung pada Film Simulation dan resep JPEG kustom. Fokus kalibrasi (Warna & Gradasi): Pada setelan standar, biru, hijau, dan gradasi langit senja merah muda-lavender tampil sangat halus tanpa pita warna (banding) dengan warna yang hidup namun sopan; pada resep simulasi film, warna bergeser hangat krem dengan rona papan dan cat yang lembut (muted)."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "canon_ae_1",
       "brand": "Canon",
       "model": "Canon AE-1",
@@ -249,7 +249,7 @@
       "tuning_notes": "Pisahkan karakter optik bodi/lensa dari lapisan film: Bodi kamera tidak memberi warna sendiri. Catatan audit (medium): Contoh campur: bodi kamera film berlensa tukar dengan lensa dan emulsi film berbeda-beda/sebagian tidak tercatat."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "nikon_fm2",
       "brand": "Nikon",
       "model": "Nikon FM2",
@@ -283,7 +283,7 @@
       "tuning_notes": "Pisahkan karakter optik bodi/lensa dari lapisan film: Bodi sepenuhnya mekanis dan netral. Catatan audit (medium): Contoh campur: bodi kamera film berlensa tukar dengan lensa dan emulsi film berbeda-beda/sebagian tidak tercatat."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "leica_m6",
       "brand": "Leica",
       "model": "Leica M6",
@@ -318,7 +318,7 @@
       "tuning_notes": "Pisahkan karakter optik bodi/lensa dari lapisan film: Bodi mekanis tidak menambahkan warna. Catatan audit (medium): Contoh campur: bodi kamera film berlensa tukar dengan lensa dan emulsi film berbeda-beda/sebagian tidak tercatat."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "contax_t2",
       "brand": "Contax (Kyocera)",
       "model": "Contax T2",
@@ -352,7 +352,7 @@
       "tuning_notes": "Pisahkan karakter optik bodi/lensa dari lapisan film: Karena lensanya tetap, karakter optik sangat konsisten di semua sampel: ketajaman dan kontras mikro luar biasa tinggi untuk ukuran kamera saku (urat karat gerbang besi, ukiran atap emas, paku keling jembatan baja terbaca sangat tegas hingga tepi), distorsi geometris nyaris tak terasa pada bingkai lurus, pengendalian flare sangat bersih pada pantulan logam berkat lapisan multi-coating Zeiss T, serta sedikit penggelapan alami tipis di sudut paling ujung."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "olympus_mju_ii",
       "brand": "Olympus",
       "model": "Olympus µ[mju:]-II",
@@ -387,7 +387,7 @@
       "tuning_notes": "Pisahkan karakter optik bodi/lensa dari lapisan film: Ketajaman tengah sangat menggigit untuk lensa 4 elemen (sampel lokomotif museum dalam ruang), disertai pelunakan ringan menuju tepi jauh. Catatan audit (medium): Contoh campur emulsi film: lensa tetap konsisten secara optik, namun foto contoh memakai jenis film berbeda atau tidak dicantumkan."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "olympus_pen_ee_3",
       "brand": "Olympus",
       "model": "Olympus Pen EE-3",
@@ -420,7 +420,7 @@
       "tuning_notes": "Pisahkan karakter optik bodi/lensa dari lapisan film: Karena luas negatif hanya separuh 35mm standar, perbesaran cetak/pindai membuat butiran film tampak jauh lebih besar dan bertekstur kasar dibanding kamera full-frame pada roll yang sama — sangat nyata terlihat pada tembok batu Oxford, langit mendung, papan logam, dan tembok plester di seluruh sampel. Catatan audit (medium): Contoh campur emulsi film: lensa tetap konsisten secara optik, namun foto contoh memakai jenis film berbeda atau tidak dicantumkan."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "fujifilm_quicksnap_flash_400",
       "brand": "Fujifilm",
       "model": "QuickSnap Flash 400",
@@ -455,7 +455,7 @@
       "tuning_notes": "Pisahkan karakter optik bodi/lensa dari lapisan film: Lensa plastik elemen tunggal menghasilkan kelembutan mencolok di pinggir dan sudut bingkai (sangat jelas pada mobil depan sudut kanan bawah dan pepohonan samping di sampel salju The Darkroom), sedikit lengkungan distorsi barel pada bingkai jendela, vignette gelap ringan-sedang di keempat sudut yang tampak nyata pada langit senja maupun langit salju mendung, kontras mikro lebih rendah dibanding lensa kaca, serta pendaran (bloom/halation) kabut lembut ketika cahaya terang menembus tirai jendela (sampel 1)."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "holga_120n",
       "brand": "Holga",
       "model": "Holga 120N",
@@ -489,7 +489,7 @@
       "tuning_notes": "Pisahkan karakter optik bodi/lensa dari lapisan film: Sangat dominan dan langsung dikenali pada semua sampel lintas jenis film! Catatan audit (medium): Contoh campur emulsi film: lensa tetap konsisten secara optik, namun foto contoh memakai jenis film berbeda atau tidak dicantumkan."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "lomo_lc_a",
       "brand": "LOMO / Lomography",
       "model": "Lomo LC-A",
@@ -523,7 +523,7 @@
       "tuning_notes": "Pisahkan karakter optik bodi/lensa dari lapisan film: Pada ketiga sampel (pantai siang, jalan berkabut, dan jalan kota backlight), vignette gelap di keempat sudut sangat tegas dan konsisten bahkan di siang hari terang. Catatan audit (medium): Contoh campur emulsi film: lensa tetap konsisten secara optik, namun foto contoh memakai jenis film berbeda atau tidak dicantumkan."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "polaroid_sx_70",
       "brand": "Polaroid",
       "model": "Polaroid SX-70",
@@ -558,7 +558,7 @@
       "tuning_notes": "Pisahkan karakter optik bodi/lensa dari lapisan film: Jauh lebih tajam di bidang fokus dibanding kamera instan berlensa plastik — kisi baja menara radio (sampel 1), deretan pipa knalpot & paku keling (sampel 2), serta garis nat ubin (sampel 3) tampak tegas dan rapi, disertai pelunakan organik halus di luar bidang fokus serta tepi bingkai. Catatan audit (medium): Contoh campur kimia emulsi instan lintas era (Polaroid Time-Zero 1985 vs Polaroid Originals SX-70 modern)."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "fujifilm_instax_mini_90_neo_classic",
       "brand": "Fujifilm",
       "model": "Instax Mini 90 Neo Classic",
@@ -593,7 +593,7 @@
       "tuning_notes": "Pisahkan karakter optik bodi/lensa dari lapisan film: Untuk ukuran cetak mini, ketajaman fokus dekat (mode Macro pada sampel 2–3) dan jarak normal tampak sangat bersih serta rapi, hanya melunak lembut di luar rentang fokus atau di tepi paling ujung; vignette optik ringan."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "hasselblad_500c_m",
       "brand": "Hasselblad",
       "model": "Hasselblad 500C/M",
@@ -628,7 +628,7 @@
       "tuning_notes": "Pisahkan karakter optik bodi/lensa dari lapisan film: Luas negatif medium format 6×6 membuat butiran film tampil sangat halus dengan gradasi tonal panjang yang mulus. Catatan audit (medium): Contoh campur: bodi kamera film berlensa tukar dengan lensa dan emulsi film berbeda-beda/sebagian tidak tercatat."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "sony_handycam_dcr_trv900",
       "brand": "Sony",
       "model": "Handycam DCR-TRV900",
@@ -662,7 +662,7 @@
       "tuning_notes": "Ciri utama berasal dari arsitektur 3-CCD standar bawaan dalam mode video interlaced (60i/50i) atau progressive still; tidak mengandalkan filter warna kustom, namun pada cahaya redup penguatan otomatis (AGC/gain) cepat memunculkan noise video. Catatan audit (medium): 4 frame still diperiksa lintas 2 domain (Wikimedia + BealeCorner), namun karakter gerak video interlaced hanya dari ulasan teknis."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "apple_iphone_4",
       "brand": "Apple",
       "model": "iPhone 4",
@@ -696,7 +696,7 @@
       "tuning_notes": "Karakter utama berasal dari kamera bawaan iOS default (JPEG otomatis tanpa filter); iOS 4.1+ menambahkan opsi HDR untuk sedikit menahan langit terang, namun seluruh sampel yang diperiksa adalah bidikan standar bawaan. Fokus kalibrasi (Warna & Kontras): Di cahaya terang maupun teduh siang hari, warna tampil cerah dan agak jenuh (merah cat kayu, kuning mencolok, merah muda pastel, dan hijau rimbun) dengan kontras tegas khas ponsel kamera awal Apple."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "canon_powershot_g9",
       "brand": "Canon",
       "model": "PowerShot G9",
@@ -732,7 +732,7 @@
       "tuning_notes": "Karakter warna alami yang hidup dan kontras tegas muncul langsung pada setelan bawaan (default SOOC JPEG / My Colors Off). Fokus kalibrasi (Warna & White Balance): Pada sampel luar ruang dedaunan musim gugur dan aliran air, merah-jingga daun serta hijau basah tampil kaya, alami, dan pekat khas sains warna Canon akhir 2000-an tanpa terasa berlebihan."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "canon_powershot_s95",
       "brand": "Canon",
       "model": "PowerShot S95",
@@ -768,7 +768,7 @@
       "tuning_notes": "Palet hangat-organik dan kedalaman mikro-kontras CCD hadir langsung pada mode bawaan (default JPEG / My Colors Off) maupun konversi RAW standar (Canon DPP). Fokus kalibrasi (Warna & White Balance): Reproduksi merah bata, papan hijau zamrud, dan biru bodi bus malam tampil kaya, padat, dan berkarakter hangat-emas yang sangat menyenangkan."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "canon_ixy_digital_900_is",
       "brand": "Canon",
       "model": "IXY Digital 900 IS",
@@ -803,7 +803,7 @@
       "tuning_notes": "Tampilan warna segar khas Canon era DIGIC III muncul langsung pada JPEG bawaan (default Auto / My Colors Off). Fokus kalibrasi (Warna & White Balance): Di bawah matahari cerah (sampel gudang logam & stadion bata), langit biru tampil jenuh dan bersih khas biru kobalt Canon 2000-an, dengan hijau rumput dan pintu limau mencolok serta rona bata yang hangat keemasan."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "canon_powershot_a590_is",
       "brand": "Canon",
       "model": "PowerShot A590 IS",
@@ -838,7 +838,7 @@
       "tuning_notes": "Karakter warna hangat-nostalgik dan kontras langsung yang cerah merupakan ciri JPEG bawaan standar (My Colors Off). Fokus kalibrasi (Warna & White Balance): Pada sampel sore keemasan (The Corner Pin, ISO 80) dan dinding bata merah (ISO 80), rona hangat kuning-amber, terakota bata, serta cokelat kayu tampil hangat, cerah, dan penuh rasa nostalgia."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "casio_exilim_ex_z75",
       "brand": "Casio",
       "model": "Exilim EX-Z75",
@@ -874,7 +874,7 @@
       "tuning_notes": "Nuansa pastel teredam dan kontras lunak muncul langsung pada setelan bawaan SOOC JPEG (seluruh 3 sampel memakai firmware 1.01 langsung dari kamera). Fokus kalibrasi (Warna & White Balance): Berbeda dari Canon atau Samsung yang jenuh tegas, sampel EX-Z75 menunjukkan palet yang lebih tenang, sedikit teredam (muted), dan lapang."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "casio_exilim_ex_s10",
       "brand": "Casio",
       "model": "Exilim EX-S10",
@@ -910,7 +910,7 @@
       "tuning_notes": "Tampilan lembut-hangat dengan pendaran langit terang hadir langsung pada JPEG bawaan standar (SOOC firmware 1.02S). Fokus kalibrasi (Warna & White Balance): Di cahaya siang hari (sampel Edinburgh, Pau, dan menara jam Akko, seluruhnya ISO 50), warna tampil alami dengan kecenderungan hangat ringan pada batu pasir dan dinding krem, sementara aksen merah toko dan hijau papan tetap muncul tegas tanpa terlihat neon berlebihan."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "nikon_coolpix_s6900",
       "brand": "Nikon",
       "model": "Coolpix S6900",
@@ -947,7 +947,7 @@
       "tuning_notes": "Sangat bergantung pada kombinasi mode untuk tampilan potret tren modern. Fokus kalibrasi (Warna & White Balance): Pada sampel luar ruang SOOC (gerbang kayu hijau Taipei ISO 800, danau berkabut pagi ISO 125, dan pegunungan Alpen ISO 125), warna dasar tampil cerah dan hidup langsung dari kamera — biru langit Alpen dan hijau pinus mencolok, sementara kabut pagi di danau dirender hangat-susu dengan saturasi lembut yang tenang."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "nikon_coolpix_p7000",
       "brand": "Nikon",
       "model": "Coolpix P7000",
@@ -984,7 +984,7 @@
       "tuning_notes": "Ketajaman bersih dan warna alami-bertenaga hadir langsung pada COOLPIX Picture Control standar (default JPEG); pengguna dapat memilih profil Standard, Neutral, Vivid, dan Monochrome (serta pengaturan bertingkat ketajaman, kontras, dan saturasi) maupun Active D-Lighting untuk membuka bayangan. Catatan audit (medium): Contoh campur pemrosesan/kondisi (1 SOOC, 1 ViewNX, 1 foto bawah air olahan Photoshop CS4)."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "nikon_coolpix_990",
       "brand": "Nikon",
       "model": "Coolpix 990",
@@ -1020,7 +1020,7 @@
       "tuning_notes": "Karakter digital jujur awal milenium berasal langsung dari setelan standar bawaan (default JPEG, Image Adjustment Auto/Normal) tanpa simulasi film modern. Fokus kalibrasi (Warna & White Balance): Pada sampel lokomotif listrik merah ÖBB di Selzthal (ISO 100 SOOC) dan bukit musim gugur Maine (ISO 100), terlihat palet awal 2000-an yang amat ikonik: merah-jingga menyala penuh tenaga berpadu biru-hijau pegunungan yang pekat dan sedikit dingin (cyan-blue)."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "panasonic_lumix_dmc_lx3",
       "brand": "Panasonic",
       "model": "Lumix DMC-LX3",
@@ -1059,7 +1059,7 @@
       "tuning_notes": "Tampilan filmis berkarakter kuat sudah muncul pada setelan JPEG standar (Film Mode Standard) berkat sensor CCD besar dan lensa Leica cepat (ketiga sampel SOOC firmware Ver.1.2/Ver.2.1 merepresentasikan profil warna standar-hidup siang hari)."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "panasonic_lumix_dmc_fx01",
       "brand": "Panasonic",
       "model": "Lumix DMC-FX01",
@@ -1096,7 +1096,7 @@
       "tuning_notes": "Karakter tekstur lembut mirip cat air (painterly NR) dan palet hangat-nostalgik berasal langsung dari setelan JPEG bawaan (Color Effect Off / Normal, firmware Ver.1.0). Fokus kalibrasi (Warna & White Balance): Pada ketiga sampel ISO 80 (kastel bata Italia & ladang gandum, fasad Gotik Barcelona, dan gang bangunan oker Roma), rona hangat aprikot, krem batu, dan terakota tampil sangat enak dipandang dan nostalgik, dipadukan langit biru-sian cerah yang sedikit pucat."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "kodak_easyshare_v570",
       "brand": "Kodak",
       "model": "EasyShare V570",
@@ -1131,7 +1131,7 @@
       "tuning_notes": "Palet hangat khas Kodak Color Science hadir langsung pada mode warna bawaan (Natural Color / High Color default SOOC JPEG); kamera juga menyediakan pilihan Color Mode (High Color, Natural Color, Low Color, B&W, Sepia) serta 22 mode adegan, namun seluruh 3 sampel SOOC langsung mencerminkan karakter bawaan Kodak."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "kodak_easyshare_dx6490",
       "brand": "Kodak",
       "model": "EasyShare DX6490",
@@ -1168,7 +1168,7 @@
       "tuning_notes": "Karakter warna organik agak matte dan hangat khas Kodak awal 2000-an muncul langsung pada setelan JPEG bawaan standar (Color normal). Fokus kalibrasi (Warna & White Balance): Pada sampel lembah Pyrenees cerah dan hutan pinus Skotlandia, warna hijau padang rumput, coklat semak, dan langit biru cerah tampil organik, seimbang, dan sedikit matte seperti cetak film konsumen Kodak awal 2000-an."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "samsung_nv10",
       "brand": "Samsung",
       "model": "NV10",
@@ -1204,7 +1204,7 @@
       "tuning_notes": "Tampilan sangat cerah, jenuh, dan berkontras tegas muncul langsung pada JPEG bawaan standar (SOOC firmware 701121). Fokus kalibrasi (Warna & White Balance): Ketiga sampel SOOC (VLUU NV10, NV10, ISO 200 dalam hanggar dan ISO 400 luar ruang mendung) memperlihatkan dorongan warna khas Samsung 2006 yang sangat bertenaga: garis merah-putih sayap biplan, biru-ungu tua badan pesawat DH.60 Moth, dan kuning cerah pesawat di latar belakang tampil luar biasa jenuh dan mencolok di bawah cahaya campuran hanggar."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "samsung_st550",
       "brand": "Samsung",
       "model": "ST550",
@@ -1242,7 +1242,7 @@
       "tuning_notes": "Pada mode bawaan (default SOOC JPEG) yang diperiksa di 3 sampel luar ruang, kamera sudah menonjolkan dorongan biru-merah cerah berpadu kontras agak lapang dan peredaman noise yang melembutkan tekstur halus. Catatan audit (medium): 3 foto luar ruang SOOC bebas wajah; mode Beauty Shot khasnya belum diverifikasi visual karena aturan privasi."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "pentax_optio_s",
       "brand": "Pentax",
       "model": "Optio S",
@@ -1277,7 +1277,7 @@
       "tuning_notes": "Estetika digicam awal 2000-an yang hangat dan melamun tampil langsung pada setelan JPEG bawaan standar (SOOC firmware Optio S V1.00/V1.01)."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "pentax_optio_w60",
       "brand": "Pentax",
       "model": "Optio W60",
@@ -1314,7 +1314,7 @@
       "tuning_notes": "Karakter warna luar ruang yang segar dan jernih berasal langsung dari JPEG bawaan standar (SOOC firmware Ver 1.00). Fokus kalibrasi (Warna & White Balance): Pada sampel kota tua Tbilisi (ISO 50 SOOC) dan makro bunga bakung/daffodil (ISO 200), warna tampil cerah, bersih, dan segar tanpa terasa buatan — terakota kubah pemandian, biru pucat fasad masjid, hijau bukit, serta kelopak putih dan koral-aprikot bunga tergambar menyenangkan dan seimbang."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "olympus_xz_1",
       "brand": "Olympus",
       "model": "XZ-1",
@@ -1349,7 +1349,7 @@
       "tuning_notes": "Karakter warna hangat-kaya bak kartu pos, mikro-kontras tiga dimensi, dan transisi sorotan luwes tampil langsung pada Picture Mode bawaan (Natural / Vivid default JPEG, firmware Version 1.1)."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "olympus_camedia_c_5050_zoom",
       "brand": "Olympus",
       "model": "Camedia C-5050 Zoom",
@@ -1387,7 +1387,7 @@
       "tuning_notes": "Kedalaman warna pekat, kontras hitam dalam, dan ketajaman tegas merupakan ciri langsung JPEG bawaan standar (SOOC firmware v558-77/78)."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "fujifilm_finepix_z5fd",
       "brand": "Fujifilm",
       "model": "FinePix Z5fd",
@@ -1424,7 +1424,7 @@
       "tuning_notes": "Reproduksi warna hangat-menyenangkan dan penghalusan cahaya redup sudah muncul langsung pada mode standar bawaan (F-Standard SOOC JPEG, firmware Ver1.01). Fokus kalibrasi (Warna & White Balance): Pada sampel close-up bagel salmon asap (ISO 100), sains warna Fujifilm Super CCD langsung bersinar: jingga-koral salmon tampil lezat dan hangat, keju krim putih bersih, serta rona jari tangan alami dan menyanjung."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "yashica_t4",
       "brand": "Yashica (Kyocera)",
       "model": "Yashica T4",
@@ -1462,7 +1462,7 @@
       "tuning_notes": "Pisahkan karakter optik bodi/lensa dari lapisan film: Lensa tetap Carl Zeiss Tessar T 35mm f/3.5 menampilkan ketajaman sangat tegas dari tengah hingga tepi bingkai — tampak nyata pada kisi jendela gedung bertingkat (sampel 1), marka jalan dan papan penunjuk lalu lintas (sampel 2), serta garis diagonal dinding bergaris interior (sampel 3). Catatan audit (medium): Contoh campur emulsi film: lensa tetap konsisten secara optik, namun foto contoh memakai jenis film berbeda atau tidak dicantumkan."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "yashica_electro_35_gsn",
       "brand": "Yashica",
       "model": "Yashica Electro 35 GSN",
@@ -1496,7 +1496,7 @@
       "tuning_notes": "Pisahkan karakter optik bodi/lensa dari lapisan film: Lensa tetap 45mm f/1.7 menawarkan dua karakter jelas bergantung bukaan. Catatan audit (medium): Contoh campur emulsi film: lensa tetap konsisten secara optik, namun foto contoh memakai jenis film berbeda atau tidak dicantumkan."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "minolta_tc_1",
       "brand": "Minolta",
       "model": "Minolta TC-1",
@@ -1529,7 +1529,7 @@
       "tuning_notes": "Pisahkan karakter optik bodi/lensa dari lapisan film: Lensa asferis G-Rokkor 28mm f/3.5 menunjukkan ketajaman ekstrem dan kontras mikro luar biasa dari tengah sampai ujung sudut bingkai — terlihat pada teks papan toko, detail truk iklan, dan permukaan aspal (sampel 2) maupun ubin lantai serta kabel gang sempit (sampel 3). Catatan audit (medium): Contoh campur emulsi film: lensa tetap konsisten secara optik, namun foto contoh memakai jenis film berbeda atau tidak dicantumkan."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "minolta_hi_matic_7sii",
       "brand": "Minolta",
       "model": "Minolta Hi-Matic 7sII",
@@ -1562,7 +1562,7 @@
       "tuning_notes": "Pisahkan karakter optik bodi/lensa dari lapisan film: Lensa tetap Rokkor 40mm f/1.7 menampilkan ketajaman dan kontras mikro sangat tinggi — terlihat pada tekstur bata, cat grafiti, dan kaca berdebu jendela pabrik (sampel 1), ketegasan huruf papan gerobak jalanan serta pemisahan halus latar gedung jauh (sampel 2), hingga perbesaran uji resolusi jam menara di The Rokkor Files (sampel 3)."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "minolta_freedom_escort",
       "brand": "Minolta",
       "model": "Minolta Freedom Escort",
@@ -1593,7 +1593,7 @@
       "tuning_notes": "Pisahkan karakter optik bodi/lensa dari lapisan film: Berkat konstruksi 4 elemen, lensa 34mm f/3.5 memperlihatkan ketajaman merata yang melampaui kamera saku 3 elemen sezamannya — tampak jelas pada tekstur plester dinding, rangka sepeda, dan angka pintu merah \"21 23\" (sampel 35mmc) serta detail bata, besi pagar balkon, papan klaper, dan rangka kayu garasi di empat bingkai New Wave Pool."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "pentax_espio_mini",
       "brand": "Pentax",
       "model": "Pentax Espio Mini",
@@ -1628,7 +1628,7 @@
       "tuning_notes": "Pisahkan karakter optik bodi/lensa dari lapisan film: Walaupun hanya memakai desain triplet 3 elemen, lensa 32mm f/3.5 tampil mengejutkan tajam di pusat dan mid-frame — terbaca jelas pada papan menu warung di dinding ubin (sampel 1), huruf fasad toko bata merah (sampel 2), serta ranting pohon ek musim dingin (sampel 4). Catatan audit (medium): Contoh campur emulsi film: lensa tetap konsisten secara optik, namun foto contoh memakai jenis film berbeda atau tidak dicantumkan."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "pentax_pc35af",
       "brand": "Pentax (Asahi Optical)",
       "model": "Pentax PC35AF",
@@ -1662,7 +1662,7 @@
       "tuning_notes": "Pisahkan karakter optik bodi/lensa dari lapisan film: Lensa kaca 5 elemen 35mm f/2.8 menghadirkan ketajaman solid dan rendering organik bergaya awal 1980-an yang tidak terlalu klinis — terlihat pada lekukan gerbang logam (sampel 1), detail mural dan bangunan di sepanjang jalan kerikil (sampel 2), serta ukiran kendi kuningan dan punggung buku dalam ruang (sampel 3)."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "pentax_17",
       "brand": "Pentax (Ricoh Imaging)",
       "model": "Pentax 17",
@@ -1694,7 +1694,7 @@
       "tuning_notes": "Pisahkan karakter optik bodi/lensa dari lapisan film: Pelapisan optik HD modern terasa sangat kentara dibanding kamera half-frame era 1960–1970-an: kontras tinggi, jernih, nyaris bebas flare dan vignette sudut di bawah matahari langsung — tampak pada diptik jalanan dan mural warna, bingkai vertikal penyeberangan kota, serta diptik pintu stiker & pagar kayu (sampel Shoot It With Film)."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "konica_big_mini_bm_201",
       "brand": "Konica",
       "model": "Konica Big Mini BM-201",
@@ -1728,7 +1728,7 @@
       "tuning_notes": "Pisahkan karakter optik bodi/lensa dari lapisan film: Lensa tetap 4 elemen 35mm f/3.5 menghasilkan ketajaman mengesankan sejak bukaan penuh, bahkan pada jarak makro 0,35m (sampel bunga kucai ungu di 35mmc menunjukkan kelopak pusat sangat tajam dengan pemisahan latar lembut) hingga lanskap arsitektur pelabuhan (sampel 2 CC dan sampel perahu layar 35mmc). Catatan audit (medium): Contoh campur emulsi film: lensa tetap konsisten secara optik, namun foto contoh memakai jenis film berbeda atau tidak dicantumkan."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "konica_hexar_af",
       "brand": "Konica",
       "model": "Konica Hexar AF",
@@ -1765,7 +1765,7 @@
       "tuning_notes": "Pisahkan karakter optik bodi/lensa dari lapisan film: Lensa tetap 7 elemen Hexar 35mm f/2 menampilkan standar optik setara lensa rangefinder kelas atas. Catatan audit (medium): Contoh campur emulsi film: lensa tetap konsisten secara optik, namun foto contoh memakai jenis film berbeda atau tidak dicantumkan."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "nikon_l35af",
       "brand": "Nikon",
       "model": "Nikon L35AF",
@@ -1800,7 +1800,7 @@
       "tuning_notes": "Pisahkan karakter optik bodi/lensa dari lapisan film: Lensa 5 elemen berlapis ganda 35mm f/2.8 menampilkan ketajaman merata dari pusat hingga sudut dan kontras yang sangat mantap — terlihat jelas pada guratan perbukitan Lake District (sampel 1 CC) serta pantulan jembatan bata, pagar besi, dan dinding gudang di tepi kanal (sampel 2–3 dari 35mmc). Catatan audit (medium): Contoh campur emulsi film: lensa tetap konsisten secara optik, namun foto contoh memakai jenis film berbeda atau tidak dicantumkan."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "nikon_35ti",
       "brand": "Nikon",
       "model": "Nikon 35Ti",
@@ -1836,7 +1836,7 @@
       "tuning_notes": "Pisahkan karakter optik bodi/lensa dari lapisan film: Lensa 6 elemen NIKKOR 35mm f/2.8 menghasilkan ketajaman sangat tinggi dari pusat hingga sudut bingkai, nyaris bebas distorsi maupun vignette — terlihat pada detail bulu anjing dan serat denim jarak dekat disertai bokeh latar halus (sampel 1), ketajaman rangka jembatan dan dedaunan teluk Sydney (sampel 2), serta kontur punggung gunung bersalju (sampel 3)."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "canon_canonet_ql17_giii",
       "brand": "Canon",
       "model": "Canon Canonet QL17 GIII",
@@ -1869,7 +1869,7 @@
       "tuning_notes": "Pisahkan karakter optik bodi/lensa dari lapisan film: Lensa tetap Canon 40mm f/1.7 mencapai ketajaman puncak dan kontras mikro sangat tegas saat ditutup ke bukaan sedang — tampak jelas pada serat renda tirai dan cat kayu mengelupas pintu kafe (sampel 1), detail jembatan serta kubah di seberang sungai berarus deras (sampel 2), hingga tekstur bata dinding gang sempit dari depan ke belakang (sampel 3)."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "canon_sure_shot_max",
       "brand": "Canon",
       "model": "Canon Sure Shot Max",
@@ -1902,7 +1902,7 @@
       "tuning_notes": "Pisahkan karakter optik bodi/lensa dari lapisan film: Lensa tetap 3 elemen 38mm f/3.5 menghasilkan ketajaman tengah hingga tepi yang bersih serta lebih hidup dibanding kamera zoom saku awal 1990-an — tampak pada huruf spanduk dan kisi pagar kawat (sampel 1) serta garis tiang lampu dan siluet pegunungan di bawah bendera besar (sampel 2). Catatan audit (low): 0 foto CC/PD; hanya 2 foto B&W sementara dari 1 galeri ulasan (35mmc), tanpa sampel warna."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "olympus_xa",
       "brand": "Olympus",
       "model": "Olympus XA",
@@ -1938,7 +1938,7 @@
       "tuning_notes": "Pisahkan karakter optik bodi/lensa dari lapisan film: Ketiga foto sampel lanskap sungai Teslin–Yukon tahun 1988 memperlihatkan tanda tangan optik F.Zuiko 35mm f/2.8 yang paling ikonik: vignette sudut gelap yang nyata dan alami pada bidang langit biru maupun awan mendung (sangat tampak di sudut kiri atas dan kanan atas sampel 1 dan 2). Catatan audit (medium): Contoh campur emulsi film: lensa tetap konsisten secara optik, namun foto contoh memakai jenis film berbeda atau tidak dicantumkan."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "ricoh_gr1v",
       "brand": "Ricoh",
       "model": "Ricoh GR1v",
@@ -1973,7 +1973,7 @@
       "tuning_notes": "Pisahkan karakter optik bodi/lensa dari lapisan film: Lensa 7 elemen asferis GR 28mm f/2.8 menampilkan ketajaman sudut-ke-sudut dan kontras tinggi yang sangat tegas — nyata terlihat pada tekstur salju, kulit tongkang tua, dan jendela bangunan bata di belakang kanal (sampel 4 di 35mmc), perspektif jalan aspal lebar (sampel 1), siluet menara sungai saat fajar (sampel 2), serta kontras ekstrem penumpang stasiun melawan cahaya balik (sampel 3)."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "rollei_35",
       "brand": "Rollei",
       "model": "Rollei 35",
@@ -2009,7 +2009,7 @@
       "tuning_notes": "Pisahkan karakter optik bodi/lensa dari lapisan film: Lensa lipat Carl Zeiss Tessar 40mm f/3.5 menghasilkan gambar sangat renyah dengan kontras klasik tegas dan garis arsitektur yang lurus rapi — sangat terlihat pada ukiran bola logam dan tekstur granit gedung Dublin (sampel 1), bentang luas kota pelabuhan Bergen dengan ruang tajam dalam dari bukaan fokus zona (sampel 2), serta geometri simetris kubah kaca oktagonal (sampel 3)."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "kodak_ektar_h35",
       "brand": "Kodak (RETO Production)",
       "model": "Kodak Ektar H35",
@@ -2045,7 +2045,7 @@
       "tuning_notes": "Pisahkan karakter optik bodi/lensa dari lapisan film: Seluruh ciri lo-fi kamera ini tampak langsung dan ekstrem pada ketiga sampel vertikal 3:4. Catatan audit (medium): Contoh campur emulsi film: lensa tetap konsisten secara optik, namun foto contoh memakai jenis film berbeda atau tidak dicantumkan."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "olympus_pen_ft",
       "brand": "Olympus",
       "model": "Olympus Pen FT",
@@ -2079,7 +2079,7 @@
       "tuning_notes": "Pisahkan karakter optik bodi/lensa dari lapisan film: Bodi SLR mekanisnya netral terhadap warna, namun menghadirkan dua ciri utama yang kontras dengan kamera half-frame sederhana: format diptik vertikal 18×24mm bersekat garis hitam dengan butiran grain yang jelas lebih besar saat diperbesar (tampak nyata pada bata, permukaan dinding gelap, dan panel kayu di ketiga sampel), dipadukan dengan ketajaman kaca SLR Zuiko serta kendali ruang tajam sempit (shallow DOF) — terbukti sangat jelas pada sampel 2 (irisan jeruk di atas meja dengan latar buram lembut sekaligus daun palem tajam di depan pagar kayu)."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "canon_demi_ee17",
       "brand": "Canon",
       "model": "Canon Demi EE17",
@@ -2114,7 +2114,7 @@
       "tuning_notes": "Pisahkan karakter optik bodi/lensa dari lapisan film: Ketiga sampel CC memperlihatkan rentang karakter lensa 30mm f/1.7 dengan sangat gamblang. Catatan audit (medium): Contoh campur emulsi film: lensa tetap konsisten secara optik, namun foto contoh memakai jenis film berbeda atau tidak dicantumkan."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "kodak_funsaver",
       "brand": "Kodak",
       "model": "Kodak FunSaver",
@@ -2152,7 +2152,7 @@
       "tuning_notes": "Pisahkan karakter optik bodi/lensa dari lapisan film: Pada ketiga sampel CC luar ruang dan jembatan The Darkroom, ketajaman cukup terbaca di bagian tengah bingkai namun cepat melunak ke arah pinggir dan keempat sudut (tampak jelas pada batang pohon tepi kanan sampel danau, tepi bawah jalan, serta struktur baja tepi jembatan), disertai sedikit aberasi warna tipis pada tepi kontras tinggi dan vignette gelap ringan-sedang di sudut atas pada langit cerah."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "ilford_hp5_plus_single_use_camera",
       "brand": "Ilford",
       "model": "Ilford HP5 Plus Single Use Camera",
@@ -2184,7 +2184,7 @@
       "tuning_notes": "Pisahkan karakter optik bodi/lensa dari lapisan film: Ketiga sampel visual (gedung Art Deco Tomorrowland, belakang mobil klasik perak di terik matahari, dan wastafel berlilin redup di The Darkroom) memperlihatkan ketajaman tengah yang rapi untuk kamera sekali pakai, disertai pelunakan sudut dan distorsi barel halus di tepi bingkai serta pendaran sorotan lembut (glow) di sekitar nyala lilin dan pantulan krom terik."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "ilford_xp2_super_single_use_camera",
       "brand": "Ilford",
       "model": "Ilford XP2 Super Single Use Camera",
@@ -2215,7 +2215,7 @@
       "tuning_notes": "Pisahkan karakter optik bodi/lensa dari lapisan film: Berbagi konstruksi optik sekali pakai yang serupa dengan HP5 Plus Single Use — bagian tengah bingkai terbaca cukup rapi pada sinar matahari penuh (dinding granit tebing dan rangka baja jembatan The Darkroom), namun pinggir serta sudut bingkai melunak lembut dengan sedikit vignette tipis. Catatan audit (medium): 0 foto CC/PD lokal; bukti visual hanya 2 foto sementara (< 3) dari 1 galeri ulasan (The Darkroom), ditopang 3 ulasan konsisten."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "lomography_simple_use_reloadable_film_camera",
       "brand": "Lomography",
       "model": "Lomography Simple Use Reloadable Film Camera",
@@ -2251,7 +2251,7 @@
       "tuning_notes": "Pisahkan karakter optik bodi/lensa dari lapisan film: Pada ketiga sampel CC Flickr terlihat ciri optik lo-fi yang sangat konsisten: bagian tengah terbaca cukup jelas namun sudut bingkai melunak tajam (tampak nyata pada sudut papan plang parkir dan semak tepi kanan sampel 2), distorsi barel melengkung kentara pada garis lurus dekat bingkai (jelas pada garis horizontal bukaan kayu sampel 3), vignette sudut ringan-sedang, dan pinggiran aberasi kromatik halus di tepi kontras tinggi."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "polaroid_sun_660_autofocus",
       "brand": "Polaroid",
       "model": "Polaroid Sun 660 Autofocus",
@@ -2284,7 +2284,7 @@
       "tuning_notes": "Pisahkan karakter optik bodi/lensa dari lapisan film: Berkat sistem autofokus ultrasonik Sonar, subjek utama pada seluruh sampel yang diperiksa (menara SPBU Art Deco, jeruji jendela & mural dinding, serta batang pohon tepi jalan) tampil jauh lebih terfokus tajam dan konsisten di area tengah dibanding kamera kotak 600 fokus tetap, lalu perlahan melunak dengan vignette tipis yang halus di keempat sudut."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "polaroid_spectra",
       "brand": "Polaroid",
       "model": "Polaroid Spectra",
@@ -2318,7 +2318,7 @@
       "tuning_notes": "Pisahkan karakter optik bodi/lensa dari lapisan film: Pada kedua pindaian cetak bersih yang diperiksa (sepeda motor Triumph + pengendara berhelm penuh, serta papan nama Sabatino Moped Scooter Vintage dari Blue Moon Camera Codex), perbedaan kualitas optiknya langsung terlihat: proporsi persegi panjang yang lebih lega menghadirkan bingkai sinematik dibanding format persegi 600, ketajaman tengah dari lensa Quintic 3 elemen dan Sonar AF terasa lebih bersih dan rapi pada kisi mesin motor maupun tipografi papan nama, disertai vignette lembut yang nyata di keempat sudut serta pemisahan latar yang halus."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "polaroid_now_gen_2",
       "brand": "Polaroid",
       "model": "Polaroid Now Gen 2",
@@ -2351,7 +2351,7 @@
       "tuning_notes": "Pisahkan karakter optik bodi/lensa dari lapisan film: Pada pindaian cetak gurun Flickr CC (Polaroid Now 2023) dan pengamatan ulasan Polaroid Now Gen 2 (Digital Camera World, Chris Kendrick, Myles Katherine), ketajaman cukup rapi di bidang tengah subjek namun tepi dan keempat sudut tetap terasa lembut berkabut dengan sedikit vignette halus. Catatan audit (medium): Foto contoh diperiksa visual < 3 (hanya 2: 1 Flickr CC + 1 sampel ulasan Myles Katherine)."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "fujifilm_instax_wide_300",
       "brand": "Fujifilm",
       "model": "Instax Wide 300",
@@ -2386,7 +2386,7 @@
       "tuning_notes": "Pisahkan karakter optik bodi/lensa dari lapisan film: Pada pindaian cetak asli CC0 (Donald Cousens Parkway and Highway 7) tampak jelas betapa bingkai lanskap lebar 62×99mm memberi napas komposisi yang lapang dan sinematik. Catatan audit (low): Bukti visual sangat terbatas: hanya 1 pindaian cetak fisik (CC0 Wikimedia) yang diperiksa langsung."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "fujifilm_instax_square_sq6",
       "brand": "Fujifilm",
       "model": "Instax Square SQ6",
@@ -2420,7 +2420,7 @@
       "tuning_notes": "Pisahkan karakter optik bodi/lensa dari lapisan film: Pada pindaian cetak etalase roti & gandum kering dari Fstoppers, format persegi 62×62mm memberi aura retro klasik Polaroid tetapi dengan ketajaman tengah yang lebih terjaga saat zona fokus sesuai (tangkai gandum dan serat peti kayu tampak jelas), sedikit pendaran/flare lembut pada pantulan kaca etalase di sudut kanan atas, serta pelunakan halus ke tepi bingkai."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "fujifilm_instax_mini_11",
       "brand": "Fujifilm",
       "model": "Instax Mini 11",
@@ -2452,7 +2452,7 @@
       "tuning_notes": "Pisahkan karakter optik bodi/lensa dari lapisan film: Pengamatan langsung atas dinding kumpulan cetakan uji Popular Photography (sekitar 15 cetakan non-wajah meliputi dermaga kayu, pantai, langit berawan, rumah putih, tanaman hias pot, bunga putih, pohon salju, dan anjing hitam di beranda) langsung membuktikan keunggulan utama Mini 11 yang dipuji DPReview dan Camera Labs: eksposur otomatis penuh jauh lebih konsisten dibanding seri Mini lama sehingga cetakan luar ruang maupun interior jarang jatuh gelap total atau terbakar habis."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "lomography_diana_f_plus",
       "brand": "Lomography",
       "model": "Diana F+",
@@ -2486,7 +2486,7 @@
       "tuning_notes": "Pisahkan karakter optik bodi/lensa dari lapisan film: Karakternya amat dominan dan konsisten lintas seluruh sampel yang diperiksa (hidran merah, hutan inframerah 6×6, meja makan dekat jendela, tembok kawat berduri, eksposur ganda atap rumah, serta sepeda biru di depan pintu garasi): vignette gelap sangat pekat di keempat sudut membingkai gambar seperti terowongan nostalgia, ketajaman hanya berada di area tengah lalu melunak menjadi pendaran kabur radial lembut seperti lukisan dengan lengkungan distorsi barel halus pada garis lurus (tampak jelas pada panel pintu garasi), serta pendaran sorotan (dreamy glow) yang kuat di sekitar jendela dan langit terang."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "lomography_la_sardina",
       "brand": "Lomography",
       "model": "La Sardina",
@@ -2522,7 +2522,7 @@
       "tuning_notes": "Pisahkan karakter optik bodi/lensa dari lapisan film: Ketiga sampel CC (tangga monumen, menara gedung mendongak, dan danau pepohonan musim gugur) secara gamblang menampilkan tanda tangan optik 22mm La Sardina: perspektif sudut amat lebar yang mendramatisasi garis arsitektur dan kedalaman ruang, vignette sudut gelap yang sangat nyata di keempat pojok (mencolok baik pada langit B&W maupun langit biru cerah sampel 3), ketajaman tengah cukup tegas namun cepat luruh menjadi kabur lembut di pinggir kiri-kanan (sangat jelas pada dedaunan tepi kanan sampel danau), serta sedikit distorsi tepi khas plastik."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "camp_snap_camera",
       "brand": "Camp Snap",
       "model": "Camp Snap Camera",
@@ -2557,7 +2557,7 @@
       "tuning_notes": "Karakter foto berasal langsung dari profil JPEG bawaan pabrik — revisi awal (v101/v103) terpasang default filter Vintage bernuansa hangat-kehijauan, sementara revisi selanjutnya memungkinkan pengguna mengunggah profil Standard, Vintage, Black & White, atau custom LUT/filter melalui berkas firmware komputer. Catatan audit (medium): 0 foto CC/PD lokal; bukti visual hanya 2 foto sementara (< 3) dari 1 galeri ulasan (35mmc), ditopang 4 ulasan konsisten."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "nintendo_game_boy_camera",
       "brand": "Nintendo",
       "model": "Game Boy Camera",
@@ -2592,7 +2592,7 @@
       "tuning_notes": "Tampilan ekstrem 128×112 berpalet 4 tingkat abu-abu berasal secara mutlak dari perangkat keras sensor 2-bit bawaan (tidak dapat diubah ke warna penuh). Fokus kalibrasi (Resolusi Mikro & Piksel 8-Bit): Pada ketiga tangkapan mentah 128×112 CC/CC0 (trem Dunedin, sedan parkir, dan pasangan stereo Subaru 3D Liberty), seluruh citra tersusun atas blok piksel persegi kasar bergaya 8-bit tanpa peredaman atau anti-aliasing sehingga detail halus melebur menjadi siluet grafis ikonik."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "sony_ericsson_k800i",
       "brand": "Sony Ericsson",
       "model": "Sony Ericsson K800i",
@@ -2630,7 +2630,7 @@
       "tuning_notes": "Karakter utama muncul langsung pada setelan bawaan otomatis (default JPEG Cyber-shot) tanpa efek tambahan; ponsel menyediakan efek opsional (Black & white, Negative, Sepia, Solarize) dan pilihan adegan, namun ketiga sampel CC yang diperiksa adalah SOOC langsung dari firmware bawaan Sony Ericsson."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "nokia_n95",
       "brand": "Nokia",
       "model": "Nokia N95",
@@ -2666,7 +2666,7 @@
       "tuning_notes": "Karakter foto berasal dari mode otomatis standar JPEG Symbian S60 (tanpa filter Color Tone Sepia/B&W/Vivid); ulasan GSMArena dan All About Symbian mencatat bahwa beberapa mode adegan (Scene Mode) dapat mendorong penajaman tepi lebih agresif, namun ketiga sampel CC yang diperiksa adalah EXIF SOOC Nokia N95."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "nokia_n8",
       "brand": "Nokia",
       "model": "Nokia N8",
@@ -2700,7 +2700,7 @@
       "tuning_notes": "Seluruh tampilan alami menyerupai kamera kompak saku muncul langsung pada setelan bawaan otomatis (default JPEG Symbian^3) tanpa filter Color Tone tambahan; ketiga sampel CC yang diperiksa adalah tangkapan standar tanpa olah lanjut."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "nokia_808_pureview",
       "brand": "Nokia",
       "model": "Nokia 808 PureView",
@@ -2736,7 +2736,7 @@
       "tuning_notes": "Karakter paling ikonik berasal dari mode bawaan PureView oversampling (5 MP / 8 MP default JPEG) yang memadatkan beberapa piksel menjadi satu piksel bersih bertekstur organik; mode Creative menyediakan pilihan resolusi penuh 34–38 MP (detail maksimal tetapi butiran lebih terasa) serta setelan saturasi/kontras, namun ketiga sampel CC yang diperiksa adalah EXIF SOOC 808 PureView."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "apple_iphone_3gs",
       "brand": "Apple",
       "model": "iPhone 3GS",
@@ -2770,7 +2770,7 @@
       "tuning_notes": "Aplikasi kamera bawaan iOS 3–4 sangat minimalis tanpa mode adegan, filter warna, maupun HDR (HDR baru hadir mulai iPhone 4 / iOS 4.1), sehingga seluruh ciri khas berasal 100% dari JPEG otomatis bawaan kamera."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "samsung_galaxy_s_ii",
       "brand": "Samsung",
       "model": "Galaxy S II",
@@ -2807,7 +2807,7 @@
       "tuning_notes": "Karakter tajam, kontras tegas, dan saturasi warna hidup berasal langsung dari pemrosesan JPEG otomatis bawaan aplikasi kamera TouchWiz Android (tanpa perlu mengaktifkan filter Negative/Sepia/Grayscale maupun mode adegan khusus); sampel 1–2 merupakan SOOC firmware GT-I9100 murni (sampel 3 membawa jejak simpan ulang Aviary, diverifikasi konsisten dengan sampel 1–2 dan ulasan)."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "sony_cyber_shot_dsc_w55",
       "brand": "Sony",
       "model": "Cyber-shot DSC-W55",
@@ -2842,7 +2842,7 @@
       "tuning_notes": "Karakter hangat-pekat dan kontras khas CCD 2000-an muncul langsung pada pengaturan bawaan (default SOOC JPEG / Normal); kamera menyediakan mode warna Vivid, Natural, Sepia, dan B&W, tetapi ketiga foto sampel EXIF yang diperiksa berasal dari keluaran JPEG standar kamera."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "sony_cyber_shot_dsc_t7",
       "brand": "Sony",
       "model": "Cyber-shot DSC-T7",
@@ -2878,7 +2878,7 @@
       "tuning_notes": "Karakter warna yang relatif bersih-alami namun bertekstur lembut berasal dari pengaturan bawaan (default SOOC JPEG) pada optik lipat internal; tidak membutuhkan mode warna khusus, meski kamera menyediakan opsi Natural, Vivid, Sepia, dan B&W."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "sony_mavica_mvc_fd7",
       "brand": "Sony",
       "model": "Mavica MVC-FD7",
@@ -2915,7 +2915,7 @@
       "tuning_notes": "Karakter lo-fi 1997 muncul sepenuhnya dari JPEG bawaan 640×480 langsung ke disket (pilihan Standard vs Fine mengatur tingkat kompresi, serta opsi Picture Effect seperti Sepia/Monotone/Pastel jarang dipakai dibanding warna standar bawaan). Catatan audit (medium): 0 foto tunggal 640x480 CC/PD lokal (hanya 1 kolase grid 100 foto CC di Wikimedia + 5 sampel sementara lintas 2 arsip)."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "canon_powershot_g10",
       "brand": "Canon",
       "model": "PowerShot G10",
@@ -2950,7 +2950,7 @@
       "tuning_notes": "Karakter tajam-kontras dengan warna kaya hadir sejak JPEG standar bawaan (default DIGIC 4); mode My Colors (Vivid, Positive Film, Neutral, B&W) tersedia untuk memodifikasi saturasi, sedangkan pemotretan RAW dapat meredam pemotongan sorotan langit terang dibanding JPEG bawaan."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "canon_ixy_digital_110_is",
       "brand": "Canon",
       "model": "IXY Digital 110 IS",
@@ -2985,7 +2985,7 @@
       "tuning_notes": "Palet warna hangat-hidup yang ramah kulit dihasilkan langsung pada mode Auto/Program JPEG bawaan (dengan bantuan i-Contrast opsional untuk menahan bayangan); opsi My Colors tersedia, namun seluruh sampel yang diperiksa adalah keluaran JPEG standar kamera."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "fujifilm_finepix_f10",
       "brand": "Fujifilm",
       "model": "FinePix F10",
@@ -3020,7 +3020,7 @@
       "tuning_notes": "Karakter warna hangat bernuansa merah kaya dan performa ISO tinggi bersih muncul langsung pada mode bawaan (F-Standard SOOC JPEG); kamera juga menyediakan mode F-Chrome (lebih jenuh ala film slide) dan B&W, tetapi ketiga foto sampel EXIF menunjukkan langsung keluaran khas firmware bawaan F10."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "nikon_coolpix_s3300",
       "brand": "Nikon",
       "model": "Coolpix S3300",
@@ -3054,7 +3054,7 @@
       "tuning_notes": "Seluruh ciri visual yang diamati berasal dari setelan bawaan (Auto/Standard SOOC JPEG); kamera memiliki efek Filter Effects (Soft, Nostalgic Sepia, High-Contrast Mono), namun ketiga foto sampel EXIF COOLPIX S3300V1.0 merupakan keluaran standar langsung dari kamera."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "casio_exilim_ex_z1080",
       "brand": "Casio",
       "model": "Exilim EX-Z1080",
@@ -3089,7 +3089,7 @@
       "tuning_notes": "Ciri hangat-pekat di siang hari dan kelembutan ber-noise pada malam hari muncul langsung pada JPEG bawaan (Auto / Best Shot standar); kamera menawarkan puluhan adegan Best Shot (termasuk Anti-Shake berbasis ISO tinggi), namun foto sampel yang diperiksa adalah hasil asli sebelum olah efek tambahan."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "olympus_mju_700",
       "brand": "Olympus",
       "model": "µ [mju:] 700",
@@ -3128,7 +3128,7 @@
       "tuning_notes": "Karakter lembut-pastel dan sorotan mudah memudar berasal langsung dari JPEG standar bawaan (TruePic TURBO default) tanpa perlu mode efek khusus; mode Digital Image Stabilization mendorong ISO lebih tinggi di cahaya redup sehingga mempertebal butiran noise."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "ricoh_gr_digital_iii",
       "brand": "Ricoh",
       "model": "GR Digital III",
@@ -3164,7 +3164,7 @@
       "tuning_notes": "Ketajaman optik luar biasa dan rona hangat-pekat bernuansa analog sudah tampak langsung pada JPEG standar bawaan (default GR Engine III) seperti pada ketiga sampel warna EXIF; namun sebagian besar reputasi ikonik kamera ini juga bertumpu pada mode JPEG khusus dalam kamera, terutama High Contrast B&W (hitam-putih pekat bertekstur gritty seperti film pushed) dan Positive Film (warna pekat berkontras kuat) — keduanya dapat pula diolah dari DNG RAW."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "sigma_dp1_merrill",
       "brand": "Sigma",
       "model": "DP1 Merrill",
@@ -3201,7 +3201,7 @@
       "tuning_notes": "Karakter ketajaman ekstrem dan kontras mikro paling optimal berasal dari berkas Foveon X3 RAW (X3F) yang dikembangkan lewat Sigma Photo Pro (SPP) (seperti pada sampel 1 & 3 yang tercatat EXIF SIGMA Photo Pro 6.3.0), meski mode warna bawaan (Standard, Vivid, Landscape, Monochrome) juga mewarisi perincian per-piksel tanpa interpolasi Bayer."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "fujifilm_x_pro1",
       "brand": "Fujifilm",
       "model": "X-Pro1",
@@ -3238,7 +3238,7 @@
       "tuning_notes": "Karakter warna organik khas Fujifilm hadir kuat pada JPEG bawaan lewat Film Simulations (Provia/Standard sebagai setelan dasar, Velvia untuk hijau/warna lebih pekat, Astia untuk kulit lembut, serta Pro Neg. Catatan audit (medium): Kamera mirrorless berlensa tukar (mount Fujifilm X); karakter optik bervariasi antar lensa sampel walau sensor X-Trans intrinsik."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "sony_cyber_shot_dsc_rx100",
       "brand": "Sony",
       "model": "Cyber-shot DSC-RX100",
@@ -3276,7 +3276,7 @@
       "tuning_notes": "Karakter bersih, netral, dan berentang dinamis lega hadir langsung pada JPEG standar bawaan (Creative Style: Standard + DRO) (seperti sampel 2 & 3 EXIF SOOC DSC-RX100 v1.00), sementara pemotretan RAW membuka ruang pemulihan bayangan dan sorotan lebih jauh; kamera juga menyediakan Creative Styles (Vivid, Deep, B&W) dan Picture Effects."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "pentax_k1000",
       "brand": "Pentax (Asahi Optical)",
       "model": "K1000",
@@ -3312,7 +3312,7 @@
       "tuning_notes": "Pisahkan karakter optik bodi/lensa dari lapisan film: Sebagai bodi SLR mekanis penuh, K1000 bersifat netral terhadap warna dan grain film; karakter optik hadir dari pasangan lensa Pentax K berpelapis Super-Multi-Coating (SMC). Catatan audit (medium): Contoh campur: bodi kamera film berlensa tukar dengan lensa dan emulsi film berbeda-beda/sebagian tidak tercatat."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "olympus_om_1",
       "brand": "Olympus",
       "model": "OM-1",
@@ -3349,7 +3349,7 @@
       "tuning_notes": "Pisahkan karakter optik bodi/lensa dari lapisan film: Bodi mekanis OM-1 tidak memberi warna sendiri; seluruh kekuatan optiknya muncul dari lensa-lensa Zuiko yang ringkas namun tajam. Catatan audit (medium): Contoh campur: bodi kamera film berlensa tukar dengan lensa dan emulsi film berbeda-beda/sebagian tidak tercatat."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "rollei_rolleiflex_2_8f",
       "brand": "Rollei (Franke & Heidecke)",
       "model": "Rolleiflex 2.8F",
@@ -3383,7 +3383,7 @@
       "tuning_notes": "Pisahkan karakter optik bodi/lensa dari lapisan film: Karena lensa 80mm f/2.8 terpasang permanen pada format persegi 6×6cm, karakter optiknya sangat konsisten lintas roll film. Catatan audit (medium): Contoh campur emulsi film: lensa tetap konsisten secara optik, namun foto contoh memakai jenis film berbeda atau tidak dicantumkan."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "mamiya_7",
       "brand": "Mamiya",
       "model": "Mamiya 7",
@@ -3419,7 +3419,7 @@
       "tuning_notes": "Pisahkan karakter optik bodi/lensa dari lapisan film: Tanpa hentakan cermin SLR dan dengan konstruksi optik modern berformat negatif besar 6×7cm, ketiga sampel memperlihatkan ketajaman luar biasa jernih dari tengah hingga tepi disertai kontras mikro bersih dan distorsi geometris amat rendah. Catatan audit (medium): Contoh campur: bodi kamera film berlensa tukar dengan lensa dan emulsi film berbeda-beda/sebagian tidak tercatat."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "pentax_67",
       "brand": "Pentax (Asahi Optical)",
       "model": "Pentax 67",
@@ -3456,7 +3456,7 @@
       "tuning_notes": "Pisahkan karakter optik bodi/lensa dari lapisan film: Luas negatif 6×7cm berpadu optik Pentax 67 berbukaan lebar maupun sudut lebar menghasilkan perincian amat kaya dengan butiran film hampir tak terlihat. Catatan audit (medium): Contoh campur: bodi kamera film berlensa tukar dengan lensa dan emulsi film berbeda-beda/sebagian tidak tercatat."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "sony_handycam_dcr_vx1000",
       "brand": "Sony",
       "model": "Handycam DCR-VX1000",
@@ -3493,7 +3493,7 @@
       "tuning_notes": "Tampilan ikoniknya berasal dari mode video MiniDV 3-CCD interlaced 4:3 standar bawaan (sering disertai sedikit setelan Custom Preset penajaman/warna atau adaptor lensa fisheye Century Optics pada budaya video skate, namun karakter warna hangat-pekat dan pendaran sorotannya melekat pada arsitektur 3-CCD + codec DV-25 bawaan). Catatan audit (low): 0 foto CC/PD; hanya 2 frame still sementara dari 1 arsip (Internet Archive) untuk camcorder video tanpa inspeksi gerak interlaced."
     },
     {
-      "schemaVersion": 4,
+      "schemaVersion": 5,
       "id": "panasonic_ag_dvx100",
       "brand": "Panasonic",
       "model": "AG-DVX100",

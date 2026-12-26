@@ -3,12 +3,14 @@ package com.retrocam.app.recipe
 /** Picker groups in plain words; every catalog `iconType` belongs to exactly one group. */
 enum class CameraGroup(val label: String, val iconTypes: Set<String>) {
     DIGITAL("Digital", setOf("compact_digital")),
-    FILM("Film 35mm", setOf("compact_film", "slr_film", "half_frame")),
+    DIGITAL_SLR("SLR digital", setOf("slr_digital")),
+    FILM("Film 35mm", setOf("compact_film", "slr_film", "half_frame", "panoramic")),
     INSTANT("Instan", setOf("instant")),
+    CINEMA("Sinema", setOf("cine_film", "cinema_digital")),
+    CAMCORDER("Camcorder", setOf("camcorder", "action_cam")),
     PHONE("Ponsel", setOf("camera_phone")),
     PLASTIC("Plastik & sekali pakai", setOf("toy_lens", "disposable")),
-    MEDIUM_FORMAT("Format medium", setOf("medium_format")),
-    CAMCORDER("Camcorder", setOf("camcorder")),
+    MEDIUM_FORMAT("Format medium & besar", setOf("medium_format", "large_format")),
     ;
 
     fun contains(camera: CameraSpec): Boolean = camera.iconType in iconTypes
@@ -20,7 +22,9 @@ enum class FilmGroup(val label: String, val archetypes: Set<String>) {
     PORTRAIT("Potret", setOf("soft_portrait_pastel")),
     VIVID("Cerah", setOf("vivid_daylight_coastal")),
     NIGHT("Malam", setOf("night_tungsten_cinema")),
+    CINEMA("Sinema", setOf("cinema_film")),
     MONOCHROME("Hitam putih", setOf("monochrome_bw")),
+    HISTORIC("Cetak kuno", setOf("historic_print")),
     EXPERIMENTAL("Eksperimen", setOf("experimental_altered")),
     ;
 

@@ -28,7 +28,17 @@ data class DateStampSpec(
     val defaultOn: Boolean,
     val format: String,
     val color: String,
-)
+) {
+    companion object {
+        /** Digits burnt in by the lamps in the back of a film camera. */
+        const val DIGITS = "yy MM dd"
+
+        /** Date and time as a video recorder writes them. */
+        const val RECORDER = "recorder"
+
+        val FORMATS = setOf(DIGITS, RECORDER)
+    }
+}
 
 @Serializable
 data class CameraBodyOpticsSpec(
@@ -37,7 +47,67 @@ data class CameraBodyOpticsSpec(
     val bloomIntensity: Float = 0f,
     val chromaticAberration: Float = 0f,
     val lightLeakIntensity: Float = 0f,
+    /** Curved lines of a lens that cannot be taken off, as [DistortionSpec.k1]. */
+    val distortion: Float = 0f,
+    val flare: Float = 0f,
 )
+
+/**
+ * A picture made of few points: early sensors, tape, and small screens. The look is drawn on a canvas of
+ * that size first and enlarged afterwards. Everything but [lines] runs from 0 to 1.
+ */
+@Serializable
+data class SignalSpec(
+    /** Points along the short side of the picture. */
+    val lines: Int,
+    /** 0 lets the points melt into each other, 1 shows them as squares. */
+    val edge: Float = 0f,
+    /** Colours that smear to the right, as on tape. */
+    val bleed: Float = 0f,
+    /** Rows that do not start exactly below each other. */
+    val jitter: Float = 0f,
+    /** Noise, streaks, and the torn rows at the lower edge of a tape that was played often. */
+    val wear: Float = 0f,
+    /** Dark gaps between the rows of a tube. */
+    val scan: Float = 0f,
+    /** Shadow beside strong edges, from sharpening in the recorder. */
+    val ringing: Float = 0f,
+    /** Blocks from strong compression. */
+    val blocks: Float = 0f,
+    /** The only tones there are, from dark to light; empty for all colours. */
+    val tones: List<String> = emptyList(),
+    /** Pattern of points between two tones. */
+    val dither: Float = 0f,
+    /** How much of [tones] is used; the strength of the look sets it. */
+    val toned: Float = 1f,
+) {
+    companion object {
+        /** Coarser is no picture any more, finer cannot be told from all points. */
+        val LINES = 48..1440
+        const val MOST_TONES = 8
+    }
+}
+
+/**
+ * What happens to a film on its way through a camera and a projector, each from 0 to 1. It moves in the
+ * live picture and in a video, and stands still in a photo.
+ */
+@Serializable
+data class ReelSpec(
+    /** The picture wanders in the gate. */
+    val weave: Float = 0f,
+    val flicker: Float = 0f,
+    val dust: Float = 0f,
+    val scratches: Float = 0f,
+    /** Rounded corners of the gate: their radius as a part of the short side. */
+    val gate: Float = 0f,
+) {
+    val isNone: Boolean get() = this == NONE
+
+    companion object {
+        val NONE = ReelSpec()
+    }
+}
 
 @Serializable
 data class CameraParameterDefaults(
@@ -78,6 +148,10 @@ data class CameraSpec(
     val sharpen: Float? = null,
     val dateStamp: DateStampSpec? = null,
     val bodyOptics: CameraBodyOpticsSpec? = null,
+    val signal: SignalSpec? = null,
+    val reel: ReelSpec? = null,
+    /** What the lens of the camera itself does beyond drawing sharply. */
+    val trick: LensTrickSpec? = null,
     val notes: String = "",
     @SerialName("tuning_notes")
     val tuningNotes: String = "",
@@ -107,6 +181,43 @@ data class DistortionSpec(
     val k1: Float,
 )
 
+/**
+ * Glass that does more than draw sharply: filters in front of a lens, and lenses loved for a fault. All
+ * strengths run from 0 to 1.
+ */
+@Serializable
+data class LensTrickSpec(
+    /** Points of the stars around lamps; 2 draws one line from side to side. */
+    val rays: Int = 0,
+    val rayStrength: Float = 0f,
+    /** Length of a ray as a part of the short side. */
+    val rayLength: Float = 0.3f,
+    /** Degrees the star is turned. */
+    val rayAngle: Float = 0f,
+    val rayColor: String = "#FFFFFF",
+    /** Haze around everything bright, and softer contrasts. */
+    val mist: Float = 0f,
+    /** The background turns around the middle. */
+    val swirl: Float = 0f,
+    /** Only a band across the picture stays sharp, as on photos of models. */
+    val miniature: Float = 0f,
+    /** The subject repeats towards the sides. */
+    val prism: Float = 0f,
+    /** Upright grooves break the picture into strips. */
+    val reeded: Float = 0f,
+    /** The lens draws only a disc and leaves the corners black. */
+    val circle: Float = 0f,
+) {
+    val isNone: Boolean get() = this == NONE
+
+    /** Light spreads far beyond the lamp it comes from. */
+    val glows: Boolean get() = (rays > 1 && rayStrength > 0f) || mist > 0f
+
+    companion object {
+        val NONE = LensTrickSpec()
+    }
+}
+
 @Serializable
 data class LensSpec(
     val schemaVersion: Int,
@@ -120,7 +231,19 @@ data class LensSpec(
     val distortion: DistortionSpec,
     val chromaticAberration: Float,
     val flare: Float,
+    val trick: LensTrickSpec = LensTrickSpec.NONE,
     val notes: String,
+)
+
+/** How a film draws one family of colours. */
+@Serializable
+data class DyeShift(
+    /** Degrees around the colour circle; more than half a turn where the family beside it needs it to get there the same way. */
+    val turn: Float = 0f,
+    /** 0 takes the colour away, 1 keeps it, up to 3 for much more of it. */
+    val strength: Float = 1f,
+    /** Brighter above 0, darker below, -1 to 1. */
+    val light: Float = 0f,
 )
 
 @Serializable
@@ -133,6 +256,12 @@ data class FilmGradeSpec(
     val highlightTint: String,
     val shadowTint: String,
     val tintStrength: Float,
+    /** Families of colours this film draws differently from the eye. */
+    val dyes: Map<MixerBand, DyeShift> = emptyMap(),
+    /** Strong colours become deeper instead of brighter, as with layers of dye. */
+    val density: Float = 0f,
+    /** How much of [dyes] and [density] is used; the strength of the look sets it. */
+    val dyed: Float = 1f,
 )
 
 @Serializable
@@ -140,6 +269,8 @@ data class GrainSpec(
     val amount: Float,
     val size: Float,
     val roughness: Float,
+    /** 0 for grains of silver or dye clouds, up to 1 for a mosaic of coloured grains. */
+    val color: Float = 0f,
 )
 
 @Serializable

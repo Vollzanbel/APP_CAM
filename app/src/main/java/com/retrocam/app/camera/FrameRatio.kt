@@ -1,5 +1,6 @@
 package com.retrocam.app.camera
 
+import com.retrocam.app.recipe.PictureShape
 import kotlin.math.max
 import kotlin.math.min
 
@@ -11,7 +12,7 @@ import kotlin.math.min
 data class FrameRatio(val width: Int, val height: Int) {
 
     val isValid: Boolean
-        get() = width in SIDES && height in SIDES && max(width, height) <= min(width, height) * MAX_STRETCH
+        get() = PictureShape.fits(width, height)
 
     fun displayAspect(isLandscapeDisplay: Boolean): Float =
         if (isLandscapeDisplay) height.toFloat() / width else width.toFloat() / height
@@ -29,11 +30,6 @@ data class FrameRatio(val width: Int, val height: Int) {
     fun encode(): String = "$width:$height"
 
     companion object {
-        val SIDES = 1..21
-
-        /** Longer strips leave no room for the controls on the viewfinder. */
-        const val MAX_STRETCH = 2.4f
-
         val PRESETS = listOf(
             FrameRatio(1, 1),
             FrameRatio(4, 5),

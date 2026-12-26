@@ -3,6 +3,7 @@ package com.retrocam.app.effects
 import com.retrocam.app.recipe.BandShift
 import com.retrocam.app.recipe.ColorGrade
 import com.retrocam.app.recipe.CurveChannel
+import com.retrocam.app.recipe.DyeShift
 import com.retrocam.app.recipe.FinalRecipe
 import com.retrocam.app.recipe.GradeSlider
 import com.retrocam.app.recipe.GradeTab
@@ -143,6 +144,73 @@ class GradeColoursTest {
         val deep = ColorGrade().withBand(MixerBand.BLUE, BandShift(luminance = -1f))
         assertTrue(lab(grade(deep, blue))[0] < lab(blue)[0] - 0.1f)
     }
+
+    private val purple = FinalRecipe(
+        dyes = mapOf(
+            MixerBand.YELLOW to DyeShift(turn = -92f), MixerBand.GREEN to DyeShift(turn = -195f, strength = 1.25f),
+            MixerBand.AQUA to DyeShift(turn = -70f),
+        ),
+    )
+
+    @Test
+    fun `dyes turn one family into another and leave greys and skin alone`() {
+        val leaf = floatArrayOf(0.3f, 0.55f, 0.25f)
+        val turned = hue(grade(ColorGrade.NEUTRAL, leaf, purple))
+        assertTrue("leaves become purple: $turned", turned in 270f..340f)
+        for (i in 0..20) {
+            val grey = grade(ColorGrade.NEUTRAL, FloatArray(3) { i / 20f }, purple)
+            assertTrue("$i ${grey.toList()}", grey.max() - grey.min() < 0.004f)
+        }
+        val red = floatArrayOf(0.8f, 0.2f, 0.2f)
+        assertSame(red, grade(ColorGrade.NEUTRAL, red, purple), 0.01f, "red")
+    }
+
+    @Test
+    fun `less of a film lies on the straight way between both colours`() {
+        val leaf = floatArrayOf(0.3f, 0.55f, 0.25f)
+        val own = lab(leaf)
+        val film = lab(grade(ColorGrade.NEUTRAL, leaf, purple))
+        val half = lab(grade(ColorGrade.NEUTRAL, leaf, purple.copy(dyed = 0.5f)))
+        for (i in 0..2) assertEquals("$i", (own[i] + film[i]) / 2f, half[i], 0.012f)
+        assertSame(leaf, grade(ColorGrade.NEUTRAL, leaf, purple.copy(dyed = 0f)), 0.0001f, "none")
+        val more = grade(ColorGrade.NEUTRAL, leaf, purple.copy(dyed = 1.5f))
+        assertEquals("the family stays the same", hue(OkColorScreen(film)), hue(more), 4f)
+        assertTrue(chroma(more) > hypot(film[1], film[2]))
+    }
+
+    @Test
+    fun `dense dyes make strong colours deeper and spare pale ones`() {
+        val dense = FinalRecipe(density = 1f)
+        val red = floatArrayOf(0.85f, 0.12f, 0.12f)
+        val skin = floatArrayOf(0.82f, 0.66f, 0.56f)
+        assertTrue(lab(grade(ColorGrade.NEUTRAL, red, dense))[0] < lab(red)[0] - 0.08f)
+        assertEquals(lab(skin)[0], lab(grade(ColorGrade.NEUTRAL, skin, dense))[0], 0.03f)
+    }
+
+    @Test
+    fun `in black and white the dyes decide how bright a colour becomes`() {
+        val ortho = FinalRecipe(saturation = 0f, dyes = mapOf(MixerBand.RED to DyeShift(light = -0.9f), MixerBand.BLUE to DyeShift(light = 0.8f)))
+        val plain = FinalRecipe(saturation = 0f)
+        val red = floatArrayOf(0.8f, 0.15f, 0.15f)
+        val sky = floatArrayOf(0.35f, 0.55f, 0.9f)
+        assertTrue(grade(ColorGrade.NEUTRAL, red, ortho)[0] < grade(ColorGrade.NEUTRAL, red, plain)[0] - 0.08f)
+        assertTrue(grade(ColorGrade.NEUTRAL, sky, ortho)[0] > grade(ColorGrade.NEUTRAL, sky, plain)[0] + 0.08f)
+        assertEquals(0f, chroma(grade(ColorGrade.NEUTRAL, sky, ortho)), 0.004f)
+    }
+
+    @Test
+    fun `families of dyes meet without a jump`() {
+        var last: FloatArray? = null
+        for (step in 0..720) {
+            val angle = Math.toRadians(step / 2.0)
+            val c = floatArrayOf(0.6f, (0.09 * kotlin.math.cos(angle)).toFloat(), (0.09 * kotlin.math.sin(angle)).toFloat()).also { OkColor.toScreen(it) }
+            val now = lab(grade(ColorGrade.NEUTRAL, c, purple))
+            last?.let { before -> for (i in 0..2) assertTrue("step $step", abs(now[i] - before[i]) < 0.02f) }
+            last = now
+        }
+    }
+
+    private fun OkColorScreen(lab: FloatArray) = lab.copyOf().also { OkColor.toScreen(it) }
 
     @Test
     fun `red and magenta meet without a jump`() {

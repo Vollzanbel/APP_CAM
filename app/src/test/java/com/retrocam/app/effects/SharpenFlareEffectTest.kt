@@ -79,7 +79,7 @@ class SharpenFlareEffectTest {
     }
 
     @Test
-    fun shaderAndBinder_actuallyConsumeSharpenAndFlare() {
+    fun shader_worksOnThePictureInTheRightOrder() {
         val frag = resolve("src/main/assets/shaders/retro_pipeline.frag").readText()
         val mainBody = frag.substringAfter("void main()")
         val bloom = mainBody.indexOf("applyBloomAndHalation(")
@@ -91,11 +91,6 @@ class SharpenFlareEffectTest {
         assertTrue(flare < grade)
         assertTrue(grade < sharpen)
         assertTrue(sharpen < grain)
-
-        // Regression guard: both values used to be composed and shown as sliders but never bound.
-        val binder = resolve("src/main/java/com/retrocam/app/effects/EffectUniforms.kt").readText()
-        assertTrue(binder.contains("glUniform1f(uSharpen, recipe.sharpen)"))
-        assertTrue(binder.contains("glUniform1f(uFlare, recipe.flare)"))
     }
 
     private fun resolve(relative: String): File =

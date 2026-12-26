@@ -151,7 +151,10 @@ class PreviewPerformanceController(
             return recipe.bloomIntensity > 0.001f ||
                 recipe.halationIntensity > 0.001f ||
                 recipe.softness > 0.001f ||
-                recipe.combinedNoiseAmount > 0.001f
+                recipe.combinedNoiseAmount > 0.001f ||
+                recipe.needsSoftCopy ||
+                recipe.trick.glows ||
+                recipe.signal != null
         }
 
         fun formatCompactBadge(snapshot: PreviewPerfSnapshot): String? {

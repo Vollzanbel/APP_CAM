@@ -39,7 +39,7 @@ class FrameRatioTest {
 
     @Test
     fun recipeRatioMatchesWhatTheViewfinderShowsUpright() {
-        for (text in listOf("4:3", "3:4", "3:2", "2:3", "16:9", "1:1")) {
+        for (text in listOf("4:3", "3:4", "3:2", "2:3", "16:9", "1:1", "7:6", "12:5", "19:7", "14:5")) {
             assertEquals(
                 text,
                 FrameTransform.resolveDisplayAspectRatio(text, isLandscapeDisplay = false),

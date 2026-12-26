@@ -32,7 +32,13 @@
     "medium_format",
     "toy_lens",
     "camcorder",
-    "camera_phone"
+    "camera_phone",
+    "slr_digital",
+    "panoramic",
+    "cine_film",
+    "cinema_digital",
+    "action_cam",
+    "large_format"
   ],
   "cameras": [
     {

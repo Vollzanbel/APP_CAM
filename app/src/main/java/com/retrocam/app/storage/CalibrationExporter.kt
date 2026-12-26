@@ -12,6 +12,7 @@ import com.retrocam.app.recipe.CameraParameterDefaults
 import com.retrocam.app.recipe.CameraSpec
 import com.retrocam.app.recipe.DateStampSpec
 import com.retrocam.app.recipe.FinalRecipe
+import com.retrocam.app.recipe.PictureShape
 import com.retrocam.app.recipe.RecipeCompositor
 import com.retrocam.app.recipe.RecipeValidator
 import com.retrocam.app.recipe.SensorNoiseSpec
@@ -25,7 +26,7 @@ import java.util.Locale
 import kotlin.math.roundToInt
 
 /**
- * Pure-Kotlin serializer and converter for calibrated Archetype (v2) and Camera (v4) JSON exports.
+ * Pure-Kotlin serializer and converter for calibrated archetype and camera JSON exports.
  * Exported files conform strictly to RecipeValidator so they can be copied straight into app/src/main/assets/.
  */
 object CalibrationJsonBuilder {
@@ -37,11 +38,9 @@ object CalibrationJsonBuilder {
         encodeDefaults = true
     }
 
-    private val allowedAspectRatios = setOf("4:3", "3:4", "3:2", "2:3", "16:9", "1:1")
-
     /**
      * Converts an ArchetypeSpec's cameraDefaults into a pure FinalRecipe (neutral lens & film)
-     * so users can tune each of the 15 archetypes cleanly against a reference photo.
+     * so users can tune each archetype cleanly against a reference photo.
      */
     fun archetypeToPreviewRecipe(archetype: ArchetypeSpec): FinalRecipe {
         val d = archetype.cameraDefaults ?: RecipeCompositor.FALLBACK_CAMERA_DEFAULTS
@@ -54,16 +53,16 @@ object CalibrationJsonBuilder {
             shadowLift = d.tone.shadowLift.coerceIn(0f, 0.4f),
             blackLift = 0f,
             tintStrength = 0f,
-            aspectRatio = d.aspectRatio.takeIf { it in allowedAspectRatios } ?: "4:3",
+            aspectRatio = PictureShape.orUsual(d.aspectRatio),
             softness = d.bodyOptics.softness.coerceIn(0f, 1f),
             bloomIntensity = d.bodyOptics.bloomIntensity.coerceIn(0f, 1f),
             bloomThreshold = 0.80f,
             bloomRadius = 0.008f,
             vignetteStrength = d.bodyOptics.vignetteStrength.coerceIn(0f, 1f),
             vignetteRadius = 0.85f,
-            distortionK1 = 0f,
+            distortionK1 = d.bodyOptics.distortion.coerceIn(-0.5f, 0.5f),
             chromaticAberration = d.bodyOptics.chromaticAberration.coerceIn(0f, 1f),
-            flare = 0f,
+            flare = d.bodyOptics.flare.coerceIn(0f, 1f),
             combinedNoiseAmount = d.sensorNoise.amount.coerceIn(0f, 1f),
             sensorNoiseChroma = d.sensorNoise.chroma.coerceIn(0f, 1f),
             sharpen = d.sharpen.coerceIn(0f, 1f),
@@ -83,13 +82,12 @@ object CalibrationJsonBuilder {
         recipe: FinalRecipe,
         fallbackDateStamp: DateStampSpec = RecipeCompositor.FALLBACK_CAMERA_DEFAULTS.dateStamp,
     ): CameraParameterDefaults {
-        val safeAspect = recipe.aspectRatio.takeIf { it in allowedAspectRatios } ?: "4:3"
         val safeDateColor = recipe.dateStampColorHex.takeIf {
             com.retrocam.app.recipe.HexColorParser.isValidHex(it)
         } ?: fallbackDateStamp.color
 
         return CameraParameterDefaults(
-            aspectRatio = safeAspect,
+            aspectRatio = PictureShape.orUsual(recipe.aspectRatio),
             whiteBalance = WhiteBalanceSpec(
                 temp = round3(recipe.temp.coerceIn(-1f, 1f)),
                 tint = round3(recipe.tint.coerceIn(-1f, 1f)),
@@ -117,6 +115,8 @@ object CalibrationJsonBuilder {
                 bloomIntensity = round3(recipe.bloomIntensity.coerceIn(0f, 1f)),
                 chromaticAberration = round3(recipe.chromaticAberration.coerceIn(0f, 1f)),
                 lightLeakIntensity = round3(recipe.lightLeakIntensity.coerceIn(0f, 1f)),
+                distortion = round3(recipe.distortionK1.coerceIn(-0.5f, 0.5f)),
+                flare = round3(recipe.flare.coerceIn(0f, 1f)),
             ),
         )
     }

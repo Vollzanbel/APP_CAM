@@ -71,7 +71,7 @@ class Catalog100ValidatorTest {
             cameraDefaults = null,
         )
         val baseCam = CameraSpec(
-            schemaVersion = 4,
+            schemaVersion = RecipeValidator.CURRENT_CAMERA_SCHEMA_VERSION,
             id = "canon_powershot_sd1000",
             brand = "Canon",
             model = "PowerShot SD1000",

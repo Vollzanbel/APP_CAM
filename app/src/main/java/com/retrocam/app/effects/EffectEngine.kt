@@ -2,7 +2,6 @@ package com.retrocam.app.effects
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.Matrix
 import android.graphics.SurfaceTexture
 import android.opengl.EGL14
 import android.opengl.EGLConfig
@@ -22,10 +21,6 @@ import android.view.Surface
 import androidx.camera.core.SurfaceRequest
 import com.retrocam.app.camera.FrameTransform
 import com.retrocam.app.recipe.FinalRecipe
-import java.nio.Buffer
-import java.nio.ByteBuffer
-import java.nio.ByteOrder
-import java.nio.FloatBuffer
 import java.util.concurrent.Executor
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
@@ -83,7 +78,6 @@ class EffectEngine(context: Context, private val colourTables: (String) -> CubeL
     private val baker = Executors.newSingleThreadExecutor { work -> Thread(work, "GradeBaker") }
     private val screenTable = GradeTexture()
     private val copyTable = GradeTexture()
-    private val softMap = SoftMap(assets, externalSource = true)
 
     @Volatile
     private var assist = PreviewAssist.OFF
@@ -91,9 +85,9 @@ class EffectEngine(context: Context, private val colourTables: (String) -> CubeL
     @Volatile
     private var grainSeedOverride: Float? = null
 
-    /** The day on the date stamp as yymmdd, for pictures that were taken before; null stamps today. */
+    /** What the date stamp shows, for pictures that were taken before; null stands for this moment. */
     @Volatile
-    var stampedDay: Int? = null
+    var stamped: StampTime? = null
 
     @Volatile
     private var viewportWidth: Int = 1080
@@ -107,13 +101,8 @@ class EffectEngine(context: Context, private val colourTables: (String) -> CubeL
     private var pbufferSurface: EGLSurface = EGL14.EGL_NO_SURFACE
     private val outputTargets = linkedMapOf<String, OutputSurfaceTarget>()
 
-    private var programId: Int = 0
-    private var uImageUvRectLocation: Int = -1
-    private var uTexMatrixLocation: Int = -1
-    private var uInputTextureLocation: Int = -1
-    private var effectUniforms: EffectUniforms? = null
-    private var vaoId: Int = 0
-    private var vboId: Int = 0
+    /** Null until the graphics chip is ready. */
+    private var painter: LookPainter? = null
 
     private val streams = PreviewStreams()
     private val cameraTextures = mutableMapOf<Int, CameraTexture>()
@@ -152,8 +141,8 @@ class EffectEngine(context: Context, private val colourTables: (String) -> CubeL
         if (released) return
         val wish = Wish(wishes.incrementAndGet(), recipe)
         newest = wish
-        if (recipe.grade.isNeutral || atOnce) {
-            glHandler.post { show(wish, if (recipe.grade.isNeutral) null else bake(recipe)) }
+        if (!recipe.needsTable || atOnce) {
+            glHandler.post { show(wish, if (recipe.needsTable) bake(recipe) else null) }
         } else {
             baker.execute {
                 if (newest !== wish || released) return@execute
@@ -178,7 +167,7 @@ class EffectEngine(context: Context, private val colourTables: (String) -> CubeL
 
     /** The colour table for [recipe], or null when the look needs none. Runs on the GL thread. */
     private fun tableFor(recipe: FinalRecipe): GradeTexture? {
-        if (recipe.grade.isNeutral) return null
+        if (!recipe.needsTable) return null
         val colours = recipe.colours()
         if (screenTable.holds(colours)) return screenTable
         if (!copyTable.holds(colours)) copyTable.fill(colours, bake(recipe), GradeColours.SCREEN_STEPS)
@@ -337,7 +326,7 @@ class EffectEngine(context: Context, private val colourTables: (String) -> CubeL
         }
 
         glHandler.post {
-            if (released || programId == 0) {
+            if (released || painter == null) {
                 request.willNotProvideSurface()
                 return@post
             }
@@ -374,7 +363,7 @@ class EffectEngine(context: Context, private val colourTables: (String) -> CubeL
      */
     fun openSource(width: Int, height: Int, rotationDegrees: Int, mirror: Boolean = false, onReady: (Surface?) -> Unit) {
         val posted = !released && glHandler.post {
-            if (programId == 0) {
+            if (painter == null) {
                 onReady(null)
                 return@post
             }
@@ -443,16 +432,7 @@ class EffectEngine(context: Context, private val colourTables: (String) -> CubeL
             check(pbufferSurface != EGL14.EGL_NO_SURFACE) { "eglCreatePbufferSurface failed" }
             makeCurrent(pbufferSurface)
 
-            val vertSrc = ShaderLoader.loadAssetText(assets, "shaders/retro_pipeline.vert")
-            val fragBody = ShaderLoader.loadAssetText(assets, "shaders/retro_pipeline.frag")
-            val fragSrc = ShaderLoader.buildFragmentSource(fragBody, useExternalOes = true)
-            programId = ShaderLoader.compileProgram(vertSrc, fragSrc)
-            uImageUvRectLocation = GLES30.glGetUniformLocation(programId, "uImageUvRect")
-            uTexMatrixLocation = GLES30.glGetUniformLocation(programId, "uTexMatrix")
-            uInputTextureLocation = GLES30.glGetUniformLocation(programId, "uInputTexture")
-            effectUniforms = EffectUniforms.lookup(programId)
-
-            setupQuadGeometry()
+            painter = LookPainter(assets, camera = true)
         } catch (t: Throwable) {
             Log.e(TAG, "Failed to initialize EffectEngine GL", t)
         }
@@ -470,49 +450,6 @@ class EffectEngine(context: Context, private val colourTables: (String) -> CubeL
         val configs = arrayOfNulls<EGLConfig>(1)
         val found = IntArray(1)
         return if (EGL14.eglChooseConfig(eglDisplay, wanted, 0, configs, 0, 1, found, 0) && found[0] > 0) configs[0] else null
-    }
-
-    private fun setupQuadGeometry() {
-        // Screen quad: (x, y, u, v) where GL (-1, +1) top-left maps to UV (0, 1).
-        val vertices = floatArrayOf(
-            -1f, -1f, 0f, 0f,
-            1f, -1f, 1f, 0f,
-            -1f, 1f, 0f, 1f,
-            1f, 1f, 1f, 1f,
-        )
-        val buffer: FloatBuffer = ByteBuffer
-            .allocateDirect(vertices.size * 4)
-            .order(ByteOrder.nativeOrder())
-            .asFloatBuffer()
-            .apply {
-                put(vertices)
-                position(0)
-            }
-
-        val vaos = IntArray(1)
-        val vbos = IntArray(1)
-        GLES30.glGenVertexArrays(1, vaos, 0)
-        GLES30.glGenBuffers(1, vbos, 0)
-        vaoId = vaos[0]
-        vboId = vbos[0]
-
-        GLES30.glBindVertexArray(vaoId)
-        GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, vboId)
-        GLES30.glBufferData(
-            GLES30.GL_ARRAY_BUFFER,
-            vertices.size * 4,
-            buffer,
-            GLES30.GL_STATIC_DRAW,
-        )
-
-        val strideBytes = 4 * 4
-        GLES30.glEnableVertexAttribArray(0)
-        GLES30.glVertexAttribPointer(0, 2, GLES30.GL_FLOAT, false, strideBytes, 0)
-        GLES30.glEnableVertexAttribArray(1)
-        GLES30.glVertexAttribPointer(1, 2, GLES30.GL_FLOAT, false, strideBytes, 2 * 4)
-
-        GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, 0)
-        GLES30.glBindVertexArray(0)
     }
 
     private fun createCameraTexture(streamId: Int): CameraTexture {
@@ -590,7 +527,8 @@ class EffectEngine(context: Context, private val colourTables: (String) -> CubeL
     private fun drawCurrentFrame(stamp: Long? = null) {
         val stream = streams.shown ?: return
         val camera = cameraTextures[stream.id] ?: return
-        if (outputTargets.isEmpty() || programId == 0) return
+        val painter = painter
+        if (outputTargets.isEmpty() || painter == null) return
 
         val elapsedSec = ((System.nanoTime() - startTimeNanos).coerceAtLeast(0L)) / 1_000_000_000f
         val recipe = currentRecipe
@@ -612,21 +550,14 @@ class EffectEngine(context: Context, private val colourTables: (String) -> CubeL
             val effectiveQuality = perfController.effectiveQuality(target.quality)
             val frameParams = FrameRenderParams.forStreamFrame(
                 frameIndex = frameCounter,
-                timeSec = elapsedSec,
+                // Film and tape move with the video, so developing it again gives the same pictures.
+                timeSec = if (place != null) place / 1_000_000_000f else elapsedSec,
                 quality = effectiveQuality,
                 fixedSeedOverride = seedOverride,
-            ).copy(dateYmd = stampedDay)
+            ).copy(taken = stamped)
             val frameStartNs = if (target.id == PREVIEW_TARGET_ID) System.nanoTime() else 0L
-            renderTextureToTarget(
-                target = target,
-                viewW = viewW,
-                viewH = viewH,
-                place = place,
-                textureId = camera.textureId,
-                texMatrix = texMatrix,
-                recipe = recipe,
-                frameParams = frameParams,
-            )
+            val help = if (target.id == PREVIEW_TARGET_ID) assist else PreviewAssist.OFF
+            drawInto(target, painter, job(stream, camera, texMatrix, viewW, viewH, recipe, frameParams, help), place)
             if (target.id == PREVIEW_TARGET_ID && frameStartNs > 0L) {
                 val durationMs = ((System.nanoTime() - frameStartNs).coerceAtLeast(0L)) / 1_000_000f
                 val snap = perfController.recordFrame(
@@ -654,119 +585,63 @@ class EffectEngine(context: Context, private val colourTables: (String) -> CubeL
         }
     }
 
-    private fun renderTextureToTarget(
-        target: OutputSurfaceTarget,
-        viewW: Int,
-        viewH: Int,
-        place: Long?,
-        textureId: Int,
+    private fun job(
+        stream: PreviewStream,
+        camera: CameraTexture,
         texMatrix: FloatArray,
+        width: Int,
+        height: Int,
         recipe: FinalRecipe,
-        frameParams: FrameRenderParams,
-    ) {
+        frame: FrameRenderParams,
+        help: PreviewAssist = PreviewAssist.OFF,
+    ) = LookPainter.Job(
+        picture = camera.textureId,
+        matrix = texMatrix,
+        finest = minOf(stream.width, stream.height).coerceAtLeast(1),
+        width = width,
+        height = height,
+        recipe = recipe,
+        frame = frame,
+        table = tableFor(recipe),
+        help = help,
+    )
+
+    /** Shows a picture in the middle of a surface; what is left around it stays black. */
+    private fun drawInto(target: OutputSurfaceTarget, painter: LookPainter, job: LookPainter.Job, place: Long?) {
         if (target.eglSurface == EGL14.EGL_NO_SURFACE) return
         if (!makeCurrent(target.eglSurface)) return
-
-        val help = if (target.id == PREVIEW_TARGET_ID) assist else PreviewAssist.OFF
-        if (recipe.clarity != 0f) softMap.update(textureId, texMatrix, viewW.toFloat() / viewH, vaoId)
-        drawPicture(viewW, viewH, textureId, texMatrix, recipe, frameParams, help, left = (target.width - viewW) / 2, bottom = (target.height - viewH) / 2)
-        if (place != null) EGLExt.eglPresentationTimeANDROID(eglDisplay, target.eglSurface, place)
-        EGL14.eglSwapBuffers(eglDisplay, target.eglSurface)
-    }
-
-    /** Draws the frame with its look into whatever surface or framebuffer is bound, [left] and [bottom] away from its corner. */
-    private fun drawPicture(
-        viewW: Int,
-        viewH: Int,
-        textureId: Int,
-        texMatrix: FloatArray,
-        recipe: FinalRecipe,
-        frameParams: FrameRenderParams,
-        help: PreviewAssist = PreviewAssist.OFF,
-        left: Int = 0,
-        bottom: Int = 0,
-    ) {
-        val imageAspect = viewW.toFloat() / viewH.toFloat()
-        val table = tableFor(recipe)
-
-        GLES30.glViewport(left, bottom, viewW, viewH)
+        painter.prepare(job)
+        GLES30.glViewport((target.width - job.width) / 2, (target.height - job.height) / 2, job.width, job.height)
         GLES30.glClearColor(0f, 0f, 0f, 1f)
         GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT)
-
-        GLES30.glUseProgram(programId)
-        if (uImageUvRectLocation >= 0) {
-            // Map GL bottom-up screen quad aTexCoord ((0,1)=top-left) to upright top-down vImageUv ((0,0)=top-left).
-            val (partX, partY, partW, partH) = help.part()
-            GLES30.glUniform4f(uImageUvRectLocation, partX, partY + partH, partW, -partH)
-        }
-        GLES30.glUniformMatrix4fv(uTexMatrixLocation, 1, false, texMatrix, 0)
-        effectUniforms?.apply(recipe, frameParams, imageAspect, table?.steps ?: 0, help)
-        table?.bind()
-        if (recipe.clarity != 0f) softMap.bind()
-
-        GLES30.glActiveTexture(GLES30.GL_TEXTURE0)
-        GLES30.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, textureId)
-        GLES30.glUniform1i(uInputTextureLocation, 0)
-
-        GLES30.glBindVertexArray(vaoId)
-        GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, 4)
-        GLES30.glBindVertexArray(0)
+        painter.draw(job, job.help.part(), bottomUp = true)
+        if (place != null) EGLExt.eglPresentationTimeANDROID(eglDisplay, target.eglSurface, place)
+        EGL14.eglSwapBuffers(eglDisplay, target.eglSurface)
     }
 
     private fun renderToBitmap(width: Int, height: Int, recipe: FinalRecipe): Bitmap? {
         val stream = streams.shown ?: return null
         val camera = cameraTextures[stream.id] ?: return null
-        if (programId == 0 || !makeCurrent(pbufferSurface)) return null
+        val painter = painter
+        if (painter == null || !makeCurrent(pbufferSurface)) return null
 
-        val texMatrix = previewTexMatrix(stream, width, height)
-        if (recipe.clarity != 0f) softMap.update(camera.textureId, texMatrix, width.toFloat() / height, vaoId)
-        val framebuffer = IntArray(1)
-        val texture = IntArray(1)
-        val pixels = ByteBuffer.allocateDirect(width * height * 4).order(ByteOrder.nativeOrder())
+        val frame = FrameRenderParams.forStreamFrame(
+            frameIndex = frameCounter,
+            timeSec = (System.nanoTime() - startTimeNanos).coerceAtLeast(0L) / 1_000_000_000f,
+            quality = RenderQuality.PREVIEW,
+            fixedSeedOverride = grainSeedOverride,
+        ).copy(taken = stamped)
+        val job = job(stream, camera, previewTexMatrix(stream, width, height), width, height, recipe, frame)
+        painter.prepare(job)
+        val copy = DrawnTexture(width, height)
         try {
-            GLES30.glGenTextures(1, texture, 0)
-            GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, texture[0])
-            GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MIN_FILTER, GLES30.GL_LINEAR)
-            GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MAG_FILTER, GLES30.GL_LINEAR)
-            GLES30.glTexImage2D(
-                GLES30.GL_TEXTURE_2D, 0, GLES30.GL_RGBA8, width, height, 0,
-                GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, null as Buffer?,
-            )
-            GLES30.glGenFramebuffers(1, framebuffer, 0)
-            GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, framebuffer[0])
-            GLES30.glFramebufferTexture2D(
-                GLES30.GL_FRAMEBUFFER, GLES30.GL_COLOR_ATTACHMENT0, GLES30.GL_TEXTURE_2D, texture[0], 0,
-            )
-            check(GLES30.glCheckFramebufferStatus(GLES30.GL_FRAMEBUFFER) == GLES30.GL_FRAMEBUFFER_COMPLETE) {
-                "Screen copy framebuffer incomplete"
-            }
-            val frameParams = FrameRenderParams.forStreamFrame(
-                frameIndex = frameCounter,
-                timeSec = (System.nanoTime() - startTimeNanos).coerceAtLeast(0L) / 1_000_000_000f,
-                quality = RenderQuality.PREVIEW,
-                fixedSeedOverride = grainSeedOverride,
-            ).copy(dateYmd = stampedDay)
-            drawPicture(
-                viewW = width,
-                viewH = height,
-                textureId = camera.textureId,
-                texMatrix = texMatrix,
-                recipe = recipe,
-                frameParams = frameParams,
-            )
-            GLES30.glPixelStorei(GLES30.GL_PACK_ALIGNMENT, 1)
-            GLES30.glReadPixels(0, 0, width, height, GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, pixels)
+            copy.open()
+            painter.draw(job)
+            return copy.read()
         } finally {
+            copy.delete()
             GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0)
-            GLES30.glDeleteFramebuffers(1, framebuffer, 0)
-            GLES30.glDeleteTextures(1, texture, 0)
         }
-        pixels.rewind()
-        // OpenGL starts at the bottom row, bitmaps at the top one.
-        val upsideDown = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).apply { copyPixelsFromBuffer(pixels) }
-        val turned = Bitmap.createBitmap(upsideDown, 0, 0, width, height, Matrix().apply { setScale(1f, -1f) }, false)
-        if (turned !== upsideDown) upsideDown.recycle()
-        return turned
     }
 
     private fun makeCurrent(surface: EGLSurface): Boolean {
@@ -802,19 +677,8 @@ class EffectEngine(context: Context, private val colourTables: (String) -> CubeL
             cameraTextures.clear()
             screenTable.release()
             copyTable.release()
-            softMap.release()
-            if (vboId != 0) {
-                GLES30.glDeleteBuffers(1, intArrayOf(vboId), 0)
-                vboId = 0
-            }
-            if (vaoId != 0) {
-                GLES30.glDeleteVertexArrays(1, intArrayOf(vaoId), 0)
-                vaoId = 0
-            }
-            if (programId != 0) {
-                GLES30.glDeleteProgram(programId)
-                programId = 0
-            }
+            painter?.release()
+            painter = null
 
             EGL14.eglMakeCurrent(
                 eglDisplay,

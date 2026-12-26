@@ -8,15 +8,16 @@ import org.junit.Test
 
 class ShaderSourceTest {
 
-    private val bodies = listOf("retro_pipeline.frag", "soft_map.frag").map { File("src/main/assets/shaders/$it").readText() }
+    /** These read the camera itself; signal.frag only ever gets a picture that was drawn before. */
+    private val bodies = listOf("retro_pipeline.frag", "soft_map.frag", "glow.frag").map(::shader)
 
     @Test
     fun `the version for photos never mentions the sampler of the camera`() {
-        for (body in bodies) {
+        for (body in bodies + shader("signal.frag")) {
             val source = ShaderLoader.buildFragmentSource(body, useExternalOes = false)
             assertTrue(source.startsWith("#version 300 es\n"))
             assertFalse("samplerExternalOES" in source)
-            assertEquals(2, source.split("uniform sampler2D uInputTexture;").size)
+            assertEquals(1, Regex("uniform (highp )?sampler2D uInputTexture;").findAll(source).count())
         }
     }
 
@@ -29,4 +30,6 @@ class ShaderSourceTest {
             assertFalse("uniform sampler2D uInputTexture;" in source)
         }
     }
+
+    private fun shader(name: String) = File("src/main/assets/shaders/$name").readText()
 }

@@ -13,23 +13,25 @@ uniform vec2 uCell;
 uniform vec2 uBlurStep;
 
 void main() {
-    float sum = 0.0;
+    // The brightness travels along in the last channel.
+    vec4 sum = vec4(0.0);
     if (uBlurStep == vec2(0.0)) {
         for (int y = 0; y < 6; y++) {
             for (int x = 0; x < 6; x++) {
                 vec2 uv = vImageUv + (vec2(float(x), float(y)) / 6.0 - 5.0 / 12.0) * uCell;
-                sum += dot(texture(uInputTexture, (uTexMatrix * vec4(uv, 0.0, 1.0)).xy).rgb, vec3(0.2126, 0.7152, 0.0722));
+                sum.rgb += texture(uInputTexture, (uTexMatrix * vec4(uv, 0.0, 1.0)).xy).rgb;
             }
         }
         sum /= 36.0;
+        sum.a = dot(sum.rgb, vec3(0.2126, 0.7152, 0.0722));
     } else {
         float weights = 0.0;
         for (int i = -8; i <= 8; i++) {
             float weight = exp(-float(i * i) / 24.5);
-            sum += texture(uInputTexture, vImageUv + uBlurStep * float(i)).r * weight;
+            sum += texture(uInputTexture, vImageUv + uBlurStep * float(i)) * weight;
             weights += weight;
         }
         sum /= weights;
     }
-    fragColor = vec4(vec3(sum), 1.0);
+    fragColor = sum;
 }

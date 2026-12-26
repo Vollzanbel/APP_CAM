@@ -9,7 +9,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
-import com.retrocam.app.effects.ColorGradeMath
+import com.retrocam.app.effects.GradeColours
 import com.retrocam.app.recipe.CameraSpec
 import com.retrocam.app.recipe.FilmSpec
 import com.retrocam.app.recipe.FinalRecipe
@@ -66,18 +66,23 @@ private val swatchScene = listOf(
 
 private fun filmSwatchColors(film: FilmSpec): List<Color> {
     val grade = film.grade
-    val recipe = FinalRecipe(
-        temp = grade.temp,
-        tint = grade.tint,
-        contrast = grade.contrast,
-        saturation = grade.saturation,
-        blackLift = grade.blackLift,
-        highlightTintHex = grade.highlightTint,
-        shadowTintHex = grade.shadowTint,
-        tintStrength = grade.tintStrength,
+    val colours = GradeColours(
+        FinalRecipe(
+            temp = grade.temp,
+            tint = grade.tint,
+            contrast = grade.contrast,
+            saturation = grade.saturation,
+            blackLift = grade.blackLift,
+            highlightTintHex = grade.highlightTint,
+            shadowTintHex = grade.shadowTint,
+            tintStrength = grade.tintStrength,
+            dyes = grade.dyes,
+            density = grade.density,
+        ),
     )
     return swatchScene.map { source ->
-        val c = ColorGradeMath.applyColorGrade(source, recipe)
-        Color(red = c.r, green = c.g, blue = c.b)
+        val rgb = floatArrayOf(source.r, source.g, source.b)
+        colours.apply(rgb)
+        Color(red = rgb[0], green = rgb[1], blue = rgb[2])
     }
 }

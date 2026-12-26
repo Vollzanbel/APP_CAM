@@ -25,7 +25,7 @@ import com.retrocam.app.camera.Hold
 import com.retrocam.app.camera.HoldSensor
 import com.retrocam.app.camera.ProSettings
 import com.retrocam.app.effects.EffectEngine
-import com.retrocam.app.storage.PhotoImportMath
+import com.retrocam.app.effects.StampTime
 import com.retrocam.app.storage.RecipeExifMetadata
 import com.retrocam.app.storage.VideoStore
 import com.retrocam.app.ui.CameraMode
@@ -119,6 +119,7 @@ fun rememberFilmRig(
         if (!order.isFast || fast == null) {
             VideoRecorder(context, engine, order, heldUpright, turned, setup.sound, onBroken)
         } else {
+            val now = StampTime.of(System.currentTimeMillis())
             val work = LabOrder(
                 order = order.copy(sound = withSound),
                 heldUpright = heldUpright,
@@ -126,7 +127,8 @@ fun rememberFilmRig(
                 mirror = controller.isFrontCamera(),
                 sound = setup.sound,
                 dateStamp = stamped,
-                day = PhotoImportMath.dateYmd(System.currentTimeMillis()),
+                day = now.day,
+                minute = now.minute,
             )
             FastRecorder(context, fast, work, onBroken)
         }

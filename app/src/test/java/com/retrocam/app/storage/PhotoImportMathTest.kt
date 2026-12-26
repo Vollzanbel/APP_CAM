@@ -1,7 +1,7 @@
 package com.retrocam.app.storage
 
+import com.retrocam.app.effects.StampTime
 import java.time.ZoneOffset
-import java.util.Calendar
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -23,9 +23,10 @@ class PhotoImportMathTest {
     }
 
     @Test
-    fun exifDate_becomesTheStampDateOfTheOldPhoto() {
-        assertEquals(190704, PhotoImportMath.parseExifDate("2019:07:04 18:22:10"))
-        assertEquals(30109, PhotoImportMath.parseExifDate("2003:01:09 00:00:00"))
+    fun exifDate_becomesTheStampOfTheOldPhoto() {
+        assertEquals(StampTime(190704, 18 * 60 + 22), PhotoImportMath.parseExifDate("2019:07:04 18:22:10"))
+        assertEquals(StampTime(30109, 0), PhotoImportMath.parseExifDate("2003:01:09 00:00:00"))
+        assertEquals("some cameras only know the day", StampTime(30109), PhotoImportMath.parseExifDate("2003:01:09"))
         for (bad in listOf(null, "", "0000:00:00 00:00:00", "2019-07-04", "2019:13:04 10:00:00")) {
             assertNull(PhotoImportMath.parseExifDate(bad))
         }
@@ -73,11 +74,5 @@ class PhotoImportMathTest {
         assertEquals("SONY is written out, HTC is not", "HTC One", PhotoImportMath.deviceName("HTC", "One"))
         assertEquals("X100", PhotoImportMath.deviceName(null, " X100 "))
         assertNull(PhotoImportMath.deviceName("Canon", " "))
-    }
-
-    @Test
-    fun galleryTime_becomesTheLocalDay() {
-        val day = Calendar.getInstance().apply { set(2024, Calendar.FEBRUARY, 29, 12, 0, 0) }
-        assertEquals(240229, PhotoImportMath.dateYmd(day.timeInMillis))
     }
 }

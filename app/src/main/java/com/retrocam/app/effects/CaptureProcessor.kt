@@ -16,7 +16,9 @@ class CaptureProcessor(context: Context, private val colourTables: (String) -> C
         mirrorHorizontal: Boolean = false,
         viewportWidth: Int = source.width,
         viewportHeight: Int = source.height,
-    ) = PhotoSession(assets, colourTables, source, rotationDegrees, mirrorHorizontal, viewportWidth, viewportHeight)
+        /** Decides where dust lies on this photo; the same number always leaves the same marks. */
+        marks: Int = 0,
+    ) = PhotoSession(assets, colourTables, source, rotationDegrees, mirrorHorizontal, viewportWidth, viewportHeight, marks)
 
     /** One photo, one look. */
     fun process(
@@ -26,7 +28,8 @@ class CaptureProcessor(context: Context, private val colourTables: (String) -> C
         viewportWidth: Int,
         viewportHeight: Int,
         recipe: FinalRecipe,
-        /** Date for the date stamp as yymmdd; null stamps today. */
-        dateYmd: Int? = null,
-    ): Bitmap = open(sourceBitmap, rotationDegrees, mirrorHorizontal, viewportWidth, viewportHeight).use { it.render(recipe, dateYmd = dateYmd) }
+        /** What the date stamp shows; null stands for this moment. */
+        taken: StampTime? = null,
+        marks: Int = System.nanoTime().toInt(),
+    ): Bitmap = open(sourceBitmap, rotationDegrees, mirrorHorizontal, viewportWidth, viewportHeight, marks).use { it.render(recipe, taken = taken) }
 }

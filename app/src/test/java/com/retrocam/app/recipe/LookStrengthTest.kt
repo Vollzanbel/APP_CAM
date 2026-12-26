@@ -80,6 +80,62 @@ class LookStrengthTest {
     }
 
     @Test
+    fun tapeReelAndGlassFadeWithTheirPart() {
+        val signal = SignalSpec(lines = 240, bleed = 0.6f, wear = 0.8f, tones = listOf("#000000", "#FFFFFF"), dither = 0.9f)
+        val taped = camera.copy(signal = signal, reel = ReelSpec(weave = 0.6f, gate = 0.4f), trick = LensTrickSpec(rays = 6, rayStrength = 0.8f))
+        val foggy = lens.copy(trick = LensTrickSpec(mist = 0.5f))
+        fun look(strength: LookStrength) = RecipeCompositor.compose(taped, foggy, film, archetype = null, strength = strength)
+
+        val full = look(LookStrength.FULL)
+        assertEquals(signal, full.signal)
+        assertEquals(0.5f, full.trick.mist, 0f)
+        assertEquals(6, full.trick.rays)
+
+        val half = look(LookStrength(camera = 0.5f))
+        assertTrue("fewer lines are missing: ${half.signal}", half.signal!!.lines in 500..1000)
+        assertEquals(0.3f, half.signal!!.bleed, 1e-6f)
+        assertEquals(0.5f, half.signal!!.toned, 1e-6f)
+        assertEquals("the pattern itself stays", 0.9f, half.signal!!.dither, 0f)
+        assertEquals(0.3f, half.reel.weave, 1e-6f)
+        assertEquals(0.4f, half.trick.rayStrength, 1e-6f)
+        assertEquals("the lens is not touched", 0.5f, half.trick.mist, 0f)
+
+        val none = look(LookStrength(camera = 0f))
+        assertEquals(null, none.signal)
+        assertTrue(none.reel.isNone)
+        assertEquals(0f, none.trick.rayStrength, 0f)
+
+        val most = look(LookStrength(camera = 1.5f))
+        assertTrue(most.signal!!.lines < 240)
+        assertEquals(1f, most.signal!!.wear, 0f)
+        assertEquals(0.5f, most.reel.gate, 0f)
+        assertEquals(1f, most.trick.rayStrength, 0f)
+    }
+
+    @Test
+    fun dyesOfAFilmStayAsTheyAreAndOnlyTheirAmountChanges() {
+        val dyes = mapOf(MixerBand.GREEN to DyeShift(turn = -195f, strength = 1.25f))
+        val purple = film.copy(grade = film.grade.copy(dyes = dyes, density = 0.4f))
+        fun look(by: Float) = RecipeCompositor.compose(camera, lens, purple, archetype = null, strength = LookStrength(film = by))
+        assertEquals(1f, look(1f).dyed, 0f)
+        assertEquals(0.5f, look(0.5f).dyed, 1e-6f)
+        assertEquals(1.5f, look(1.5f).dyed, 1e-6f)
+        for (by in listOf(0.5f, 1f, 1.5f)) assertEquals(dyes, look(by).dyes)
+        assertTrue(look(1f).hasDyes)
+        assertTrue("nothing to look up at zero", !look(0f).needsTable)
+    }
+
+    @Test
+    fun curvedLinesOfABodyFadeWithTheCamera() {
+        val curved = camera.copy(bodyOptics = CameraBodyOpticsSpec(distortion = -0.1f, flare = 0.4f))
+        fun look(by: Float) = RecipeCompositor.compose(curved, lens, film, archetype = null, strength = LookStrength(camera = by, lens = 0f))
+        assertEquals(-0.1f, look(1f).distortionK1, 1e-6f)
+        assertEquals(-0.05f, look(0.5f).distortionK1, 1e-6f)
+        assertEquals(0.2f, look(0.5f).flare, 1e-6f)
+        assertEquals(0f, look(0f).flare, 0f)
+    }
+
+    @Test
     fun remembersPercentages() {
         val strength = LookStrength(all = 0.7f, camera = 1f, lens = 0.35f, film = 1.5f)
         assertEquals("70,100,35,150", strength.encode())

@@ -39,7 +39,7 @@ class CalibrationExporterTest {
     )
 
     private fun sampleCamera() = CameraSpec(
-        schemaVersion = 4,
+        schemaVersion = RecipeValidator.CURRENT_CAMERA_SCHEMA_VERSION,
         id = "compact_2003_ccd",
         brand = "RetroCam",
         model = "Kompak CCD 2003",
@@ -97,7 +97,7 @@ class CalibrationExporterTest {
             saturation = 5.0f,
             highlightRolloff = 2.0f,
             shadowLift = 0.9f,
-            aspectRatio = "21:9", // unsupported -> falls back to 4:3
+            aspectRatio = "9:1", // unsupported -> falls back to 4:3
             softness = 1.5f,
             vignetteStrength = -0.2f,
             combinedNoiseAmount = 1.2f,
@@ -119,7 +119,7 @@ class CalibrationExporterTest {
         assertTrue("Reload errors: ${reloaded.loadErrors}", reloaded.loadErrors.isEmpty())
         val parsed = reloaded.cameras.single()
         assertEquals("calibrated", parsed.calibrationStatus)
-        assertEquals(4, parsed.schemaVersion)
+        assertEquals(RecipeValidator.CURRENT_CAMERA_SCHEMA_VERSION, parsed.schemaVersion)
         assertEquals("compact_2003_ccd", parsed.id)
         assertEquals("RetroCam", parsed.brand)
         assertEquals("Kompak CCD 2003", parsed.model)
@@ -132,6 +132,20 @@ class CalibrationExporterTest {
         assertEquals(0.4f, parsed.tone!!.shadowLift, 1e-4f)
         assertEquals("#FF8C1A", parsed.dateStamp!!.color)
         assertTrue(RecipeValidator.validateCamera(parsed).isEmpty())
+    }
+
+    @Test
+    fun curvedLinesAndFlareOfABody_surviveTuningAndExport() {
+        val arch = sampleArchetype().let {
+            it.copy(cameraDefaults = it.cameraDefaults!!.copy(aspectRatio = "19:7", bodyOptics = CameraBodyOpticsSpec(distortion = -0.12f, flare = 0.3f)))
+        }
+        val shown = CalibrationJsonBuilder.archetypeToPreviewRecipe(arch)
+        assertEquals("19:7", shown.aspectRatio)
+        assertEquals(-0.12f, shown.distortionK1, 1e-6f)
+        assertEquals(0.3f, shown.flare, 1e-6f)
+        val kept = CalibrationJsonBuilder.recipeToCameraDefaults(shown).bodyOptics
+        assertEquals(-0.12f, kept.distortion, 1e-4f)
+        assertEquals(0.3f, kept.flare, 1e-4f)
     }
 
     @Test

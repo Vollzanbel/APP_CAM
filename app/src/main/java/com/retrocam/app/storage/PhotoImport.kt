@@ -12,12 +12,12 @@ import android.util.Log
 import com.retrocam.app.camera.ShotInfo
 import com.retrocam.app.camera.shotInfo
 import com.retrocam.app.effects.OverlayMath
+import com.retrocam.app.effects.StampTime
 import java.time.DateTimeException
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
-import java.util.Calendar
 import kotlin.math.ceil
 import kotlin.math.sqrt
 
@@ -42,8 +42,8 @@ class PhotoImporter(context: Context) {
 
     /** What a photo tells about itself. */
     class Notes(
-        /** Day it was taken as yymmdd, for the date stamp; null when the file does not say. */
-        val takenOn: Int? = null,
+        /** For the date stamp; null when the file does not say. */
+        val stamp: StampTime? = null,
         /** The same moment in milliseconds since 1970. */
         val takenAt: Long? = null,
         /** The look RetroCam gave the photo; null for photos made elsewhere. */
@@ -60,7 +60,7 @@ class PhotoImporter(context: Context) {
             val exif = ExifInterface(stream)
             val time = exif.getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL)
             Notes(
-                takenOn = PhotoImportMath.parseExifDate(time),
+                stamp = PhotoImportMath.parseExifDate(time),
                 takenAt = PhotoImportMath.parseExifTime(time),
                 metadata = RecipeExifMetadata.decode(exif.getAttribute(ExifInterface.TAG_USER_COMMENT)),
                 device = PhotoImportMath.deviceName(exif.getAttribute(ExifInterface.TAG_MAKE), exif.getAttribute(ExifInterface.TAG_MODEL)),
@@ -123,13 +123,15 @@ object PhotoImportMath {
         return maxOf(Integer.highestOneBit(spare), sampleSize(width, height, maxPixels))
     }
 
-    /** "2019:07:04 18:22:10" -> 190704. Cameras without a set clock write zeros, which count as unknown. */
-    fun parseExifDate(text: String?): Int? {
+    /** Day and minute of "2019:07:04 18:22:10". Cameras without a set clock write zeros, which count as unknown. */
+    fun parseExifDate(text: String?): StampTime? {
         val parts = text?.trim()?.substringBefore(' ')?.split(':')?.mapNotNull { it.toIntOrNull() } ?: return null
         if (parts.size != 3) return null
         val (year, month, day) = parts
         if (year !in 1900..2199 || month !in 1..12 || day !in 1..31) return null
-        return OverlayMath.encodeDateYmd(year, month, day)
+        val clock = text.trim().substringAfter(' ', "").split(':').mapNotNull { it.toIntOrNull() }
+        val minute = if (clock.size >= 2 && clock[0] in 0..23 && clock[1] in 0..59) clock[0] * 60 + clock[1] else null
+        return StampTime(OverlayMath.encodeDateYmd(year, month, day), minute)
     }
 
     /** The moment of "2019:07:04 18:22:10". The file does not say where on earth, so it is taken as a time in [zone]. */
@@ -154,15 +156,6 @@ object PhotoImportMath {
         if (maker.isEmpty() || name.startsWith(maker, ignoreCase = true)) return name
         val plain = maker.length > 3 && (maker == maker.uppercase() || maker == maker.lowercase())
         return "${if (plain) maker.lowercase().replaceFirstChar(Char::uppercase) else maker} $name"
-    }
-
-    fun dateYmd(epochMillis: Long): Int {
-        val calendar = Calendar.getInstance().apply { timeInMillis = epochMillis }
-        return OverlayMath.encodeDateYmd(
-            year = calendar.get(Calendar.YEAR),
-            month = calendar.get(Calendar.MONTH) + 1,
-            day = calendar.get(Calendar.DAY_OF_MONTH),
-        )
     }
 
     private val EXIF_TIME = DateTimeFormatter.ofPattern("yyyy:MM:dd HH:mm:ss")

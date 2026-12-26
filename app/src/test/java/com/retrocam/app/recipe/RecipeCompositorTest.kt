@@ -132,6 +132,41 @@ class RecipeCompositorTest {
     }
 
     @Test
+    fun compose_addsCurvedLinesAndFlareOfBodyAndLens() {
+        val cam = sampleCamera().copy(bodyOptics = CameraBodyOpticsSpec(distortion = -0.10f, flare = 0.20f))
+        val result = RecipeCompositor.compose(cam, sampleLens(), sampleFilm())
+        assertEquals(-0.14f, result.distortionK1, eps)
+        assertEquals(0.38f, result.flare, eps)
+    }
+
+    @Test
+    fun compose_keepsTheStrongerOfEachTrickAndTheStarOfWhicheverHasOne() {
+        val star = LensTrickSpec(rays = 2, rayStrength = 0.7f, rayLength = 0.9f, rayColor = "#5B9BFF", swirl = 0.2f)
+        val glass = LensTrickSpec(mist = 0.5f, swirl = 0.8f, circle = 0.3f)
+        val body = sampleCamera().copy(trick = star)
+        val lens = sampleLens().copy(trick = glass)
+
+        val both = RecipeCompositor.compose(body, lens, sampleFilm()).trick
+        assertEquals(star.copy(mist = 0.5f, swirl = 0.8f, circle = 0.3f), both)
+        assertEquals(both, RecipeCompositor.compose(sampleCamera().copy(trick = glass), sampleLens().copy(trick = star), sampleFilm()).trick)
+        assertEquals(star, RecipeCompositor.compose(body, sampleLens(), sampleFilm()).trick)
+        assertEquals(glass, RecipeCompositor.compose(sampleCamera(), lens, sampleFilm()).trick)
+    }
+
+    @Test
+    fun compose_takesTapeAndReelFromTheCameraOnly() {
+        val signal = SignalSpec(lines = 240, bleed = 0.6f)
+        val reel = ReelSpec(weave = 0.5f)
+        val result = RecipeCompositor.compose(sampleCamera().copy(signal = signal, reel = reel), sampleLens(), sampleFilm())
+        assertEquals(signal, result.signal)
+        assertEquals(reel, result.reel)
+        val plain = RecipeCompositor.compose(sampleCamera(), sampleLens(), sampleFilm())
+        assertEquals(null, plain.signal)
+        assertEquals(ReelSpec.NONE, plain.reel)
+        assertEquals(LensTrickSpec.NONE, plain.trick)
+    }
+
+    @Test
     fun compose_clampsExtremeInputsToValidRanges() {
         val cam = sampleCamera(temp = 0.9f, tint = -0.9f, contrast = 1.8f, saturation = 2.0f, noiseAmount = 0.9f)
         val lens = sampleLens()

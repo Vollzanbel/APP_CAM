@@ -1,5 +1,6 @@
 package com.retrocam.app.camera
 
+import com.retrocam.app.recipe.PictureShape
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -151,21 +152,16 @@ object FrameTransform {
     }
 
     /**
-     * Resolves a recipe aspect ratio string ("4:3", "3:4", "3:2", "2:3", "16:9", "1:1")
-     * into width/height ratio for the active display orientation.
-     * Explicit vertical formats ("3:4", "2:3", e.g. half-frame) stay vertical;
-     * "1:1" stays square; standard camera formats adapt cleanly to portrait/landscape.
+     * Width divided by height of a recipe's picture shape on the display as it is held now. Upright formats
+     * ("3:4" of a half frame camera) stay upright and panoramas stay lying down; all others turn with the phone.
      */
     fun resolveDisplayAspectRatio(aspectRatio: String, isLandscapeDisplay: Boolean): Float {
-        return when (aspectRatio.trim()) {
-            "1:1" -> 1f
-            "3:4" -> 3f / 4f
-            "2:3" -> 2f / 3f
-            "3:2" -> if (isLandscapeDisplay) 3f / 2f else 2f / 3f
-            "16:9" -> if (isLandscapeDisplay) 16f / 9f else 9f / 16f
-            else -> if (isLandscapeDisplay) 4f / 3f else 3f / 4f
-        }
+        val shape = PictureShape.parse(aspectRatio) ?: (4f / 3f)
+        return if (!isLandscapeDisplay && shape in 1f..WIDEST_TURNING) 1f / shape else shape
     }
+
+    /** A wider picture stood on its end would show hardly more than a slit. */
+    private const val WIDEST_TURNING = 2f
 
     /**
      * Computes a target (width, height) pair inside the given reference bounds matching

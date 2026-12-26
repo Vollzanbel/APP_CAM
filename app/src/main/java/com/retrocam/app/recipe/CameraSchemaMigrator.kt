@@ -2,6 +2,7 @@ package com.retrocam.app.recipe
 
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
@@ -10,16 +11,19 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 /**
- * Migrates legacy Camera JSON recipes (schemaVersion 3) to schemaVersion 4
- * without altering existing camera IDs.
+ * Brings camera JSON files of older versions, such as calibrated exports, to the current one without
+ * altering camera IDs.
  *
- * Schema v4 adds catalog metadata aligned with docs/catalog/json/catalog_index.json:
- * brand, model, aliases, displayName, iconType, archetype (plus optional lookTags & tuning_notes).
+ * - v4 added catalog metadata aligned with docs/catalog/json/catalog_index.json: brand, model, aliases,
+ *   displayName, iconType, archetype (plus optional lookTags & tuning_notes).
+ * - v5 added the optional parts signal, reel, and trick, and free picture shapes. A v4 file has none of
+ *   them, so only its number changes.
  */
 object CameraSchemaMigrator {
 
     const val LEGACY_V3_SCHEMA_VERSION = 3
-    const val CURRENT_SCHEMA_VERSION = 4
+    const val V4_SCHEMA_VERSION = 4
+    const val CURRENT_SCHEMA_VERSION = 5
     const val DEFAULT_LEGACY_BRAND = "RetroCam"
 
     data class MigrationResult(
@@ -35,9 +39,9 @@ object CameraSchemaMigrator {
     }
 
     /**
-     * Migrates raw camera JSON from v3 to v4 if needed.
-     * - v4 JSON is returned unchanged (`migrated = false`).
-     * - v3 JSON is upgraded to v4 preserving `id` and all existing optical/sensor parameters.
+     * Migrates raw camera JSON from v3 or v4 if needed.
+     * - Current JSON is returned unchanged (`migrated = false`).
+     * - Older JSON is upgraded preserving `id` and all existing optical/sensor parameters.
      * - Unknown/unsupported versions (e.g. v2 or v99) or malformed JSON are returned untouched
      *   so downstream deserialization/validation reports the error cleanly.
      */
@@ -51,12 +55,22 @@ object CameraSchemaMigrator {
         val version = root["schemaVersion"]?.jsonPrimitive?.intOrNull
             ?: return MigrationResult(rawJson, fromVersion = null, toVersion = null, migrated = false)
 
-        if (version != LEGACY_V3_SCHEMA_VERSION) {
-            return MigrationResult(rawJson, fromVersion = version, toVersion = version, migrated = false)
-        }
-
         val upgraded = LinkedHashMap(root)
         upgraded["schemaVersion"] = JsonPrimitive(CURRENT_SCHEMA_VERSION)
+        when (version) {
+            LEGACY_V3_SCHEMA_VERSION -> addCatalogFields(root, upgraded)
+            V4_SCHEMA_VERSION -> Unit
+            else -> return MigrationResult(rawJson, fromVersion = version, toVersion = version, migrated = false)
+        }
+        return MigrationResult(
+            jsonText = JsonObject(upgraded).toString(),
+            fromVersion = version,
+            toVersion = CURRENT_SCHEMA_VERSION,
+            migrated = true,
+        )
+    }
+
+    private fun addCatalogFields(root: JsonObject, upgraded: MutableMap<String, JsonElement>) {
 
         val displayName = root["displayName"]?.jsonPrimitive?.contentOrNull?.trim().orEmpty()
         val category = root["category"]?.jsonPrimitive?.contentOrNull?.trim().orEmpty()
@@ -83,14 +97,6 @@ object CameraSchemaMigrator {
         if (existingIconType.isEmpty()) {
             upgraded["iconType"] = JsonPrimitive(inferIconType(category = category, archetype = archetype))
         }
-
-        val migratedJson = JsonObject(upgraded).toString()
-        return MigrationResult(
-            jsonText = migratedJson,
-            fromVersion = LEGACY_V3_SCHEMA_VERSION,
-            toVersion = CURRENT_SCHEMA_VERSION,
-            migrated = true,
-        )
     }
 
     fun inferIconType(category: String, archetype: String): String {

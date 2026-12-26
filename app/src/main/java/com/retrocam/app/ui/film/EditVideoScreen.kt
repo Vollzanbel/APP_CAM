@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.LifecycleOwner
 import com.retrocam.app.effects.CubeLut
 import com.retrocam.app.effects.EffectEngine
+import com.retrocam.app.effects.StampTime
 import com.retrocam.app.effects.screenPicture
 import com.retrocam.app.effects.source
 import com.retrocam.app.recipe.FavoriteCategory
@@ -93,8 +94,8 @@ import kotlinx.coroutines.withContext
 /** What is known about a video before it is worked on. */
 private class OpenedVideo(
     val facts: VideoFacts,
-    /** The day it was recorded on as yymmdd. */
-    val day: Int?,
+    /** When it was recorded. */
+    val stamp: StampTime?,
     /** RetroCam has given it a look before. */
     val hasLook: Boolean,
 )
@@ -191,7 +192,7 @@ fun EditVideoScreen(
     val recipe = remember(looks.ids, looks.strength, looks.bench.grade, dateStamp) { look.recipe().copy(dateStampEnabled = dateStamp) }
     val plainRecipe = remember(looks.ids, looks.strength, dateStamp) { look.recipe(graded = false).copy(dateStampEnabled = dateStamp) }
     LaunchedEffect(engine, recipe, plainRecipe, comparing, desk.comparing, opened) {
-        engine.stampedDay = opened?.day
+        engine.stamped = opened?.stamp
         engine.setRecipe(if (comparing) FinalRecipe.NEUTRAL else if (desk.comparing) plainRecipe else recipe)
     }
     LaunchedEffect(hint) {
@@ -269,7 +270,8 @@ fun EditVideoScreen(
             untilUs = used.until,
             sound = values.setup.sound,
             dateStamp = dateStamp,
-            day = source.day,
+            day = source.stamp?.day,
+            minute = source.stamp?.minute,
             notes = notes,
         )
         Darkroom.of(context).develop(LabJob(video.toString(), work, isRecording = false))
@@ -408,7 +410,7 @@ private fun open(context: Context, video: Uri, galleryTimeMillis: Long?): Opened
             runCatching { reader.release() }
         }
     }
-    return OpenedVideo(facts, day = (recorded ?: galleryTimeMillis)?.let(PhotoImportMath::dateYmd), hasLook = VideoStore(context).notes(video)?.look != null)
+    return OpenedVideo(facts, stamp = (recorded ?: galleryTimeMillis)?.let(StampTime::of), hasLook = VideoStore(context).notes(video)?.look != null)
 }
 
 private val SetupSaver = Saver<VideoSetup?, String>(save = { it?.encode().orEmpty() }, restore = { VideoSetup.decode(it.ifEmpty { null }) })

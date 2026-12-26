@@ -23,19 +23,22 @@ data class FrameRenderParams(
     val frameIndex: Int = 0,
     val grainSeed: Float = DEFAULT_PHOTO_GRAIN_SEED,
     val quality: RenderQuality = RenderQuality.PREVIEW,
-    /** Date for the date stamp as yymmdd; null stamps today. */
-    val dateYmd: Int? = null,
+    /** What the date stamp shows; null stands for this moment. */
+    val taken: StampTime? = null,
+    /** Another number for every photo, so that dust and tape do not leave the same marks on all of them. */
+    val marks: Int = 0,
 ) {
     companion object {
         const val DEFAULT_PHOTO_GRAIN_SEED: Float = 1337.0f
 
-        fun forPhoto(seed: Float = DEFAULT_PHOTO_GRAIN_SEED, dateYmd: Int? = null): FrameRenderParams =
+        fun forPhoto(seed: Float = DEFAULT_PHOTO_GRAIN_SEED, taken: StampTime? = null, marks: Int = 0): FrameRenderParams =
             FrameRenderParams(
                 timeSec = 0f,
                 frameIndex = 0,
                 grainSeed = seed,
                 quality = RenderQuality.PHOTO,
-                dateYmd = dateYmd,
+                taken = taken,
+                marks = marks,
             )
 
         fun forStreamFrame(

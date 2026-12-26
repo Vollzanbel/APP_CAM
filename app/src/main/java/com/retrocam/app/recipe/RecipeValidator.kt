@@ -6,24 +6,15 @@ package com.retrocam.app.recipe
 object RecipeValidator {
 
     const val CURRENT_CAMERA_SCHEMA_VERSION = CameraSchemaMigrator.CURRENT_SCHEMA_VERSION
+    const val CURRENT_LENS_SCHEMA_VERSION = 2
+    const val CURRENT_FILM_SCHEMA_VERSION = 3
     const val CURRENT_ARCHETYPE_SCHEMA_VERSION = 2
 
-    val allowedIconTypes = setOf(
-        "compact_digital",
-        "compact_film",
-        "slr_film",
-        "half_frame",
-        "disposable",
-        "instant",
-        "medium_format",
-        "toy_lens",
-        "camcorder",
-        "camera_phone",
-    )
+    /** Every kind of camera that has a place in the picker. */
+    val allowedIconTypes: Set<String> = CameraGroup.entries.flatMapTo(LinkedHashSet()) { it.iconTypes }
 
     private val allowedConfidence = setOf("high", "medium", "low")
     private val allowedCalibrationStatus = setOf("draft", "calibrated")
-    private val allowedAspectRatios = setOf("4:3", "3:4", "3:2", "2:3", "16:9", "1:1")
 
     fun validateCamera(spec: CameraSpec): List<String> = buildList {
         if (spec.schemaVersion != CURRENT_CAMERA_SCHEMA_VERSION) {
@@ -58,7 +49,7 @@ object RecipeValidator {
             add("camera.sources must contain at least one non-blank entry")
         }
         spec.aspectRatio?.let { ratio ->
-            if (ratio !in allowedAspectRatios) {
+            if (!PictureShape.isValid(ratio)) {
                 add("camera.aspectRatio unsupported: $ratio")
             }
         }
@@ -81,14 +72,18 @@ object RecipeValidator {
         spec.sharpen?.let { sharpen ->
             if (sharpen !in 0f..1f) add("camera.sharpen out of 0..1")
         }
-        spec.dateStamp?.let { ds ->
-            if (!HexColorParser.isValidHex(ds.color)) {
-                add("camera.dateStamp.color invalid hex: ${ds.color}")
-            }
-        }
+        spec.dateStamp?.let { addAll(validateDateStamp("camera.dateStamp", it)) }
         spec.bodyOptics?.let { optics ->
             addAll(validateBodyOptics("camera.bodyOptics", optics))
         }
+        spec.signal?.let { addAll(validateSignal("camera.signal", it)) }
+        spec.reel?.let { addAll(validateReel("camera.reel", it)) }
+        spec.trick?.let { addAll(validateTrick("camera.trick", it)) }
+    }
+
+    private fun validateDateStamp(prefix: String, stamp: DateStampSpec): List<String> = buildList {
+        if (stamp.format !in DateStampSpec.FORMATS) add("$prefix.format unsupported: ${stamp.format}")
+        if (!HexColorParser.isValidHex(stamp.color)) add("$prefix.color invalid hex: ${stamp.color}")
     }
 
     private fun validateBodyOptics(prefix: String, optics: CameraBodyOpticsSpec): List<String> = buildList {
@@ -97,10 +92,48 @@ object RecipeValidator {
         if (optics.bloomIntensity !in 0f..1f) add("$prefix.bloomIntensity out of 0..1")
         if (optics.chromaticAberration !in 0f..1f) add("$prefix.chromaticAberration out of 0..1")
         if (optics.lightLeakIntensity !in 0f..1f) add("$prefix.lightLeakIntensity out of 0..1")
+        if (optics.distortion !in -0.5f..0.5f) add("$prefix.distortion out of -0.5..0.5")
+        if (optics.flare !in 0f..1f) add("$prefix.flare out of 0..1")
     }
 
+    private fun validateSignal(prefix: String, signal: SignalSpec): List<String> = buildList {
+        if (signal.lines !in SignalSpec.LINES) add("$prefix.lines out of ${SignalSpec.LINES}")
+        addAll(
+            outOfParts(
+                prefix, "edge" to signal.edge, "bleed" to signal.bleed, "jitter" to signal.jitter, "wear" to signal.wear,
+                "scan" to signal.scan, "ringing" to signal.ringing, "blocks" to signal.blocks, "dither" to signal.dither,
+            ),
+        )
+        if (signal.tones.isNotEmpty() && signal.tones.size !in 2..SignalSpec.MOST_TONES) {
+            add("$prefix.tones must be none or 2..${SignalSpec.MOST_TONES}")
+        }
+        for (tone in signal.tones) if (!HexColorParser.isValidHex(tone)) add("$prefix.tones invalid hex: $tone")
+        if (signal.toned != 1f) add("$prefix.toned belongs to the strength of a look")
+    }
+
+    private fun validateReel(prefix: String, reel: ReelSpec): List<String> = buildList {
+        addAll(outOfParts(prefix, "weave" to reel.weave, "flicker" to reel.flicker, "dust" to reel.dust, "scratches" to reel.scratches))
+        if (reel.gate !in 0f..0.5f) add("$prefix.gate out of 0..0.5")
+    }
+
+    private fun validateTrick(prefix: String, trick: LensTrickSpec): List<String> = buildList {
+        if (trick.rays != 0 && trick.rays !in 2..16) add("$prefix.rays must be 0 or 2..16")
+        if (trick.rayLength !in 0.02f..1.2f) add("$prefix.rayLength out of 0.02..1.2")
+        if (trick.rayAngle !in -180f..180f) add("$prefix.rayAngle out of -180..180")
+        if (!HexColorParser.isValidHex(trick.rayColor)) add("$prefix.rayColor invalid hex: ${trick.rayColor}")
+        addAll(
+            outOfParts(
+                prefix, "rayStrength" to trick.rayStrength, "mist" to trick.mist, "swirl" to trick.swirl,
+                "miniature" to trick.miniature, "prism" to trick.prism, "reeded" to trick.reeded, "circle" to trick.circle,
+            ),
+        )
+    }
+
+    private fun outOfParts(prefix: String, vararg values: Pair<String, Float>): List<String> =
+        values.filter { (_, value) -> value !in 0f..1f }.map { (name, _) -> "$prefix.$name out of 0..1" }
+
     fun validateLens(spec: LensSpec): List<String> = buildList {
-        if (spec.schemaVersion != 1) add("lens.schemaVersion must be 1")
+        if (spec.schemaVersion != CURRENT_LENS_SCHEMA_VERSION) add("lens.schemaVersion must be $CURRENT_LENS_SCHEMA_VERSION")
         if (spec.id.isBlank()) add("lens.id must not be blank")
         if (spec.displayName.isBlank()) add("lens.displayName must not be blank")
         if (spec.focalLengthEquiv !in 8..400) add("lens.focalLengthEquiv out of 8..400")
@@ -113,10 +146,11 @@ object RecipeValidator {
         if (spec.distortion.k1 !in -0.5f..0.5f) add("lens.distortion.k1 out of -0.5..0.5")
         if (spec.chromaticAberration !in 0f..1f) add("lens.chromaticAberration out of 0..1")
         if (spec.flare !in 0f..1f) add("lens.flare out of 0..1")
+        addAll(validateTrick("lens.trick", spec.trick))
     }
 
     fun validateFilm(spec: FilmSpec): List<String> = buildList {
-        if (spec.schemaVersion != 2) add("film.schemaVersion must be 2")
+        if (spec.schemaVersion != CURRENT_FILM_SCHEMA_VERSION) add("film.schemaVersion must be $CURRENT_FILM_SCHEMA_VERSION")
         if (spec.id.isBlank()) add("film.id must not be blank")
         if (spec.displayName.isBlank()) add("film.displayName must not be blank")
         if (spec.archetype.isBlank()) add("film.archetype must not be blank")
@@ -144,9 +178,18 @@ object RecipeValidator {
         if (!HexColorParser.isValidHex(spec.grade.shadowTint)) {
             add("film.grade.shadowTint invalid hex: ${spec.grade.shadowTint}")
         }
+        for ((band, dye) in spec.grade.dyes) {
+            val name = "film.grade.dyes.${band.name}"
+            if (dye.turn !in -360f..360f) add("$name.turn out of -360..360")
+            if (dye.strength !in 0f..3f) add("$name.strength out of 0..3")
+            if (dye.light !in -1f..1f) add("$name.light out of -1..1")
+        }
+        if (spec.grade.density !in 0f..1f) add("film.grade.density out of 0..1")
+        if (spec.grade.dyed != 1f) add("film.grade.dyed belongs to the strength of a look")
         if (spec.grain.amount !in 0f..1f) add("film.grain.amount out of 0..1")
         if (spec.grain.size !in 0.0001f..0.02f) add("film.grain.size out of 0.0001..0.02")
         if (spec.grain.roughness !in 0f..1f) add("film.grain.roughness out of 0..1")
+        if (spec.grain.color !in 0f..1f) add("film.grain.color out of 0..1")
         if (spec.halation.intensity !in 0f..1f) add("film.halation.intensity out of 0..1")
         if (!HexColorParser.isValidHex(spec.halation.color)) {
             add("film.halation.color invalid hex: ${spec.halation.color}")
@@ -168,7 +211,7 @@ object RecipeValidator {
             add("archetype.calibrationStatus must be draft/calibrated")
         }
         spec.cameraDefaults?.let { defaults ->
-            if (defaults.aspectRatio !in allowedAspectRatios) {
+            if (!PictureShape.isValid(defaults.aspectRatio)) {
                 add("archetype.cameraDefaults.aspectRatio unsupported: ${defaults.aspectRatio}")
             }
             if (defaults.whiteBalance.temp !in -1f..1f) add("archetype.cameraDefaults.whiteBalance.temp out of -1..1")
@@ -180,9 +223,7 @@ object RecipeValidator {
             if (defaults.sensorNoise.amount !in 0f..1f) add("archetype.cameraDefaults.sensorNoise.amount out of 0..1")
             if (defaults.sensorNoise.chroma !in 0f..1f) add("archetype.cameraDefaults.sensorNoise.chroma out of 0..1")
             if (defaults.sharpen !in 0f..1f) add("archetype.cameraDefaults.sharpen out of 0..1")
-            if (!HexColorParser.isValidHex(defaults.dateStamp.color)) {
-                add("archetype.cameraDefaults.dateStamp.color invalid hex: ${defaults.dateStamp.color}")
-            }
+            addAll(validateDateStamp("archetype.cameraDefaults.dateStamp", defaults.dateStamp))
             addAll(validateBodyOptics("archetype.cameraDefaults.bodyOptics", defaults.bodyOptics))
         }
     }

@@ -5,6 +5,7 @@ import android.net.Uri
 import com.retrocam.app.effects.CubeLut
 import com.retrocam.app.effects.EffectEngine
 import com.retrocam.app.effects.FilmGate
+import com.retrocam.app.effects.StampTime
 import com.retrocam.app.effects.endFilm
 import com.retrocam.app.effects.film
 import com.retrocam.app.effects.source
@@ -33,8 +34,9 @@ data class LabOrder(
     val untilUs: Long = Long.MAX_VALUE,
     val sound: SoundSettings = SoundSettings(),
     val dateStamp: Boolean = false,
-    /** The day it was recorded on, as yymmdd. */
+    /** The day it was recorded on, as yymmdd, and the minute of that day. */
     val day: Int? = null,
+    val minute: Int? = null,
     val notes: VideoNotes = VideoNotes(),
 )
 
@@ -69,7 +71,7 @@ class VideoLab(context: Context, private val colourTables: (String) -> CubeLut?)
             val wanted = PictureOrder(order.file(work.heldUpright), order.playedRate, order.bitRate(work.heldUpright), order.codec, live = false)
             val encoder = PictureEncoder.open(wanted, file) { broken.compareAndSet(null, it) }.also { pictures = it }
             encoder.start()
-            engine.stampedDay = work.day
+            engine.stamped = work.day?.let { StampTime(it, work.minute) }
             engine.setRecipe(recipe, atOnce = true)
             val surface = checkNotNull(engine.source(facts.size.width, facts.size.height, facts.rotation, work.mirror)) { "Kartu grafis tidak siap" }
             val missed = try {

@@ -25,6 +25,9 @@ object RecipeCompositor {
         val sharpen: Float,
         val dateStamp: DateStampSpec,
         val bodyOptics: CameraBodyOpticsSpec,
+        val signal: SignalSpec? = null,
+        val reel: ReelSpec = ReelSpec.NONE,
+        val trick: LensTrickSpec = LensTrickSpec.NONE,
     )
 
     val FALLBACK_CAMERA_DEFAULTS = CameraParameterDefaults(
@@ -37,7 +40,7 @@ object RecipeCompositor {
         dateStamp = DateStampSpec(
             available = true,
             defaultOn = false,
-            format = "yy MM dd",
+            format = DateStampSpec.DIGITS,
             color = "#FF8C1A",
         ),
         bodyOptics = CameraBodyOpticsSpec(),
@@ -70,6 +73,10 @@ object RecipeCompositor {
             sharpen = camera.sharpen ?: base.sharpen,
             dateStamp = camera.dateStamp ?: base.dateStamp,
             bodyOptics = camera.bodyOptics ?: base.bodyOptics,
+            // Belong to one model, never to a whole family of cameras.
+            signal = camera.signal,
+            reel = camera.reel ?: ReelSpec.NONE,
+            trick = camera.trick ?: LensTrickSpec.NONE,
         )
     }
 
@@ -136,14 +143,15 @@ object RecipeCompositor {
             bloomRadius = lens.bloom.radius.coerceIn(0f, 0.1f),
             vignetteStrength = vignetteStrength,
             vignetteRadius = lens.vignette.radius.coerceIn(0.1f, 1.5f),
-            distortionK1 = lens.distortion.k1.coerceIn(-0.5f, 0.5f),
+            distortionK1 = (resolved.bodyOptics.distortion + lens.distortion.k1).coerceIn(-0.5f, 0.5f),
             chromaticAberration = chromaticAberration,
-            flare = lens.flare.coerceIn(0f, 1f),
+            flare = (resolved.bodyOptics.flare + lens.flare).coerceIn(0f, 1f),
             combinedNoiseAmount = combinedNoise,
             sensorNoiseChroma = resolved.sensorNoise.chroma.coerceIn(0f, 1f),
             sharpen = resolved.sharpen.coerceIn(0f, 1f),
             grainSize = film.grain.size.coerceIn(0.0001f, 0.02f),
             grainRoughness = film.grain.roughness.coerceIn(0f, 1f),
+            grainColor = film.grain.color.coerceIn(0f, 1f),
             halationIntensity = film.halation.intensity.coerceIn(0f, 1f),
             halationColorHex = film.halation.color,
             lut = film.lut,
@@ -153,6 +161,27 @@ object RecipeCompositor {
             dateStampFormat = resolved.dateStamp.format,
             dateStampColorHex = resolved.dateStamp.color,
             lightLeakIntensity = lightLeakIntensity,
+            dyes = film.grade.dyes,
+            density = film.grade.density.coerceIn(0f, 1f),
+            dyed = film.grade.dyed.coerceIn(0f, LookStrength.MAX),
+            trick = both(resolved.trick, lens.trick),
+            signal = resolved.signal,
+            reel = resolved.reel,
+        )
+    }
+
+    /** Two pieces of glass behind each other: every effect as strong as the stronger of the two; stars come from the one that has them. */
+    private fun both(body: LensTrickSpec, lens: LensTrickSpec): LensTrickSpec {
+        if (body.isNone) return lens
+        if (lens.isNone) return body
+        val star = if (lens.rayStrength >= body.rayStrength) lens else body
+        return star.copy(
+            mist = maxOf(body.mist, lens.mist),
+            swirl = maxOf(body.swirl, lens.swirl),
+            miniature = maxOf(body.miniature, lens.miniature),
+            prism = maxOf(body.prism, lens.prism),
+            reeded = maxOf(body.reeded, lens.reeded),
+            circle = maxOf(body.circle, lens.circle),
         )
     }
 }

@@ -15,9 +15,19 @@ uniform float uImageAspect;
 uniform highp sampler3D uGradeCube;
 uniform float uGradeCubeSize;
 
-// Contrast of shapes: a small, very soft brightness map of the picture to compare with.
+// A small, very soft copy of the picture, with its brightness in the last channel: contrast of shapes compares
+// with it, and everything that melts away is taken from it.
 uniform highp sampler2D uSoftMap;
 uniform float uClarity;
+
+// Stars and haze around lamps, drawn beforehand and kept as square roots. 0 = not used.
+uniform highp sampler2D uGlowMap;
+uniform float uGlow;
+uniform float uMist;
+
+// A picture of few points reads the whole area of each: its size, and the readings along one side of it.
+uniform vec2 uPoint;
+uniform int uPointSteps;
 
 // Help lines for the photographer, only ever on the screen: 1 = zebra, 2 = peaking, 4 = false colour.
 uniform int uAssist;
@@ -26,6 +36,8 @@ uniform vec3 uAssistColor;
 
 // Geometry (Stage 1)
 uniform float uDistortionK1;
+uniform float uReeded;
+uniform vec3 uWeave; // how far the film lies beside its gate in short sides, and what is cut off for that
 
 // Optics (Stage 2)
 uniform float uSoftness;
@@ -38,6 +50,10 @@ uniform float uFlare;
 uniform vec3 uHalationColor;
 uniform float uVignetteStrength;
 uniform float uVignetteRadius;
+uniform float uSwirl;
+uniform float uMiniature;
+uniform float uPrism;
+uniform float uCircle;
 
 // Color grade, tone & in-camera sharpening (Stages 3 & 4)
 uniform float uSharpen;
@@ -58,14 +74,23 @@ uniform float uGrainChroma;
 uniform float uGrainSize;
 uniform float uGrainRoughness;
 
+// A film on its way through a projector (Stage 4c)
+uniform float uFlicker; // more or less light than usual
+uniform float uDust;
+uniform float uScratches;
+uniform float uGate;
+uniform float uReelStep; // another number for every picture of the film
+
 // Overlay (Stage 5)
 uniform float uLightLeakIntensity;
 uniform float uLightLeakSeed;
 uniform float uDateStampIntensity;
 uniform vec3 uDateStampColor;
 uniform ivec3 uDateParts; // two-digit year, month, day: small enough for any integer size
+uniform int uStampStyle; // 0 = digits burnt in by a camera, 1 = letters of a video recorder
+uniform highp ivec2 uStampLetters[26]; // two rows of 13 letters, each of 5 by 7 points: 4 rows and 3 rows of bits
 
-// Video-ready frame context uniforms (bound by EffectUniforms; used by grain/time-based stages in M4+)
+// The moment of the picture, for grain and everything that moves
 uniform float uTimeSec;
 uniform int uFrameIndex;
 uniform float uGrainSeed;
@@ -80,6 +105,49 @@ vec2 shortSideStepToUv(float radiusShortSide) {
     return (aspect >= 1.0)
         ? vec2(radiusShortSide / aspect, radiusShortSide)
         : vec2(radiusShortSide, radiusShortSide * aspect);
+}
+
+// Size of the picture in short sides.
+vec2 shortSides() {
+    float aspect = max(uImageAspect, 0.01);
+    return (aspect >= 1.0) ? vec2(aspect, 1.0) : vec2(1.0, 1.0 / aspect);
+}
+
+vec3 readPicture(vec2 imgUv, vec2 area) {
+    if (uPointSteps <= 1) {
+        return texture(uInputTexture, mapImageUvToSource(imgUv)).rgb;
+    }
+    vec3 sum = vec3(0.0);
+    float steps = float(uPointSteps);
+    for (int y = 0; y < uPointSteps; y++) {
+        for (int x = 0; x < uPointSteps; x++) {
+            vec2 place = (vec2(float(x), float(y)) + 0.5) / steps - 0.5;
+            sum += texture(uInputTexture, mapImageUvToSource(imgUv + place * area)).rgb;
+        }
+    }
+    return sum / (steps * steps);
+}
+
+const float GROOVE = 0.052; // width of a groove in short sides
+
+// Upright grooves in the glass: each of them shows a wider strip than it covers.
+vec2 applyReeded(vec2 imgUv) {
+    if (uReeded <= 0.0001) {
+        return imgUv;
+    }
+    float width = shortSideStepToUv(GROOVE).x;
+    float side = fract(imgUv.x / width) * 2.0 - 1.0;
+    float bend = side * (0.6 + 0.4 * side * side);
+    return vec2(clamp(imgUv.x + bend * width * 1.7 * uReeded, 0.0, 1.0), imgUv.y);
+}
+
+vec3 shadeReeded(vec3 c, vec2 imgUv) {
+    if (uReeded <= 0.0001) {
+        return c;
+    }
+    float side = fract(imgUv.x / shortSideStepToUv(GROOVE).x) * 2.0 - 1.0;
+    float edge = side * side * side * side;
+    return clamp(c * (1.0 - 0.30 * uReeded * edge * edge) + 0.035 * uReeded * (1.0 - abs(side + 0.35)), 0.0, 1.0);
 }
 
 vec2 applyLensDistortion(vec2 imgUv) {
@@ -103,6 +171,10 @@ vec2 applyLensDistortion(vec2 imgUv) {
 }
 
 vec4 sampleWithSoftness(vec2 imgUv) {
+    if (uPointSteps > 1) {
+        // A soft lens only spreads each point a little further.
+        return vec4(readPicture(imgUv, uPoint + shortSideStepToUv(clamp(uSoftness, 0.0, 1.0) * 0.0080)), 1.0);
+    }
     vec4 center = texture(uInputTexture, mapImageUvToSource(imgUv));
     if (uSoftness <= 0.0001) {
         return center;
@@ -161,8 +233,8 @@ vec3 applyChromaticAberration(vec3 baseColor, vec2 imgUv) {
         return baseColor;
     }
     vec2 offset = computeChromaticAberrationOffset(imgUv);
-    float r = texture(uInputTexture, mapImageUvToSource(clamp(imgUv + offset, 0.0, 1.0))).r;
-    float b = texture(uInputTexture, mapImageUvToSource(clamp(imgUv - offset, 0.0, 1.0))).b;
+    float r = readPicture(clamp(imgUv + offset, 0.0, 1.0), uPoint).r;
+    float b = readPicture(clamp(imgUv - offset, 0.0, 1.0), uPoint).b;
     return vec3(r, baseColor.g, b);
 }
 
@@ -170,6 +242,103 @@ float hash12(vec2 p) {
     vec3 p3 = fract(vec3(p.xyx) * 0.1031);
     p3 += dot(p3, p3.yzx + 33.33);
     return fract((p3.x + p3.y) * p3.z);
+}
+
+// Lamps count for more than their surroundings, so they stay lamps when they are spread out.
+float lampWeight(vec3 c) {
+    float peak = max(c.r, max(c.g, c.b));
+    return 1.0 + 9.0 * peak * peak * peak * peak * peak * peak;
+}
+
+// The background turns around the middle of the picture, more and more towards the edges.
+vec3 applySwirl(vec3 c, vec2 imgUv) {
+    if (uSwirl <= 0.0001) {
+        return c;
+    }
+    vec2 size = shortSides();
+    vec2 place = (imgUv - 0.5) * size;
+    float far = length(place) / length(0.5 * size);
+    float amount = uSwirl * smoothstep(0.30, 1.0, far);
+    if (amount <= 0.004) {
+        return c;
+    }
+    int taps = (uQualityLevel >= 2) ? 33 : ((uQualityLevel >= 0) ? 11 : 6);
+    float turn = amount * 0.105;
+    float start = hash12(gl_FragCoord.xy + 3.0);
+    vec3 sum = vec3(0.0);
+    float weights = 0.0;
+    for (int i = 0; i < taps; i++) {
+        float t = (float(i) + start) / float(taps) * 2.0 - 1.0;
+        float angle = t * turn;
+        // Short of a full circle the blur also reaches a little inwards and outwards.
+        float reach = 1.0 + (hash12(gl_FragCoord.xy + float(i) * 7.0) - 0.5) * 0.045 * amount;
+        vec2 turned = vec2(place.x * cos(angle) - place.y * sin(angle), place.x * sin(angle) + place.y * cos(angle)) * reach;
+        vec3 tap = texture(uInputTexture, mapImageUvToSource(turned / size + 0.5)).rgb;
+        float weight = lampWeight(tap) * (1.0 - 0.45 * t * t);
+        sum += tap * weight;
+        weights += weight;
+    }
+    vec3 turned = mix(sum / weights, texture(uSoftMap, imgUv).rgb, 0.18 * amount);
+    return mix(c, turned, smoothstep(0.0, 0.22, amount));
+}
+
+// Only a band across the picture stays sharp, which makes streets and houses look like models.
+vec3 applyMiniature(vec3 c, vec2 imgUv) {
+    if (uMiniature <= 0.0001) {
+        return c;
+    }
+    float away = abs(imgUv.y - 0.54);
+    float amount = uMiniature * smoothstep(0.09, 0.46, away);
+    if (amount <= 0.004) {
+        return c;
+    }
+    int taps = (uQualityLevel >= 2) ? 48 : ((uQualityLevel >= 0) ? 14 : 7);
+    vec2 radius = shortSideStepToUv(0.030 * amount);
+    float rotation = hash12(gl_FragCoord.xy + 5.0) * 6.2831853;
+    vec3 sum = vec3(0.0);
+    float weights = 0.0;
+    for (int i = 0; i < taps; i++) {
+        float angle = rotation + float(i) * 2.3999632;
+        vec2 tapUv = imgUv + vec2(cos(angle), sin(angle)) * radius * sqrt((float(i) + 0.5) / float(taps));
+        vec3 tap = texture(uInputTexture, mapImageUvToSource(tapUv)).rgb;
+        float weight = lampWeight(tap);
+        sum += tap * weight;
+        weights += weight;
+    }
+    vec3 spread = mix(sum / weights, texture(uSoftMap, imgUv).rgb, 0.45 * amount * amount);
+    return mix(c, spread, smoothstep(0.0, 0.10, amount));
+}
+
+// A ground prism in front of the lens: the subject comes back at both sides, split into its colours.
+vec3 applyPrism(vec3 c, vec2 imgUv) {
+    if (uPrism <= 0.0001) {
+        return c;
+    }
+    float side = (imgUv.x - 0.5) * shortSides().x;
+    float edge = smoothstep(0.08, 0.34, abs(side)) * clamp(uPrism, 0.0, 1.0);
+    if (edge <= 0.002) {
+        return c;
+    }
+    float toMiddle = (side > 0.0) ? -1.0 : 1.0;
+    vec2 shift = vec2(shortSideStepToUv(0.27).x * toMiddle, shortSideStepToUv(0.035).y);
+    vec3 ghost = vec3(
+        texture(uInputTexture, mapImageUvToSource(clamp(imgUv + shift * 0.92, 0.0, 1.0))).r,
+        texture(uInputTexture, mapImageUvToSource(clamp(imgUv + shift, 0.0, 1.0))).g,
+        texture(uInputTexture, mapImageUvToSource(clamp(imgUv + shift * 1.08, 0.0, 1.0))).b);
+    return clamp(mix(c, ghost, 0.66 * edge) + ghost * ghost * 0.22 * edge, 0.0, 1.0);
+}
+
+// Haze takes away the hard contrasts, and everything bright shines into its surroundings.
+vec3 applyGlowMap(vec3 c, vec2 imgUv) {
+    if (uMist > 0.0001) {
+        vec3 soft = texture(uSoftMap, imgUv).rgb;
+        c = mix(c, max(soft, c * 0.50 + soft * 0.50), 0.62 * uMist);
+    }
+    if (uGlow > 0.0001) {
+        vec3 light = texture(uGlowMap, imgUv).rgb;
+        c = 1.0 - (1.0 - c) * (1.0 - clamp(light * light * uGlow, 0.0, 1.0));
+    }
+    return c;
 }
 
 vec3 extractHighlight(vec3 c, float threshold) {
@@ -304,6 +473,16 @@ float computeVignetteFactor(vec2 imgUv) {
     return 1.0 - clamp(uVignetteStrength, 0.0, 1.0) * falloff * 0.85;
 }
 
+// The lens draws a disc that is smaller than the picture.
+float computeCircle(vec2 imgUv) {
+    if (uCircle <= 0.0001) {
+        return 1.0;
+    }
+    float radius = mix(0.84, 0.475, clamp(uCircle, 0.0, 1.0));
+    float place = length((imgUv - 0.5) * shortSides());
+    return 1.0 - smoothstep(radius - 0.014, radius + 0.003, place);
+}
+
 // In-camera sharpening: short-side-relative luma high-pass with coring (ignores faint sensor
 // noise) and a halo limit. Returns the signed detail to add after the tone curve.
 float computeSharpenDetail(vec2 imgUv) {
@@ -312,20 +491,20 @@ float computeSharpenDetail(vec2 imgUv) {
         return 0.0;
     }
     const vec3 lumaWeights = vec3(0.2126, 0.7152, 0.0722);
-    vec2 stepUv = shortSideStepToUv(0.0012);
-    vec3 center = texture(uInputTexture, mapImageUvToSource(imgUv)).rgb;
+    vec2 stepUv = max(shortSideStepToUv(0.0012), uPoint);
+    vec3 center = readPicture(imgUv, uPoint);
     vec3 around;
     if (uQualityLevel >= 0) {
         around = 0.25 * (
-            texture(uInputTexture, mapImageUvToSource(imgUv + vec2(stepUv.x, 0.0))).rgb +
-            texture(uInputTexture, mapImageUvToSource(imgUv - vec2(stepUv.x, 0.0))).rgb +
-            texture(uInputTexture, mapImageUvToSource(imgUv + vec2(0.0, stepUv.y))).rgb +
-            texture(uInputTexture, mapImageUvToSource(imgUv - vec2(0.0, stepUv.y))).rgb);
+            readPicture(imgUv + vec2(stepUv.x, 0.0), uPoint) +
+            readPicture(imgUv - vec2(stepUv.x, 0.0), uPoint) +
+            readPicture(imgUv + vec2(0.0, stepUv.y), uPoint) +
+            readPicture(imgUv - vec2(0.0, stepUv.y), uPoint));
     } else {
         // Auto-downgraded preview tier (PREVIEW_LOW): opposing diagonal pair
         around = 0.5 * (
-            texture(uInputTexture, mapImageUvToSource(imgUv + stepUv * 0.70710678)).rgb +
-            texture(uInputTexture, mapImageUvToSource(imgUv - stepUv * 0.70710678)).rgb);
+            readPicture(imgUv + stepUv * 0.70710678, uPoint) +
+            readPicture(imgUv - stepUv * 0.70710678, uPoint));
     }
     float detail = dot(center - around, lumaWeights);
     float coring = smoothstep(0.004, 0.020, abs(detail));
@@ -398,7 +577,7 @@ vec3 applyClarity(vec3 c, vec2 imgUv) {
         return c;
     }
     float luma = dot(c, vec3(0.2126, 0.7152, 0.0722));
-    float detail = luma - texture(uSoftMap, imgUv).r;
+    float detail = luma - texture(uSoftMap, imgUv).a;
     detail = detail / (1.0 + 2.5 * abs(detail));
     float centered = 2.0 * luma - 1.0;
     float change = uClarity * 0.85 * detail * (1.0 - centered * centered * centered * centered);
@@ -505,6 +684,71 @@ vec3 applyLightLeak(vec3 baseColor, vec2 imgUv) {
     return clamp(vec3(1.0) - (vec3(1.0) - baseColor) * (vec3(1.0) - leakRgb), 0.0, 1.0);
 }
 
+// Dust and hairs that fly by, and scratches that stay for a while: dark on the film, light where they took it off.
+vec3 applyFilmWear(vec3 c, vec2 imgUv) {
+    if (uDust <= 0.0001 && uScratches <= 0.0001) {
+        return c;
+    }
+    vec2 size = shortSides();
+    vec2 pos = imgUv * size;
+    if (uDust > 0.0001) {
+        for (int i = 0; i < 11; i++) {
+            vec2 id = vec2(float(i) * 7.13 + 1.7, uReelStep);
+            if (hash12(id + 3.1) > uDust * 0.62) {
+                continue;
+            }
+            vec2 place = pos - vec2(hash12(id), hash12(id + 19.7)) * size;
+            float kind = hash12(id + 41.3);
+            float mark;
+            if (i < 2 && kind < 0.45) {
+                // A hair is a piece of a circle.
+                float radius = 0.022 + 0.075 * hash12(id + 57.9);
+                float turn = kind * 40.0;
+                vec2 spot = place + vec2(cos(turn), sin(turn)) * radius;
+                float along = dot(normalize(spot), vec2(cos(turn), sin(turn)));
+                mark = (1.0 - smoothstep(0.0009, 0.0021, abs(length(spot) - radius))) * smoothstep(0.35, 0.60, along);
+            } else {
+                float chance = hash12(id + 57.9);
+                float radius = 0.0011 + 0.0052 * chance * chance * chance;
+                float angle = atan(place.y, place.x);
+                float edge = radius * (1.0 + 0.34 * sin(angle * 3.0 + kind * 40.0) + 0.18 * sin(angle * 5.0 + kind * 90.0));
+                mark = 1.0 - smoothstep(edge * 0.65, edge * 1.20, length(place));
+            }
+            float shade = (hash12(id + 77.1) > 0.66) ? 0.95 : 0.035;
+            c = mix(c, vec3(shade), mark * 0.86);
+        }
+    }
+    if (uScratches > 0.0001) {
+        for (int i = 0; i < 5; i++) {
+            float life = floor(uReelStep / (13.0 + 9.0 * float(i)));
+            vec2 id = vec2(float(i) * 11.3 + 5.0, life);
+            if (hash12(id) > uScratches * 0.55) {
+                continue;
+            }
+            float place = hash12(id + 8.8) * size.x + (hash12(vec2(uReelStep, float(i) + 0.5)) - 0.5) * 0.0022;
+            float width = 0.0008 + 0.0011 * hash12(id + 23.0);
+            float line = 1.0 - smoothstep(width * 0.4, width, abs(pos.x - place));
+            float broken = smoothstep(0.30, 0.62, hash12(vec2(floor(pos.y * 9.0 + 40.0 * hash12(id + 2.0)), id.x + life)));
+            vec3 shade = (i == 0) ? vec3(0.05) : vec3(0.93, 0.95, 0.88);
+            c = mix(c, shade, line * (0.22 + 0.40 * broken));
+        }
+    }
+    return c;
+}
+
+// The opening of a projector: black around the picture, with corners that are not quite sharp.
+float computeGate(vec2 imgUv) {
+    if (uGate <= 0.0001) {
+        return 1.0;
+    }
+    vec2 size = shortSides();
+    vec2 reach = 0.5 * size - 0.013 - uGate;
+    vec2 beyond = abs((imgUv - 0.5) * size) - reach;
+    float place = length(max(beyond, 0.0)) + min(max(beyond.x, beyond.y), 0.0) - uGate;
+    float rough = (hash12(floor(imgUv * size * 210.0)) - 0.5) * 0.0016;
+    return 1.0 - smoothstep(-0.0030, 0.0016, place + rough);
+}
+
 int sevenSegMask(int d) {
     if (d == 0) return 63;
     if (d == 1) return 6;
@@ -539,10 +783,45 @@ float sdSevenSegDigit(vec2 p, int digit) {
     return d;
 }
 
+// 1 where the letters of a recorder have a point. [place] is counted in points from the first letter.
+float letterInk(vec2 place) {
+    ivec2 at = ivec2(floor(place));
+    if (at.x < 0 || at.y < 0 || at.x >= 78 || at.y >= 17) {
+        return 0.0;
+    }
+    int row = (at.y >= 10) ? 1 : 0;
+    ivec2 inside = ivec2(at.x % 6, at.y - row * 10);
+    if (inside.x > 4 || inside.y > 6) {
+        return 0.0;
+    }
+    ivec2 bits = uStampLetters[row * 13 + at.x / 6];
+    int part = (inside.y < 4) ? bits.x : bits.y;
+    int line = (inside.y < 4) ? 3 - inside.y : 6 - inside.y;
+    return float((part >> (line * 5 + 4 - inside.x)) & 1);
+}
+
+// Time and date as a video recorder writes them into its picture: white points with a dark rim.
+vec3 applyRecorderStamp(vec3 c, vec2 imgUv, float strength) {
+    const float unit = 0.00625;
+    vec2 size = shortSides();
+    vec2 place = (imgUv * size - vec2(0.062, size.y - 0.062 - 17.0 * unit)) / unit;
+    if (place.x < -1.0 || place.y < -1.0 || place.x > 79.0 || place.y > 18.0) {
+        return c;
+    }
+    float ink = letterInk(place);
+    float rim = max(max(letterInk(place + vec2(0.7, 0.0)), letterInk(place - vec2(0.7, 0.0))),
+        max(letterInk(place + vec2(0.0, 0.7)), letterInk(place - vec2(0.0, 0.7))));
+    c = mix(c, c * 0.25, rim * strength * 0.8);
+    return mix(c, uDateStampColor, ink * strength);
+}
+
 vec3 applyDateStamp(vec3 baseColor, vec2 imgUv) {
     float strength = clamp(uDateStampIntensity, 0.0, 1.0);
     if (strength <= 0.0001) {
         return baseColor;
+    }
+    if (uStampStyle == 1) {
+        return applyRecorderStamp(baseColor, imgUv, strength);
     }
 
     float aspect = max(uImageAspect, 0.01);
@@ -639,17 +918,23 @@ vec3 applyAssist(vec3 c, vec3 source, vec2 imgUv) {
 }
 
 void main() {
-    // Stage 1: Geometry (normalized upright image coordinates + lens distortion)
-    vec2 imgUv = applyLensDistortion(vImageUv);
+    // Stage 1: Geometry (normalized upright image coordinates, film in its gate, grooved glass, lens distortion)
+    vec2 gateUv = (vImageUv - 0.5) * (1.0 - uWeave.z) + 0.5 + shortSideStepToUv(1.0) * uWeave.xy;
+    vec2 imgUv = applyLensDistortion(applyReeded(gateUv));
 
-    // Stage 2: Optics (softness -> chromatic aberration -> bloom/halation -> flare -> vignette)
+    // Stage 2: Optics (softness -> chromatic aberration -> tricks -> bloom/halation -> flare -> haze -> vignette)
     vec4 sampleColor = sampleWithSoftness(imgUv);
     vec3 color = applyChromaticAberration(sampleColor.rgb, imgUv);
+    color = applySwirl(color, imgUv);
+    color = applyMiniature(color, imgUv);
+    color = applyPrism(color, imgUv);
     color = applyBloomAndHalation(color, imgUv);
     color = applyLensFlare(color, imgUv);
+    color = applyGlowMap(color, imgUv);
+    color = shadeReeded(color, gateUv);
     color = applyClarity(color, imgUv);
-    float vignette = computeVignetteFactor(vImageUv);
-    color = color * vignette;
+    float vignette = computeVignetteFactor(vImageUv) * computeCircle(vImageUv) * (1.0 + uFlicker);
+    color = clamp(color * vignette, 0.0, 1.0);
 
     // Stage 3 & 4: Sensor/Camera + Film color grade & fade, then in-camera sharpening
     color = (uGradeCubeSize >= 2.0) ? applyGradeCube(color) : applyColorGrade(color);
@@ -658,8 +943,10 @@ void main() {
     // Stage 4b: Film grain & sensor noise (short-side relative, video-ready seed)
     color = applyFilmGrain(color, vImageUv);
 
-    // Stage 5: Overlay (optional light leak + original procedural digital date stamp)
+    // Stage 5: Overlay (optional light leak, marks and gate of a film, date stamp)
     color = applyLightLeak(color, vImageUv);
+    color = applyFilmWear(color, gateUv);
+    color = color * computeGate(vImageUv);
     color = applyDateStamp(color, vImageUv);
 
     // Never part of a saved picture

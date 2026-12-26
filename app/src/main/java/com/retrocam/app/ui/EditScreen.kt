@@ -31,12 +31,12 @@ import androidx.compose.ui.unit.dp
 import com.retrocam.app.effects.CaptureProcessor
 import com.retrocam.app.effects.CubeLut
 import com.retrocam.app.effects.PhotoSession
+import com.retrocam.app.effects.StampTime
 import com.retrocam.app.recipe.FavoriteCategory
 import com.retrocam.app.recipe.FavoriteIds
 import com.retrocam.app.recipe.LookIds
 import com.retrocam.app.recipe.RecipeCatalog
 import com.retrocam.app.recipe.SavedLook
-import com.retrocam.app.storage.PhotoImportMath
 import com.retrocam.app.storage.PhotoImporter
 import com.retrocam.app.storage.PhotoSaver
 import com.retrocam.app.storage.RecipeExifMetadata
@@ -102,7 +102,7 @@ fun EditScreen(
     val wanted by rememberUpdatedState(looks.ids to if (desk.comparing) plainRecipe else recipe)
 
     var opened by remember { mutableStateOf<PhotoSession?>(null) }
-    var takenOn by remember { mutableStateOf<Int?>(null) }
+    var stamp by remember { mutableStateOf<StampTime?>(null) }
     var notes by remember { mutableStateOf(PhotoImporter.Notes()) }
     var picture by remember { mutableStateOf(EditPicture(working = OPENING)) }
     var tones by remember { mutableStateOf<Histogram?>(null) }
@@ -111,7 +111,7 @@ fun EditScreen(
     LaunchedEffect(photo) {
         val source = withContext(Dispatchers.IO) {
             notes = importer.notes(photo)
-            takenOn = notes.takenOn ?: galleryTimeMillis?.let(PhotoImportMath::dateYmd)
+            stamp = notes.stamp ?: galleryTimeMillis?.let(StampTime::of)
             importer.load(photo, PhotoImporter.PREVIEW_PIXELS)
         }
         if (source == null) {
@@ -120,7 +120,7 @@ fun EditScreen(
         }
         picture = EditPicture(original = source.asImageBitmap(), working = APPLYING)
         withContext(renderDispatcher) {
-            runCatching { processor.open(source) }.onFailure { picture = picture.copy(working = null, error = FAILED) }.getOrNull()?.use { session ->
+            runCatching { processor.open(source, marks = photo.hashCode()) }.onFailure { picture = picture.copy(working = null, error = FAILED) }.getOrNull()?.use { session ->
                 opened = session
                 try {
                     var shown: LookIds? = null
@@ -131,7 +131,7 @@ fun EditScreen(
                         shown = ids
                         val started = SystemClock.elapsedRealtime()
                         if (fresh) picture = picture.copy(working = APPLYING)
-                        val result = runCatching { session.render(next, dateYmd = takenOn, draft = true) }
+                        val result = runCatching { session.render(next, taken = stamp, draft = true) }
                         if (fresh) delay((LEAST_NOTE_MS - (SystemClock.elapsedRealtime() - started)).coerceAtLeast(0L))
                         picture = result.fold(
                             onSuccess = { picture.copy(edited = it.asImageBitmap(), working = null, error = null) },
@@ -179,10 +179,10 @@ fun EditScreen(
             val saved = withContext(renderDispatcher) {
                 runCatching {
                     val full = importer.load(photo, PhotoImporter.FULL_PIXELS) ?: error("Foto asli tidak bisa dibaca")
-                    val edited = processor.open(full).use { session ->
+                    val edited = processor.open(full, marks = photo.hashCode()).use { session ->
                         // Its copy on the graphics chip is enough from here on.
                         full.recycle()
-                        session.render(recipe, dateYmd = takenOn)
+                        session.render(recipe, taken = stamp)
                     }
                     try {
                         saver.saveJpeg(edited, metadata = RecipeExifMetadata.fromSpecs(look.camera, look.lens, look.film, look.strength, look.grade), shot = notes.shot).getOrThrow()

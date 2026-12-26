@@ -1,5 +1,6 @@
 package com.retrocam.app.recipe
 
+import kotlin.math.pow
 import kotlin.math.roundToInt
 
 /** The parts of a look whose strength can be set. */
@@ -83,9 +84,51 @@ internal fun RecipeCompositor.ResolvedCameraParameters.scaled(by: Float): Recipe
             bloomIntensity = bodyOptics.bloomIntensity * by,
             chromaticAberration = bodyOptics.chromaticAberration * by,
             lightLeakIntensity = bodyOptics.lightLeakIntensity * by,
+            distortion = bodyOptics.distortion * by,
+            flare = bodyOptics.flare * by,
         ),
+        signal = signal?.scaled(by),
+        reel = reel.scaled(by),
+        trick = trick.scaled(by),
     )
 }
+
+/** Fewer points for more of the look, until nobody can count them any more. */
+internal fun SignalSpec.scaled(by: Float): SignalSpec? {
+    if (by <= 0f) return null
+    return copy(
+        lines = (lines * (ALL_LINES / lines).pow(1f - by)).roundToInt().coerceIn(SignalSpec.LINES),
+        edge = (edge * by).coerceIn(0f, 1f),
+        bleed = (bleed * by).coerceIn(0f, 1f),
+        jitter = (jitter * by).coerceIn(0f, 1f),
+        wear = (wear * by).coerceIn(0f, 1f),
+        scan = (scan * by).coerceIn(0f, 1f),
+        ringing = (ringing * by).coerceIn(0f, 1f),
+        blocks = (blocks * by).coerceIn(0f, 1f),
+        toned = (toned * by).coerceIn(0f, 1f),
+    )
+}
+
+internal fun ReelSpec.scaled(by: Float): ReelSpec = if (isNone) this else ReelSpec(
+    weave = (weave * by).coerceIn(0f, 1f),
+    flicker = (flicker * by).coerceIn(0f, 1f),
+    dust = (dust * by).coerceIn(0f, 1f),
+    scratches = (scratches * by).coerceIn(0f, 1f),
+    gate = (gate * by).coerceIn(0f, 0.5f),
+)
+
+internal fun LensTrickSpec.scaled(by: Float): LensTrickSpec = if (isNone) this else copy(
+    rayStrength = (rayStrength * by).coerceIn(0f, 1f),
+    mist = (mist * by).coerceIn(0f, 1f),
+    swirl = (swirl * by).coerceIn(0f, 1f),
+    miniature = (miniature * by).coerceIn(0f, 1f),
+    prism = (prism * by).coerceIn(0f, 1f),
+    reeded = (reeded * by).coerceIn(0f, 1f),
+    circle = (circle * by).coerceIn(0f, 1f),
+)
+
+/** A picture with this many points on its short side looks like one with all of them. */
+private const val ALL_LINES = 2000f
 
 internal fun LensSpec.scaled(by: Float): LensSpec {
     if (by == 1f) return this
@@ -96,6 +139,7 @@ internal fun LensSpec.scaled(by: Float): LensSpec {
         distortion = DistortionSpec(k1 = distortion.k1 * by),
         chromaticAberration = chromaticAberration * by,
         flare = flare * by,
+        trick = trick.scaled(by),
     )
 }
 
@@ -109,6 +153,7 @@ internal fun FilmSpec.scaled(by: Float): FilmSpec {
             contrast = around(1f, grade.contrast, by),
             blackLift = grade.blackLift * by,
             tintStrength = grade.tintStrength * by,
+            dyed = grade.dyed * by,
         ),
         grain = grain.copy(amount = grain.amount * by),
         halation = halation.copy(intensity = halation.intensity * by),

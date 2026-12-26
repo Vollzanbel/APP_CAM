@@ -63,11 +63,11 @@ class CameraSchemaMigratorTest {
     """.trimIndent()
 
     @Test
-    fun migrateIfNeeded_upgradesV3ToV4PreservingIdAndInferringIconType() {
+    fun migrateIfNeeded_upgradesV3PreservingIdAndInferringIconType() {
         val compactResult = CameraSchemaMigrator.migrateIfNeeded(legacyV3CompactJson)
         assertTrue(compactResult.migrated)
         assertEquals(3, compactResult.fromVersion)
-        assertEquals(4, compactResult.toVersion)
+        assertEquals(CameraSchemaMigrator.CURRENT_SCHEMA_VERSION, compactResult.toVersion)
 
         val slrResult = CameraSchemaMigrator.migrateIfNeeded(legacyV3SlrJson)
         assertTrue(slrResult.migrated)
@@ -86,7 +86,7 @@ class CameraSchemaMigratorTest {
         assertEquals(2, catalog.cameras.size)
 
         val compact = catalog.cameras.first { it.id == "compact_2003_ccd" }
-        assertEquals(4, compact.schemaVersion)
+        assertEquals(CameraSchemaMigrator.CURRENT_SCHEMA_VERSION, compact.schemaVersion)
         assertEquals("compact_2003_ccd", compact.id)
         assertEquals(CameraSchemaMigrator.DEFAULT_LEGACY_BRAND, compact.brand)
         assertEquals("Kompak CCD 2003", compact.model)
@@ -97,14 +97,14 @@ class CameraSchemaMigratorTest {
         assertEquals(1.10f, compact.tone!!.contrast, 1e-5f)
 
         val slr = catalog.cameras.first { it.id == "classic_s_35mm" }
-        assertEquals(4, slr.schemaVersion)
+        assertEquals(CameraSchemaMigrator.CURRENT_SCHEMA_VERSION, slr.schemaVersion)
         assertEquals("classic_s_35mm", slr.id)
         assertEquals("slr_film", slr.iconType)
         assertEquals("classic_35mm_slr", slr.archetype)
     }
 
     @Test
-    fun migrateIfNeeded_passesV4ThroughUnchangedWithAliasesAndBrand() {
+    fun migrateIfNeeded_raisesOnlyTheNumberOfV4AndLeavesTheCurrentVersionAlone() {
         val v4Json = """
             {
               "schemaVersion": 4,
@@ -134,9 +134,18 @@ class CameraSchemaMigratorTest {
         """.trimIndent()
 
         val result = CameraSchemaMigrator.migrateIfNeeded(v4Json)
-        assertFalse(result.migrated)
+        assertTrue(result.migrated)
         assertEquals(4, result.fromVersion)
-        assertEquals(4, result.toVersion)
+        assertEquals(CameraSchemaMigrator.CURRENT_SCHEMA_VERSION, result.toVersion)
+        val number = Regex("\"schemaVersion\"\\s*:\\s*\\d+")
+        assertEquals(
+            Json.parseToJsonElement(v4Json.replace(number, "\"schemaVersion\": ${CameraSchemaMigrator.CURRENT_SCHEMA_VERSION}")),
+            Json.parseToJsonElement(result.jsonText),
+        )
+
+        val again = CameraSchemaMigrator.migrateIfNeeded(result.jsonText)
+        assertFalse(again.migrated)
+        assertEquals(result.jsonText, again.jsonText)
 
         val catalog = RecipeCatalogLoader.loadFromRaw(
             camerasRaw = mapOf("cameras/canon_powershot_sd1000.json" to v4Json),
@@ -177,7 +186,7 @@ class CameraSchemaMigratorTest {
     }
 
     @Test
-    fun catalogIndexJson_matchesV4SchemaIconTypesAndMetadataFields() {
+    fun catalogIndexJson_matchesIconTypesAndMetadataFields() {
         val candidates = listOf(
             File("docs/catalog/json/catalog_index.json"),
             File("../docs/catalog/json/catalog_index.json"),

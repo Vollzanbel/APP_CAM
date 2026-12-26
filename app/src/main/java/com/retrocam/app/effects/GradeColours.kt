@@ -3,6 +3,7 @@ package com.retrocam.app.effects
 import com.retrocam.app.recipe.BandShift
 import com.retrocam.app.recipe.ColorGrade
 import com.retrocam.app.recipe.CurveChannel
+import com.retrocam.app.recipe.DyeShift
 import com.retrocam.app.recipe.FinalRecipe
 import com.retrocam.app.recipe.HexColorParser
 import com.retrocam.app.recipe.MixerBand
@@ -19,9 +20,9 @@ import kotlin.math.sin
 
 /**
  * The colours of a look and the work done by hand on top of it, as one function from colour to colour.
- * Light and white balance come first, as if the picture had been taken that way; then the look exactly as
- * the shader draws it without a grade; then curves, mixer and wheels on the colours one sees; last an
- * imported colour table. Holds no state, so several threads can use one instance.
+ * Light and white balance come first, as if the picture had been taken that way; then the dyes of the film and
+ * the look exactly as the shader draws it without a grade; then curves, mixer and wheels on the colours one
+ * sees; last an imported colour table. Holds no state, so several threads can use one instance.
  */
 class GradeColours(private val recipe: FinalRecipe, private val table: CubeLut? = null) {
 
@@ -43,6 +44,15 @@ class GradeColours(private val recipe: FinalRecipe, private val table: CubeLut? 
     private val hasWheels = wheels.any { !it.isNeutral }
     private val hasLab = hasWheels || grade.vibrance != 0f || grade.saturation != 0f || (mixes && !mixesFirst)
 
+    private val dyes = MixerBand.entries.map { recipe.dyes[it] ?: DyeShift() }.toTypedArray()
+    private val hasDyes = recipe.hasDyes
+
+    /** Below the full strength colours stay on the straight way between their own and the one of the film. */
+    private val dyed = recipe.dyed.coerceIn(0f, 1f)
+
+    /** Above it they still end where they do, only stronger, and lighter or darker. */
+    private val overdyed = recipe.dyed.coerceAtLeast(1f)
+
     private val master = curve(CurveChannel.MASTER)
     private val channels = arrayOf(curve(CurveChannel.RED), curve(CurveChannel.GREEN), curve(CurveChannel.BLUE))
     private val hasCurves = master != null || channels.any { it != null }
@@ -53,6 +63,11 @@ class GradeColours(private val recipe: FinalRecipe, private val table: CubeLut? 
         if (mixesFirst) {
             OkColor.fromScreen(rgb)
             mix(rgb)
+            OkColor.toScreen(rgb)
+        }
+        if (hasDyes) {
+            OkColor.fromScreen(rgb)
+            dye(rgb)
             OkColor.toScreen(rgb)
         }
         val look = ColorGradeMath.applyColorGrade(RgbColor(rgb[0], rgb[1], rgb[2]), recipe, highlightTint, shadowTint)
@@ -143,17 +158,45 @@ class GradeColours(private val recipe: FinalRecipe, private val table: CubeLut? 
         lab[2] *= factor
     }
 
+    /** The film turns whole families of colours into others. Greys stay grey, and a deep colour becomes darker, not paler. */
+    private fun dye(lab: FloatArray) {
+        val chroma = hypot(lab[1], lab[2])
+        val coloured = smooth(0.012f, 0.055f, chroma)
+        if (coloured <= 0f) return
+        val hue = hue(lab)
+        val (below, above, part) = neighbours(hue)
+        val a = dyes[below]
+        val b = dyes[above]
+        val turn = (a.turn + (b.turn - a.turn) * part) * coloured
+        val strength = (1f + (a.strength + (b.strength - a.strength) * part - 1f) * coloured * overdyed).coerceAtLeast(0f)
+        val light = (a.light + (b.light - a.light) * part) * smooth(0.012f, 0.13f, chroma) * overdyed
+        val deep = recipe.density * smooth(0.04f, 0.26f, chroma) * overdyed
+        // Dyes work on the light that comes through, so a dark colour cannot become brighter than its surroundings.
+        val lit = (lab[0] + light * (if (light > 0f) 0.42f * (1f - lab[0] * 0.55f) else 0.50f * lab[0])) * (1f - 0.24f * deep)
+        val angle = (hue + turn) * RADIANS
+        val strong = chroma * strength * (1f + 0.16f * deep)
+        lab[0] += (lit - lab[0]) * dyed
+        lab[1] += (cos(angle) * strong - lab[1]) * dyed
+        lab[2] += (sin(angle) * strong - lab[2]) * dyed
+    }
+
+    private data class Neighbours(val below: Int, val above: Int, val part: Float)
+
+    /** The two families a colour lies between, and how far it is on the way from one to the other. */
+    private fun neighbours(hue: Float): Neighbours {
+        var above = hues.indexOfFirst { it > hue }
+        if (above < 0) above = 0
+        val below = (above + hues.size - 1) % hues.size
+        val gap = (hues[above] - hues[below]).mod(360f)
+        return Neighbours(below, above, smooth(0f, 1f, (hue - hues[below]).mod(360f) / gap))
+    }
+
     private fun mix(lab: FloatArray) {
         val chroma = hypot(lab[1], lab[2])
         val coloured = smooth(0.012f, 0.055f, chroma)
         if (coloured <= 0f) return
         val hue = hue(lab)
-        // The two neighbouring families share a colour that lies between them.
-        var above = hues.indexOfFirst { it > hue }
-        if (above < 0) above = 0
-        val below = (above + hues.size - 1) % hues.size
-        val gap = (hues[above] - hues[below]).mod(360f)
-        val part = smooth(0f, 1f, (hue - hues[below]).mod(360f) / gap)
+        val (below, above, part) = neighbours(hue)
         val a = shifts[below]
         val b = shifts[above]
         val turn = (a.hue + (b.hue - a.hue) * part) * 30f * coloured

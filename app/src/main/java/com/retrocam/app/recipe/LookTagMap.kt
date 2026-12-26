@@ -45,7 +45,7 @@ data class LookTagMapSpec(
 
 /**
  * Pure-Kotlin loader, validator, and deterministic applicator for `assets/look_tag_map.json`.
- * Derives consistent `draft` initial values for the 15 camera archetypes from qualitative lookTags, and
+ * Derives consistent `draft` initial values for the camera archetypes from qualitative lookTags, and
  * the small per-camera difference between a draft camera and its archetype.
  */
 object LookTagMapper {
@@ -53,7 +53,6 @@ object LookTagMapper {
     const val CURRENT_SCHEMA_VERSION = 2
 
     private val allowedCalibrationStatus = setOf("draft", "calibrated")
-    private val allowedAspectRatios = setOf("4:3", "3:4", "3:2", "2:3", "16:9", "1:1")
 
     private val json = Json {
         ignoreUnknownKeys = false
@@ -63,7 +62,7 @@ object LookTagMapper {
      * Clean neutral baseline before applying lookTag adjustments for draft archetype generation.
      */
     fun neutralBaseline(
-        aspectRatio: String = "4:3",
+        aspectRatio: String = PictureShape.USUAL,
         dateStampColor: String = "#FF8C1A",
     ): CameraParameterDefaults = CameraParameterDefaults(
         aspectRatio = aspectRatio,
@@ -75,7 +74,7 @@ object LookTagMapper {
         dateStamp = DateStampSpec(
             available = true,
             defaultOn = false,
-            format = "yy MM dd",
+            format = DateStampSpec.DIGITS,
             color = dateStampColor,
         ),
         bodyOptics = CameraBodyOpticsSpec(),
@@ -114,7 +113,7 @@ object LookTagMapper {
             if (adj.chromaticAberrationDelta !in -0.10f..0.15f) add("$tag.chromaticAberrationDelta exceeds small-adjustment bound")
             if (adj.lightLeakIntensityDelta !in -0.10f..0.15f) add("$tag.lightLeakIntensityDelta exceeds small-adjustment bound")
             adj.aspectRatioHint?.let { ratio ->
-                if (ratio !in allowedAspectRatios) add("$tag.aspectRatioHint unsupported: $ratio")
+                if (!PictureShape.isValid(ratio)) add("$tag.aspectRatioHint unsupported: $ratio")
             }
         }
         for ((alias, targets) in spec.aliases) {
@@ -217,7 +216,7 @@ object LookTagMapper {
             ),
             sharpen = round2(sharpen.coerceIn(0f, 1f)),
             dateStamp = base.dateStamp,
-            bodyOptics = CameraBodyOpticsSpec(
+            bodyOptics = base.bodyOptics.copy(
                 softness = round2(softness.coerceIn(0f, 1f)),
                 vignetteStrength = round2(vignette.coerceIn(0f, 1f)),
                 bloomIntensity = round2(bloom.coerceIn(0f, 1f)),

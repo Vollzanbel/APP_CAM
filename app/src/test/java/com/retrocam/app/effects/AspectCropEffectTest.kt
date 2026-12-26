@@ -39,8 +39,20 @@ class AspectCropEffectTest {
     }
 
     @Test
+    fun panoramasStayLyingDownAndOtherShapesTurnWithThePhone() {
+        for (landscape in listOf(false, true)) {
+            assertEquals(19f / 7f, FrameTransform.resolveDisplayAspectRatio("19:7", isLandscapeDisplay = landscape), eps)
+            assertEquals(12f / 5f, FrameTransform.resolveDisplayAspectRatio("12:5", isLandscapeDisplay = landscape), eps)
+        }
+        assertEquals(6f / 7f, FrameTransform.resolveDisplayAspectRatio("7:6", isLandscapeDisplay = false), eps)
+        assertEquals(7f / 6f, FrameTransform.resolveDisplayAspectRatio("7:6", isLandscapeDisplay = true), eps)
+        // A shape nobody can read is the usual one.
+        assertEquals(3f / 4f, FrameTransform.resolveDisplayAspectRatio("rusak", isLandscapeDisplay = false), eps)
+    }
+
+    @Test
     fun aspectCrop_producesMatchingTargetAspectOnPreviewAndFullResPhoto() {
-        val ratios = listOf("4:3", "3:4", "3:2", "1:1", "16:9")
+        val ratios = listOf("4:3", "3:4", "3:2", "1:1", "16:9", "7:6", "19:7")
         for (ratio in ratios) {
             val portraitTarget = FrameTransform.resolveDisplayAspectRatio(ratio, isLandscapeDisplay = false)
             val previewDims = FrameTransform.computeAspectTargetDimensions(960, 1280, ratio)
@@ -65,9 +77,9 @@ class AspectCropEffectTest {
 
     @Test
     fun validator_acceptsHalfFrame34And23AspectRatios() {
-        for (ratio in listOf("3:4", "2:3", "4:3", "3:2", "1:1", "16:9")) {
+        for (ratio in listOf("3:4", "2:3", "4:3", "3:2", "1:1", "16:9", "19:7")) {
             val cam = CameraSpec(
-                schemaVersion = 4,
+                schemaVersion = RecipeValidator.CURRENT_CAMERA_SCHEMA_VERSION,
                 id = "cam_ratio_test",
                 brand = "RetroCam",
                 model = "Ratio Test",
