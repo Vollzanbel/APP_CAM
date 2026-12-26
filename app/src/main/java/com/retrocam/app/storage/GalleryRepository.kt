@@ -54,7 +54,7 @@ data class GalleryPageResult(
 )
 
 /**
- * Loads what RetroCam has made in incremental pages, photos and videos together and the newest first, reads the look
+ * Loads what RetroCam has made in incremental pages, photos and videos together and the last one finished first, reads the look
  * that is written in every file, and handles missing/externally deleted files gracefully.
  */
 class GalleryRepository(context: Context) {
@@ -83,7 +83,10 @@ class GalleryRepository(context: Context) {
             selectionArgs = arrayOf("RetroCam_%")
         }
 
-        val sortOrder = "${FileColumns.DATE_ADDED} DESC, ${FileColumns._ID} DESC"
+        // Photos taken while a video is recorded or developed are older than the video, which is only finished
+        // after them. Before Android 10 only the beginning is noted.
+        val finished = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) FileColumns.DATE_MODIFIED else FileColumns.DATE_ADDED
+        val sortOrder = "$finished DESC, ${FileColumns._ID} DESC"
 
         return try {
             resolver.query(

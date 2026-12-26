@@ -441,7 +441,8 @@ Gerakan tidak boleh mengubah ukuran viewfinder, karena itu membuka ulang kamera.
    gaya di sini tidak mengubah layar kamera. Pratinjau memakai salinan kecil; hasil paling besar 16,5 MP.
    **EditVideoScreen** melakukan hal yang sama untuk video dan menyerahkan pekerjaannya ke kamar gelap (bagian 16).
    **LayoutScreen** menyusun foto yang sudah ada, dari pemilih foto sistem atau mulai dari foto di penampil.
-   Galeri hanya menampilkan album `RetroCam`; foto asli tanpa gaya ada di album `RetroCam Asli`.
+   Galeri hanya menampilkan album `RetroCam`; foto asli tanpa gaya ada di album `RetroCam Asli`. Yang terakhir selesai
+   berada paling depan: video ada di depan foto yang diambil selama video itu direkam atau dikembangkan.
 3. **SettingsScreen**: warna badan kamera, getaran, suara, cincin efek, garis bantu, tombol volume, hasil foto, simpan
    foto asli, info performa, isi koleksi, riwayat pembaruan, lisensi, dan layar kalibrasi (lihat bagian 11, M6).
 4. **UpdateLogScreen**: isi `AppUpdateLog`. Setiap menaikkan `versionName`, tambahkan catatan singkat

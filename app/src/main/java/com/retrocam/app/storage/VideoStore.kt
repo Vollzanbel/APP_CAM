@@ -4,6 +4,7 @@ import android.content.ContentValues
 import android.content.Context
 import android.graphics.Bitmap
 import android.media.MediaMetadataRetriever
+import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
@@ -42,6 +43,15 @@ class VideoStore(context: Context) {
             runCatching { file.close() }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 resolver.update(uri, ContentValues().apply { put(MediaStore.Video.Media.IS_PENDING, 0) }, null, null)
+            } else {
+                runCatching { askToLookAgain() }.onFailure { Log.w(TAG, "The gallery does not know how long $uri is", it) }
+            }
+        }
+
+        /** Before Android 10 the gallery only learns how long a video is when it is told to look into the file. */
+        private fun askToLookAgain() {
+            resolver.query(uri, arrayOf(MediaStore.Video.Media.DATA), null, null, null)?.use { row ->
+                if (row.moveToFirst()) MediaScannerConnection.scanFile(app, arrayOf(row.getString(0)), arrayOf("video/mp4"), null)
             }
         }
 

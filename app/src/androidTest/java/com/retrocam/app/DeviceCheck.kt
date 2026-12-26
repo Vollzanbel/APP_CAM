@@ -487,8 +487,9 @@ class DeviceCheck : Instrumentation() {
             val photo = awaitNew(before, 20)
             say("   photo while filming: ${photo?.let { gallery.loadPreviewBitmap(it.uri, 320)?.lights() }}")
             if (photo == null || photo.clip != null) problems += "No photo can be taken while a video is recorded"
+            0L..0L
         }
-        judge(plain, ratio = 16f / 9f, seconds = 3.0..14.0, sound = true)
+        judge(plain, ratio = 16f / 9f, sound = true)
 
         press("Tema,")
         val themes = JSONObject(targetContext.assets.open(VideoThemes.PATH).bufferedReader().use { it.readText() }).getJSONArray("themes")
@@ -497,15 +498,20 @@ class DeviceCheck : Instrumentation() {
         SystemClock.sleep(1_500)
         keep("video-tema")
         val noir = film("in black and white, with a pause", 2) {
+            val pausing = SystemClock.elapsedRealtime()
             press("Jeda rekaman")
+            val paused = SystemClock.elapsedRealtime()
             SystemClock.sleep(8_000)
             keep("video-jeda")
+            val resuming = SystemClock.elapsedRealtime()
             press("Lanjutkan rekaman")
+            val resumed = SystemClock.elapsedRealtime()
             SystemClock.sleep(2_000)
+            resuming - paused..resumed - pausing
         }
-        val grey = judge(noir, ratio = 1.85f, seconds = 2.0..8.0, sound = true)
+        val grey = judge(noir, ratio = 1.85f, sound = true)
         if ((grey.middle?.colour() ?: 0) > 40) problems += "A video in black and white has colours"
-        if (noir.clip?.theme != "noir") problems += "The video does not know its theme"
+        if (noir.video.clip?.theme != "noir") problems += "The video does not know its theme"
 
         turn("Mode kamera", MODE_VIDEO_PRO)
         see("Mulai merekam", 20)
@@ -516,27 +522,36 @@ class DeviceCheck : Instrumentation() {
         SystemClock.sleep(1_500)
         keep("video-pro")
         val pro = film("with the desk of the professionals", 3)
-        judge(pro, ratio = 16f / 9f, seconds = 2.0..9.0, sound = true, fastest = 25.0)
+        judge(pro, ratio = 16f / 9f, sound = true, fastest = 25.0)
 
-        checkSlowMotion(plain)
-        checkVideoGallery(plain)
+        checkSlowMotion(plain.video)
+        checkVideoGallery(plain.video)
         if (activity.isDestroyed) problems += "The app closed while it filmed"
     }
 
-    /** Records for about so many [seconds] and does something [meanwhile]. */
-    private fun film(what: String, seconds: Int, meanwhile: () -> Unit = {}): GalleryItem {
+    /** A recording, and how many seconds it can have lasted at least and at most by the clock of the phone. */
+    private class Take(val video: GalleryItem, val seconds: ClosedFloatingPointRange<Double>)
+
+    /**
+     * Records for about so many [seconds] and does something [meanwhile], which tells for how many milliseconds the
+     * recording was held.
+     */
+    private fun film(what: String, seconds: Int, meanwhile: () -> LongRange = { 0L..0L }): Take {
+        val starting = SystemClock.elapsedRealtime()
         press("Mulai merekam")
         see("Hentikan rekaman", 20)
-        SystemClock.sleep(seconds * 1_000L)
-        meanwhile()
-        val before = newest()?.mediaId
         val started = SystemClock.elapsedRealtime()
+        SystemClock.sleep(seconds * 1_000L)
+        val held = meanwhile()
+        val before = newest()?.mediaId
+        val stopping = SystemClock.elapsedRealtime()
         press("Hentikan rekaman")
+        val stopped = SystemClock.elapsedRealtime()
         val video = awaitNew(before, 60) ?: stopHere("A new video $what")
-        say("video $what after ${SystemClock.elapsedRealtime() - started} ms: ${VideoWords.kind(video.clip?.order ?: VideoOrder())}")
+        say("video $what after ${SystemClock.elapsedRealtime() - stopping} ms: ${VideoWords.kind(video.clip?.order ?: VideoOrder())}")
         see("Mulai merekam", 20)
         roots().firstNotNullOfOrNull { root -> root.find { "Video tersimpan" in (it.text ?: "") } }?.let { say("   the app says: ${it.text}") }
-        return video
+        return Take(video, (stopping - started - held.last) / 1e3..(stopped - starting - held.first) / 1e3)
     }
 
     /** What lies in a file, read with the tools of Android instead of those of the app. */
@@ -571,23 +586,29 @@ class DeviceCheck : Instrumentation() {
         return Filmed(size.first, size.second, times, sound, middle)
     }
 
+    private fun judge(take: Take, ratio: Float, sound: Boolean, fastest: Double = 61.0): Filmed = judge(take.video, ratio, take.seconds, sound, fastest)
+
     private fun judge(video: GalleryItem, ratio: Float, seconds: ClosedFloatingPointRange<Double>, sound: Boolean, fastest: Double = 61.0): Filmed {
         val file = lookInto(video.uri)
         val lights = file.middle?.lights()
         val heard = if (file.sound.isEmpty()) null else (file.sound.last() - file.sound.first()) / 1e6
-        say("   ${file.width} x ${file.height}, ${"%.1f".format(file.seconds)} s, ${file.times.size} pictures (${"%.1f".format(file.pace)} each second, longest gap ${file.longestGap / 1000} ms), sound ${heard?.let { "%.1f".format(it) }} s, light $lights, look ${video.recipeLabel}")
+        // An emulator draws only a few pictures each second, and nothing tells how long the last one lasts.
+        val room = 1.0 + file.longestGap / 1e6
+        val wanted = "${"%.1f".format(seconds.start)} to ${"%.1f".format(seconds.endInclusive)} s"
+        say("   ${file.width} x ${file.height}, ${"%.1f".format(file.seconds)} s of $wanted, ${file.times.size} pictures (${"%.1f".format(file.pace)} each second, longest gap ${file.longestGap / 1000} ms), sound ${heard?.let { "%.1f".format(it) }} s, light $lights, look ${video.recipeLabel}")
         file.middle?.let { middle -> picture("berkas-${video.mediaId}").outputStream().use { middle.compress(Bitmap.CompressFormat.JPEG, 88, it) } }
         val shape = maxOf(file.width, file.height) / minOf(file.width, file.height).toFloat()
         if (abs(shape - ratio) > 0.03f) problems += "A video has the shape $shape instead of $ratio"
-        if (file.seconds !in seconds) problems += "A video lasts ${file.seconds} s instead of $seconds"
+        if (file.seconds !in seconds.start - room..seconds.endInclusive + room) problems += "A video lasts ${file.seconds} s instead of $wanted"
         if (file.times.size < 5 || file.times.zipWithNext().any { (a, b) -> b <= a }) problems += "The pictures of a video are not in order: ${file.times.take(8)}"
         if (file.pace > fastest) problems += "A video has ${file.pace} pictures each second"
         if (lights.isEven) problems += "A video shows nothing"
         if (video.metadata == null || video.clip?.order == null) problems += "A video does not know how it was made"
-        if (abs((video.clip?.lengthMs ?: 0L) / 1_000.0 - file.seconds) > 1.0) problems += "The gallery says a video lasts ${video.clip?.lengthMs} ms"
+        if (abs((video.clip?.lengthMs ?: 0L) / 1_000.0 - file.seconds) > room) problems += "The gallery says a video lasts ${video.clip?.lengthMs} ms"
         if (!sound && heard != null) problems += "A video has sound that does not belong to it"
         if (sound && heard == null) problems += "A video has no sound"
-        if (sound && heard != null && abs(heard - file.seconds) > 0.6) problems += "The sound lasts $heard s and the pictures ${file.seconds} s"
+        if (sound && heard != null && abs(heard - file.seconds) > room) problems += "The sound lasts $heard s and the pictures ${file.seconds} s"
+        if (sound && heard != null && heard !in seconds.start - 1.0..seconds.endInclusive + 1.0) problems += "The sound lasts $heard s instead of $wanted"
         return file
     }
 
@@ -604,7 +625,7 @@ class DeviceCheck : Instrumentation() {
         darkroom.develop(LabJob(Uri.fromFile(roll).toString(), work, isRecording = true))
         val slow = awaitNew(before, 180) ?: stopHere("The slow motion")
         say("slow motion after ${SystemClock.elapsedRealtime() - started} ms")
-        judge(slow, ratio = 1f, seconds = length * 2 - 1.0..length * 2 + 1.0, sound = false)
+        judge(slow, ratio = 1f, seconds = length * 2..length * 2, sound = false)
         SystemClock.sleep(1_000)
         if (roll.exists()) problems += "The recording still takes up room after its video was made"
     }
@@ -639,7 +660,7 @@ class DeviceCheck : Instrumentation() {
         val edited = awaitNew(before, 180) ?: stopHere("The edited video")
         say("edited video after ${SystemClock.elapsedRealtime() - started} ms")
         val length = lookInto(source.uri).seconds
-        judge(edited, ratio = 1.85f, seconds = length - 1.0..length + 1.0, sound = true)
+        judge(edited, ratio = 1.85f, seconds = length..length, sound = true)
         if (edited.clip?.theme != "sinematik_malam") problems += "The edited video does not know its theme"
         if (!gallery.exists(source.uri)) problems += "The original of an edited video is gone"
         see("Video baru tersimpan", 20)

@@ -140,7 +140,7 @@ fun GalleryScreen(
         isLoading = true
         val page = withContext(Dispatchers.IO) { repository.loadPage(offset = 0, pageSize = NEW_ITEMS, catalog = catalog) }
         val known = photos.map { it.mediaId }.toHashSet()
-        val added = page.items.takeWhile { it.mediaId !in known }
+        val added = page.items.filterNot { it.mediaId in known }
         photos = added + photos
         nextOffset += added.size
         totalCount = page.totalCount
