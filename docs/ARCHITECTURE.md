@@ -338,6 +338,7 @@ aplikasi:
    (`assets/recognition.json`). `AreaMap` menghitung bagian gambar dan mencari benda utamanya. Aturan memilih kata
    HARUS sama dengan `shown` di `tools/ai/train.py`, supaya angka ukurnya berlaku untuk aplikasi. Urutannya menurut
    keyakinan, ditambah sedikit untuk kata yang jarang (`Vocabulary.telling`) dan kata yang cocok dengan benda utamanya.
+   Sebelum itu setiap kata ditahan supaya tidak jauh lebih yakin daripada kelompoknya (`kept`, juga ada di `train.py`).
    `PictureReading.words` berisi semua kata yang pantas, juga kata yang lebih umum dengan bobot lebih kecil.
 2. `PhotoStats` mengukur terang, kontras, warna, serta bagian hitam dan putih; `FaceDetector` Android mencari wajah.
 3. `StyleAssistant.promising` mengurutkan paket menurut tujuan, benda di gambar (`subjects`), dan cahaya, tanpa merender.

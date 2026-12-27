@@ -26,6 +26,8 @@ bagian terbesar gambarnya ("Benda", "Tembok"), dan terakhir "Tidak dikenal" bese
 4. **Angka menjadi kata** (`PictureReader`). Kata disebut mulai 50 persen; 15 sampai 50 persen ditulis sebagai "Mungkin".
    Kucing persia juga kucing dan juga hewan, jadi yang disebut hanya kata tersempit yang masih hampir sama yakinnya.
    Kata yang jarang didahulukan, karena lebih banyak bercerita: "Makam" sebelum "Pohon", "Mercusuar" sebelum "Langit".
+   Sebuah kata juga tidak boleh jauh lebih yakin daripada kelompoknya. "Bangau" di foto yang tidak ada hewannya biasanya
+   derek pelabuhan, karena keduanya *crane* dalam bahasa Inggris. Kata seperti itu turun menjadi "Mungkin" atau hilang.
 5. **Beberapa gambar kamera diratakan** (`SteadyReading`), supaya namanya tidak berkedip.
 6. **Ajaran pengguna** (`OwnThings`) didahulukan. Contoh yang disimpan hanya alamat fotonya; gambar baru yang alamatnya
    hampir searah mendapat nama yang sama. Modelnya sendiri tidak berubah, jadi ajaran bisa dihapus kapan saja.
@@ -80,6 +82,9 @@ Cara membaca angka ini:
 - 39 kata, misalnya Tumpeng, Batik, Bajaj, dan Keris, tidak punya cukup foto berlabel. Kata itu hanya dikenali lewat
   kalimatnya, dan ketepatannya belum terukur.
 - Yang paling sering tertukar: Lift, Plastik, Parkiran, Bayangan, Jembatan penyeberangan, dan Nasi campur.
+- Aturan "tidak jauh lebih yakin daripada kelompoknya" dibuat setelah pengukuran ini, jadi belum ikut di dalam tabel. Pada
+  1.000 foto yang tidak pernah dipakai belajar, aturan itu menurunkan 60 dari 6.180 kata. Dilihat satu per satu, sekitar
+  dua dari tiga memang salah. Latihan berikutnya mengukurnya sendiri (`kept` di `train.py`).
 - Foto uji berasal dari Open Images, bukan dari HP. Ketepatan di foto sendiri terlihat dari tombol Benar dan Salah.
 
 ## Dari kata menjadi tujuan foto
@@ -125,6 +130,33 @@ merusak yang sudah benar.
    sendiri dan menolak berkas yang tidak cocok.
 
 `VocabularyTest` gagal bila daftar kata dan model tidak berasal dari satu latihan yang sama.
+
+### Kata bermakna ganda, untuk latihan berikutnya
+
+Nama kelas di Open Images berbahasa Inggris, dan sebagian punya arti kedua. Fotonya lalu mengajarkan hal yang salah. Yang
+sudah terlihat di foto uji:
+
+| Kata di aplikasi | Nama kelas | Yang ikut dipelajari |
+|---|---|---|
+| Bangau | Crane (Bird) dan kawannya | derek pelabuhan |
+| Kamar hotel | Suite | orang berjas (*suit*) |
+| Tikus | Mouse | tetikus komputer |
+| Kancing | Button | tombol di dasbor dan mesin permainan |
+| Kuas | Brush | semak dan bukit kering |
+| Kerupuk | Cracker | kembang api |
+| Ilalang | Reed | alat musik tiup |
+| Lari | Running | kereta yang sedang berjalan |
+| Orang makan, Makan bersama | Eating, Lunch, Supper | hewan yang makan, sepiring makanan tanpa orang |
+| Kacamata | Glasses | gelas anggur |
+| Stopkontak | Switch | ruangan kosong, panel listrik |
+| Candi, Reruntuhan | Archaeological site, Ancient history | guci dan batu di museum |
+| Desa | Rural area | bukit dan ladang tanpa rumah |
+| Perkemahan | Tent | tenda pameran mobil |
+| Dasbor mobil | Gauge | alat ukur apa pun |
+
+Cara membetulkannya: hapus nama kelas itu di `things.txt`, atau pasangkan dengan `&` seperti `Lunch & Person`, lalu latih
+lagi. Cara mencari yang lain: bandingkan foto setiap nama kelas dengan kalimat semua kata. Bila fotonya lebih mirip kalimat
+kata lain, nama kelasnya mungkin punya arti kedua.
 
 ## Batasan
 

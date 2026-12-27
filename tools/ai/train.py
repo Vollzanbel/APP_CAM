@@ -31,6 +31,8 @@ DOUBT = 0.3         # how much "nobody said that it is there" counts as "it is n
 FLOOR = 150         # a rare thing counts as if at least so many of the pool showed it
 NARROW = 0.75       # a narrower word takes the place of a broader one when it is at least so nearly as sure
 TELLING = 0.25      # what a word gains for being rare: "Kastel" says more about a picture than "Pohon"
+ALONE = 0.1         # how sure a word may be when its kind of subject is not in the picture at all,
+FOLLOWS = 2.3       # and how much surer with every bit of that kind
 STRENGTHS = (20, 60, 200, 600)
 STARTED = time.time()
 
@@ -184,6 +186,15 @@ def percent(value):
 def telling(usual):
     """What each word gains in the order of the words, by how common the thing is in photos, from 0 to 1."""
     return TELLING * np.clip(-np.log10(np.maximum(usual, 1e-9)) / 3, 0, 1)
+
+
+def kept(chance, kinds, place):
+    """The chances of all words, none much surer than its whole kind of subject; the same rule as PictureReader in the app.
+
+    [place] tells for each word which of the [kinds] it belongs to. A "Bangau" where no animal is seen is the crane
+    of a harbour: Open Images and the captions often mean both with one word.
+    """
+    return np.minimum(chance, ALONE + FOLLOWS * kinds[..., place])
 
 
 def shown(chance, above, gain, least=0.5, most=3):
@@ -345,6 +356,8 @@ def main():
     chance = percent((data.seen[rows] @ direction.T + start).numpy())
     before = precisions((data.seen[rows] @ text.T).numpy(), truth, natural)
     after = precisions(chance, truth, natural)
+    names = [group.id for group in data.groups]
+    chance[:, :wide] = kept(chance[:, :wide], chance[:, wide:], [names.index(thing.group) for thing in data.things])
     report = ['# What the recognition can do', '', f'{len(rows)} pictures that the training never saw.', '']
     for name, part in (('things', slice(0, wide)), ('groups', slice(wide, None))):
         report.append(f'- {name}: precision {np.nanmean(after[0][part]):.3f} (captions alone {np.nanmean(before[0][part]):.3f}), '

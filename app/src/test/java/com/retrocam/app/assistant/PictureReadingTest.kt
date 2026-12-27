@@ -71,6 +71,26 @@ class PictureReadingTest {
     }
 
     @Test
+    fun noWordIsMuchSurerThanItsWholeKindOfSubject() {
+        // "Crane" is a bird and a machine. No animal in the picture means that it is the machine.
+        val harbour = Readings.of("Bangau" to 0.89f, "Pelabuhan" to 0.76f, groups = mapOf("animal" to 0.11f))
+        val reading = reader.read(harbour)
+        assertEquals(listOf("Pelabuhan"), reading.things.map { it.word })
+        assertEquals("it is still possible", listOf("Bangau"), reading.maybe.map { it.word })
+        assertTrue("and no animal is announced", reading.groups.none { it.group.id == "animal" })
+        assertEquals(0.353f, reader.chances(harbour, null).first[Readings.placeOf("Bangau")], 1e-3f)
+
+        val lake = Readings.of("Bangau" to 0.89f, groups = mapOf("animal" to 0.35f))
+        assertEquals("a small bird is enough for its word", 0.89f, reader.read(lake).things.single { it.word == "Bangau" }.confidence, 1e-6f)
+        val near = Readings.of("Bangau" to 0.8f, groups = mapOf("animal" to 0.7f))
+        assertEquals("so is the closer look", 0.89f, reader.read(harbour, near = near).things.first { it.word == "Bangau" }.confidence, 1e-6f)
+
+        val map = AreaMap(Readings.vocabulary, Readings.of(areas = ::cat).areas)
+        val part = reader.readPart(harbour, map.partAt(0.05f, 0.05f), map, 0.05f, 0.05f)
+        assertEquals("a part that is asked for follows the same rule", "Pelabuhan", part.headline.word)
+    }
+
+    @Test
     fun wordsThatWereShown_stayALittleLonger() {
         val weak = Readings.of("Kucing" to 0.45f)
         assertTrue(reader.read(weak).things.isEmpty())

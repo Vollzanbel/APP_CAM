@@ -19,7 +19,7 @@ import tower
 import vocabulary
 from areas import NOTHING
 from features import COCO, OPEN_IMAGES, load
-from train import shown, telling
+from train import kept, shown, telling
 
 FILE = 'recognition.tflite'
 
@@ -106,9 +106,10 @@ def main():
     above = vocabulary.ancestors(vocabulary.load()[1])
     wide = len(listing['things'])
     gain = telling(np.array([thing['usual'] for thing in listing['things']]))
+    place, kinds = [thing['group'] for thing in listing['things']], len(listing['groups'])
     with torch.inference_mode():
         original = [model(torch.from_numpy(loaded[i])[None].float()) for i in rows]
-    true_things = np.stack([part[0][0].numpy() for part in original])
+    true_things = kept(*(np.stack([part[head][0].numpy() for part in original]) for head in (0, 1)), place)
     true_directions = np.stack([part[3][0].numpy() for part in original])
 
     def quality(chance):
@@ -119,7 +120,7 @@ def main():
     for name, path in {'plain': plain, **paths}.items():
         phone = OnPhone(path)
         found = [phone(loaded[i]) for i in rows]
-        things = np.stack([part[(wide,)] for part in found])
+        things = kept(*(np.stack([part[(size,)] for part in found]) for size in (wide, kinds)), place)
         directions = np.stack([part[(tower.EMBEDDING,)] for part in found])
         same = np.mean([(shown(a, above, gain) or [-1])[0] == (shown(b, above, gain) or [-1])[0] for a, b in zip(things, true_things)])
         right, words = quality(things)

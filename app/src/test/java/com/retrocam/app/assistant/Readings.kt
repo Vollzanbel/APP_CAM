@@ -11,7 +11,10 @@ object Readings {
         listOf(File("src/main/assets"), File("app/src/main/assets")).first { it.isDirectory }.resolve(Vocabulary.PATH).readText()
     }
 
-    /** [areas] names what lies in each square, from its column and its row; [sure] is how sure the model is of that. */
+    /**
+     * [areas] names what lies in each square, from its column and its row; [sure] is how sure the model is of that.
+     * A kind of subject is as sure as the surest of its [things], unless [groups] says something else.
+     */
     fun of(
         vararg things: Pair<String, Float>,
         groups: Map<String, Float> = emptyMap(),
@@ -28,7 +31,10 @@ object Readings {
         }
         return RawReading(
             things = FloatArray(vocabulary.things.size).also { for ((word, chance) in things) it[placeOf(word)] = chance },
-            groups = FloatArray(vocabulary.groups.size).also { for ((id, chance) in groups) it[vocabulary.groupOf(id).also { at -> require(at >= 0) { id } }] = chance },
+            groups = FloatArray(vocabulary.groups.size).also {
+                for ((word, chance) in things) vocabulary.things[placeOf(word)].group.let { at -> it[at] = maxOf(it[at], chance) }
+                for ((id, chance) in groups) it[vocabulary.groupOf(id).also { at -> require(at >= 0) { id } }] = chance
+            },
             areas = chances,
             direction = direction,
         )

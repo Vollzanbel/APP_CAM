@@ -2,6 +2,7 @@ package com.retrocam.app.assistant
 
 import kotlin.math.exp
 import kotlin.math.max
+import kotlin.math.min
 
 /** The answers of the model for one picture or a part of it, in the order of the [Vocabulary]; most run from 0 to 1. */
 class RawReading(
@@ -129,8 +130,15 @@ class PictureReader(val vocabulary: Vocabulary) {
             for (k in chance.indices) if (closeUp[vocabulary.things[k].group]) chance[k] = max(chance[k], near.things[k] * NEAR_TRUST)
             for (g in kinds.indices) if (closeUp[g]) kinds[g] = max(kinds[g], near.groups[g] * NEAR_TRUST)
         }
-        return chance to kinds
+        return kept(chance, kinds) to kinds
     }
+
+    /**
+     * A word whose whole kind of subject is hardly in the picture is mostly a mistake: a "Bangau" where no animal is
+     * seen is the crane of a harbour. So no word is much surer than its kind; train.py measures with the same rule.
+     */
+    private fun kept(chance: FloatArray, kinds: FloatArray) =
+        FloatArray(chance.size) { min(chance[it], ALONE + FOLLOWS * kinds[vocabulary.things[it].group]) }
 
     /** How sure every word and every kind of subject is, in the order of the vocabulary, to find the picture again by them. */
     fun chances(whole: RawReading, near: RawReading?): Pair<FloatArray, FloatArray> {
@@ -165,7 +173,7 @@ class PictureReader(val vocabulary: Vocabulary) {
     /** What lies in one [part] of the picture that the user pointed at, seen by itself. [map] belongs to the whole picture. */
     fun readPart(near: RawReading, part: PicturePart, map: AreaMap, u: Float, v: Float, own: OwnThings = OwnThings()): PictureReading {
         val taught = own.find(listOf(near), vocabulary.own)
-        val words = Words(near.things.copyOf(), emptySet(), taught)
+        val words = Words(kept(near.things, near.groups), emptySet(), taught)
         val (area, sure) = map.at(u, v)
         val things = taught.map { it.thing } + words.clear.filter { vocabulary.things[it].group != manner && !words.isTaught(it) }.sortedByDescending { words.rank(it) }.map { words.found(it) }
         val kind = vocabulary.areas[area]
@@ -241,6 +249,10 @@ class PictureReader(val vocabulary: Vocabulary) {
         /** A narrow word takes the place of the broad one when it is at least so nearly as sure; train.py measures with the same number. */
         private const val NARROW = 0.75f
         private const val NARROW_STAYS = 0.65f
+
+        /** How sure a word may be when its kind of subject is not there at all, and how much surer with every bit of it. */
+        private const val ALONE = 0.1f
+        private const val FOLLOWS = 2.3f
         private const val POSSIBLE = 0.15f
         private const val CLEAR_GROUP = 0.4f
         private const val MOST_THINGS = 6
