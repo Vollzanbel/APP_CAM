@@ -57,6 +57,8 @@ class LayoutTasks(
     val onShoot: ((Int) -> Unit)?,
     /** Puts one photo into the gallery by itself; null where all of them are there already. */
     val onKeep: ((Int) -> Unit)?,
+    /** Makes a layout of the user's own out of the page. */
+    val onOwn: () -> Unit,
     val onStartOver: () -> Unit,
 )
 
@@ -65,7 +67,7 @@ internal class LayoutPages(
     private val bench: LayoutBench,
     private val desk: LayoutDesk,
     private val notes: LayoutNotes,
-    private val templates: List<PhotoTemplate>,
+    private val shelf: LayoutShelf,
     private val tasks: LayoutTasks,
     private val template: PhotoTemplate,
     private val page: PhotoTemplate,
@@ -78,7 +80,7 @@ internal class LayoutPages(
     private val index = desk.words.coerceIn(0, (page.texts.size - 1).coerceAtLeast(0))
 
     fun changed(tab: LayoutTab): Boolean = when (tab) {
-        LayoutTab.LAYOUT -> edits.format != PageFormat.OWN || edits.seam != SeamStyle.SOFT || edits.seamShift != 0f
+        LayoutTab.LAYOUT -> edits.format != null || edits.seam != null || edits.seamShift != 0f
         LayoutTab.PHOTO -> edits.slots.any { (_, edit) -> edit != SlotEdit() }
         LayoutTab.WORDS -> edits.added.isNotEmpty() || edits.texts.any { (_, edit) -> edit != TextEdit() }
         LayoutTab.INFO -> edits.info != InfoEdit()
@@ -110,7 +112,7 @@ internal class LayoutPages(
     }
 
     private fun layout(): List<DeskItem> {
-        val alike = templates.filter { it.slots.size == template.slots.size }
+        val alike = shelf.around(template) { it.slots.size == template.slots.size }
         val seam = template.seam
         return listOfNotNull(
             DeskItem(
@@ -132,13 +134,16 @@ internal class LayoutPages(
                 },
             ),
             DeskItem("random", "Coba", "Acak", enabled = alike.size > 1, act = { alike.filter { it.id != template.id }.randomOrNull()?.let(bench::choose) }),
-            choice("format", "Bentuk", "Bentuk gambar yang jadi. Selain Asli, kertasnya dilebarkan", PageFormat.entries, edits.format, PageFormat.OWN, { it.label }, step = 84.dp) {
-                bench.change("format", edits.copy(format = it))
+            choice("format", "Bentuk", "Bentuk gambar yang jadi. Selain Asli, kertasnya dilebarkan", PageFormat.entries, edits.format ?: template.format, template.format, { it.label }, step = 84.dp) { format ->
+                bench.change("format", edits.copy(format = format.takeIf { it != template.format }))
             },
             seam?.let {
-                choice("seam", "Batas", "Cara dua foto bertemu", SeamStyle.entries, edits.seam, SeamStyle.SOFT, { it.label }) { bench.change("seam", edits.copy(seam = it)) }
+                choice("seam", "Batas", "Cara dua foto bertemu", SeamStyle.entries, edits.seam ?: seam.style, seam.style, { it.label }) { style ->
+                    bench.change("seam", edits.copy(seam = style.takeIf { it != seam.style }))
+                }
             },
             seam?.let(::seamShift),
+            DeskItem("own", "Jadikan", "Milik saya", weight = 1.4f, act = tasks.onOwn),
             DeskItem("restart", "Mulai", "Ulang", act = tasks.onStartOver),
         )
     }
@@ -269,6 +274,8 @@ internal class LayoutPages(
     private fun info(): List<DeskItem> {
         val info = page.info
         val now = edits.info
+        val usual = template.info?.fields ?: InfoField.USUAL
+        val fields = now.fields ?: usual
         return listOf(
             choice("shown", "Tampil", "Nama kamera, lensa, dan film di bawah foto", listOf(false, true), info != null, template.info != null, ::yesNo) {
                 bench.change("shown", edits.copy(info = edits.info.copy(shown = it.takeIf { it != (template.info != null) })))
@@ -287,9 +294,10 @@ internal class LayoutPages(
         ) + InfoField.entries.map { field ->
             // A photo made elsewhere has no film, and nobody wants an empty place for it.
             val known = notes.credit.of(field) != null
-            DeskItem(field.name, field.label, if (known) yesNo(field in now.fields) else "-", changed = (field in now.fields) != (field in InfoField.USUAL), enabled = info != null && known, weight = roomFor(field.label), act = {
-                val fields = edits.info.fields
-                bench.change("fields", edits.copy(info = edits.info.copy(fields = if (field in fields) fields - field else fields + field)))
+            DeskItem(field.name, field.label, if (known) yesNo(field in fields) else "-", changed = (field in fields) != (field in usual), enabled = info != null && known, weight = roomFor(field.label), act = {
+                val told = edits.info.fields ?: usual
+                val next = if (field in told) told - field else told + field
+                bench.change("fields", edits.copy(info = edits.info.copy(fields = next.takeIf { it != usual })))
             })
         } + listOf(
             colour("info_color", "Warna", "Warna keterangan", template.info?.color ?: page.info?.color ?: TemplatePage.DARK_INK, now.color, InkColours, enabled = info != null) {

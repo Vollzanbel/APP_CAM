@@ -48,6 +48,14 @@ class KeptLayoutTest {
     }
 
     @Test
+    fun aLayoutOfTheUserIsKeptAsAWhole() {
+        val own = OwnLayouts.from(Layouts.all.first(), TemplateEdits(background = "#1C2A44", format = PageFormat.STORY), "Malam", "own_1").template
+        val kept = KeptLayout(own.id, own = own)
+        assertEquals(own, KeptLayout.decode(kept.encode())?.own)
+        assertNull("one of the app is found by its id", KeptLayout.decode("{\"template\":\"a\"}")!!.own)
+    }
+
+    @Test
     fun whatCannotBeReadStartsANewLayout() {
         for (text in listOf(null, "", "{", "[]", "{\"template\":5,\"edits\":7}")) assertNull(KeptLayout.decode(text))
         assertNull("written by a newer version", KeptLayout.decode("{\"template\":\"a\",\"version\":99}"))

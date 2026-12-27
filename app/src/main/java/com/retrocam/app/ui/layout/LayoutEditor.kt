@@ -21,6 +21,7 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.retrocam.app.template.OwnLayouts
 import com.retrocam.app.template.PagePick
 import com.retrocam.app.template.TemplateEdits
 import com.retrocam.app.ui.AppIcon
@@ -36,6 +37,7 @@ import com.retrocam.app.ui.kit.DeskLine
 import com.retrocam.app.ui.kit.Feel
 import com.retrocam.app.ui.kit.KeyTone
 import com.retrocam.app.ui.kit.LocalTouch
+import com.retrocam.app.ui.kit.NameDialog
 import com.retrocam.app.ui.kit.TabMark
 import com.retrocam.app.ui.kit.TextKey
 import kotlinx.coroutines.delay
@@ -69,12 +71,14 @@ fun LayoutEditor(
     size: PanelSize = PanelSize.NORMAL,
     gridHeight: Dp = 344.dp,
 ) {
-    val template = bench.template ?: return
+    val template = shelf.current(bench.template ?: return)
     val page = bench.page ?: return
     val touch = LocalTouch.current
     // The number of the words that are being written.
     var writing by rememberSaveable { mutableStateOf<Int?>(null) }
     var asking by rememberSaveable { mutableStateOf(false) }
+    // The page is about to become a layout of the user's own.
+    var naming by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(message) {
         if (message == null) return@LaunchedEffect
@@ -127,9 +131,10 @@ fun LayoutEditor(
         onPick = onPick,
         onShoot = onShoot,
         onKeep = onKeep,
+        onOwn = { naming = true },
         onStartOver = { if (bench.photos.isEmpty() && bench.edits == TemplateEdits()) onStartOver() else asking = true },
     )
-    val pages = LayoutPages(bench, desk, notes, shelf.templates, tasks, template, page)
+    val pages = LayoutPages(bench, desk, notes, shelf, tasks, template, page)
     val progress = bench.progress
 
     val header = @Composable {
@@ -215,6 +220,21 @@ fun LayoutEditor(
     }
 
     writing?.let { LayoutWriting(bench, desk, notes, shelf.memory.captions, it, onClose = { writing = null }) }
+    if (naming) {
+        NameDialog(
+            title = "Jadikan susunan sendiri",
+            text = "Letak, bingkai, kertas, huruf, dan keterangannya masuk ke daftar Milik saya, tanpa fotonya. Nama yang sama menimpa susunan yang lama.",
+            start = shelf.own.suggestedName(template),
+            longest = OwnLayouts.NAME_LENGTH,
+            onDone = { name ->
+                naming = false
+                bench.adopt(shelf.own.keep(template, bench.edits, name))
+                touch.feel(Feel.DONE)
+                onMessage("Tersimpan di daftar Milik saya")
+            },
+            onDismiss = { naming = false },
+        )
+    }
     if (asking) {
         AskDialog(
             title = "Mulai dari awal?",

@@ -12,7 +12,10 @@ import kotlin.math.roundToInt
 import kotlin.math.sign
 import kotlin.math.sin
 
-/** Outlines of the template forms and the question which photo lies under a finger. */
+/** How wide the soft edge of a photo is on each of its sides, in template units. */
+data class SoftEdge(val left: Float, val top: Float, val right: Float, val bottom: Float)
+
+/** Outlines of the template forms, their soft edges, and the question which photo lies under a finger. */
 object TemplateGeometry {
 
     private const val ROUND_STEPS = 180
@@ -22,6 +25,9 @@ object TemplateGeometry {
     private const val TOOTH = 30f
     private const val BOW = 52f
     private const val JAG = 11f
+
+    /** A soft edge may be this many times as wide as its side lies inside the page. */
+    private const val MELTING = 10f
 
     /**
      * Corners of a form around its own middle as x, y, x, y..., in template units. [grow] makes it
@@ -81,6 +87,34 @@ object TemplateGeometry {
             lx in -(slot.width / 2f + frame.side)..(slot.width / 2f + frame.side) &&
             ly in -(slot.height / 2f + frame.top)..(slot.height / 2f + frame.bottom)
         return onPaper || inside(outline(slot.form, slot.width.toFloat(), slot.height.toFloat(), slot.points), lx, ly)
+    }
+
+    /**
+     * The soft edge of a photo where [edit] put it. There is nothing to melt into beyond the border of the page, so a
+     * side that lies there stays sharp, and one close to it has only a narrow soft edge.
+     */
+    fun softEdge(page: PhotoTemplate, slot: TemplateSlot, edit: SlotEdit): SoftEdge {
+        val w = slot.width / 2f
+        val h = slot.height / 2f
+        val move = edit.move
+
+        fun inside(x: Float, y: Float): Float {
+            val (dx, dy) = turn(x * move.size, y * move.size, slot.rotation + move.turn)
+            val px = slot.centerX + move.x + dx
+            val py = slot.centerY + move.y + dy
+            return minOf(px, py, page.width - px, page.height - py)
+        }
+
+        // The ends of a side can lie on other borders of the page while the side itself runs right across it.
+        fun between(x1: Float, y1: Float, x2: Float, y2: Float, half: Float): Float =
+            (maxOf(inside(x1, y1), inside((x1 + x2) / 2f, (y1 + y2) / 2f), inside(x2, y2)) * MELTING / move.size).coerceIn(0f, half * slot.feather)
+
+        return SoftEdge(
+            left = between(-w, -h, -w, h, w),
+            top = between(-w, -h, w, -h, h),
+            right = between(w, -h, w, h, w),
+            bottom = between(-w, h, w, h, h),
+        )
     }
 
     /** A point of the picture seen from the middle of the unturned slot. */

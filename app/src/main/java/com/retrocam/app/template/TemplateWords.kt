@@ -133,6 +133,8 @@ data class TemplateInfo(
     val rotation: Float = 0f,
     /** Number of the photo whose paper it stands on. */
     val on: Int? = null,
+    /** What it tells; [height] is the room for so much. */
+    val fields: Set<InfoField> = InfoField.USUAL,
 ) {
     val centerX: Float get() = x + width / 2f
     val centerY: Float get() = y + height / 2f

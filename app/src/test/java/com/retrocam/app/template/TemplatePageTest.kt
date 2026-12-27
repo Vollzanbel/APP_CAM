@@ -69,7 +69,8 @@ class TemplatePageTest {
         }
         val receipt = Layouts.page(TemplateSlot(100, 100, 800, 500)).copy(info = TemplateInfo(100, 700, 800, 120, InfoStyle.RECEIPT))
         assertEquals("six rows need twice the room of three", 240f, arranged(receipt, TemplateEdits(info = InfoEdit(fields = all))).info!!.height.toFloat(), 2f)
-        assertEquals("one name less changes nothing", receipt, arranged(receipt, TemplateEdits(info = InfoEdit(fields = setOf(InfoField.CAMERA)))))
+        val one = setOf(InfoField.CAMERA)
+        assertEquals("one name less leaves the rest of the page as it is", receipt.copy(info = receipt.info!!.copy(fields = one)), arranged(receipt, TemplateEdits(info = InfoEdit(fields = one))))
     }
 
     @Test

@@ -27,9 +27,11 @@ class PhotoTemplateTest {
 
     @Test
     fun everyGroupOffersEnough_andLiesInOnePiece() {
-        assertEquals(TemplateGroup.entries.toList(), templates.map { it.group }.distinct())
-        assertEquals("a group is not torn apart", TemplateGroup.entries.size, 1 + templates.zipWithNext().count { (a, b) -> a.group != b.group })
-        for (group in TemplateGroup.entries) assertTrue(group.name, templates.count { it.group == group } >= 9)
+        // The first group is for what the user makes.
+        val groups = TemplateGroup.entries - TemplateGroup.OWN
+        assertEquals(groups, templates.map { it.group }.distinct())
+        assertEquals("a group is not torn apart", groups.size, 1 + templates.zipWithNext().count { (a, b) -> a.group != b.group })
+        for (group in groups) assertTrue(group.name, templates.count { it.group == group } >= 9)
         for (count in 1..4) assertTrue("$count photos", templates.count { it.slots.size == count } >= 10)
     }
 
@@ -181,6 +183,34 @@ class PhotoTemplateTest {
             assertTrue(form.name, xs.all { it in -300.5f..300.5f } && ys.all { it in -400.5f..400.5f })
             assertTrue(form.name, xs.max() - xs.min() > 480f && ys.max() - ys.min() > 640f)
         }
+    }
+
+    @Test
+    fun softEdgesOfTheLayoutsEndOnlyAtTheBorderOfThePage() {
+        var soft = 0
+        for (template in templates) for (slot in template.slots.filter { it.feather > 0f && it.form == TemplateForm.RECT }) {
+            val edge = TemplateGeometry.softEdge(template, slot, SlotEdit())
+            fun check(border: Boolean, size: Int, width: Float) = assertEquals(template.id, if (border) 0f else size / 2f * slot.feather, width, 0f)
+            check(slot.x == 0, slot.width, edge.left)
+            check(slot.y == 0, slot.height, edge.top)
+            check(slot.x + slot.width == template.width, slot.width, edge.right)
+            check(slot.y + slot.height == template.height, slot.height, edge.bottom)
+            soft++
+        }
+        assertTrue("only $soft soft photos", soft >= 5)
+    }
+
+    @Test
+    fun aSideThatLeavesTheBorderBeginsToMelt() {
+        val slot = TemplateSlot(0, 200, 1000, 400, feather = 0.5f)
+        val page = Layouts.page(slot)
+        fun soft(move: PageMove) = TemplateGeometry.softEdge(page, slot, SlotEdit(move = move))
+        assertEquals(SoftEdge(0f, 100f, 0f, 100f), soft(PageMove()))
+        assertEquals("only a little inside", SoftEdge(50f, 100f, 0f, 100f), soft(PageMove(x = 5f)))
+        assertEquals("far enough for all of it", SoftEdge(250f, 100f, 0f, 100f), soft(PageMove(x = 25f)))
+        assertEquals("smaller, with the page around it", SoftEdge(250f, 100f, 250f, 100f), soft(PageMove(size = 0.5f)))
+        assertEquals("over the upper border", SoftEdge(0f, 0f, 0f, 100f), soft(PageMove(y = -250f)))
+        assertEquals("stood up, over the upper border", SoftEdge(0f, 100f, 250f, 100f), soft(PageMove(turn = 90f)))
     }
 
     @Test

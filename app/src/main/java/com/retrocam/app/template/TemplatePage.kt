@@ -38,7 +38,7 @@ object TemplatePage {
             edits.info.shown == true && written.info == null -> withStrip(written)
             else -> written
         }
-        val page = inFormat(coloured(restyled(told, edits.info), edits), edits.format.aspect)
+        val page = inFormat(coloured(restyled(told, edits.info), edits), (edits.format ?: template.format).aspect)
         return page.copy(slots = page.slots.mapIndexed { index, slot -> edits.of(index).printed(slot) })
     }
 
@@ -70,7 +70,7 @@ object TemplatePage {
     /** Puts a box on the paper of photo [on] where the photo went with it; null when the photo did not move. */
     private inline fun <T> along(page: PhotoTemplate, edits: TemplateEdits, liveSlot: Int?, on: Int?, x: Float, y: Float, width: Int, height: Int, put: (PageBox, PageMove) -> T): T? {
         val slot = on?.let(page.slots::getOrNull) ?: return null
-        val move = (if (on == liveSlot) SlotEdit.upright(slot) else edits.of(on)).move
+        val move = (if (on == liveSlot) SlotEdit.upright(slot, page) else edits.of(on)).move
         if (move == PageMove()) return null
         val (dx, dy) = TemplateGeometry.turn((x - slot.centerX) * move.size, (y - slot.centerY) * move.size, move.turn)
         return put(move.box(slot.centerX + dx, slot.centerY + dy, width, height), move)
@@ -119,10 +119,13 @@ object TemplatePage {
     private fun restyled(template: PhotoTemplate, edit: InfoEdit): PhotoTemplate {
         val info = template.info ?: return template
         val style = edit.style ?: info.style
-        val height = (info.height * style.tall(edit.fields.size) / info.style.tall()).roundToInt().coerceIn(24, template.width / 3)
+        val fields = edit.fields ?: info.fields
+        val room = style.tall(fields.size)
+        val designed = info.style.tall(info.fields.size)
+        val height = (info.height * room / designed).roundToInt().coerceIn(24, template.width / 3)
         val grow = height - info.height
-        if (style == info.style && grow <= 0) return template
-        val new = info.copy(style = style, height = height)
+        if (style == info.style && (room == designed || (room > designed && grow <= 0))) return template.copy(info = info.copy(fields = fields))
+        val new = info.copy(style = style, height = height, fields = fields)
         val end = info.y + info.height
         val holder = info.on?.let(template.slots::getOrNull)
         val overPhoto = template.slots.any { TemplateGeometry.contains(it.copy(frame = null), SlotEdit(), info.centerX, info.centerY) }

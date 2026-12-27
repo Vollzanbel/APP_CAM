@@ -12,7 +12,14 @@ import kotlinx.serialization.Serializable
  * edge at height [from] to the right edge at height [to]; a [vertical] one from the top to the bottom.
  */
 @Serializable
-data class TemplateSeam(val from: Int, val to: Int = from, val vertical: Boolean = false)
+data class TemplateSeam(
+    val from: Int,
+    val to: Int = from,
+    val vertical: Boolean = false,
+    val style: SeamStyle = SeamStyle.SOFT,
+    /** How much of the page the photos fill, from the top; null for all of it. */
+    val height: Int? = null,
+)
 
 /** How two photos meet. */
 enum class SeamStyle(val label: String) {
@@ -39,7 +46,9 @@ object TemplateSeams {
     /** Every photo keeps at least this much of the picture. */
     const val MIN_SHARE = 0.25f
 
-    fun across(template: PhotoTemplate, seam: TemplateSeam): Int = if (seam.vertical) template.width else template.height
+    private fun height(template: PhotoTemplate, seam: TemplateSeam): Int = seam.height ?: template.height
+
+    fun across(template: PhotoTemplate, seam: TemplateSeam): Int = if (seam.vertical) template.width else height(template, seam)
 
     /** Keeps both photos large enough. */
     fun clampShift(template: PhotoTemplate, shift: Float): Float {
@@ -61,17 +70,20 @@ object TemplateSeams {
     fun arrange(template: PhotoTemplate, edits: TemplateEdits): PhotoTemplate {
         val seam = template.seam ?: return template
         val shift = clampShift(template, edits.seamShift)
-        val reach = when (edits.seam) {
+        val style = edits.seam ?: seam.style
+        val reach = when (style) {
             SeamStyle.SOFT -> across(template, seam) * FADE_REACH
             SeamStyle.CLOSE -> 0f
             SeamStyle.LINE -> -LINE_HALF
         }
-        val firstReach = if (edits.seam == SeamStyle.CLOSE) CLOSE_OVERLAP else reach
+        val firstReach = if (style == SeamStyle.CLOSE) CLOSE_OVERLAP else reach
         val first = part(template, seam, shift + firstReach, first = true)
         val second = part(template, seam, shift - reach, first = false)
-        val fade = if (edits.seam == SeamStyle.SOFT) fade(template, seam, shift, reach, second) else null
+        val fade = if (style == SeamStyle.SOFT) fade(template, seam, shift, reach, second) else null
         val line = seam.copy(from = (seam.from + shift).roundToInt(), to = (seam.to + shift).roundToInt())
-        return template.copy(slots = listOf(first, second.copy(fade = fade)), seam = line)
+        // Only the place comes from the seam; how a photo is printed belongs to its slot.
+        val slots = template.slots.zip(listOf(first, second.copy(fade = fade))) { slot, part -> part.copy(tone = slot.tone, light = slot.light) }
+        return template.copy(slots = slots, seam = line)
     }
 
     /** Everything on one side of the seam after moving it by [offset]. */
@@ -84,7 +96,7 @@ object TemplateSeams {
         val length = end - start
         val u = ((a - start) / length).coerceIn(0f, 1f)
         val v = ((b - start) / length).coerceIn(0f, 1f)
-        val slot = if (seam.vertical) TemplateSlot(start, 0, length, template.height) else TemplateSlot(0, start, template.width, length)
+        val slot = if (seam.vertical) TemplateSlot(start, 0, length, height(template, seam)) else TemplateSlot(0, start, template.width, length)
         if (seam.from == seam.to) return slot
         val points = when {
             seam.vertical && first -> listOf(0f, 0f, u, 0f, v, 1f, 0f, 1f)
@@ -96,7 +108,7 @@ object TemplateSeams {
     }
 
     private fun fade(template: PhotoTemplate, seam: TemplateSeam, shift: Float, reach: Float, slot: TemplateSlot): SlotFade {
-        val along = (if (seam.vertical) template.height else template.width).toFloat()
+        val along = (if (seam.vertical) height(template, seam) else template.width).toFloat()
         val rise = (seam.to - seam.from).toFloat()
         val length = hypot(along, rise)
         // Straight across the seam, so a slanted one fades evenly along its whole length.

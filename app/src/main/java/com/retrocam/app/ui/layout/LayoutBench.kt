@@ -13,11 +13,13 @@ import com.retrocam.app.recipe.OwnCombo
 import com.retrocam.app.recipe.RecipeCatalog
 import com.retrocam.app.template.KeptLayout
 import com.retrocam.app.template.LayoutWork
+import com.retrocam.app.template.OwnLayout
 import com.retrocam.app.template.PhotoCredit
 import com.retrocam.app.template.PhotoFacts
 import com.retrocam.app.template.PhotoPalette
 import com.retrocam.app.template.PhotoTemplate
 import com.retrocam.app.template.TemplateEdits
+import com.retrocam.app.template.TemplateGroup
 import com.retrocam.app.template.TemplatePage
 import com.retrocam.app.template.TemplateProgress
 import com.retrocam.app.ui.kit.Steps
@@ -79,6 +81,11 @@ class LayoutBench(clock: () -> Long = { System.nanoTime() / 1_000_000 }) {
         aimed = null
     }
 
+    /** The page became a layout of the user's [own]; it looks as before. */
+    fun adopt(own: OwnLayout) {
+        steps.step("own", work?.copy(template = own.template, edits = own.edits) ?: return)
+    }
+
     /** A photo from the camera. Nothing before it can be taken back, or the photo itself would disappear again. */
     fun take(place: Int, photo: LayoutPhoto) {
         start(work?.with(place, photo) ?: return)
@@ -118,4 +125,5 @@ class LayoutBench(clock: () -> Long = { System.nanoTime() / 1_000_000 }) {
 }
 
 /** The part that survives the end of the app. */
-fun LayoutWork<LayoutPhoto>.kept(): KeptLayout = KeptLayout(template.id, photos.mapValues { it.value.facts }, edits)
+fun LayoutWork<LayoutPhoto>.kept(): KeptLayout =
+    KeptLayout(template.id, photos.mapValues { it.value.facts }, edits, own = template.takeIf { it.group == TemplateGroup.OWN })

@@ -75,8 +75,25 @@ data class SlotEdit(
         val SIZES = 0.5f..2f
         val LIGHTS = 0.5f..1.6f
 
-        /** How a [slot] stands while the camera fills it, because the picture of the camera cannot be turned. */
-        fun upright(slot: TemplateSlot) = SlotEdit(move = PageMove(turn = -slot.rotation))
+        /**
+         * How a [slot] stands while the camera fills it: upright, because the picture of the camera cannot be turned,
+         * and all of it on the [page], because that picture cannot be cut off either.
+         */
+        fun upright(slot: TemplateSlot, page: PhotoTemplate): SlotEdit {
+            val size = minOf(1f, page.width.toFloat() / slot.width, page.height.toFloat() / slot.height)
+            fun shift(middle: Float, length: Int, room: Int): Float {
+                val half = (length * size / 2f).coerceAtMost(room / 2f)
+                return middle.coerceIn(half, room - half) - middle
+            }
+            return SlotEdit(
+                move = PageMove(
+                    x = shift(slot.centerX, slot.width, page.width),
+                    y = shift(slot.centerY, slot.height, page.height),
+                    size = size,
+                    turn = 0f - slot.rotation,
+                ),
+            )
+        }
     }
 }
 
@@ -134,7 +151,7 @@ data class InfoEdit(
     /** Null keeps what the layout has. A layout without them gets a strip of its own below the photos. */
     val shown: Boolean? = null,
     val style: InfoStyle? = null,
-    val fields: Set<InfoField> = InfoField.USUAL,
+    val fields: Set<InfoField>? = null,
     val color: String? = null,
     val move: PageMove = PageMove(),
 ) {
@@ -162,7 +179,7 @@ enum class PageFormat(val label: String, val aspect: Float?) {
     SQUARE("1:1", 1f),
 }
 
-/** All changes to one filled layout; empty means exactly as designed. */
+/** All changes to one filled layout; empty means exactly as designed, and so does every null. */
 @Serializable
 data class TemplateEdits(
     val slots: Map<Int, SlotEdit> = emptyMap(),
@@ -177,11 +194,11 @@ data class TemplateEdits(
     /** Words written for another layout that have no place on this one. */
     val waiting: List<String> = emptyList(),
     val info: InfoEdit = InfoEdit(),
-    val format: PageFormat = PageFormat.OWN,
+    val format: PageFormat? = null,
     /** Photos the user picked up, the last one on top. */
     val lifted: List<Int> = emptyList(),
     /** How two joined photos meet, and how far their line was moved in template units. */
-    val seam: SeamStyle = SeamStyle.SOFT,
+    val seam: SeamStyle? = null,
     val seamShift: Float = 0f,
 ) {
     fun of(slot: Int): SlotEdit = slots[slot] ?: SlotEdit()
@@ -265,9 +282,11 @@ data class TemplateEdits(
 
     fun onTop(slot: Int): TemplateEdits = if (lifted.lastOrNull() == slot) this else copy(lifted = lifted - slot + slot)
 
-    /** Slot numbers from the bottom to the top. */
-    fun drawOrder(slotCount: Int): List<Int> =
-        (0 until slotCount).filterNot { it in lifted } + lifted.filter { it in 0 until slotCount }
+    /** The numbers of the photos on the [page] from the bottom to the top. */
+    fun drawOrder(page: PhotoTemplate): List<Int> {
+        val top = (page.lifted - lifted.toSet() + lifted).filter { it in page.slots.indices }
+        return page.slots.indices.filterNot { it in top } + top
+    }
 
     /** A new or swapped photo starts centred again, while its frame stays where the user put it. */
     fun withoutShift(slot: Int): TemplateEdits {

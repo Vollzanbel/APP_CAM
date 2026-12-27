@@ -1,10 +1,14 @@
 package com.retrocam.app.ui.layout
 
+import com.retrocam.app.template.PageFormat
 import com.retrocam.app.template.PhotoTemplate
+import com.retrocam.app.template.TemplateEdits
 import com.retrocam.app.template.TemplateGroup
 import com.retrocam.app.template.TemplateSlot
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LayoutShelfTest {
@@ -37,6 +41,48 @@ class LayoutShelfTest {
         assertEquals("one place stays empty", "a4", shelf.startFor(3)?.id)
         assertEquals("more than any layout has", "a4", shelf.startFor(9)?.id)
         assertNull(LayoutShelf(emptyList()).startFor(1))
+    }
+
+    @Test
+    fun aLayoutOfTheUserGetsAName_andTakesThePlaceOfOneWithTheSame() {
+        val saved = mutableListOf<List<String>>()
+        val own = OwnLayoutShelf { layouts -> saved += layouts.map { it.displayName } }
+        val a2 = templates.first()
+        assertEquals("a2 saya", own.suggestedName(a2))
+        val first = own.keep(a2, TemplateEdits(background = "#000000"), "  a2  saya ").template
+        assertEquals("a2 saya", first.displayName)
+        assertTrue(own.has(first))
+        assertEquals("nothing is replaced by accident", "a2 saya 2", own.suggestedName(a2))
+        assertEquals("one of the user's own keeps its name", "a2 saya", own.suggestedName(first))
+
+        val second = own.keep(first, TemplateEdits(format = PageFormat.STORY), "A2 SAYA").template
+        assertNotEquals("another page is another layout", first.id, second.id)
+        assertEquals(listOf(second), own.layouts)
+        val third = own.keep(a2, TemplateEdits(), " ").template
+        assertEquals("without a name it gets a number", "Susunan 1", third.displayName)
+
+        own.rename(third, "A2 saya")
+        assertEquals("a name that is taken gets a number", listOf("A2 SAYA", "A2 saya 2"), own.layouts.map { it.displayName })
+        assertEquals("the page itself stays", third.copy(displayName = "A2 saya 2"), own.layouts.last())
+        own.remove(second)
+        assertEquals(listOf("A2 saya 2"), own.layouts.map { it.displayName })
+        assertEquals("every change is written down", listOf(listOf("a2 saya"), listOf("A2 SAYA"), listOf("A2 SAYA", "Susunan 1"), listOf("A2 SAYA", "A2 saya 2"), listOf("A2 saya 2")), saved)
+    }
+
+    @Test
+    fun theLayoutsOfTheUserStandBeforeThoseOfTheApp() {
+        val own = OwnLayoutShelf()
+        val mine = own.keep(templates[0], TemplateEdits(), "Punyaku").template
+        val shelf = LayoutShelf(templates, own = own)
+        assertEquals(listOf("Punyaku", "a2", "a1", "b2", "a4"), shelf.templates.map { it.displayName })
+        own.rename(mine, "Milikku")
+        val renamed = LayoutShelf(templates, own = own)
+        assertEquals("the page on the desk knows its new name", "Milikku", renamed.current(mine).displayName)
+        own.remove(mine)
+        val without = LayoutShelf(templates, own = own)
+        assertEquals("one that was deleted can still be finished", mine, without.current(mine))
+        assertEquals(listOf("Punyaku", "a2", "b2"), without.around(mine) { it.slots.size == 2 }.map { it.displayName })
+        assertEquals(listOf("a2", "b2"), without.around(templates[0]) { it.slots.size == 2 }.map { it.displayName })
     }
 
     @Test

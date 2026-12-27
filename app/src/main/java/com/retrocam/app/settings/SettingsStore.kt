@@ -10,6 +10,8 @@ import com.retrocam.app.recipe.LookStrength
 import com.retrocam.app.recipe.OwnCombo
 import com.retrocam.app.recipe.OwnCombos
 import com.retrocam.app.recipe.SavedLook
+import com.retrocam.app.template.OwnLayouts
+import com.retrocam.app.template.PhotoTemplate
 import com.retrocam.app.ui.kit.VibrationLevel
 import com.retrocam.app.ui.pro.GridKind
 import com.retrocam.app.ui.pro.PeakingMode
@@ -59,6 +61,8 @@ class SettingsStore(context: Context) {
         val photoResultKnown: Boolean,
         /** Names of the features whose one-time explanation was read. */
         val tipsSeen: Set<String>,
+        /** Layouts the user made out of others. */
+        val ownLayouts: List<PhotoTemplate>,
         /** Ids of the layouts used last, and what was written on them. */
         val layouts: List<String>,
         val captions: List<String>,
@@ -106,6 +110,7 @@ class SettingsStore(context: Context) {
             welcomeSeen = prefs.getBoolean(WELCOME_SEEN, false),
             photoResultKnown = resultKnown,
             tipsSeen = prefs.getStringSet(TIPS_SEEN, null).orEmpty().toSet(),
+            ownLayouts = OwnLayouts.decode(prefs.getString(OWN_LAYOUTS, null)),
             layouts = words(LAYOUTS),
             captions = words(CAPTIONS),
             video = VideoSetup.decode(prefs.getString(VIDEO, null)) ?: VideoSetup(),
@@ -169,6 +174,10 @@ class SettingsStore(context: Context) {
         prefs.edit().putStringSet(TIPS_SEEN, tips).apply()
     }
 
+    fun saveOwnLayouts(layouts: List<PhotoTemplate>) {
+        prefs.edit().putString(OWN_LAYOUTS, OwnLayouts.encode(layouts)).apply()
+    }
+
     fun saveLayoutMemory(layouts: List<String>, captions: List<String>) {
         prefs.edit().putString(LAYOUTS, Json.encodeToString(words, layouts)).putString(CAPTIONS, Json.encodeToString(words, captions)).apply()
     }
@@ -221,6 +230,7 @@ class SettingsStore(context: Context) {
         const val FRAME_RATIO = "frame_ratio"
         const val WELCOME_SEEN = "welcome_seen"
         const val TIPS_SEEN = "tips_seen"
+        const val OWN_LAYOUTS = "own_layouts"
         const val LAYOUTS = "layouts"
         const val CAPTIONS = "captions"
         const val VIDEO = "video_setup"

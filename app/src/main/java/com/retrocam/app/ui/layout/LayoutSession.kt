@@ -65,7 +65,7 @@ class LayoutSession(application: Application, private val scope: CoroutineScope,
         asked = true
         scope.launch {
             val kept = withContext(Dispatchers.IO) { store.read() }
-            val template = templates.firstOrNull { it.id == kept?.template }
+            val template = kept?.own ?: templates.firstOrNull { it.id == kept?.template }
             if (kept != null && template != null) {
                 val photos = withContext(Dispatchers.IO) { kept.photos.mapNotNull { (place, facts) -> store.open(facts)?.let { place to it } }.toMap() }
                 // Somebody quick may have begun something new.

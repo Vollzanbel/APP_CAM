@@ -28,6 +28,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import com.retrocam.app.effects.EffectEngine
 import com.retrocam.app.template.PhotoTemplate
+import com.retrocam.app.template.SlotEdit
 import kotlin.math.roundToInt
 
 /** Hosts the surface the effect engine draws the live preview on. */
@@ -60,10 +61,10 @@ internal fun PreviewSurface(effectEngine: EffectEngine, modifier: Modifier = Mod
     )
 }
 
-/** Limits the content to one photo slot of the [template] filling the parent; without a template it fills everything. */
-internal fun Modifier.slotBounds(template: PhotoTemplate?, slotIndex: Int): Modifier = layout { measurable, constraints ->
-    val slot = template?.slots?.getOrNull(slotIndex)
-    val unit = if (template == null) 0f else constraints.maxWidth.toFloat() / template.width
+/** Limits the content to where the camera fills a photo of the [page] that fills the parent; without a page it fills everything. */
+internal fun Modifier.slotBounds(page: PhotoTemplate?, slotIndex: Int): Modifier = layout { measurable, constraints ->
+    val slot = page?.slots?.getOrNull(slotIndex)?.let { SlotEdit.upright(it, page).move.box(it.centerX, it.centerY, it.width, it.height) }
+    val unit = if (page == null) 0f else constraints.maxWidth.toFloat() / page.width
     val left = ((slot?.x ?: 0) * unit).roundToInt()
     val top = ((slot?.y ?: 0) * unit).roundToInt()
     val right = if (slot == null) constraints.maxWidth else ((slot.x + slot.width) * unit).roundToInt()

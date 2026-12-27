@@ -75,6 +75,7 @@ import com.retrocam.app.ui.layout.LayoutNotes
 import com.retrocam.app.ui.layout.LayoutScreen
 import com.retrocam.app.ui.layout.LayoutSessions
 import com.retrocam.app.ui.layout.LayoutShelf
+import com.retrocam.app.ui.layout.OwnLayoutShelf
 import com.retrocam.app.ui.layout.credit
 import com.retrocam.app.ui.layout.rememberLayoutSamples
 import com.retrocam.app.ui.pro.DeskState
@@ -126,6 +127,7 @@ fun RetroCamApp(host: AppHost) {
     val studio = remember { FilmStudio(loadThemes(context.assets, catalog), saved.video, saved.videoPro, host.store::saveVideo) }
     val shelf = rememberGradeShelf(saved.ownGrades, host.store::saveOwnGrades, lutStore)
     val layoutMemory = remember { LayoutMemory(saved.layouts, saved.captions) { host.store.saveLayoutMemory(it.layouts, it.captions) } }
+    val ownLayouts = remember { OwnLayoutShelf(saved.ownLayouts, host.store::saveOwnLayouts) }
     val layoutSamples = rememberLayoutSamples()
     var favorites by remember { mutableStateOf(favoritesStore.load()) }
     var settings by remember { mutableStateOf(saved.settings) }
@@ -201,8 +203,8 @@ fun RetroCamApp(host: AppHost) {
         ownStamp?.let { composed.copy(dateStampEnabled = it) } ?: composed
     }
     val recipe = testRecipe ?: baseRecipe
-    val layouts = remember(templates, layoutSamples, looks.ids, look.named.name) {
-        LayoutShelf(templates, layoutMemory, layoutSamples, LayoutNotes.of(listOfNotNull(look.credit()), catalog))
+    val layouts = remember(templates, ownLayouts.layouts, layoutSamples, looks.ids, look.named.name) {
+        LayoutShelf(templates, layoutMemory, layoutSamples, LayoutNotes.of(listOfNotNull(look.credit()), catalog), ownLayouts)
     }
 
     // A turning ring changes the look many times a second; what it ends at is kept.

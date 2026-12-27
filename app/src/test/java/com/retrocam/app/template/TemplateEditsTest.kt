@@ -46,9 +46,13 @@ class TemplateEditsTest {
 
     @Test
     fun drawOrder_putsPickedUpPhotosOnTop() {
+        val four = Layouts.page(slot, slot, slot, slot)
         val edits = TemplateEdits().onTop(0).onTop(2).onTop(0)
-        assertEquals(listOf(1, 3, 2, 0), edits.drawOrder(4))
-        assertEquals(listOf(0, 1, 2), TemplateEdits().drawOrder(3))
+        assertEquals(listOf(1, 3, 2, 0), edits.drawOrder(four))
+        assertEquals(listOf(0, 1, 2, 3), TemplateEdits().drawOrder(four))
+        val stacked = four.copy(lifted = listOf(1, 0))
+        assertEquals("a layout may have an order of its own", listOf(2, 3, 1, 0), TemplateEdits().drawOrder(stacked))
+        assertEquals("the finger comes last", listOf(3, 0, 2, 1), TemplateEdits().onTop(2).onTop(1).drawOrder(stacked))
     }
 
     @Test

@@ -133,7 +133,7 @@ fun TemplateView(
         val unit = size.width / page.width
         for ((index, slot) in page.slots.withIndex()) {
             if (index == liveSlot) {
-                atSlot(slot, SlotEdit.upright(slot), unit) {
+                atSlot(slot, SlotEdit.upright(slot, page), unit) {
                     drawPath(slotPath(slot, unit), RetroAccent, style = Stroke(width = 2.dp.toPx()))
                 }
             } else if (index !in photos) {
@@ -229,10 +229,10 @@ private fun DrawScope.drawLayout(
 ) {
     val unit = size.width / page.width
     val live = liveSlot?.let(page.slots::getOrNull)
-    val order = edits.drawOrder(page.slots.size)
+    val order = edits.drawOrder(page)
     val texts = TemplatePage.words(page, edits, liveSlot).values
     val writer = WordPainter(ink.measurer)
-    val upright = live?.let(SlotEdit::upright) ?: SlotEdit()
+    val upright = live?.let { SlotEdit.upright(it, page) } ?: SlotEdit()
 
     fun DrawScope.shapes(front: Boolean, on: Int?, edit: SlotEdit = SlotEdit()) {
         val wanted = page.shapes.filter { it.front == front && it.on == on }
@@ -251,7 +251,7 @@ private fun DrawScope.drawLayout(
     fun DrawScope.words(on: Int?) = with(writer) { texts.filter { it.on == on }.forEach { words(it, ink.notes.credit, ink.stage, unit) } }
 
     val hole = Path()
-    if (live != null) hole.addPath(slotPath(live, unit), Offset(live.centerX * unit, live.centerY * unit))
+    if (live != null) hole.addPath(slotPath(live, unit * upright.move.size), Offset(live.centerX + upright.move.x, live.centerY + upright.move.y) * unit)
     clipPath(hole, ClipOp.Difference) {
         drawPage(page, backdrop, unit)
         shapes(front = false, on = null)
@@ -283,7 +283,7 @@ private fun DrawScope.drawLayout(
     }
     shapes(front = true, on = null)
     words(on = null)
-    TemplatePage.info(page, edits, liveSlot)?.let { with(InfoPainter(writer, ink.notes, edits.info.fields)) { info(it, unit) } }
+    TemplatePage.info(page, edits, liveSlot)?.let { with(InfoPainter(writer, ink.notes, it.fields)) { info(it, unit) } }
 }
 
 /** Draws with the middle of the [slot] as origin, turned and resized as designed and edited. */
@@ -340,18 +340,17 @@ private fun DrawScope.drawPhoto(page: PhotoTemplate, slot: TemplateSlot, edit: S
         fun mask(brush: Brush) = drawRect(brush, topLeft = Offset(-width / 2f - 4f, -height / 2f - 4f), size = Size(width + 8f, height + 8f), blendMode = BlendMode.DstIn)
         if (fade != null) mask(Brush.linearGradient(colorStops = FadeStops, start = Offset(fade.startX * unit, fade.startY * unit), end = Offset(fade.endX * unit, fade.endY * unit)))
         if (slot.feather > 0f) {
-            val soft = slot.feather
             if (slot.form == TemplateForm.RECT) {
-                // There is nothing to melt into beyond the border of the page.
-                fun ramp(from: Boolean, to: Boolean): Array<Pair<Float, Color>> {
-                    val start = if (from) FadeStops.map { (t, c) -> t * soft / 2f to c } else listOf(0f to Color.Black)
-                    val end = if (to) FadeStops.reversed().map { (t, c) -> 1f - t * soft / 2f to c } else listOf(1f to Color.Black)
+                fun ramp(from: Float, to: Float): Array<Pair<Float, Color>> {
+                    val start = if (from > 0f) FadeStops.map { (t, c) -> t * from to c } else listOf(0f to Color.Black)
+                    val end = if (to > 0f) FadeStops.reversed().map { (t, c) -> 1f - t * to to c } else listOf(1f to Color.Black)
                     return (start + end).toTypedArray()
                 }
-                mask(Brush.horizontalGradient(*ramp(slot.x > 0, slot.x + slot.width < page.width), startX = -width / 2f, endX = width / 2f))
-                mask(Brush.verticalGradient(*ramp(slot.y > 0, slot.y + slot.height < page.height), startY = -height / 2f, endY = height / 2f))
+                val soft = TemplateGeometry.softEdge(page, slot, edit)
+                mask(Brush.horizontalGradient(*ramp(soft.left / slot.width, soft.right / slot.width), startX = -width / 2f, endX = width / 2f))
+                mask(Brush.verticalGradient(*ramp(soft.top / slot.height, soft.bottom / slot.height), startY = -height / 2f, endY = height / 2f))
             } else {
-                val stops = (listOf(0f to Color.Black) + FadeStops.reversed().map { (t, c) -> 1f - t * soft to c }).toTypedArray()
+                val stops = (listOf(0f to Color.Black) + FadeStops.reversed().map { (t, c) -> 1f - t * slot.feather to c }).toTypedArray()
                 withTransform({ scale(width / height, 1f, Offset.Zero) }) {
                     val edge = height / 2f + 4f
                     drawRect(Brush.radialGradient(*stops, center = Offset.Zero, radius = height / 2f), Offset(-edge, -edge), Size(edge * 2f, edge * 2f), blendMode = BlendMode.DstIn)

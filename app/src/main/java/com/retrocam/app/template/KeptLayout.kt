@@ -39,6 +39,8 @@ data class KeptLayout(
     val template: String,
     val photos: Map<Int, PhotoFacts> = emptyMap(),
     val edits: TemplateEdits = TemplateEdits(),
+    /** A layout the user made, because it may be deleted from the list in the meantime. */
+    val own: PhotoTemplate? = null,
     val version: Int = VERSION,
 ) {
     fun encode(): String = json.encodeToString(serializer(), this)

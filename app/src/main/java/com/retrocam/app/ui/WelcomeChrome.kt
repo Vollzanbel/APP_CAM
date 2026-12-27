@@ -312,7 +312,7 @@ enum class FeatureTip(val icon: AppIcon, val title: String, val points: List<Str
             "Ketuk apa saja di gambar untuk mengaturnya: foto, tulisan, atau nama kamera. Geser dengan satu jari, cubit dan putar dengan dua jari.",
             "Ketuk tulisan dua kali untuk menulis sendiri. Tulisan pucat hanya contoh dan tidak ikut dicetak.",
             "Lima halaman di bawah gambar mengatur sisanya: Susunan, Foto, Tulisan, Keterangan, dan Latar. Sentuh satu kolom, lalu putar cincinnya.",
-            "Ganti bentuk kapan saja, foto dan tulisan ikut pindah. Panah mengurungkan, dan susunan yang belum selesai tetap tersimpan.",
+            "Ganti bentuk kapan saja, foto dan tulisan ikut pindah, dan panah mengurungkan. Kolom Jadikan menyimpan bentuk yang sudah Anda ubah ke daftar Milik saya.",
         ),
     ),
     DESK(

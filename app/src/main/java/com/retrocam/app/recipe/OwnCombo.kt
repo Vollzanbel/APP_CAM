@@ -21,6 +21,7 @@ object OwnCombos {
     @Serializable
     private data class Stored(val name: String, val look: String, val strength: String, val grade: ColorGrade = ColorGrade.NEUTRAL)
 
+    private val names = OwnNames<OwnCombo>("Paket", NAME_LENGTH, { it.name }, { combo, name -> combo.copy(name = name) })
     private val json = Json { ignoreUnknownKeys = true }
     private val list = ListSerializer(Stored.serializer())
 
@@ -33,33 +34,17 @@ object OwnCombos {
         return entries.mapNotNull { entry ->
             val stored = runCatching { json.decodeFromJsonElement(Stored.serializer(), entry) }.getOrNull() ?: return@mapNotNull null
             val ids = LookIds.decode(stored.look) ?: return@mapNotNull null
-            OwnCombo(tidy(stored.name).ifEmpty { return@mapNotNull null }, ids, LookStrength.decode(stored.strength), stored.grade.safe())
+            OwnCombo(names.tidy(stored.name).ifEmpty { return@mapNotNull null }, ids, LookStrength.decode(stored.strength), stored.grade.safe())
         }.distinctBy { it.name.lowercase() }
     }
 
-    /** A free name for the next one: "Paket 1", "Paket 2", and so on. */
-    fun nextName(own: List<OwnCombo>): String = generateSequence(1) { it + 1 }.map { "Paket $it" }.first { own.named(it) == null }
+    fun nextName(own: List<OwnCombo>): String = names.next(own)
 
     /** [own] with [combo], which takes the place of one with the same name. */
-    fun with(own: List<OwnCombo>, combo: OwnCombo): List<OwnCombo> {
-        val named = combo.copy(name = tidy(combo.name).ifEmpty { nextName(own) })
-        val former = own.named(named.name) ?: return own + named
-        return own.map { if (it === former) named else it }
-    }
+    fun with(own: List<OwnCombo>, combo: OwnCombo): List<OwnCombo> = names.with(own, combo)
 
-    /** [combo] under another [name]. A name that is taken gets a number, so nothing is lost. */
-    fun renamed(own: List<OwnCombo>, combo: OwnCombo, name: String): List<OwnCombo> {
-        val others = own - combo
-        val wanted = tidy(name).ifEmpty { combo.name }
-        val free = if (others.named(wanted) == null) wanted else generateSequence(2) { it + 1 }
-            .map { number -> " $number".let { wanted.take(NAME_LENGTH - it.length).trimEnd() + it } }
-            .first { others.named(it) == null }
-        return own.map { if (it == combo) combo.copy(name = free) else it }
-    }
-
-    private fun List<OwnCombo>.named(name: String): OwnCombo? = firstOrNull { it.name.equals(name, ignoreCase = true) }
-
-    private fun tidy(name: String): String = name.trim().replace(Regex("\\s+"), " ").take(NAME_LENGTH).trimEnd()
+    /** [combo] under another [name]. */
+    fun renamed(own: List<OwnCombo>, combo: OwnCombo, name: String): List<OwnCombo> = names.renamed(own, combo, name)
 }
 
 /** What the look in use is called. */

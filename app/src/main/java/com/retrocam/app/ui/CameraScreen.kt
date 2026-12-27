@@ -1106,8 +1106,10 @@ fun CameraScreen(
         stops = meterStops,
         onPro = { changePro(it) },
         // The ring stays within one kind of layout; the list shows all of them.
-        templates = remember(layouts.templates, layout.template?.group) { layouts.templates.filter { it.group == (layout.template ?: layouts.templates.firstOrNull())?.group } },
-        template = page?.let { layout.template },
+        templates = remember(layouts.templates, layout.template) {
+            (layout.template ?: layouts.templates.firstOrNull())?.let { here -> layouts.around(here) { it.group == here.group } }.orEmpty()
+        },
+        template = page?.let { layout.template }?.let(layouts::current),
         onTemplate = { chooseLayout(it) },
         film = film.values,
     )

@@ -113,7 +113,7 @@ data class TemplateSlot(
     val frame: SlotFrame? = null,
     val tone: SlotTone = SlotTone.COLOUR,
     val blend: SlotBlend = SlotBlend.COVER,
-    /** Width of a soft edge, as a part of the way to the middle. Edges on the border of the page stay as they are. */
+    /** Width of a soft edge, as a part of the way to the middle. Sides on the border of the page stay sharp. */
     val feather: Float = 0f,
     /** Brightness of the print; two photos on one piece of film each get only a part of the light. */
     val light: Float = 1f,
@@ -153,6 +153,7 @@ data class TemplateShape(
 /** What a layout looks like; the names are the pages of the list. */
 @Serializable
 enum class TemplateGroup(val label: String, val about: String) {
+    @SerialName("own") OWN("Milik saya", "Susunan yang Anda simpan sendiri."),
     @SerialName("credit") CREDIT("Keterangan", "Foto dengan tulisan sendiri, lalu nama kamera, lensa, dan filmnya."),
     @SerialName("grid") GRID("Rapi", "Beberapa foto yang tersusun lurus."),
     @SerialName("blend") BLEND("Menyatu", "Foto yang melebur satu sama lain."),
@@ -205,6 +206,10 @@ data class PhotoTemplate(
     val info: TemplateInfo? = null,
     /** For two photos that fill the picture; the slots then only shape the camera picture. */
     val seam: TemplateSeam? = null,
+    /** Shape of the finished picture; paper is added to the page until it has it. */
+    val format: PageFormat = PageFormat.OWN,
+    /** Photos that lie above all others, whatever their number is; the last one lies on top. */
+    val lifted: List<Int> = emptyList(),
 ) {
     val aspect: Float get() = width.toFloat() / height
 
@@ -216,7 +221,7 @@ data class PhotoTemplate(
 
     /** Topmost photo at a position given as fractions of the picture, or null beside the photos. */
     fun slotAt(u: Float, v: Float, edits: TemplateEdits = TemplateEdits()): Int? =
-        edits.drawOrder(slots.size).lastOrNull { index ->
+        edits.drawOrder(this).lastOrNull { index ->
             TemplateGeometry.contains(slots[index], edits.of(index), u * width, v * height)
         }
 }
@@ -227,10 +232,11 @@ data class TemplateBundle(val schemaVersion: Int, val templates: List<PhotoTempl
 object TemplateCatalog {
 
     const val PATH = "templates.json"
-    const val CURRENT_SCHEMA_VERSION = 3
+    const val CURRENT_SCHEMA_VERSION = 4
     const val MAX_PHOTOS = 9
 
     private const val MAX_ROTATION = 20f
+    private const val MOST_SIZE = 4000
     private val json = Json { ignoreUnknownKeys = false }
 
     /** Valid templates; broken ones are left out and described through [onError]. */
@@ -252,7 +258,8 @@ object TemplateCatalog {
         }
     }
 
-    fun validate(template: PhotoTemplate): List<String> = buildList {
+    /** What is wrong with a [template]. In a [free] one of the user, photos and words may reach over the edge of the page. */
+    fun validate(template: PhotoTemplate, free: Boolean = template.group == TemplateGroup.OWN): List<String> = buildList {
         if (template.width <= 0 || template.height <= 0) add("size must be positive")
         if (template.slots.size !in 1..MAX_PHOTOS) add("needs one to $MAX_PHOTOS photos")
         if (template.backdrop != null && template.backdrop !in template.slots.indices) add("the backdrop is no photo")
@@ -260,8 +267,8 @@ object TemplateCatalog {
             // The live camera is shown upright in the slot, so the unturned slot has to fit.
             val inside = slot.x >= 0 && slot.y >= 0 &&
                 slot.x + slot.width <= template.width && slot.y + slot.height <= template.height
-            if (!inside || slot.width <= 0 || slot.height <= 0) add("photo $index lies outside the picture")
-            if (abs(slot.rotation) > MAX_ROTATION) add("photo $index is turned too far")
+            if (slot.width <= 0 || slot.height <= 0 || !(inside || free)) add("photo $index lies outside the picture")
+            if (abs(slot.rotation) > MAX_ROTATION && !free) add("photo $index is turned too far")
             val polygon = slot.points.size >= 6 && slot.points.size % 2 == 0 && slot.points.all { it in 0f..1f }
             if ((slot.form == TemplateForm.POLYGON) != polygon) add("photo $index has bad points")
             if (slot.form.open || slot.form == TemplateForm.BARCODE) add("photo $index needs a closed form")
@@ -269,13 +276,14 @@ object TemplateCatalog {
             if (slot.light !in 0.2f..2f) add("photo $index is printed too dark or too bright")
         }
         for ((index, text) in template.texts.withIndex()) {
-            if (!holds(template, text.x, text.y, text.width, text.height, text.rotation)) add("text $index lies outside the picture")
+            if (!free && !holds(template, text.x, text.y, text.width, text.height, text.rotation)) add("text $index lies outside the picture")
             if (text.text.isBlank() == (text.hint == null)) add("text $index needs either words or a hint")
             if (text.on != null && text.on !in template.slots.indices) add("text $index stands on no photo")
-            if (text.size !in 8..text.height || text.lines !in 1..12 || text.alpha !in 0f..1f || abs(text.spacing) > 1f) add("text $index has a bad size")
+            if (text.size !in (if (free) 1..MOST_SIZE else 8..text.height) || text.lines !in 1..12 || text.alpha !in 0f..1f || abs(text.spacing) > 1f) add("text $index has a bad size")
         }
         template.info?.let { info ->
-            if (!holds(template, info.x, info.y, info.width, info.height, info.rotation) || info.height < 24) add("the equipment has no room")
+            val room = holds(template, info.x, info.y, info.width, info.height, info.rotation) && info.height >= 24
+            if (info.width <= 0 || info.height <= 0 || !(room || free)) add("the equipment has no room")
             if (info.on != null && info.on !in template.slots.indices) add("the equipment stands on no photo")
         }
         val seam = template.seam
@@ -283,11 +291,13 @@ object TemplateCatalog {
             val across = TemplateSeams.across(template, seam)
             val share = TemplateSeams.MIN_SHARE
             if (template.slots.size != 2) add("a seam needs two photos")
-            if (listOf(seam.from, seam.to).any { it.toFloat() !in across * share..across * (1f - share) }) add("the seam lies too far out")
+            // Half a unit, because a moved line stands on whole units again.
+            if (listOf(seam.from, seam.to).any { it.toFloat() !in across * share - 0.5f..across * (1f - share) + 0.5f }) add("the seam lies too far out")
         }
         val colors = listOfNotNull(template.background, template.backgroundEnd, template.paper.color, template.info?.color) + template.shapes.map { it.color } +
             template.slots.mapNotNull { it.frame?.color } + template.texts.map { it.color }
         for (color in colors.filterNot(HexColorParser::isValidHex)) add("bad color $color")
+        if (template.lifted.any { it !in template.slots.indices }) add("a photo that is not there lies on top")
         for ((index, shape) in template.shapes.withIndex()) {
             if (shape.count !in 1..100 || shape.alpha !in 0f..1f || shape.form == TemplateForm.POLYGON || shape.line < 0) add("shape $index is wrong")
             if (shape.form.open && shape.line == 0) add("shape $index is a line without thickness")
