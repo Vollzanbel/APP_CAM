@@ -182,6 +182,24 @@ class PictureReadingTest {
     }
 
     @Test
+    fun toFindAPictureAgain_broadWordsAndKindsCountAsMuchAsTheNarrowOne() {
+        val (things, groups) = reader.chances(Readings.of("Kucing persia" to 0.9f, "Pantai" to 0.6f), Readings.of("Sofa" to 0.8f, "Gurun" to 0.9f))
+        for (word in listOf("Kucing persia", "Kucing", "Hewan")) assertEquals(word, 0.9f, things[Readings.placeOf(word)], 1e-6f)
+        assertEquals("the closer look counts a little less", 0.76f, things[Readings.placeOf("Sofa")], 1e-6f)
+        assertEquals("and knows nothing about the surroundings", 0f, things[Readings.placeOf("Gurun")], 0f)
+        assertEquals(0.9f, groups[Readings.vocabulary.groupOf("animal")], 1e-6f)
+        assertEquals(0.6f, groups[Readings.vocabulary.groupOf("water")], 1e-6f)
+    }
+
+    @Test
+    fun aPackedDirection_isComparedWithoutUnpackingIt() {
+        val packed = OwnThings.pack(Readings.pointing(3, like = 0.6f))
+        assertEquals(0.6f, OwnThings.likeness(packed, Readings.pointing(0)), 0.01f)
+        assertEquals(1f, OwnThings.likeness(packed, OwnThings.unpack(packed)), 1e-4f)
+        assertEquals(0f, OwnThings.likeness(ByteArray(4), FloatArray(4) { 1f }), 0f)
+    }
+
+    @Test
     fun steadyReading_doesNotFlicker_butFollowsANewScene() {
         val steady = SteadyReading()
         fun cat(chance: Float, direction: FloatArray) = steady.add(Readings.of("Kucing" to chance, direction = direction)).things[Readings.placeOf("Kucing")]

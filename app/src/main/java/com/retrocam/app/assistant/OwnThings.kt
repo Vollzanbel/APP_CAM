@@ -22,14 +22,17 @@ class OwnMatch(val thing: FoundThing, val instead: List<String>)
 class OwnThings(val lessons: List<OwnThing> = emptyList()) {
 
     /** The clearest first, each name once. */
-    fun find(readings: List<RawReading>, scale: OwnScale): List<OwnMatch> = lessons
-        .map { lesson -> lesson to readings.maxOf { it.likeness(lesson.direction) } }
+    fun find(readings: List<RawReading>, scale: OwnScale): List<OwnMatch> = find(scale) { lesson -> readings.maxOf { it.likeness(lesson) } }
+
+    /** The same for a picture of which is only known how much it is like a direction, with all that are at least as sure as [least]. */
+    fun find(scale: OwnScale, least: Float = PictureReading.CLEAR, likeness: (FloatArray) -> Float): List<OwnMatch> = lessons
+        .map { lesson -> lesson to likeness(lesson.direction) }
         .groupBy { (lesson, _) -> lesson.word }
         .map { (word, same) ->
             val chance = chanceOf(scale.slope * same.maxOf { it.second } + scale.start)
             OwnMatch(FoundThing(word, chance, own = true), same.filter { chanceOf(scale.slope * it.second + scale.start) >= PictureReading.CLEAR }.flatMap { it.first.instead }.distinct())
         }
-        .filter { it.thing.confidence >= PictureReading.CLEAR }
+        .filter { it.thing.confidence >= least }
         .sortedByDescending { it.thing.confidence }
 
     companion object {
@@ -42,6 +45,17 @@ class OwnThings(val lessons: List<OwnThing> = emptyList()) {
         fun unpack(packed: ByteArray): FloatArray {
             val length = sqrt(packed.sumOf { (it * it).toDouble() }).toFloat().coerceAtLeast(1e-6f)
             return FloatArray(packed.size) { packed[it] / length }
+        }
+
+        /** How much a [packed] direction points the way of another one of length 1. */
+        fun likeness(packed: ByteArray, direction: FloatArray): Float {
+            var sum = 0f
+            var length = 0
+            for (i in packed.indices) {
+                sum += packed[i] * direction[i]
+                length += packed[i] * packed[i]
+            }
+            return if (length == 0) 0f else sum / sqrt(length.toFloat())
         }
     }
 }

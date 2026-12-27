@@ -91,12 +91,7 @@ class PictureReader(val vocabulary: Vocabulary) {
      * only the [whole] picture tells. Words in [shown] stay a little longer, so they do not come and go.
      */
     fun read(whole: RawReading, map: AreaMap = map(whole), near: RawReading? = null, own: OwnThings = OwnThings(), shown: Set<String> = emptySet()): PictureReading {
-        val chance = whole.things.copyOf()
-        val kinds = whole.groups.copyOf()
-        if (near != null) {
-            for (k in chance.indices) if (closeUp[vocabulary.things[k].group]) chance[k] = max(chance[k], near.things[k] * NEAR_TRUST)
-            for (g in kinds.indices) if (closeUp[g]) kinds[g] = max(kinds[g], near.groups[g] * NEAR_TRUST)
-        }
+        val (chance, kinds) = together(whole, near)
         val taught = own.find(listOfNotNull(whole, near), vocabulary.own)
         val words = Words(chance, shown, taught)
         for ((k, thing) in vocabulary.things.withIndex()) kinds[thing.group] = max(kinds[thing.group], words.chance[k])
@@ -124,6 +119,25 @@ class PictureReader(val vocabulary: Vocabulary) {
             signs = signs.associate { vocabulary.things[it].word to words.chance[it] },
             words = callings(things, ways),
         )
+    }
+
+    /** How sure all words and all kinds of subject are after both looks. */
+    private fun together(whole: RawReading, near: RawReading?): Pair<FloatArray, FloatArray> {
+        val chance = whole.things.copyOf()
+        val kinds = whole.groups.copyOf()
+        if (near != null) {
+            for (k in chance.indices) if (closeUp[vocabulary.things[k].group]) chance[k] = max(chance[k], near.things[k] * NEAR_TRUST)
+            for (g in kinds.indices) if (closeUp[g]) kinds[g] = max(kinds[g], near.groups[g] * NEAR_TRUST)
+        }
+        return chance to kinds
+    }
+
+    /** How sure every word and every kind of subject is, in the order of the vocabulary, to find the picture again by them. */
+    fun chances(whole: RawReading, near: RawReading?): Pair<FloatArray, FloatArray> {
+        val (chance, kinds) = together(whole, near)
+        for (k in chance.indices) for (a in vocabulary.above[k]) chance[a] = max(chance[a], chance[k])
+        for ((k, thing) in vocabulary.things.withIndex()) kinds[thing.group] = max(kinds[thing.group], chance[k])
+        return chance to kinds
     }
 
     /**
