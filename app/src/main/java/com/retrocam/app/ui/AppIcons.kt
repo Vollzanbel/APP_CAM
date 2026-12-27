@@ -44,7 +44,6 @@ enum class AppIcon {
     SHARE,
     SEARCH,
     ALIKE,
-    REFRESH,
     LOCK,
     STAR,
     STAR_FILLED,
@@ -60,7 +59,6 @@ enum class AppIcon {
     VIDEO,
     PLAY,
     PAUSE,
-    MICROPHONE,
 }
 
 @Composable
@@ -70,16 +68,6 @@ fun LineIcon(
     modifier: Modifier = Modifier.size(24.dp),
 ) {
     Canvas(modifier = modifier) { IconPen(this, tint).draw(icon) }
-}
-
-/** Generic camera silhouette for the catalog's `iconType`; unknown types use the compact camera. */
-@Composable
-fun CameraTypeIcon(
-    iconType: String,
-    tint: Color,
-    modifier: Modifier = Modifier.size(24.dp),
-) {
-    Canvas(modifier = modifier) { IconPen(this, tint).drawCamera(iconType) }
 }
 
 private class IconPen(private val scope: DrawScope, private val tint: Color) {
@@ -195,10 +183,6 @@ private class IconPen(private val scope: DrawScope, private val tint: Color) {
                 box(x, 6f, 8.4f, 12f, 1.4f)
                 poly(x + 1.4f, 15.6f, x + 4.2f, 11.4f, x + 7f, 15.6f)
             }
-            AppIcon.REFRESH -> {
-                arc(12f, 12f, 8f, -60f, 300f)
-                poly(6.6f, 8.8f, 8f, 5.1f, 4.1f, 4.4f)
-            }
             AppIcon.LOCK -> {
                 box(5.5f, 10.5f, 13f, 10f, 2f)
                 arc(12f, 10.5f, 4f, 180f, 180f)
@@ -253,12 +237,6 @@ private class IconPen(private val scope: DrawScope, private val tint: Color) {
             }
             AppIcon.PLAY -> poly(8f, 5f, 19f, 12f, 8f, 19f, closed = true, filled = true)
             AppIcon.PAUSE -> for (x in listOf(6.8f, 14.2f)) poly(x, 5.5f, x + 3f, 5.5f, x + 3f, 18.5f, x, 18.5f, closed = true, filled = true)
-            AppIcon.MICROPHONE -> {
-                box(9f, 3f, 6f, 11f, 3f)
-                arc(12f, 11f, 6.4f, 0f, 180f)
-                line(12f, 17.4f, 12f, 21f)
-                line(8.5f, 21f, 15.5f, 21f)
-            }
             // A wand with sparks.
             AppIcon.ASSISTANT -> {
                 poly(3.6f, 18.6f, 13.6f, 8.6f, 15.4f, 10.4f, 5.4f, 20.4f, closed = true)
@@ -269,67 +247,6 @@ private class IconPen(private val scope: DrawScope, private val tint: Color) {
                 line(18.6f, 11f, 21.4f, 11f)
                 line(8.4f, 3.8f, 8.4f, 6.2f)
                 line(7.2f, 5f, 9.6f, 5f)
-            }
-        }
-    }
-
-    fun drawCamera(iconType: String) {
-        when (iconType) {
-            "compact_film" -> {
-                box(2.5f, 6.5f, 19f, 12.5f, 2f)
-                box(9f, 8.2f, 6f, 1.8f, 0.6f)
-                circle(12f, 14.2f, 3f)
-                line(16f, 4.5f, 18.5f, 4.5f)
-            }
-            "slr_film" -> {
-                poly(8f, 7f, 10f, 3.5f, 14f, 3.5f, 16f, 7f)
-                box(2.5f, 7f, 19f, 12.5f, 2f)
-                circle(12f, 13.3f, 4.4f)
-                circle(12f, 13.3f, 1.8f)
-            }
-            "half_frame" -> {
-                box(4f, 6f, 16f, 13.5f, 2f)
-                circle(12f, 12.8f, 4.6f)
-                circle(12f, 12.8f, 2f)
-                line(6.5f, 3.8f, 9.5f, 3.8f)
-            }
-            "disposable" -> {
-                box(2.5f, 6.5f, 19f, 12.5f, 1.5f)
-                circle(10f, 12f, 2.6f)
-                box(15f, 8.7f, 4f, 3.6f, 0.8f)
-                line(5.5f, 16.7f, 18.5f, 16.7f)
-            }
-            "toy_lens" -> {
-                box(8.5f, 3.8f, 7f, 4.2f, 1f)
-                box(3f, 8f, 18f, 12f, 3f)
-                circle(12f, 14f, 3.9f)
-            }
-            "instant" -> {
-                poly(4f, 10f, 6.5f, 4.5f, 17.5f, 4.5f, 20f, 10f, 20f, 19.5f, 4f, 19.5f, closed = true)
-                circle(12f, 11.2f, 3f)
-                line(7f, 16.8f, 17f, 16.8f)
-            }
-            "medium_format" -> {
-                box(5f, 3f, 14f, 18f, 2f)
-                circle(12f, 7.8f, 2.2f)
-                circle(12f, 15.2f, 3.4f)
-            }
-            "camcorder" -> {
-                box(2.5f, 8f, 13f, 9.5f, 2f)
-                poly(15.5f, 11.3f, 21.5f, 8.3f, 21.5f, 17.2f, 15.5f, 14.2f)
-                line(5f, 5.2f, 11f, 5.2f)
-            }
-            "camera_phone" -> {
-                box(6.5f, 2.5f, 11f, 19f, 2.5f)
-                circle(12f, 8.2f, 2.8f)
-                line(10f, 18.6f, 14f, 18.6f)
-            }
-            else -> {
-                box(2.5f, 6.5f, 19f, 12.5f, 2.5f)
-                circle(14f, 12.8f, 3.8f)
-                circle(14f, 12.8f, 1.2f)
-                line(5.5f, 10f, 7.5f, 10f)
-                line(5.5f, 4.3f, 8.5f, 4.3f)
             }
         }
     }

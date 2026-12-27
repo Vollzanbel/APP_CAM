@@ -165,12 +165,10 @@ class PhotoTemplateTest {
     fun progress_goesWhereTheUserPoints() {
         val again = TemplateProgress(2, setOf(0, 1), aimed = 0)
         assertEquals(0, again.active)
-        assertTrue(again.retaking)
         assertFalse("the photo is about to be taken again", again.isComplete)
         assertTrue("nothing is lost before that", 0 in again.filled)
         val next = TemplateProgress(3, setOf(0), aimed = 2)
         assertEquals(2, next.active)
-        assertFalse(next.retaking)
         assertEquals("then the empty one between", 1, TemplateProgress(3, setOf(0, 2)).active)
     }
 

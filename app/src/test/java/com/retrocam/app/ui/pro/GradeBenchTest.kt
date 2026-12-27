@@ -6,7 +6,6 @@ import com.retrocam.app.recipe.CurveChannel
 import com.retrocam.app.recipe.GradeSlider
 import com.retrocam.app.recipe.MixerBand
 import com.retrocam.app.recipe.ToneRegion
-import com.retrocam.app.recipe.look
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull

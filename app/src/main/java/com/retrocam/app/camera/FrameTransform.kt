@@ -336,32 +336,6 @@ object FrameTransform {
         return multiply(surfaceTextureMatrix, multiply(flipY, topDownDelta))
     }
 
-    /**
-     * Texture matrix for live EffectEngine preview where quad UVs are GL bottom-up
-     * ((0,0)=bottom-left, (1,1)=top-right) and SurfaceTexture.getTransformMatrix
-     * maps GL bottom-up buffer UVs to the underlying camera buffer.
-     */
-    fun buildPreviewTexMatrix(
-        surfaceTextureMatrix: FloatArray,
-        bufferWidth: Int,
-        bufferHeight: Int,
-        rotationDegrees: Int,
-        mirrorHorizontal: Boolean,
-        viewportWidth: Int,
-        viewportHeight: Int,
-    ): FloatArray {
-        val uprightToOes = buildUprightToPreviewTexMatrix(
-            surfaceTextureMatrix = surfaceTextureMatrix,
-            bufferWidth = bufferWidth,
-            bufferHeight = bufferHeight,
-            rotationDegrees = rotationDegrees,
-            mirrorHorizontal = mirrorHorizontal,
-            viewportWidth = viewportWidth,
-            viewportHeight = viewportHeight,
-        )
-        return multiply(uprightToOes, verticalFlipMatrix())
-    }
-
     fun verticalFlipMatrix(): FloatArray = floatArrayOf(
         1f, 0f, 0f, 0f,
         0f, -1f, 0f, 0f,

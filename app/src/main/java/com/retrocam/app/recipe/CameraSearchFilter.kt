@@ -18,26 +18,6 @@ object CameraSearchFilter {
         return cameras.filter { camera -> matchesAllTokens(camera, tokens) }
     }
 
-    fun topSuggestedTags(
-        cameras: List<CameraSpec>,
-        limit: Int = 8,
-    ): List<String> {
-        if (limit <= 0 || cameras.isEmpty()) return emptyList()
-        val counts = linkedMapOf<String, Int>()
-        for (camera in cameras) {
-            for (tag in camera.lookTags) {
-                val clean = tag.trim()
-                if (clean.isNotEmpty()) {
-                    counts[clean] = (counts[clean] ?: 0) + 1
-                }
-            }
-        }
-        return counts.entries
-            .sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { it.key })
-            .take(limit)
-            .map { it.key }
-    }
-
     private fun tokenize(rawQuery: String): List<String> {
         val trimmed = rawQuery.trim().lowercase(Locale.US)
         if (trimmed.isEmpty()) return emptyList()

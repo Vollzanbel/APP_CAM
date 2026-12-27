@@ -150,9 +150,6 @@ object ProMath {
     /** The slowest time that follows by itself while only the ISO is set by hand; more cannot be held still. */
     private const val HAND_HELD_NS = PREVIEW_SLOWEST_NS
 
-    /** From here on the phone has to stand still, and the screen says so. */
-    const val LONG_NS = 300_000_000L
-
     /** Used until the camera has reported its own measurement. */
     val TYPICAL = ProExposure(iso = 200, shutterNs = SECOND_NS / 60)
     const val TYPICAL_KELVIN = 5_000

@@ -82,9 +82,6 @@ class EffectEngine(context: Context, private val colourTables: (String) -> CubeL
     @Volatile
     private var assist = PreviewAssist.OFF
 
-    @Volatile
-    private var grainSeedOverride: Float? = null
-
     /** What the date stamp shows, for pictures that were taken before; null stands for this moment. */
     @Volatile
     var stamped: StampTime? = null
@@ -193,10 +190,6 @@ class EffectEngine(context: Context, private val colourTables: (String) -> CubeL
 
     fun getPreviewPerfSnapshot(): PreviewPerfSnapshot = latestPerfSnapshot
 
-    fun setGrainSeedOverride(seed: Float?) {
-        grainSeedOverride = seed
-    }
-
     /**
      * Lays whatever the camera shows over [pictures], like a film that is exposed again. They have to be upright and
      * whole, and nobody may recycle them as long as they are in use. Without any the camera is alone again.
@@ -267,10 +260,6 @@ class EffectEngine(context: Context, private val colourTables: (String) -> CubeL
         )
     }
 
-    fun updatePreviewSize(width: Int, height: Int) {
-        updateOutputSurfaceSize(PREVIEW_TARGET_ID, width, height)
-    }
-
     fun detachPreviewSurface() {
         detachOutputSurface(PREVIEW_TARGET_ID)
     }
@@ -324,24 +313,6 @@ class EffectEngine(context: Context, private val colourTables: (String) -> CubeL
             filmWatch = null
         }
         if (!posted) onStopped(0)
-    }
-
-    fun updateOutputSurfaceSize(id: String, width: Int, height: Int) {
-        if (released) return
-        val safeW = width.coerceAtLeast(1)
-        val safeH = height.coerceAtLeast(1)
-        if (id == PREVIEW_TARGET_ID) {
-            viewportWidth = safeW
-            viewportHeight = safeH
-        }
-        glHandler.post {
-            val target = outputTargets[id] ?: return@post
-            target.width = safeW
-            target.height = safeH
-            if (!released) {
-                drawCurrentFrame()
-            }
-        }
     }
 
     fun detachOutputSurface(id: String) {
@@ -565,7 +536,6 @@ class EffectEngine(context: Context, private val colourTables: (String) -> CubeL
 
         val elapsedSec = ((System.nanoTime() - startTimeNanos).coerceAtLeast(0L)) / 1_000_000_000f
         val recipe = currentRecipe
-        val seedOverride = grainSeedOverride
         val heavyActive = PreviewPerformanceController.hasHeavyEffects(recipe)
         if (frameCounter == 1 || frameCounter % THERMAL_POLL_INTERVAL_FRAMES == 0) {
             cachedThermalLevel = readThermalLevel()
@@ -585,7 +555,6 @@ class EffectEngine(context: Context, private val colourTables: (String) -> CubeL
                 // Film and tape move with the video, so developing it again gives the same pictures.
                 timeSec = if (place != null) place / 1_000_000_000f else elapsedSec,
                 quality = effectiveQuality,
-                fixedSeedOverride = seedOverride,
             ).copy(taken = stamped)
             val frameStartNs = if (target.id == PREVIEW_TARGET_ID) System.nanoTime() else 0L
             val help = if (target.id == PREVIEW_TARGET_ID) assist else PreviewAssist.OFF
@@ -689,7 +658,6 @@ class EffectEngine(context: Context, private val colourTables: (String) -> CubeL
             frameIndex = frameCounter,
             timeSec = (System.nanoTime() - startTimeNanos).coerceAtLeast(0L) / 1_000_000_000f,
             quality = RenderQuality.PREVIEW,
-            fixedSeedOverride = grainSeedOverride,
         ).copy(taken = stamped)
         val work = work(stream, camera, width, height, recipe, frame, alone = alone) ?: return null
         work.painter.prepare(work.job)

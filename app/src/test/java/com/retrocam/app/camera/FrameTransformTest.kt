@@ -63,7 +63,7 @@ class FrameTransformTest {
 
         for (rotation in rotations) {
             for (mirror in mirrors) {
-                val previewM = FrameTransform.buildPreviewTexMatrix(
+                val previewM = FrameTransform.buildUprightToPreviewTexMatrix(
                     surfaceTextureMatrix = standardSurfaceTextureMatrix,
                     bufferWidth = 1280,
                     bufferHeight = 720,
@@ -81,25 +81,10 @@ class FrameTransformTest {
                     viewportHeight = 1200,
                 )
 
-                // Screen quad UVs are GL bottom-up: top-left=(0,1), top-right=(1,1),
-                // bottom-left=(0,0), bottom-right=(1,0).
-                // Photo UVs are top-down: top-left=(0,0), top-right=(1,0),
-                // bottom-left=(0,1), bottom-right=(1,1).
-                val previewTopLeft = FrameTransform.mapUv(previewM, 0f, 1f)
-                val photoTopLeft = FrameTransform.mapUv(photoM, 0f, 0f)
-                assertUvEquals(photoTopLeft, previewTopLeft)
-
-                val previewTopRight = FrameTransform.mapUv(previewM, 1f, 1f)
-                val photoTopRight = FrameTransform.mapUv(photoM, 1f, 0f)
-                assertUvEquals(photoTopRight, previewTopRight)
-
-                val previewBottomLeft = FrameTransform.mapUv(previewM, 0f, 0f)
-                val photoBottomLeft = FrameTransform.mapUv(photoM, 0f, 1f)
-                assertUvEquals(photoBottomLeft, previewBottomLeft)
-
-                val previewBottomRight = FrameTransform.mapUv(previewM, 1f, 0f)
-                val photoBottomRight = FrameTransform.mapUv(photoM, 1f, 1f)
-                assertUvEquals(photoBottomRight, previewBottomRight)
+                // Both count from the top left corner.
+                for ((u, v) in listOf(0f to 0f, 1f to 0f, 0f to 1f, 1f to 1f)) {
+                    assertUvEquals(FrameTransform.mapUv(photoM, u, v), FrameTransform.mapUv(previewM, u, v))
+                }
             }
         }
     }

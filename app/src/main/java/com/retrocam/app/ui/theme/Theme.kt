@@ -15,7 +15,6 @@ val RetroSurface: Color get() = Finish.current.plate
 val RetroSurfaceHigh: Color get() = Finish.current.plateHigh
 val RetroSurfaceBorder: Color get() = Finish.current.line
 val RetroAccent: Color get() = Finish.current.accent
-val RetroOnAccent: Color get() = Finish.current.onAccent
 val RetroTextPrimary: Color get() = Finish.current.ink
 val RetroTextSecondary: Color get() = Finish.current.inkSoft
 val RetroTextFaint: Color get() = Finish.current.inkFaint

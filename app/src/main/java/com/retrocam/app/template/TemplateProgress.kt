@@ -15,7 +15,4 @@ data class TemplateProgress(
 
     val isComplete: Boolean
         get() = slotCount > 0 && active == null
-
-    val retaking: Boolean
-        get() = aimed != null && aimed in filled
 }

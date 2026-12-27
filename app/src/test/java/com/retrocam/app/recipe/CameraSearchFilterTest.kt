@@ -84,13 +84,4 @@ class CameraSearchFilterTest {
         assertTrue(canonResults.size > 1)
         assertEquals("canon_powershot_sd1000", canonResults.first().id)
     }
-
-    @Test
-    fun topSuggestedTags_returnsFrequentLookTags() {
-        val cameras = loadCameras()
-        val tags = CameraSearchFilter.topSuggestedTags(cameras, limit = 8)
-        assertEquals(8, tags.size)
-        assertTrue(tags.all { it.isNotBlank() })
-        assertTrue("clipped-highlights" in tags || "soft-edges" in tags)
-    }
 }

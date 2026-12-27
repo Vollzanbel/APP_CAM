@@ -31,8 +31,6 @@ import kotlin.math.roundToInt
  */
 object CalibrationJsonBuilder {
 
-    const val EXPORT_RELATIVE_DIR = "Documents/RetroCam/export"
-
     private val prettyJson = Json {
         prettyPrint = true
         encodeDefaults = true
