@@ -17,6 +17,29 @@ object AppUpdateLog {
 
     val entries: List<AppUpdate> = listOf(
         AppUpdate(
+            version = "1.0.0",
+            date = "27 Desember 2026",
+            added = listOf(
+                "Cari di galeri: tulis langit biru, kucing di sofa, atau kopi minggu lalu. Yang dicari adalah isi fotonya, warnanya, waktunya, dan juga kamera, lensa, film, serta paketnya.",
+                "Daftar isi galeri: ketuk kaca pembesar untuk melihat semua yang bisa dicari beserta jumlah fotonya.",
+                "Mirip: dari satu foto, RetroCam mencarikan foto lain yang isinya serupa.",
+                "Tanya AI dari galeri: minta saran gaya untuk foto yang sedang Anda buka.",
+                "Susunan milik Anda: susunan yang sudah Anda ubah bisa disimpan dengan nama sendiri, lalu dipakai lagi untuk foto lain.",
+            ),
+            changed = listOf(
+                "Ikon baru: kamera bergaris putih di atas hitam dengan satu titik merah.",
+                "Warna penanda dan tombol utama kini merah, sama dengan titik di ikonnya.",
+                "Tulisan di atas gambar kini putih dengan penanda merah, jadi tetap terbaca di foto yang terang.",
+                "Tombol di bawah foto kini bernama. Sentuh fotonya sekali untuk menyembunyikan semuanya, dan sekali lagi untuk mengembalikannya.",
+                "Saat HP mendatar, keterangan foto berada di sampingnya sehingga fotonya lebih besar.",
+                "Setelah mengedit atau menyusun, galeri terbuka lagi di foto yang sama.",
+                "Isi foto hanya dibaca di HP dan hanya selama pencarian terbuka. Pertama kali bisa beberapa menit bila fotonya banyak; setelah itu hanya foto baru yang dibaca.",
+            ),
+            fixed = listOf(
+                "AI lebih jarang salah sebut karena kata yang mirip, misalnya menyebut bangau untuk derek pelabuhan atau kamar hotel untuk orang berjas.",
+            ),
+        ),
+        AppUpdate(
             version = "0.16.0",
             date = "27 Desember 2026",
             added = listOf(

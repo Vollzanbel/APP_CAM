@@ -17,8 +17,8 @@ android {
         applicationId = "com.retrocam.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 17
-        versionName = "0.16.0"
+        versionCode = 18
+        versionName = "1.0.0"
 
         testInstrumentationRunner = "com.retrocam.app.DeviceCheck"
 

@@ -4,6 +4,23 @@ Semua perubahan penting pada proyek ini akan dicatat di file ini.
 
 Format mengacu pada [Keep a Changelog](https://keepachangelog.com/id-ID/1.0.0/).
 
+## [1.0.0] - 2026-12-27
+
+Galeri yang bisa dicari, susunan milik sendiri, dan aplikasi yang dirapikan.
+
+- **Mencari di galeri** (`search/`, `ui/gallery/`): menurut isi foto, warna, waktu, kamera, lensa, film, paket, tema video, dan jenis berkas, misalnya `langit biru`, `kucing di sofa`, atau `kopi minggu lalu`. "atau" dan "tanpa" dipahami. Yang cocok ditampilkan lebih dulu, lalu yang mungkin juga. Kata yang salah tulis tidak diganti diam-diam; tebakannya ditawarkan.
+- **Indeks** (`PhotoIndex`): semua yang bisa dicari beserta jumlah fotonya, seperti halaman belakang buku. Kata yang sedang ditulis dilengkapi dari sana.
+- **Mirip** (`PhotoSearch.similar`): foto lain yang isinya serupa dengan foto yang sedang dibuka.
+- **Semuanya di HP**: isi foto dibaca oleh pengenalan yang sama dengan asisten, hanya selama pencarian terbuka. Catatannya (`NoteLog`) tidak ikut cadangan HP.
+- **Galeri** (`GallerySession`, `ContactSheet`, `PhotoViewer`): semua foto dan video langsung ada di satu lembar, nomor bingkainya dihitung dari foto pertama, dan tempat terakhir tidak hilang setelah mengedit atau menyusun. Tombol di penampil kini bernama, satu sentuhan menyisakan fotonya saja, dan pada HP mendatar keterangannya berdiri di samping foto.
+- **Tanya AI** dari galeri: asisten menilai foto yang sedang dibuka.
+- **Susunan milik sendiri** (`OwnLayouts`, `OwnLayoutShelf`; `templates.json`, `schemaVersion: 4`): halaman yang sudah diubah disimpan dengan nama sendiri di kelompok `Milik saya`, untuk kamera maupun foto dari HP.
+- **Ikon baru**: kamera bergaris putih di atas hitam dengan satu titik merah, juga sebagai ikon bertema Android 13.
+- **Warna merah** (`Finish.accent`, `accentFace`): semua penanda dan tombol utama memakai merah yang sama dengan titik di ikon, di kelima warna badan. Tulisan di atas gambar kini putih dengan penanda merah, dan tulisan di tepi film galeri putih gading.
+- **Pengenalan** (`PictureReader`): sebuah kata tidak lagi jauh lebih yakin daripada kelompoknya. Derek pelabuhan tidak lagi disebut bangau, karena tidak ada hewan di gambarnya.
+- **Dibersihkan**: fungsi, ikon, dan ukuran yang tidak dipakai lagi.
+- `DeviceCheck` menyimpan susunan sendiri lalu mengisinya, dan mencari foto menurut isi, waktu, dan jumlah paparannya, membuka yang mirip, lalu bertanya kepada asisten.
+
 ## [0.16.0] - 2026-12-27
 
 Tiga hal yang akrab dari kamera film: beberapa paparan di satu bingkai, kamera yang memotret sendiri, dan memotong hasilnya.
