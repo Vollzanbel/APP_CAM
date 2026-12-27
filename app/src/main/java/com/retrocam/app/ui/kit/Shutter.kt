@@ -74,7 +74,7 @@ fun ShutterKey(
     // Its release is the photo itself, which has its own sound.
     val push = pushOf(source, feelRelease = false)
     val hot = face == ShutterFace.SCAN || face == ShutterFace.RECORD || face == ShutterFace.RECORDING
-    val key by animateColorAsState(if (hot) finish.accent else Color(0xFFF2ECE0), tween(260), label = "key")
+    val key by animateColorAsState(if (hot) finish.accentFace else Color(0xFFF2ECE0), tween(260), label = "key")
     // Square while pressing it ends something.
     val square by animateFloatAsState(if (face == ShutterFace.STOP || face == ShutterFace.RECORDING) 1f else 0f, spring(0.7f, 380f), label = "square")
     val sunk by animateFloatAsState(if (busy) 1f else 0f, spring(0.8f, 500f), label = "busy")

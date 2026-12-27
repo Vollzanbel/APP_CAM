@@ -106,6 +106,7 @@ fun EffectDial(
                         modifier = Modifier
                             .width(field)
                             .height(42.dp)
+                            .underlined(chosen, inset = 9.dp)
                             .pushKey(label = "Atur kekuatan ${choice.label}") {
                                 part = choice
                                 onHeld(false)
@@ -115,10 +116,10 @@ fun EffectDial(
                     ) {
                         EngravedLabel(
                             choice.label,
-                            color = if (chosen) RetroAccent else Color.White.copy(alpha = 0.72f),
+                            color = Color.White.copy(alpha = if (chosen) 1f else 0.68f),
                             style = if (field < 60.dp) Engraving.label.copy(fontSize = 8.sp, letterSpacing = 0.sp) else Engraving.label,
                         )
-                        EngravedText("${strength.percent(choice)}", color = if (chosen) RetroAccent else Color.White, style = Engraving.mark)
+                        EngravedText("${strength.percent(choice)}", color = Color.White.copy(alpha = if (chosen) 1f else 0.8f), style = Engraving.mark)
                     }
                 }
             }

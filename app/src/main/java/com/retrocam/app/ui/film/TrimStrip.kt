@@ -224,5 +224,5 @@ private fun DrawScope.drawNeedle(x: Float, color: Color) {
 
 private val JawWidth = 13.dp
 private val Reach = 26.dp
-private val FilmBase = Color(0xFF241A12)
+private val FilmBase = Color(0xFF1D1A17)
 private val Hole = Color(0xFF0E0B09)

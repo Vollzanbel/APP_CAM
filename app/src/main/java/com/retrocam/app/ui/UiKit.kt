@@ -46,6 +46,7 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.retrocam.app.ui.kit.Corners
 import com.retrocam.app.ui.kit.EngravedLabel
@@ -286,6 +287,16 @@ fun Modifier.marked(selected: Boolean): Modifier = drawBehind {
     val finish = Finish.current
     drawRect(finish.plateHigh)
     drawRect(finish.accent, topLeft = Offset(0f, size.height - 3.dp.toPx()), size = Size(size.width, 3.dp.toPx()))
+}
+
+/**
+ * The line in the accent colour under something chosen that lies on a picture. The words themselves stay white
+ * there, because red letters are lost on a bright photo.
+ */
+fun Modifier.underlined(chosen: Boolean, inset: Dp = 0.dp): Modifier = drawBehind {
+    if (!chosen) return@drawBehind
+    val line = 2.dp.toPx()
+    drawRect(Finish.current.accent, Offset(inset.toPx(), size.height - line), Size(size.width - 2 * inset.toPx(), line))
 }
 
 /** A quiet area for text that explains something. */

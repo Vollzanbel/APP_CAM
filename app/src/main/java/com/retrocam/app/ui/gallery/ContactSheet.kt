@@ -185,5 +185,5 @@ private fun DrawScope.drawGreasePencil(color: Color) {
 
 private val PerforationHeight = 11.dp
 private val EdgePrintHeight = 15.dp
-private val FilmBase = Color(0xFF241A12)
-private val EdgePrint = Color(0xFFE8A24A)
+private val FilmBase = Color(0xFF1D1A17)
+private val EdgePrint = Color(0xFFDDD6C8)

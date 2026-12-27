@@ -87,7 +87,7 @@ private fun Plate(stage: FilmStage, time: String, lit: Boolean, level: Float?, n
         Text(
             text = time,
             style = Engraving.digits.copy(fontSize = 16.sp, lineHeight = 18.sp),
-            color = if (stage.isRecording) RetroAccent else Color.White.copy(alpha = 0.85f),
+            color = Color.White.copy(alpha = if (stage.isRecording) 1f else 0.85f),
             maxLines = 1,
             softWrap = false,
         )

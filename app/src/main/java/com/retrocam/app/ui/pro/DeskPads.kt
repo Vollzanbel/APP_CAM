@@ -56,6 +56,7 @@ import com.retrocam.app.ui.kit.LocalTouch
 import com.retrocam.app.ui.kit.pushKey
 import com.retrocam.app.ui.theme.Engraving
 import com.retrocam.app.ui.theme.RetroAccent
+import com.retrocam.app.ui.underlined
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -142,7 +143,7 @@ private fun WheelRow(desk: DeskState, bench: GradeBench, room: DpSize) {
     val across = minOf((room.width - 58.dp) / ToneRegion.entries.size, room.height * 0.42f, 88.dp)
     if (across < 40.dp) return
     Row(
-        modifier = Modifier.pad().padding(horizontal = 6.dp, vertical = 7.dp),
+        modifier = Modifier.pad().padding(start = 6.dp, end = 6.dp, top = 7.dp, bottom = 5.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         for (region in ToneRegion.entries) {
@@ -151,8 +152,8 @@ private fun WheelRow(desk: DeskState, bench: GradeBench, room: DpSize) {
             Column(Modifier.width(across), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 Wheel(region, desk, bench, chosen, Modifier.size(across))
                 val letters = if (across < 66.dp) Engraving.label.copy(fontSize = 8.sp, letterSpacing = 0.sp) else Engraving.label
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    EngravedLabel(region.label, color = if (chosen) RetroAccent else Color.White.copy(alpha = 0.8f), style = letters)
+                Row(Modifier.underlined(chosen).padding(bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    EngravedLabel(region.label, color = Color.White.copy(alpha = if (chosen) 1f else 0.72f), style = letters)
                     val light = (shift.luminance * 100f).roundToInt()
                     if (light != 0 && across >= 80.dp) EngravedLabel(if (light > 0) "+$light" else "$light", color = Color.White, style = letters)
                 }

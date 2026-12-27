@@ -85,7 +85,7 @@ fun TextKey(
             .pushKey(enabled = enabled, depth = 0.03f, onClick = onClick)
             .drawBehind {
                 if (tone == KeyTone.QUIET) return@drawBehind
-                val face = if (tone == KeyTone.MAIN) finish.accent else finish.plateHigh
+                val face = if (tone == KeyTone.MAIN) finish.accentFace else finish.plateHigh
                 val corner = CornerRadius(5.dp.toPx())
                 drawRoundRect(Color.Black.copy(alpha = 0.55f), Offset(0f, 2.dp.toPx()), size, corner)
                 drawRoundRect(Brush.verticalGradient(listOf(mix(face, Color.White, 0.10f), face, mix(face, Color.Black, 0.10f))), Offset.Zero, size, corner)

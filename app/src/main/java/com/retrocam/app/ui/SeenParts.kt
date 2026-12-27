@@ -83,7 +83,7 @@ fun SeenFrame(part: PicturePart, thing: FoundThing?, color: Color, modifier: Mod
             verticalAlignment = Alignment.CenterVertically,
         ) {
             EngravedLabel(thing.word, color = Color.White, style = Engraving.label.copy(fontSize = 11.sp, lineHeight = 15.sp))
-            EngravedText("${thing.percent}", color = color)
+            EngravedText("${thing.percent}", color = Color.White)
         }
     }
 }
@@ -129,7 +129,7 @@ fun ThingBar(thing: FoundThing, first: Boolean, modifier: Modifier = Modifier, i
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
-            EngravedText("${thing.percent}%", color = if (first) accent else ink.copy(alpha = 0.78f), style = if (first) Engraving.markLarge.copy(fontSize = 24.sp) else Engraving.mark)
+            EngravedText("${thing.percent}%", color = if (first) ink else ink.copy(alpha = 0.78f), style = if (first) Engraving.markLarge.copy(fontSize = 24.sp) else Engraving.mark)
         }
         Canvas(Modifier.fillMaxWidth().height(if (first) 3.dp else 2.dp)) {
             drawRect(ink.copy(alpha = 0.18f))

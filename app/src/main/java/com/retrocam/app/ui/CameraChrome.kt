@@ -431,7 +431,6 @@ fun ViewfinderChip(
     container: Color = Color.Black.copy(alpha = 0.55f),
     enabled: Boolean = true,
 ) {
-    val tint = if (active) RetroAccent else Color.White
     Row(
         modifier = modifier
             .then(if (onClick != null) Modifier.pushKey(enabled = enabled, depth = 0.04f, onClick = onClick) else Modifier)
@@ -443,8 +442,8 @@ fun ViewfinderChip(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        if (icon != null) LineIcon(icon = icon, tint = tint, modifier = Modifier.size(15.dp))
-        Text(text = text, style = MaterialTheme.typography.labelMedium, color = tint, maxLines = 1, softWrap = false)
+        if (icon != null) LineIcon(icon = icon, tint = if (active) RetroAccent else Color.White, modifier = Modifier.size(15.dp))
+        Text(text = text, style = MaterialTheme.typography.labelMedium, color = Color.White, maxLines = 1, softWrap = false)
     }
 }
 
@@ -464,7 +463,7 @@ fun CountdownNumber(seconds: Int, modifier: Modifier = Modifier) {
         Text(
             text = seconds.toString(),
             style = Engraving.digits.copy(fontSize = 64.sp, lineHeight = 66.sp, fontFamily = AppFonts.digits),
-            color = RetroAccent,
+            color = Color.White,
             modifier = Modifier.graphicsLayer {
                 scaleX = beat.value
                 scaleY = beat.value

@@ -22,8 +22,6 @@ enum class Finish(
     val ink: Color,
     val inkSoft: Color,
     val inkFaint: Color,
-    val accent: Color,
-    val onAccent: Color,
     /** The turning ring, from its lit edge to its shaded one. */
     val ringLight: Color,
     val ringMiddle: Color,
@@ -40,8 +38,6 @@ enum class Finish(
         ink = Color(0xFFEFE8DA),
         inkSoft = Color(0xFFA69E91),
         inkFaint = Color(0xFF867D71),
-        accent = Color(0xFFFF5A2E),
-        onAccent = Color(0xFF180701),
         ringLight = Color(0xFF3A3530),
         ringMiddle = Color(0xFF211E1B),
         ringDark = Color(0xFF100F0D),
@@ -57,8 +53,6 @@ enum class Finish(
         ink = Color(0xFFF1EFEA),
         inkSoft = Color(0xFFA9A59E),
         inkFaint = Color(0xFF87837B),
-        accent = Color(0xFFF04A24),
-        onAccent = Color(0xFF180701),
         ringLight = Color(0xFFEFECE6),
         ringMiddle = Color(0xFFC3BFB7),
         ringDark = Color(0xFF8B877F),
@@ -74,8 +68,6 @@ enum class Finish(
         ink = Color(0xFFF0E9DC),
         inkSoft = Color(0xFFADA392),
         inkFaint = Color(0xFF8C8170),
-        accent = Color(0xFFFF7A2B),
-        onAccent = Color(0xFF1A0A00),
         ringLight = Color(0xFFBFB3A1),
         ringMiddle = Color(0xFF938877),
         ringDark = Color(0xFF5F574A),
@@ -91,8 +83,6 @@ enum class Finish(
         ink = Color(0xFFEEEBD9),
         inkSoft = Color(0xFFA6A58E),
         inkFaint = Color(0xFF85866D),
-        accent = Color(0xFFFFB02E),
-        onAccent = Color(0xFF1B1000),
         ringLight = Color(0xFF545A3E),
         ringMiddle = Color(0xFF363B27),
         ringDark = Color(0xFF1A1D12),
@@ -108,8 +98,6 @@ enum class Finish(
         ink = Color(0xFFE8ECF1),
         inkSoft = Color(0xFF99A3B1),
         inkFaint = Color(0xFF778294),
-        accent = Color(0xFFFFC145),
-        onAccent = Color(0xFF1B1200),
         ringLight = Color(0xFF374557),
         ringMiddle = Color(0xFF202A37),
         ringDark = Color(0xFF0D1219),
@@ -117,6 +105,13 @@ enum class Finish(
         ringInkSoft = Color(0xFF8E9AAA),
     ),
     ;
+
+    /** The one colour that stands out, the same in every finish and in the dot of the app icon. It marks what is on or chosen. */
+    val accent: Color = Color(0xFFFF3B36)
+
+    /** The same red as the face of a key, deep enough for white words. */
+    val accentFace: Color = Color(0xFFD8322D)
+    val onAccent: Color = Color.White
 
     companion object {
         /** The finish in use. A state, so every screen follows a change at once. */

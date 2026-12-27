@@ -18,7 +18,7 @@ val RetroAccent: Color get() = Finish.current.accent
 val RetroTextPrimary: Color get() = Finish.current.ink
 val RetroTextSecondary: Color get() = Finish.current.inkSoft
 val RetroTextFaint: Color get() = Finish.current.inkFaint
-val RetroError = Color(0xFFFF8A75)
+val RetroError = Color(0xFFFF9590)
 
 /** Lettering that is cut into the body instead of printed on a page. */
 object Engraving {
