@@ -1,15 +1,13 @@
 # BACKLOG
 
-Yang belum ada di aplikasi dan urutan pengerjaannya. Yang sudah selesai tercatat di [CHANGELOG](../CHANGELOG.md).
+Yang belum ada di aplikasi. Yang sudah selesai tercatat di [CHANGELOG](../CHANGELOG.md). Versi 1.0 menyelesaikan semua yang
+dijadwalkan; daftar di bawah adalah ide tanpa tanggal.
 
-## Dijadwalkan
+## Ide
 
-| Versi | Tema | Isi |
-|---|---|---|
-| 1.0 | Penyempurnaan | Mencari foto menurut isinya, bertanya kepada AI dari galeri, menyimpan susunan sendiri, lalu pembersihan dan dokumentasi |
-
-## Ide lain
-
+- **Mencari tulisan di dalam foto**, misalnya papan nama atau struk. Butuh model kedua yang bisa membaca huruf.
+- **Membaca isi galeri di latar belakang**: sekarang isi foto baru dibaca selama pencarian terbuka, jadi pencarian pertama di
+  galeri besar menunggu beberapa menit.
 - **Foto resolusi penuh dengan olahan HP lebih ringan**: meminta kamera mengurangi penajaman dan penghalusan (`EDGE_MODE`,
   `NOISE_REDUCTION_MODE`) agar foto resolusi penuh lebih mirip layar. Tidak semua HP mematuhinya.
 - **Pilih lensa fisik HP**: ultra lebar, utama, atau tele, bila dibuka untuk aplikasi.

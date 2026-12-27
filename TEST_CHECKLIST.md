@@ -6,7 +6,7 @@ sebagainya) tidak ditulis di sini. Tandai yang tidak sesuai, lalu sebutkan nomor
 ## A. Lima menit pertama
 
 1. [ ] `RetroCam.apk` terpasang di atas versi lama tanpa menghapus aplikasi; pilihan dan foto lama tetap ada
-2. [ ] `Atur -> Riwayat pembaruan`: versi baru bertanda `Terpasang`
+2. [ ] Ikonnya kamera bergaris putih dengan titik merah, dan penanda di dalam aplikasi merah. `Atur -> Riwayat pembaruan`: versi baru bertanda `Terpasang`
 3. [ ] Kamera belakang dan depan tampil, tidak terbalik dan tidak miring
 4. [ ] Memotret tegak dan mendatar: bentuk, arah, dan warna foto sama dengan yang terlihat di layar
 5. [ ] Foto tampil di galeri RetroCam dan di galeri HP
@@ -111,16 +111,24 @@ Alat:
 8. [ ] Tutup aplikasi di tengah susunan, lalu buka lagi: foto dan tulisannya masih ada
 9. [ ] `Atas Bawah` dengan pilihan `Menyatu`: tidak ada garis di sambungannya
 10. [ ] Kamera terasa lancar selama susunan diisi, dan pindah ke tempat berikutnya tidak lama
+11. [ ] Ubah sebuah susunan, lalu di halaman `Susunan` pilih `Jadikan: Milik saya` dan beri nama: bentuknya ada di kelompok `Milik saya` dengan kotak foto yang kosong, juga setelah aplikasi ditutup. `Ganti nama` dan `Hapus` berfungsi
 
 ## I. Galeri dan edit
 
 1. [ ] Buka foto, geser ke foto atau video lain, cubit untuk memperbesar, bagikan, dan hapus
-2. [ ] Data kamera, lensa, film, dan kekuatan efeknya benar, juga untuk video
-3. [ ] `Edit dari HP`, pilih foto: foto asli tidak berubah, hasilnya menjadi foto baru
-4. [ ] Tahan gambar di layar edit: foto asli tampil
-5. [ ] `Potong dan putar` (ikon di atas): sudut dan sisi bingkai mudah ditarik, foto bisa digeser dan dicubit di bawahnya
-6. [ ] `Luruskan` pada foto bangunan atau laut yang miring: hasilnya lurus; pada foto tanpa garis muncul keterangannya
-7. [ ] `Simpan potongannya saja` pada foto RetroCam: warnanya tetap, gayanya masih tercatat, dan foto asalnya tetap ada
+2. [ ] Sentuh foto sekali: tinggal fotonya; sentuh lagi: tombol dan keterangannya kembali
+3. [ ] Data kamera, lensa, film, dan kekuatan efeknya benar, juga untuk video; saat HP mendatar datanya di samping foto
+4. [ ] Kaca pembesar: daftar isi tampil, dan baris `Membaca isi foto` berjalan sampai selesai. Buka lagi lain waktu: hanya foto baru yang dibaca
+5. [ ] Cari `langit biru`, nama hewan atau makanan yang pernah Anda foto, lalu `kemarin`: hasilnya masuk akal
+6. [ ] Salah tulis, misalnya `kuncing`: muncul `Maksud Anda kucing?`
+7. [ ] `Mirip` pada sebuah foto: foto yang serupa tampil, dan tombol kembali membuka lagi foto asalnya
+8. [ ] `Tanya AI` pada sebuah foto: saran gaya untuk foto itu, dan tombol kembali membuka lagi foto yang sama
+9. [ ] Menggulir galeri yang berisi ratusan foto tetap lancar
+10. [ ] `Edit dari HP`, pilih foto: foto asli tidak berubah, hasilnya menjadi foto baru
+11. [ ] Tahan gambar di layar edit: foto asli tampil
+12. [ ] `Potong dan putar` (ikon di atas): sudut dan sisi bingkai mudah ditarik, foto bisa digeser dan dicubit di bawahnya
+13. [ ] `Luruskan` pada foto bangunan atau laut yang miring: hasilnya lurus; pada foto tanpa garis muncul keterangannya
+14. [ ] `Simpan potongannya saja` pada foto RetroCam: warnanya tetap, gayanya masih tercatat, dan foto asalnya tetap ada
 
 ## J. Ketahanan
 

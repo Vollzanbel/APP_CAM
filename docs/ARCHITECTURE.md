@@ -291,7 +291,7 @@ dipakai bersama oleh kamera dan kedua layar edit. `RecipeCatalog.named` menentuk
 alat dan racikan yang sama tetap paket itu walau kekuatannya diputar; warna lain menjadikannya racikan sendiri. Kekuatan dari
 sebuah paket hanya dipinjam: gaya berikutnya kembali ke kekuatan yang biasa, kecuali cincinnya diputar.
 
-### 7.3b Susunan foto (`assets/templates.json`, `schemaVersion: 3`)
+### 7.3b Susunan foto (`assets/templates.json`, `schemaVersion: 4`)
 
 Setiap susunan punya `group` (halaman di daftar), `width`, `height`, `background`, dan bila perlu `paper` (serat atau
 pola) atau `backdrop` (foto buram sebagai latar), lalu:
@@ -308,6 +308,8 @@ pola) atau `backdrop` (foto buram sebagai latar), lalu:
 - `seam` (hanya untuk dua foto yang memenuhi halaman): garis pertemuan (`from`, `to`, `vertical`). `TemplateSeams`
   menghitung bentuk kedua foto dari garis ini; `slots` hanya menentukan bentuk gambar kamera dan harus cocok dengan
   garisnya (`TemplateSeamTest`).
+- `format`: bentuk gambar yang jadi; halaman mendapat tambahan kertas sampai bentuknya tercapai. `lifted`: foto yang
+  selalu berada di atas yang lain. Keduanya hanya diisi oleh susunan milik pengguna.
 
 Satuan semua ukuran adalah unit halaman, bukan piksel layar. Menambah susunan cukup dengan menambah entri JSON;
 `TemplateCatalog.validate` dan `PhotoTemplateTest` memeriksa apakah semuanya berada di dalam halaman dan bisa dibaca.
@@ -324,6 +326,13 @@ Dari data sampai gambar:
 posisi yang belum ditempelkan supaya bisa lepas lagi. `LayoutPhotoStore` menyimpan foto yang dipotret untuk susunan di
 folder milik aplikasi sampai susunannya disimpan, jadi pekerjaan yang belum selesai bertahan (`KeptLayout`). Foto dari
 galeri HP hanya dibaca. Layar kamera dan galeri masing-masing punya susunan yang sedang dikerjakan (`LayoutSessions`).
+
+**Susunan milik pengguna** (`OwnLayouts`, `OwnLayoutShelf`): halaman yang sudah diubah ditulis menjadi `PhotoTemplate` biasa
+di kelompok `OWN`, jadi tidak ada bagian lain yang perlu tahu asalnya. Yang milik fotonya tetap menjadi perubahan
+(`TemplateEdits`): letak dan terangnya di dalam bingkai, dan kata yang ditulis di tempat ber-`hint`. Di susunannya tempat itu
+kosong lagi. Setiap simpanan mendapat ID baru, dan nama yang sama menggantikan yang lama, jadi satu ID selalu berarti
+halaman yang sama. `KeptLayout` menyimpan susunan milik pengguna secara utuh, sehingga pekerjaan yang belum selesai bisa
+diteruskan walau susunannya sudah dihapus dari daftar.
 
 ### 7.3c Pengenalan gambar dan asisten gaya (`assistant/`)
 
@@ -377,6 +386,27 @@ Penilaian Benar atau Salah dari pengguna hanya dihitung (`AccuracyTally`) dan ti
 hanya ajaran. Hitungan dimulai dari nol untuk setiap pengenalan baru, dan hitungan lama ditampilkan sebagai pembanding.
 
 Layar asisten WAJIB menjelaskan cara kerjanya, menampilkan hasil bacaan gambar, dan menyebut bahwa AI bisa keliru.
+
+### 7.3d Mencari di galeri (`search/`)
+
+Semuanya Kotlin murni dan diuji; layarnya ada di `ui/gallery/`.
+
+1. **Catatan per foto** (`PhotoNote`): gaya, tema, jumlah paparan, dan apa yang terlihat (`Sight`), yaitu kata dan kelompok
+   beserta keyakinannya, bagian gambar, warna (`ColourName`), dan arah isinya. Bacaannya sama dengan bacaan asisten
+   (`PictureReader.chances`), dan kata yang lebih umum sudah ikut dihitung.
+2. **Membaca** (`GallerySearch.learn`) hanya berjalan selama pencarian terbuka dan aplikasi berada di depan: dulu catatan di
+   semua berkas, lalu gambarnya mulai dari yang terbaru. `NoteLog` menyimpannya di folder yang tidak ikut cadangan HP.
+   Berkas yang berubah dibaca ulang, dan catatan dari model lain dibuang.
+3. **Pertanyaan** (`PhotoSearch.read`): nama terpanjang yang dikenal menang, misalnya "langit biru" sebelum "langit".
+   Setiap permintaan harus terpenuhi; "atau" dan "tanpa" mengubahnya. `TimeWords` membaca waktu ("kemarin", "minggu lalu",
+   "sore", "Desember 2026"), dan padanan kata ada di `SearchWords`.
+4. **Kata yang tidak dikenal tidak pernah diganti diam-diam.** Tebakannya ditawarkan ("Maksud Anda kucing?"), dan kata yang
+   lain tetap dicari.
+5. **Jawaban** dibagi dua: yang cocok (mulai 50 persen) dan yang mungkin juga (mulai 25 persen).
+6. **Mirip** (`PhotoSearch.similar`) membandingkan arah isinya, dengan ukuran yang sama seperti ajaran pengguna.
+7. **Indeks** (`PhotoIndex`) menulis semua yang bisa dicari beserta jumlahnya, dan juga menjadi sumber pelengkap kata.
+
+Menambah padanan kata cukup di `SearchWords`; `SearchWordsTest` gagal bila padanannya menunjuk kata yang tidak ada.
 
 ### 7.4 Aturan penggabungan (`RecipeCompositor`)
 
@@ -439,8 +469,12 @@ menampilkan nama dan nilainya, dan menentukan APA yang diatur. Satu cincin besar
 
 - **Bahan**: badan gelap hangat dengan butiran halus, garis rambut, pelat bersudut kecil. Tidak ada kapsul, bayangan
   mengambang, kaca buram, atau gradasi warna-warni.
-- **Warna**: satu warna aksen (merah jingga) hanya untuk yang sedang aktif atau dipilih. Lima warna badan ada di
-  `Finish`; semua komponen membaca warna dari sana, jangan menulis warna langsung.
+- **Warna**: satu warna aksen, merah (`Finish.accent`), hanya untuk yang sedang aktif atau dipilih. Merahnya sama di lima
+  warna badan dan sama dengan titik di ikon aplikasi. `accentFace` adalah merah untuk permukaan tombol, cukup gelap untuk
+  huruf putih. Di atas foto, tulisan selalu putih karena huruf merah hilang di gambar yang terang; yang dipilih ditandai
+  garis, titik, atau bingkai merah. Semua komponen membaca warna dari `Finish`, jangan menulis warna langsung.
+- **Ikon**: kamera bergaris putih di atas hitam dengan satu titik merah. Berkas vektornya `ic_launcher_*`, dan
+  `docs/images/icon.png` digambar dari berkas itu.
 - **Huruf**: Routed Gothic untuk ukiran di badan dan cincin, Barlow untuk teks, DSEG7 untuk angka hitungan mundur
   dan penghitung. Ketiganya berlisensi OFL dan teks lisensinya ikut di `assets/licenses`.
 - **Daftar** ditulis seperti indeks bergaris, dengan penanda aksen di tepi baris terpilih. **Galeri** ditulis seperti
@@ -502,8 +536,18 @@ Gerakan tidak boleh mengubah ukuran viewfinder, karena itu membuka ulang kamera.
      dari galeri.
    - Layar kecil memakai kolom yang lebih rendah. Mendatar: ikon di kiri, viewfinder di tengah, kolom, cincin, dan
      rana di kanan.
-2. **GalleryScreen**: lembar kontak foto dan video hasil aplikasi; penampil layar penuh dengan geser antar foto, zoom,
-   pemutar video, bagikan, hapus (dengan konfirmasi), data foto, dan "Pakai gaya ini" untuk mengaktifkan resep itu lagi. Berkas ukuran penuh hanya dimuat saat diperbesar.
+2. **GalleryScreen** (`ui/gallery/`): semua foto dan video hasil aplikasi di satu lembar kontak. `GallerySession` memegang
+   daftarnya, pencariannya, dan foto yang sedang dibuka, jadi semuanya masih di tempatnya setelah mengedit, menyusun, atau
+   bertanya kepada asisten; kembali ke kamera membereskannya. Daftarnya langsung lengkap, sedangkan gambar kecil dan catatan
+   di dalam berkas baru dibaca saat bingkainya terlihat.
+   - **Penampil** (`PhotoViewer`): geser antar foto, zoom, pemutar video, catatan fotonya, dan tombol bernama: Edit, Susun,
+     Tanya AI, Mirip, Bagikan, dan Hapus (dengan konfirmasi). "Pakai gaya ini" mengaktifkan resep itu lagi. Satu sentuhan
+     menyisakan fotonya saja. Saat HP mendatar semua keterangan berdiri di samping foto. Berkas ukuran penuh hanya dimuat
+     saat diperbesar.
+   - **Pencarian** (`SearchPages`, `GallerySearch`, lihat 7.3d): yang pertama tampil adalah indeksnya, bukan papan ketik.
+     Tombol kembali mengosongkan kata, lalu menutup pencarian; dari "Mirip" ia kembali ke foto asalnya. Selama sebuah foto
+     terbuka, daftar hasil di belakangnya tidak berubah.
+
    Dari sini juga dibuka **EditScreen**: foto dari pemilih foto sistem atau dari penampil diproses oleh
    `CaptureProcessor` yang sama, lalu disimpan sebagai berkas baru. Foto asli hanya dibaca, dan pilihan
    gaya di sini tidak mengubah layar kamera. Pratinjau memakai salinan kecil; hasil paling besar 16,5 MP.
@@ -558,6 +602,7 @@ app/src/main/
       pro/         (meja Pro: halaman, cincin angka, roda, kurva, alat bantu)
       layout/      (susunan foto: daftar, meja, dan yang menggambarnya)
       film/        (mode video dan edit video)
+      gallery/     (lembar kontak, penampil, dan layar pencarian)
       theme/       (huruf, warna badan)
     touch/         (getaran dan suara)
     settings/      (SettingsStore)
@@ -567,6 +612,7 @@ app/src/main/
     template/      (PhotoTemplate, TemplateEdits, TemplatePage, LayoutWork: Kotlin murni)
     edit/          (Framing, PhotoLean: potong dan luruskan; Kotlin murni)
     assistant/     (PictureRecognizer, PictureReading, OwnThings, StyleAssistant, AssistantSession)
+    search/        (PhotoSearch, PhotoIndex, TimeWords, PhotoNote, NoteLog; Kotlin murni)
     storage/       (PhotoSaver, ExifNotes, PhotoImporter, VideoStore, LutStore)
     video/         (perekam, format, tema, kamar gelap)
   assets/
@@ -599,7 +645,8 @@ Mulai kecil, mesin harus stabil dulu.
 
 M0 sampai M6 sudah dilalui; daftarnya disimpan sebagai riwayat. Urutan setelahnya, satu versi untuk tiap tema:
 0.10 tampilan, bobot, dan kekuatan efek; 0.11 mode Pro foto; 0.12 susunan foto; 0.13 pengenalan benda; 0.14 video;
-0.15 katalog dan paket; 0.16 paparan ganda, foto beruntun, dan potong; 1.0 penyempurnaan.
+0.15 katalog dan paket; 0.16 paparan ganda, foto beruntun, dan potong; 1.0 pencarian di galeri, susunan milik sendiri,
+dan penyempurnaan.
 
 - **M0 – Kerangka**: proyek build, izin kamera, CameraX preview polos, navigasi layar kosong.
   Selesai bila: aplikasi jalan di perangkat, preview tampil, tidak crash saat rotasi/balik kamera.
