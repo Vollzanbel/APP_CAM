@@ -24,6 +24,13 @@ RetroCam menggabungkan tiga bagian yang bisa ditukar bebas: **kamera**, **lensa*
 
 Hasilnya adalah simulasi dan bisa berbeda dari kamera atau film aslinya.
 
+<p align="center">
+  <img src="docs/images/layar-foto.webp" alt="Mode foto: kamera, lensa, dan film di atas satu cincin besar" width="24%">
+  <img src="docs/images/layar-pro.webp" alt="Mode Pro: ISO, rana, warna cahaya, dan fokus" width="24%">
+  <img src="docs/images/layar-video.webp" alt="Mode video dengan tema Sinematik" width="24%">
+  <img src="docs/images/layar-susunan.webp" alt="Dua foto di kertas putih dengan tulisan sendiri dan keterangan alatnya" width="24%">
+</p>
+
 ## Fitur Utama
 
 | Fitur | Keterangan |
@@ -124,7 +131,7 @@ Repo ini tidak menyertakan Gradle Wrapper, jadi Gradle harus sudah terpasang. Bu
 
 Nama kamera dan film dipakai hanya untuk menjelaskan gaya yang disimulasikan. RetroCam tidak berafiliasi dengan pemilik merek mana pun.
 
-Foto contoh di daftar susunan adalah milik umum, dari koleksi FSA/OWI di Library of Congress. Daftar pemotretnya ada di [SamplePhotos.txt](app/src/main/assets/licenses/SamplePhotos.txt).
+Foto contoh di daftar susunan dan di gambar layar di atas adalah milik umum, dari koleksi FSA/OWI di Library of Congress. Daftar pemotretnya ada di [SamplePhotos.txt](app/src/main/assets/licenses/SamplePhotos.txt).
 
 ---
 
