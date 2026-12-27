@@ -29,7 +29,8 @@ class PhotoIndex(
             val names = wordsOf(line.query)
             // As many of the last words as belong to this name: "kucing per" becomes "Kucing persia" and not "kucing Kucing persia".
             val length = minOf(words.size, names.size).downTo(1).firstOrNull { it in starts && names.goOnFrom(words.takeLast(it)) } ?: return@mapNotNull null
-            if (names == words.takeLast(length)) return@mapNotNull null
+            // "biru" already is "Biru", although its line would find it as "warna biru".
+            if (names == words.takeLast(length) || wordsOf(line.text).let { it == words.takeLast(it.size) }) return@mapNotNull null
             val before = pieces.take(starts.getValue(length)).joinToString(" ")
             line.copy(query = if (before.isEmpty()) line.query else before + " " + line.query) to names[0].startsWith(words[words.size - length])
         }.sortedWith(compareByDescending<Pair<IndexLine, Boolean>> { it.second }.thenByDescending { it.first.count }).map { it.first }.distinctBy { it.query.lowercase() }.take(MOST_COMPLETIONS)

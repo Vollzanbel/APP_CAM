@@ -19,55 +19,44 @@ import com.retrocam.app.camera.shotInfo
 import com.retrocam.app.recipe.RecipeCatalog
 import com.retrocam.app.video.VideoOrder
 
-/** What only a video has. */
+/** Where other apps and the rest of this one find it. */
+val GalleryEntry.uri: Uri
+    get() = ContentUris.withAppendedId(if (isVideo) MediaStore.Video.Media.EXTERNAL_CONTENT_URI else MediaStore.Images.Media.EXTERNAL_CONTENT_URI, mediaId)
+
+/** What is only written in videos. */
 class ClipInfo(
-    val lengthMs: Long,
     /** How it was recorded or edited; null when the file does not say. */
     val order: VideoOrder? = null,
     /** The id of its theme. */
     val theme: String? = null,
 )
 
-/** A photo or a video. */
-data class GalleryItem(
-    val mediaId: Long,
-    val uri: Uri,
-    val displayName: String,
-    val dateAddedSeconds: Long,
+/** A photo or a video together with what is written in its file. */
+class GalleryItem(
+    val entry: GalleryEntry,
     val metadata: RecipeExifMetadata?,
     val recipeLabel: String,
     /** How the phone took it; empty for photos from before version 0.11. */
     val shot: ShotInfo = ShotInfo(),
     /** Null for photos. */
     val clip: ClipInfo? = null,
-)
-
-data class GalleryPageResult(
-    val items: List<GalleryItem>,
-    val nextOffset: Int,
-    val hasMore: Boolean,
-    val totalCount: Int,
-    /** How many of them are videos. */
-    val videoCount: Int = 0,
-    /** Set when the photo library could not be read, so the UI never reports it as an empty gallery. */
-    val error: String? = null,
-)
+) {
+    val mediaId: Long get() = entry.mediaId
+    val uri: Uri get() = entry.uri
+}
 
 /**
- * Loads what RetroCam has made in incremental pages, photos and videos together and the last one finished first, reads the look
- * that is written in every file, and handles missing/externally deleted files gracefully.
+ * Knows what RetroCam has made, photos and videos together, reads the look that is written in every file, and handles
+ * missing/externally deleted files gracefully.
  */
 class GalleryRepository(context: Context) {
 
     private val resolver = context.applicationContext.contentResolver
     private val videos = VideoStore(context)
 
-    fun loadPage(
-        offset: Int,
-        pageSize: Int = GalleryPagination.DEFAULT_PAGE_SIZE,
-        catalog: RecipeCatalog,
-    ): GalleryPageResult {
-        val projection = arrayOf(FileColumns._ID, FileColumns.DISPLAY_NAME, FileColumns.DATE_ADDED, FileColumns.MEDIA_TYPE, MediaStore.Video.Media.DURATION)
+    /** The last one that was finished comes first; [most] is how many are wanted. A failure means that the phone gave no answer, and not that there are none. */
+    fun entries(most: Int = Int.MAX_VALUE): Result<List<GalleryEntry>> = runCatching {
+        val projection = arrayOf(FileColumns._ID, FileColumns.DATE_ADDED, FileColumns.DATE_MODIFIED, FileColumns.MEDIA_TYPE, MediaStore.Video.Media.DURATION)
 
         val selection: String
         val selectionArgs: Array<String>
@@ -86,100 +75,25 @@ class GalleryRepository(context: Context) {
         // Photos taken while a video is recorded or developed are older than the video, which is only finished
         // after them. Before Android 10 only the beginning is noted.
         val finished = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) FileColumns.DATE_MODIFIED else FileColumns.DATE_ADDED
-        val sortOrder = "$finished DESC, ${FileColumns._ID} DESC"
-
-        return try {
-            resolver.query(
-                MediaStore.Files.getContentUri("external"),
-                projection,
-                selection,
-                selectionArgs,
-                sortOrder,
-            )?.use { cursor ->
-                val totalCount = cursor.count
-                val typeCol = cursor.getColumnIndexOrThrow(FileColumns.MEDIA_TYPE)
-                var videoCount = 0
-                while (cursor.moveToNext()) if (cursor.getInt(typeCol) == FileColumns.MEDIA_TYPE_VIDEO) videoCount++
-                val slice = GalleryPagination.computePageBounds(
-                    totalCount = totalCount,
-                    offset = offset,
-                    pageSize = pageSize,
-                )
-                if (slice.count == 0 || !cursor.moveToPosition(slice.startIndex)) {
-                    return GalleryPageResult(
-                        items = emptyList(),
-                        nextOffset = totalCount,
-                        hasMore = false,
-                        totalCount = totalCount,
-                        videoCount = videoCount,
-                    )
+        val rows = resolver.query(MediaStore.Files.getContentUri("external"), projection, selection, selectionArgs, "$finished DESC, ${FileColumns._ID} DESC")
+        checkNotNull(rows) { "Penyimpanan foto tidak merespons" }.use { row ->
+            val (id, added, changed, type, length) = projection.map(row::getColumnIndexOrThrow)
+            buildList {
+                while (size < most && row.moveToNext()) {
+                    add(GalleryEntry(row.getLong(id), row.getInt(type) == FileColumns.MEDIA_TYPE_VIDEO, row.getLong(added), row.getLong(changed), row.getLong(length)))
                 }
-
-                val idCol = cursor.getColumnIndexOrThrow(FileColumns._ID)
-                val nameCol = cursor.getColumnIndexOrThrow(FileColumns.DISPLAY_NAME)
-                val dateCol = cursor.getColumnIndexOrThrow(FileColumns.DATE_ADDED)
-                val lengthCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.DURATION)
-
-                val loaded = ArrayList<GalleryItem>(slice.count)
-                var readCount = 0
-                while (readCount < slice.count) {
-                    val mediaId = cursor.getLong(idCol)
-                    val isVideo = cursor.getInt(typeCol) == FileColumns.MEDIA_TYPE_VIDEO
-                    val displayName = cursor.getString(nameCol) ?: "RetroCam_$mediaId.${if (isVideo) "mp4" else "jpg"}"
-                    val dateAdded = cursor.getLong(dateCol)
-                    val uri = ContentUris.withAppendedId(
-                        if (isVideo) MediaStore.Video.Media.EXTERNAL_CONTENT_URI else MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
-                        mediaId,
-                    )
-
-                    if (exists(uri)) {
-                        val filmed = if (isVideo) videos.notes(uri) else null
-                        val (metadata, shot) = if (isVideo) filmed?.look to ShotInfo() else readNotes(uri)
-                        val label = RecipeExifMetadata.formatDisplayLabel(metadata, catalog)
-                        loaded.add(
-                            GalleryItem(
-                                mediaId = mediaId,
-                                uri = uri,
-                                displayName = displayName,
-                                dateAddedSeconds = dateAdded,
-                                metadata = metadata,
-                                recipeLabel = label,
-                                shot = shot,
-                                clip = if (isVideo) ClipInfo(cursor.getLong(lengthCol), filmed?.order, filmed?.theme) else null,
-                            ),
-                        )
-                    }
-
-                    readCount++
-                    if (readCount < slice.count && !cursor.moveToNext()) {
-                        break
-                    }
-                }
-
-                GalleryPageResult(
-                    items = loaded,
-                    nextOffset = slice.startIndex + readCount,
-                    hasMore = slice.hasMore,
-                    totalCount = totalCount,
-                    videoCount = videoCount,
-                )
-            } ?: GalleryPageResult(
-                items = emptyList(),
-                nextOffset = offset,
-                hasMore = false,
-                totalCount = 0,
-                error = "Penyimpanan foto tidak merespons",
-            )
-        } catch (t: Throwable) {
-            Log.w(TAG, "Failed querying the gallery page at offset=$offset", t)
-            GalleryPageResult(
-                items = emptyList(),
-                nextOffset = offset,
-                hasMore = false,
-                totalCount = 0,
-                error = t.localizedMessage ?: t.javaClass.simpleName,
-            )
+            }
         }
+    }.onFailure { Log.w(TAG, "The gallery of the phone cannot be read", it) }
+
+    /** Reads what is written in a file; null when it is not there any more. */
+    fun open(entry: GalleryEntry, catalog: RecipeCatalog): GalleryItem? {
+        val filmed = if (entry.isVideo) videos.notes(entry.uri) else null
+        val (metadata, shot) = if (entry.isVideo) filmed?.look to ShotInfo() else readNotes(entry.uri)
+        // Only a file that says nothing can be one that is gone.
+        if (metadata == null && !exists(entry.uri)) return null
+        val label = RecipeExifMetadata.formatDisplayLabel(metadata, catalog)
+        return GalleryItem(entry, metadata, label, shot, if (entry.isVideo) ClipInfo(filmed?.order, filmed?.theme) else null)
     }
 
     fun exists(uri: Uri): Boolean {

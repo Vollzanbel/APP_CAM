@@ -57,6 +57,9 @@ class OwnThingStore(context: Context) {
         return load()
     }
 
+    /** Whether all lessons can be compared with what the model of this [vocabulary] sees. */
+    fun fits(vocabulary: Vocabulary): Boolean = read().all { it.model == vocabulary.model.sha256 }
+
     /** After an update with a new model the old directions mean nothing, so the pictures are looked at once more. */
     fun refresh(recognizer: PictureRecognizer): OwnThings {
         val model = recognizer.vocabulary.model.sha256

@@ -33,6 +33,10 @@ internal typealias Fit = (Searched) -> Float?
 /** A word that means nothing to the search, and the one that is perhaps meant. */
 data class UnknownWord(val word: String, val meant: String?)
 
+/** The [query] with the word that was meant in the place of the unknown one. */
+fun putRight(query: String, unknown: UnknownWord): String =
+    query.trim().split(Regex("\\s+")).joinToString(" ") { piece -> unknown.meant?.takeIf { unknown.word in wordsOf(piece) } ?: piece }
+
 /** What somebody looks for. Every wish has to come true. */
 class Question internal constructor(internal val wishes: List<Fit>, val unknown: List<UnknownWord>) {
     val isEmpty: Boolean get() = wishes.isEmpty()

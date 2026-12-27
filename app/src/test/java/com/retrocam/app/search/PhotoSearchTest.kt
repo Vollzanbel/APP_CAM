@@ -162,6 +162,12 @@ class PhotoSearchTest {
     }
 
     @Test
+    fun aWrongWordIsPutRightInItsPlace() {
+        assertEquals("foto kucing di pantai", putRight("foto  Kucimg, di pantai", UnknownWord("kucimg", "kucing")))
+        assertEquals("nobody knows what is meant", "foto xyzzy", putRight("foto xyzzy", UnknownWord("xyzzy", null)))
+    }
+
+    @Test
     fun everydaySentencesAreUnderstood() {
         val sentence = search.read("foto kucing saya yg sedang di atas sofa bersama anjing", Gallery.today)
         assertTrue(sentence.unknown.isEmpty())

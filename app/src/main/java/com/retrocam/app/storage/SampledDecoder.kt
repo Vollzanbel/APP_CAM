@@ -17,12 +17,14 @@ object SampledDecoder {
     ): T? {
         val size = readSize() ?: return null
         if (size.width <= 0 || size.height <= 0) return null
-        return decodeAt(
-            GalleryPagination.computeInSampleSize(
-                srcWidth = size.width,
-                srcHeight = size.height,
-                reqMaxEdge = maxEdgePx,
-            ),
-        )
+        return decodeAt(sampleSize(size, maxEdgePx))
+    }
+
+    /** The largest step that leaves the longer edge at least [maxEdgePx] long. */
+    private fun sampleSize(size: PictureSize, maxEdgePx: Int): Int {
+        if (maxEdgePx <= 0) return 1
+        var step = 1
+        while (maxOf(size.width, size.height) / (step * 2) >= maxEdgePx) step *= 2
+        return step
     }
 }

@@ -43,6 +43,7 @@ enum class AppIcon {
     CHEVRON,
     SHARE,
     SEARCH,
+    ALIKE,
     REFRESH,
     LOCK,
     STAR,
@@ -188,6 +189,11 @@ private class IconPen(private val scope: DrawScope, private val tint: Color) {
             AppIcon.SEARCH -> {
                 circle(10.5f, 10.5f, 6.5f)
                 line(15.3f, 15.3f, 20.5f, 20.5f)
+            }
+            // Two pictures of the same hill.
+            AppIcon.ALIKE -> for (x in listOf(2.6f, 13f)) {
+                box(x, 6f, 8.4f, 12f, 1.4f)
+                poly(x + 1.4f, 15.6f, x + 4.2f, 11.4f, x + 7f, 15.6f)
             }
             AppIcon.REFRESH -> {
                 arc(12f, 12f, 8f, -60f, 300f)

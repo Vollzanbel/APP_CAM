@@ -299,9 +299,8 @@ class AssistantSession(application: Application) : AndroidViewModel(application)
                 own = lessons.refresh(recognizer)
                 known = namesOf(own)
             }
-            val whole = recognizer.look(pixels)
-            val main = recognizer.reader.map(whole).main?.part?.takeIf { it.isWorthACloserLook }
-            Seen(recognizer.reader, pixels, whole, main?.let { recognizer.look(pixels, it) })
+            val (whole, near) = recognizer.lookTwice(pixels)
+            Seen(recognizer.reader, pixels, whole, near)
         }
         known?.let { names -> publish { copy(ownNames = names) } }
         return seen

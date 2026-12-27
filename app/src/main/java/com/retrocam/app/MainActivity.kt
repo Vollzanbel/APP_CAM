@@ -13,6 +13,7 @@ import com.retrocam.app.settings.SettingsStore
 import com.retrocam.app.touch.PhoneTouch
 import com.retrocam.app.ui.DoubleExposure
 import com.retrocam.app.ui.film.FilmSession
+import com.retrocam.app.ui.gallery.GallerySession
 import com.retrocam.app.ui.layout.LayoutSessions
 import com.retrocam.app.ui.theme.Finish
 import com.retrocam.app.ui.theme.RetroCamTheme
@@ -24,6 +25,7 @@ class MainActivity : ComponentActivity() {
     private val assistantSession: AssistantSession by viewModels()
     private val filmSession: FilmSession by viewModels()
     private val doubleExposure: DoubleExposure by viewModels()
+    private val gallerySession: GallerySession by viewModels()
     private val touch by lazy { PhoneTouch(applicationContext) }
     private val shutterKeys = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
@@ -47,6 +49,7 @@ class MainActivity : ComponentActivity() {
             assistant = assistantSession,
             filming = filmSession,
             exposures = doubleExposure,
+            gallery = gallerySession,
             touch = touch,
             shutterKeys = shutterKeys,
             onVolumeKeys = { volumeKeysTakePhotos = it },

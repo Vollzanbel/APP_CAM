@@ -21,10 +21,15 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -32,10 +37,14 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.retrocam.app.ui.kit.Corners
@@ -234,9 +243,14 @@ fun IndexRow(
     }
 }
 
+/** A place for the words somebody looks for. */
 @Composable
 fun SearchField(query: String, onQueryChange: (String) -> Unit, placeholder: String, modifier: Modifier = Modifier) {
     val finish = Finish.current
+    val focus = LocalFocusManager.current
+    var field by remember { mutableStateOf(TextFieldValue(query, TextRange(query.length))) }
+    // Words that come from a list are gone on with at their end.
+    if (field.text != query) field = TextFieldValue(query, TextRange(query.length))
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -247,11 +261,16 @@ fun SearchField(query: String, onQueryChange: (String) -> Unit, placeholder: Str
     ) {
         LineIcon(icon = AppIcon.SEARCH, tint = finish.inkSoft, modifier = Modifier.size(17.dp))
         Box(modifier = Modifier.weight(1f).padding(horizontal = 10.dp), contentAlignment = Alignment.CenterStart) {
-            if (query.isEmpty()) Text(text = placeholder, style = MaterialTheme.typography.bodyMedium, color = finish.inkSoft)
+            if (query.isEmpty()) Text(text = placeholder, style = MaterialTheme.typography.bodyMedium, color = finish.inkSoft, maxLines = 1, overflow = TextOverflow.Ellipsis)
             BasicTextField(
-                value = query,
-                onValueChange = onQueryChange,
+                value = field,
+                onValueChange = {
+                    field = it
+                    if (it.text != query) onQueryChange(it.text)
+                },
                 singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
                 textStyle = MaterialTheme.typography.bodyMedium.copy(color = finish.ink),
                 cursorBrush = SolidColor(finish.accent),
                 modifier = Modifier.fillMaxWidth().semantics { contentDescription = placeholder },

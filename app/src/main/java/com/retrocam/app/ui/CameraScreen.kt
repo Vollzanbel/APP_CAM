@@ -99,6 +99,7 @@ import com.retrocam.app.settings.AppSettings
 import com.retrocam.app.storage.GalleryRepository
 import com.retrocam.app.storage.PhotoSaver
 import com.retrocam.app.storage.RecipeExifMetadata
+import com.retrocam.app.storage.uri
 import com.retrocam.app.template.PagePick
 import com.retrocam.app.template.PhotoTemplate
 import com.retrocam.app.ui.film.FilmCounter
@@ -583,7 +584,7 @@ fun CameraScreen(
 
     LaunchedEffect(savedPhotoCount, filming.saved) {
         latestPhoto = withContext(Dispatchers.IO) {
-            galleryRepository.loadPage(offset = 0, pageSize = 1, catalog = look.catalog).items.firstOrNull()
+            galleryRepository.entries(most = 1).getOrNull()?.firstOrNull()
                 ?.let { galleryRepository.loadThumbnail(it.uri, LATEST_PHOTO_PX) }
                 ?.asImageBitmap()
         }

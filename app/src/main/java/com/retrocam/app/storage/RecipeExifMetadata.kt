@@ -35,7 +35,7 @@ data class RecipeExifMetadata(
 ) {
     companion object {
         const val CURRENT_SCHEMA_VERSION: Int = 4
-        const val FALLBACK_NO_METADATA_LABEL: String = "Tanpa metadata resep"
+        const val FALLBACK_NO_METADATA_LABEL: String = "Gaya tidak tercatat"
 
         private val json = Json {
             ignoreUnknownKeys = true

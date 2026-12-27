@@ -62,6 +62,12 @@ class PictureRecognizer private constructor(val vocabulary: Vocabulary, private 
         )
     }
 
+    /** The whole picture, and its main thing once more from closer when that can say more. */
+    fun lookTwice(pixels: Pixels): Pair<RawReading, RawReading?> {
+        val whole = look(pixels)
+        return whole to reader.map(whole).main?.part?.takeIf { it.isWorthACloserLook }?.let { look(pixels, it) }
+    }
+
     override fun close() = interpreter.close()
 
     companion object {

@@ -14,6 +14,8 @@ class SampledDecoderTest {
     fun readablePhoto_isDecodedAtTheFittingScale() {
         assertEquals("1/2", SampledDecoder.decode(1600, { PictureSize(4080, 3060) }) { "1/$it" })
         assertEquals("1/1", SampledDecoder.decode(4000, { PictureSize(4080, 3060) }) { "1/$it" })
+        assertEquals("1/4", SampledDecoder.decode(600, { PictureSize(3000, 4000) }) { "1/$it" })
+        assertEquals("a small one stays as it is", "1/1", SampledDecoder.decode(360, { PictureSize(300, 200) }) { "1/$it" })
     }
 
     @Test

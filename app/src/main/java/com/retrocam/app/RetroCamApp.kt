@@ -57,7 +57,6 @@ import com.retrocam.app.ui.ComboShelf
 import com.retrocam.app.ui.DoubleExposure
 import com.retrocam.app.ui.EditScreen
 import com.retrocam.app.ui.FeatureTip
-import com.retrocam.app.ui.GalleryScreen
 import com.retrocam.app.ui.LicensesScreen
 import com.retrocam.app.ui.LookState
 import com.retrocam.app.ui.ScreenMotion
@@ -68,6 +67,9 @@ import com.retrocam.app.ui.WelcomeScreen
 import com.retrocam.app.ui.film.EditVideoScreen
 import com.retrocam.app.ui.film.FilmSession
 import com.retrocam.app.ui.film.FilmStudio
+import com.retrocam.app.ui.gallery.GalleryLibrary
+import com.retrocam.app.ui.gallery.GalleryScreen
+import com.retrocam.app.ui.gallery.GallerySession
 import com.retrocam.app.ui.kit.LocalTouch
 import com.retrocam.app.ui.kit.bodyPaint
 import com.retrocam.app.ui.layout.LayoutMemory
@@ -100,6 +102,7 @@ class AppHost(
     val assistant: AssistantSession,
     val filming: FilmSession,
     val exposures: DoubleExposure,
+    val gallery: GallerySession,
     val touch: PhoneTouch,
     /** Emits once for every press of a volume key. */
     val shutterKeys: Flow<Unit>,
@@ -152,6 +155,8 @@ fun RetroCamApp(host: AppHost) {
     var wantedSetup by remember { mutableStateOf<ShootingSetup?>(null) }
     // The photo a layout is started with; null when photos are chosen there.
     var layoutPhoto by rememberSaveable { mutableStateOf<Uri?>(null) }
+    // Where the assistant was asked, to go back there.
+    var askedFrom by rememberSaveable { mutableStateOf(AppScreen.CAMERA) }
 
     fun change(next: AppSettings) {
         settings = next
@@ -175,6 +180,12 @@ fun RetroCamApp(host: AppHost) {
         editedTime = time
         editComboId = comboId
         screen = with
+    }
+
+    /** What has just been made comes in at the front of the gallery. */
+    fun showNewest() {
+        host.gallery.showNewest()
+        screen = AppScreen.GALLERY
     }
 
     /** Continues with the look of a photo or a video. How a video was filmed is part of what it looks like. */
@@ -226,8 +237,11 @@ fun RetroCamApp(host: AppHost) {
         host.layouts.camera.restore(templates)
         host.layouts.gallery.restore(templates)
     }
-    // The camera and the assistant would otherwise share the graphics chip for results nobody sees.
-    LaunchedEffect(screen) { if (screen == AppScreen.CAMERA) host.assistant.stop() }
+    // The assistant would otherwise share the graphics chip with the camera for results nobody sees.
+    LaunchedEffect(screen) {
+        if (screen == AppScreen.CAMERA || screen == AppScreen.GALLERY) host.assistant.stop()
+        if (screen == AppScreen.CAMERA) host.gallery.leave()
+    }
 
     // Declared before the screens so their own handlers (photo viewer, picker) win.
     BackHandler(enabled = screen != AppScreen.CAMERA) {
@@ -235,6 +249,7 @@ fun RetroCamApp(host: AppHost) {
             AppScreen.CALIBRATION, AppScreen.UPDATE_LOG, AppScreen.LICENSES -> AppScreen.SETTINGS
             AppScreen.EDIT -> if (editComboId == null) AppScreen.GALLERY else AppScreen.ASSISTANT
             AppScreen.EDIT_VIDEO, AppScreen.LAYOUT -> AppScreen.GALLERY
+            AppScreen.ASSISTANT -> askedFrom
             else -> AppScreen.CAMERA
         }
     }
@@ -294,6 +309,7 @@ fun RetroCamApp(host: AppHost) {
                     onOpenSettings = { screen = AppScreen.SETTINGS },
                     onOpenAssistant = { picture ->
                         host.assistant.startWithCamera(picture, catalog)
+                        askedFrom = AppScreen.CAMERA
                         screen = AppScreen.ASSISTANT
                     },
                     wantedSetup = wantedSetup,
@@ -301,8 +317,8 @@ fun RetroCamApp(host: AppHost) {
                 )
 
                 AppScreen.GALLERY -> GalleryScreen(
-                    catalog = catalog,
-                    themes = studio.themes,
+                    session = host.gallery,
+                    library = remember(catalog, studio.themes, comboShelf.combos) { GalleryLibrary(catalog, studio.themes, comboShelf.combos) },
                     filming = host.filming,
                     owner = host.owner,
                     onReuse = { metadata, clip -> reuse(metadata, clip) },
@@ -311,6 +327,11 @@ fun RetroCamApp(host: AppHost) {
                     onArrange = { uri ->
                         layoutPhoto = uri
                         screen = AppScreen.LAYOUT
+                    },
+                    onAsk = { uri ->
+                        host.assistant.startWithPhoto(uri, catalog)
+                        askedFrom = AppScreen.GALLERY
+                        screen = AppScreen.ASSISTANT
                     },
                     onBack = { screen = AppScreen.CAMERA },
                 )
@@ -323,7 +344,7 @@ fun RetroCamApp(host: AppHost) {
                     photo = layoutPhoto,
                     tipsSeen = tipsSeen,
                     onTipSeen = { tipSeen(it) },
-                    onSaved = { screen = AppScreen.GALLERY },
+                    onSaved = { showNewest() },
                     onBack = { screen = AppScreen.GALLERY },
                 )
 
@@ -340,7 +361,7 @@ fun RetroCamApp(host: AppHost) {
                         combos = comboShelf,
                         shelf = shelf,
                         colourTables = colourTables,
-                        onSaved = { screen = AppScreen.GALLERY },
+                        onSaved = { showNewest() },
                         onBack = { screen = AppScreen.GALLERY },
                     )
                 }
@@ -357,7 +378,7 @@ fun RetroCamApp(host: AppHost) {
                         combos = comboShelf,
                         shelf = shelf,
                         colourTables = colourTables,
-                        onSaved = { screen = AppScreen.GALLERY },
+                        onSaved = { showNewest() },
                         onBack = { screen = if (combo == null) AppScreen.GALLERY else AppScreen.ASSISTANT },
                     )
                 }
@@ -401,7 +422,7 @@ fun RetroCamApp(host: AppHost) {
                         screen = AppScreen.CAMERA
                     },
                     onEditPhoto = { uri, combo -> edit(uri, null, AppScreen.EDIT, combo.id) },
-                    onBack = { screen = AppScreen.CAMERA },
+                    onBack = { screen = askedFrom },
                 )
 
                 AppScreen.UPDATE_LOG -> UpdateLogScreen(

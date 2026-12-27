@@ -377,6 +377,7 @@ class DeviceCheck : Instrumentation() {
         see("Susun foto dari HP", 20)
         SystemClock.sleep(1_500)
         keep("galeri")
+        checkSearch()
         checkFraming()
         newest()?.let { press(it.recipeLabel) }
         press("Susun foto ini")
@@ -386,6 +387,9 @@ class DeviceCheck : Instrumentation() {
         SystemClock.sleep(1_500)
         keep("susunan-galeri")
         press("Kembali")
+        // The photo is still open.
+        see("Susun foto ini", 20)
+        press("Kembali")
         see("Susun foto dari HP", 20)
         press("Kembali")
         // This one lies on the back of the drum with the icons, where a screen reader has to turn it to the front.
@@ -394,6 +398,8 @@ class DeviceCheck : Instrumentation() {
         press("Matikan garis bantu")
         press("Pengaturan")
         see("Badan kamera", 20)
+        // The page is still coming in.
+        SystemClock.sleep(1_000)
         keep("pengaturan")
         if (activity.isDestroyed) problems += "The app closed while it was used"
     }
@@ -426,7 +432,7 @@ class DeviceCheck : Instrumentation() {
         val before = newest()?.mediaId ?: 0L
         val started = SystemClock.elapsedRealtime()
         press("Ambil foto")
-        fun taken() = gallery.loadPage(offset = 0, pageSize = 6, catalog = catalog).items.count { it.mediaId > before }
+        fun taken() = gallery.entries(most = 6).getOrThrow().count { it.mediaId > before }
         while (taken() < 3 && SystemClock.elapsedRealtime() - started < 90_000L) SystemClock.sleep(500)
         // Nothing more may come after the last one.
         see("Ambil foto", 20)
@@ -436,6 +442,44 @@ class DeviceCheck : Instrumentation() {
         press("Timer dan foto beruntun")
         press("Jumlah 1")
         press("Tutup timer")
+    }
+
+    /** Finds photos by how they were made, by their date, and by another photo, and lets the assistant judge one of them. */
+    private fun checkSearch() {
+        val all = gallery.entries().getOrThrow()
+        val started = SystemClock.elapsedRealtime()
+        press("Cari foto dan video")
+        see("Waktu", 60)
+        gone("Membaca isi foto", 240)
+        say("   ${all.size} photos are known after ${SystemClock.elapsedRealtime() - started} ms")
+        SystemClock.sleep(4_000)
+        keep("cari-indeks")
+        write("paparan ganda")
+        see("1 cocok", 20)
+        write("hari ini")
+        see("${all.size} cocok", 20)
+        SystemClock.sleep(1_500)
+        keep("cari-hasil")
+        // The first step back only takes the words away.
+        press("Kembali")
+        see("Waktu", 20)
+        press("Kembali")
+        see("Susun foto dari HP", 20)
+
+        press(newest()?.recipeLabel ?: return)
+        SystemClock.sleep(1_500)
+        keep("penampil")
+        press("Cari yang mirip foto ini")
+        say("   photos like the newest one: " + see("cocok", 60, "mungkin juga", "Belum ada yang mirip"))
+        SystemClock.sleep(1_500)
+        keep("mirip")
+        press("Kembali")
+        press("Tanya AI tentang foto ini")
+        see("Yang terbaca", 90)
+        press("Kembali")
+        see("Edit foto", 20)
+        press("Kembali")
+        see("Susun foto dari HP", 20)
     }
 
     /** Opens the newest photo for editing, turns it, cuts it to a square, and saves only that. */
@@ -708,7 +752,7 @@ class DeviceCheck : Instrumentation() {
         if (file.pace > fastest) problems += "A video has ${file.pace} pictures each second"
         if (lights.isEven) problems += "A video shows nothing"
         if (video.metadata == null || video.clip?.order == null) problems += "A video does not know how it was made"
-        if (abs((video.clip?.lengthMs ?: 0L) / 1_000.0 - file.seconds) > room) problems += "The gallery says a video lasts ${video.clip?.lengthMs} ms"
+        if (abs(video.entry.lengthMs / 1_000.0 - file.seconds) > room) problems += "The gallery says a video lasts ${video.entry.lengthMs} ms"
         if (!sound && heard != null) problems += "A video has sound that does not belong to it"
         if (sound && heard == null) problems += "A video has no sound"
         if (sound && heard != null && abs(heard - file.seconds) > room) problems += "The sound lasts $heard s and the pictures ${file.seconds} s"
@@ -740,7 +784,7 @@ class DeviceCheck : Instrumentation() {
         see("Edit dari HP", 20)
         SystemClock.sleep(2_500)
         keep("galeri-video")
-        press("Video ${VideoWords.clock((source.clip?.lengthMs ?: 0L) * 1_000_000L)}, ${source.recipeLabel}")
+        press("Video ${VideoWords.clock(source.entry.lengthMs * 1_000_000L)}, ${source.recipeLabel}")
         press("Putar video")
         SystemClock.sleep(2_500)
         keep("video-putar")
@@ -786,7 +830,7 @@ class DeviceCheck : Instrumentation() {
         return null
     }
 
-    private fun newest(): GalleryItem? = gallery.loadPage(offset = 0, pageSize = 1, catalog = catalog).items.firstOrNull()
+    private fun newest(): GalleryItem? = gallery.entries(most = 1).getOrThrow().firstOrNull()?.let { gallery.open(it, catalog) }
 
     /** The photo as the camera delivered it, kept in an album of its own. */
     private fun newestOriginal(): Uri? {
