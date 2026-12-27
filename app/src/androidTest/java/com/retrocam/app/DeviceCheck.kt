@@ -502,7 +502,10 @@ class DeviceCheck : Instrumentation() {
         see("Susun foto dari HP", 20)
     }
 
-    /** Two photos on white paper, with words of its own and the names of the equipment, from the list to the gallery. */
+    /**
+     * Two photos on white paper, with words of its own and the names of the equipment, from the list to the gallery.
+     * On the way it becomes a layout of the user's own, which has to be in the list afterwards.
+     */
     private fun checkLayout() {
         see("Susunan foto", 20)
         // The small pictures of the list come a moment later.
@@ -514,6 +517,10 @@ class DeviceCheck : Instrumentation() {
         shoot("Ambil foto 1/2", next = "Ambil foto 2/2")
         keep("susunan-kamera")
         shoot("Ambil foto 2/2", next = "Atur susunan")
+        press("Jadikan, Milik saya")
+        write(OWN_LAYOUT)
+        press("Simpan")
+        see("$OWN_LAYOUT, 2 foto", 20)
         press("Tulisan")
         press("Isi, Tulis")
         write("dibuat di emulator")
@@ -529,6 +536,11 @@ class DeviceCheck : Instrumentation() {
         say("   layout after ${SystemClock.elapsedRealtime() - started} ms")
         checkPage(gallery.loadPreviewBitmap(saved.uri, 1600) ?: stopHere("The picture of the layout"))
         see("Ambil foto 1/2", 20)
+        press("Susunan, $OWN_LAYOUT")
+        see("Ganti nama susunan ini", 20)
+        SystemClock.sleep(2_500)
+        keep("susunan-sendiri")
+        press("Tutup susunan foto")
     }
 
     /** White paper around the photos, and letters printed below them. */
@@ -1036,6 +1048,7 @@ class DeviceCheck : Instrumentation() {
         const val TAG = "DeviceCheck"
         const val SPOTS = 48
         const val LESSON = "Ajaran percobaan"
+        const val OWN_LAYOUT = "Susunan emulator"
 
         /** Place on the ring with the shapes of a frame. */
         const val FRAME_SQUARE = 2
